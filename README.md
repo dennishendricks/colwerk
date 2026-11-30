@@ -80,7 +80,8 @@ Database tests are skipped when the container is not reachable. Unity Catalog an
 ### Architecture
 
 ```
-core/       runtime-agnostic TypeScript on node: APIs: drivers, sessions, export, import, compare, store, secrets
+core/       runtime-agnostic TypeScript on node: APIs: sessions, export, import, compare, store, secrets
+engines/    one folder per database engine: manifest, driver, SQL dialect, editor support, UI strings, test database
 server/     thin Nitro layer: security middleware, /api/* routes, MCP tools; no database logic
 app/        Nuxt UI frontend, talks to /api/* only; native menus and dialogs through Tauri (app/utils/desktop.ts)
 launcher/   entry point of the server binary (colwerk-server), MCP stdio bridge
@@ -94,8 +95,8 @@ website/    colwerk.app and the documentation (Astro Starlight)
 - **Bounded results**: drivers read at most `rowLimit + 1` rows; exports and imports run on the server.
 - **Sidecar**: the desktop app starts `colwerk-server` and opens the URL it prints; the server ends when the app closes
   its stdin. Every `/api/*` request needs a random per-start token, foreign `Host`/`Origin` headers are rejected.
-- **Drivers** implement `Driver` in `core/drivers/<name>.ts`, are registered in `core/registry.ts` and added to
-  `tests/drivers.test.ts`. `connect()` opens exactly one connection, `cancel()` works during `execute()`.
+- **Engines** live in `engines/<name>/` (see [Engines](CONTRIBUTING.md#engines)). Their drivers implement `Driver`,
+  `connect()` opens exactly one connection, `cancel()` works during `execute()`.
 - **Native addons** (DuckDB) are embedded in the build (`scripts/duckdb-archive.ts`, verified by hash, platform and a
   test load) and unpacked at the first start; DuckDB extensions install on first use.
 

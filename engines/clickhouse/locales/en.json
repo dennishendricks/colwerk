@@ -1,0 +1,12 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "clickhouse": "Sends readonly = 2 with every request: reading and changing settings only. For real protection use a user with readonly = 1 in its settings profile."
+    }
+  },
+  "dataImport": {
+    "notes": {
+      "clickhouse": "ClickHouse has no transactions: each batch is one insert."
+    }
+  }
+}

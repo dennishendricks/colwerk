@@ -2,7 +2,7 @@
 // (`@duckdb/node-bindings-<platform>`) as a zstd-compressed tar (scripts/duckdb-archive.ts). At the first start of a
 // build (launcher/main.ts) its `duckdb.node` with the DuckDB library next to it is unpacked into the data directory,
 // as the addon cannot be loaded from inside the executable.
-// core/drivers/duckdb-native.ts loads it from the path in `globalThis.colwerkDuckdbLibrary`.
+// engines/duckdb/bindings.ts loads it from the path in `globalThis.colwerkDuckdbLibrary`.
 import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import process from 'node:process'

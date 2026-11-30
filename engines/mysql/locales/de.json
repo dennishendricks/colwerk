@@ -1,0 +1,15 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "mysql": "SET SESSION TRANSACTION READ ONLY, und Colwerk verweigert schreibende Anweisungen. Temporäre Tabellen bleiben beschreibbar und eine Sitzung kann es wieder abschalten; echten Schutz bietet nur ein Konto mit reinen SELECT-Rechten (GRANT SELECT ON db.* TO …)."
+    },
+    "socketHelp": {
+      "mysql": "Pfad zum Socket bzw. unter Windows zur Named Pipe. Ersetzt Host und Port."
+    }
+  },
+  "dataImport": {
+    "upsertHints": {
+      "mysql": "MySQL und MariaDB gleichen über jeden eindeutigen Schlüssel der Tabelle ab."
+    }
+  }
+}

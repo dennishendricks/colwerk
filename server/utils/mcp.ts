@@ -5,14 +5,15 @@ import {
   createMasker,
   type Dialect,
   drivers,
+  engines,
   isSelectStatement,
   type MaskOptions,
   maskMethodOf,
   maskViolation,
   ownMcpSessions,
   type QueryResult,
-  type SplitDialect,
   sqlDialect,
+  sqlDialects,
   type TableInfo,
 } from '#core'
 
@@ -59,7 +60,7 @@ export function sessionId(connection: ConnectionSummary): string {
   }
   if (!ownMcpSessions(connection)) return connection.id
   const id = `mcp:${connection.id}`
-  if (connection.dialect === 'duckdb') sandboxes.add(id)
+  if (engines[connection.dialect].capabilities.mcpSandbox) sandboxes.add(id)
   return id
 }
 
@@ -162,28 +163,7 @@ export async function tableOf(
   return info
 }
 
-export function quoteIdent(name: string, dialect: Dialect): string {
-  if (dialect === 'mysql') return `\`${name.replaceAll('`', '``')}\``
-  if (dialect === 'mssql') return `[${name.replaceAll(']', ']]')}]`
-  return `"${name.replaceAll('"', '""')}"`
-}
-
-// Opens a transaction that is never committed: closing the session rolls back whatever the statement
-// changed (SQLite: the session's connection refuses writes). Second line of defence behind `isSelectStatement`,
-// which is a text heuristic.
-// Oracle and HANA refuse writes inside a read-only transaction.
-// ClickHouse has no transactions: `readonly = 2` refuses writes for the rest of the session but still accepts the
-// settings Colwerk sends with every request.
-const GUARD: Record<SplitDialect, string> = {
-  postgres: 'begin read only',
-  mysql: 'start transaction read only',
-  mssql: 'set implicit_transactions on',
-  duckdb: 'begin transaction',
-  sqlite: 'pragma query_only = on',
-  clickhouse: 'set readonly = 2',
-  oracle: 'set transaction read only',
-  hana: 'set transaction read only',
-}
+export const quoteIdent = (name: string, dialect: Dialect) => sqlDialects[sqlDialect(dialect)].quoteIdent(name)
 
 /**
  * Checks that `sql` is one SELECT/WITH statement and, with masking on (connection option `maskMcp`), names no masked
@@ -212,7 +192,7 @@ export async function checkRead(
 }
 
 /**
- * Runs `fn` in a tab of its own inside the read-only guard (GUARD), closed afterwards. Database errors get a hint
+ * Runs `fn` in a tab of its own inside the dialect's `readOnlyGuard`, closed afterwards. Database errors get a hint
  * for the assistant: the dialect to write, or check-query after a timeout.
  */
 export async function guarded<T>(
@@ -225,9 +205,9 @@ export async function guarded<T>(
   try {
     return await dbCall(async () => {
       const id = sessionId(connection)
-      // On read-only connections the request setting already protects; setting `readonly` again may be refused.
-      if (!(dialect === 'clickhouse' && connection.readOnly)) {
-        await workbench.execute(tabId, id, GUARD[dialect], 1, QUERY_TIMEOUT_SECONDS, database)
+      // On read-only connections the session setting may already protect; setting it again may be refused.
+      if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
+        await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
       }
       return fn(tabId, id)
     })

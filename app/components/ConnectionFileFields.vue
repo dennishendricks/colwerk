@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Source of the connection dialog for dialects without a server: file sources, a Delta folder or a database file
+// Source of the connection dialog for engines without a server (their manifest's `form.target`): data files and URLs,
+// a folder or a database file
 import type { ConnectionInput } from '#core'
 
 defineProps<{
@@ -13,14 +14,16 @@ const sources = defineModel<string>('sources', { default: '' })
 const clearPassword = defineModel<boolean>('clearPassword', { default: false })
 const toast = useToast()
 const { t } = useI18n()
+const { drivers } = useConnections()
+const target = computed(() => drivers.value.find((d) => d.dialect === form.value.dialect)?.form.target)
 
 // Native dialog: the page itself cannot learn the path of a picked file.
 const picking = ref(false)
 async function pickFile() {
   picking.value = true
   try {
-    const delta = form.value.dialect === 'delta'
-    const path = await fileDialog(delta ? 'folder' : 'open', t(delta ? 'dialog.openFolder' : 'dialog.open'))
+    const folder = target.value === 'folder'
+    const path = await fileDialog(folder ? 'folder' : 'open', t(folder ? 'dialog.openFolder' : 'dialog.open'))
     if (path) form.value.file = path
   } catch (e) {
     toast.add({
@@ -36,7 +39,7 @@ async function pickFile() {
 </script>
 
 <template>
-  <template v-if="form.dialect === 'files'">
+  <template v-if="target === 'sources'">
     <UFormField :label="t('connection.sources')" :help="t('connection.sourcesHelp')" class="col-span-2">
       <UTextarea
         v-model="sources"
@@ -90,7 +93,7 @@ async function pickFile() {
     </template>
   </template>
   <UFormField
-    v-else-if="form.dialect === 'delta'"
+    v-else-if="target === 'folder'"
     :label="t('connection.deltaFolder')"
     :help="t('connection.deltaFolderHelp')"
     required

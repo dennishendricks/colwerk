@@ -1,6 +1,7 @@
 import { identifier } from './sql-ident.ts'
 import { literalEnd, splitStatements, type SplitDialect } from './sql-split.ts'
 import type { ForeignKeyInfo } from '../../core/types.ts'
+import { sqlDialects } from '../../engines/index.ts'
 
 // Name resolution for the editor: which tables, CTEs and derived tables a query names, and with which columns.
 // Not a SQL parser: it finds FROM clauses, CTEs and subqueries well enough for completion and linting, and gives
@@ -91,7 +92,7 @@ export function tokenize(sql: string, dialect: SplitDialect): Token[] {
     if (end !== undefined) {
       if (!'-/#'.includes(ch)) {
         const close = { '"': '"', '`': '`', '[': ']' }[ch]
-        const quoted = close && !(dialect === 'mysql' && ch === '"')
+        const quoted = close && !(sqlDialects[dialect].split.doubleQuotedStrings && ch === '"')
         const raw = sql.slice(i, end)
         tokens.push({
           kind: quoted ? 'quoted' : 'literal',
@@ -406,7 +407,7 @@ export function analyse(sql: string, dialect: SplitDialect, model?: SchemaModel)
     return block
   }
 
-  for (const range of splitStatements(sql, dialect, { blankLines: dialect === 'mssql' })) {
+  for (const range of splitStatements(sql, dialect, { blankLines: !!sqlDialects[dialect].split.optionalSemicolons })) {
     const a = tokens.findIndex((t) => t.from >= range.from)
     if (a === -1) break
     let b = a

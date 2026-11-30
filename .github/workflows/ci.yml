@@ -47,7 +47,8 @@ jobs:
               - 'launcher/native.ts'
               - 'core/data-dir.ts'
               - 'core/registry.ts'
-              - 'core/drivers/duckdb*.ts'
+              - 'engines/drivers.ts'
+              - 'engines/duckdb/**'
               - 'tests/duckdb-archive*.ts'
 
   check:

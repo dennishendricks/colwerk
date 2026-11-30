@@ -44,7 +44,7 @@
 - `components/ResultExportBar.vue`
 - `components/ResultGrid.vue`
 - `components/ResultSwitcher.vue`
-- `components/SchemaTree.vue`: **25 KB: grep, then read in parts**
+- `components/SchemaTree.vue`: **24 KB: grep, then read in parts**
 - `components/SecretInput.vue`
 - `components/SessionMonitorModal.vue`
 - `components/SettingsModal.vue`
@@ -56,7 +56,7 @@
 - `components/TourSpotlight.vue`
 - `components/UnlockModal.vue`
 - `components/VariablesModal.vue`
-- `composables/connection-form.ts`: State of the connection dialog: the form, which fields the dialect and login show, and the payload to save
+- `composables/connection-form.ts`: State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the payload to save
 - `composables/connections.ts`: exports useConnections, useConnectionToggle
 - `composables/data-files.ts`: exports urlPromptOpen, dropActive, useDataFiles
 - `composables/data-import.ts`: State and actions of the data import wizard (DataImportModal and its step components), one instance per modal
@@ -109,7 +109,7 @@
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
 - `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs
 - `utils/diagnostics.ts`: exports exportDiagnostics
-- `utils/dialect.ts`: Helpers from core/types.ts, re-exported for the app's auto-imports
+- `utils/dialect.ts`: Helpers from core/types.ts and the SQL dialects of engines/, re-exported for the app's auto-imports
 - `utils/duration.ts`: exports formatDuration, formatClock
 - `utils/er-model.ts`: exports ErColumn, ErTable, ErRelation, ErModel, tableKey, buildErModel, toMermaid, toDbml, ErNode, ErEdge, +3 more
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
@@ -121,7 +121,7 @@
 - `utils/showplan.ts`: exports PlanOperator, MissingIndex, PlanStatement, isShowplan, parseShowplan
 - `utils/sql-assist.ts`: exports assistCompletion, assistLinter
 - `utils/sql-format.ts`: exports formatSql
-- `utils/sql-functions.ts`: exports SqlFunction, SQL_FUNCTIONS
+- `utils/sql-functions.ts`: exports SQL_FUNCTIONS
 - `utils/sql-guard.ts`: The checks live in core; re-exported for the app's auto-imports
 - `utils/sql-ident.ts`: exports identifier
 - `utils/sql-lint.ts`: exports LintOptions, SqlDiagnostic, lintSql

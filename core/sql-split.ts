@@ -1,4 +1,6 @@
-export type SplitDialect = 'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse' | 'oracle' | 'hana'
+import { type SplitDialect, sqlDialects } from '../engines/index.ts'
+
+export type { SplitDialect }
 
 export interface StatementRange {
   from: number
@@ -14,7 +16,7 @@ export interface SplitOptions {
 
 /**
  * Splits a script into statement ranges at `;` outside of strings, quoted identifiers and comments, the way the
- * dialect's own client (psql, mysql, sqlcmd, …) does:
+ * dialect's own client (psql, mysql, sqlcmd, …) does; the dialect's `split` rules (core/dialect.ts) decide:
  * - dollar quoting (postgres, duckdb, clickhouse), `E'…'` escape strings (postgres, duckdb), nested block comments
  *   (postgres, duckdb, mssql, clickhouse), and `;` inside parentheses (postgres, duckdb: `create rule … do (…; …)`);
  * - backslash escapes and `#` comments (mysql, clickhouse), `--` comments only before whitespace (mysql);
@@ -38,7 +40,7 @@ export function splitStatements(
   let parens = 0
   let delimiter = ';'
   const n = sql.length
-  const countParens = dialect === 'postgres' || dialect === 'duckdb'
+  const rules = sqlDialects[dialect].split
 
   const push = (end: number, times = 1) => {
     let from = start
@@ -53,7 +55,7 @@ export function splitStatements(
   let headerAt = -1
   let header = false
   const inBody = () => {
-    const routine = ROUTINE[dialect]
+    const routine = rules.routine
     if (!routine) return false
     if (headerAt !== start) {
       headerAt = start
@@ -63,9 +65,7 @@ export function splitStatements(
           .toLowerCase(),
       )
     }
-    return (
-      header && (dialect === 'mssql' || dialect === 'oracle' || bodyOpen(maskLiterals(sql.slice(start, i), dialect)))
-    )
+    return header && (!!rules.routineToBatchEnd || bodyOpen(maskLiterals(sql.slice(start, i), dialect)))
   }
 
   while (i < n) {
@@ -73,13 +73,13 @@ export function splitStatements(
     const end = literalEnd(sql, dialect, i)
     if (end !== undefined) {
       i = end
-    } else if (countParens && (ch === '(' || ch === ')')) {
+    } else if (rules.countParens && (ch === '(' || ch === ')')) {
       parens = Math.max(0, parens + (ch === '(' ? 1 : -1))
       i++
     } else if (semicolons && sql.startsWith(delimiter, i) && !parens && !(delimiter === ';' && inBody())) {
       push(i)
       start = i += delimiter.length
-    } else if (dialect === 'mysql' && (ch === 'd' || ch === 'D') && atLineStart(sql, i)) {
+    } else if (rules.delimiterDirective && (ch === 'd' || ch === 'D') && atLineStart(sql, i)) {
       const eol = lineEnd(sql, i)
       const directive = /^delimiter[ \t]+(\S+)/i.exec(sql.slice(i, eol))
       // Only where a statement starts, as in the mysql client.
@@ -89,7 +89,7 @@ export function splitStatements(
       } else {
         i++
       }
-    } else if (dialect === 'mssql' && (ch === 'G' || ch === 'g') && atLineStart(sql, i)) {
+    } else if (rules.goBatches && (ch === 'G' || ch === 'g') && atLineStart(sql, i)) {
       const eol = lineEnd(sql, i)
       const go = /^go(?:[ \t]+(\d+))?[ \t]*(?:--.*)?$/i.exec(sql.slice(i, eol).trimEnd())
       if (go) {
@@ -98,7 +98,7 @@ export function splitStatements(
       } else {
         i++
       }
-    } else if (dialect === 'oracle' && ch === '/' && atLineStart(sql, i) && !sql.slice(i + 1, lineEnd(sql, i)).trim()) {
+    } else if (rules.slashLines && ch === '/' && atLineStart(sql, i) && !sql.slice(i + 1, lineEnd(sql, i)).trim()) {
       push(i)
       start = i = Math.min(n, lineEnd(sql, i) + 1)
     } else if (ch === '\n' && blankLines && !sql.slice(sql.lastIndexOf('\n', i - 1) + 1, i).trim() && !inBody()) {
@@ -180,18 +180,17 @@ export function literalEnd(sql: string, dialect: SplitDialect, i: number): numbe
     return n
   }
 
-  const escapes = dialect === 'mysql' || dialect === 'clickhouse'
-  const pg = dialect === 'postgres' || dialect === 'duckdb'
-  // MySQL only takes `--` as a comment before whitespace or a control character: `1--1` is `1 - -1`.
+  const rules = sqlDialects[dialect].split
+  const escapes = !!rules.backslashEscapes
   const lineComment =
-    (ch === '-' && next === '-' && (dialect !== 'mysql' || i + 2 >= n || /[\s\p{Cc}]/u.test(sql[i + 2]!))) ||
-    (ch === '#' && escapes)
+    (ch === '-' && next === '-' && (!rules.dashCommentNeedsSpace || i + 2 >= n || /[\s\p{Cc}]/u.test(sql[i + 2]!))) ||
+    (ch === '#' && rules.hashComments)
   if (lineComment) {
     const eol = sql.indexOf('\n', i)
     return eol === -1 ? n : eol + 1
   }
   if (ch === '/' && next === '*') {
-    const nested = pg || dialect === 'mssql' || dialect === 'clickhouse'
+    const nested = rules.nestedComments
     let depth = 0
     for (let j = i; j < n; j++) {
       if (sql.startsWith('/*', j) && (nested || !depth)) {
@@ -204,9 +203,9 @@ export function literalEnd(sql: string, dialect: SplitDialect, i: number): numbe
     }
     return n
   }
-  // Oracle alternative quoting `q'[…]'` (also `nq'…'`): ends at the closing delimiter followed by `'`.
+  // Alternative quoting `q'[…]'` (also `nq'…'`): ends at the closing delimiter followed by `'`.
   if (
-    dialect === 'oracle' &&
+    rules.alternativeQuotes &&
     (ch === 'q' || ch === 'Q') &&
     next === "'" &&
     !IDENT.test((/[nN]/.test(sql[i - 1] ?? '') ? sql[i - 2] : sql[i - 1]) ?? '')
@@ -218,31 +217,21 @@ export function literalEnd(sql: string, dialect: SplitDialect, i: number): numbe
     return end === -1 ? n : end + 2
   }
   // `E'…'`: escape string with backslash escapes (not part of an identifier like `name'…'`, which is invalid anyway).
-  if (ch === "'") return quoted("'", escapes || (pg && /[eE]/.test(sql[i - 1] ?? '') && !IDENT.test(sql[i - 2] ?? '')))
+  if (ch === "'")
+    return quoted(
+      "'",
+      escapes || (!!rules.escapeStrings && /[eE]/.test(sql[i - 1] ?? '') && !IDENT.test(sql[i - 2] ?? '')),
+    )
   if (ch === '"') return quoted('"', escapes)
-  if (ch === '`' && (escapes || dialect === 'sqlite')) return quoted('`', dialect === 'clickhouse')
-  if (ch === '[' && (dialect === 'mssql' || dialect === 'sqlite')) return quoted(']', false)
+  if (ch === '`' && rules.backticks) return quoted('`', rules.backticks === 'escaped')
+  if (ch === '[' && rules.brackets) return quoted(']', false)
   // A tag does not start with a digit (`$1` is a parameter), and `$` inside an identifier (`a$b`) starts nothing.
-  if (ch === '$' && (pg || dialect === 'clickhouse') && !IDENT.test(sql[i - 1] ?? '')) {
+  if (ch === '$' && rules.dollarQuotes && !IDENT.test(sql[i - 1] ?? '')) {
     const tag = /^\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/u.exec(sql.slice(i, i + 256))?.[0]
     if (!tag) return
     const end = sql.indexOf(tag, i + tag.length)
     return end === -1 ? n : end + tag.length
   }
-}
-
-/** Statements whose body contains `;` itself (see `bodyOpen`); tested on the masked, lowercased statement start. */
-const ROUTINE: Partial<Record<SplitDialect, RegExp>> = {
-  sqlite: /^create\s+(temp\s+|temporary\s+)?trigger\b/,
-  // `begin atomic … end` (SQL-standard body); bodies in dollar quotes are masked.
-  postgres: /^create\s+(or\s+replace\s+)?(function|procedure)\b/,
-  mysql: /^create\s+(or\s+replace\s+)?(definer\s*=\s*\S+\s+)?(aggregate\s+)?(procedure|function|trigger|event)\b/,
-  // The body runs to the end of the batch (`GO`).
-  mssql: /^(create(\s+or\s+alter)?|alter)\s+(proc|procedure|function|trigger|view)\b/,
-  // PL/SQL: blocks and units end at a `/` line only (SQL*Plus).
-  oracle:
-    /^(declare|begin)\b|^create\s+(or\s+replace\s+)?((editionable|noneditionable)\s+)?(procedure|function|package|trigger|type)\b/,
-  hana: /^do\b|^create\s+(or\s+replace\s+)?(procedure|function|trigger)\b/,
 }
 
 /** `begin` (or `case`) without its `end` in the masked statement text; `end if` etc. close no block (mysql, hana). */
@@ -271,7 +260,7 @@ function lineEnd(sql: string, i: number): number {
  * In mssql, where `;` is optional, blank lines separate statements as well.
  */
 export function statementAt(sql: string, dialect: SplitDialect, cursor: number): StatementRange | undefined {
-  const ranges = splitStatements(sql, dialect, { blankLines: dialect === 'mssql' })
+  const ranges = splitStatements(sql, dialect, { blankLines: !!sqlDialects[dialect].split.optionalSemicolons })
   return (
     ranges.find((r) => cursor >= r.from && cursor <= r.to) ??
     ranges.filter((r) => r.to <= cursor).at(-1) ??
@@ -318,9 +307,7 @@ function readOnlyCode(sql: string, dialect: SplitDialect, start: RegExp): boolea
   const ranges = splitStatements(sql, dialect)
   if (ranges.length !== 1) return false
   let code = maskLiterals(sql.slice(ranges[0]!.from, ranges[0]!.to), dialect).trim().toLowerCase()
-  // DuckDB's `unpivot … into name … value …` only names output columns.
-  if (dialect === 'duckdb') code = code.replace(/\binto\s+name\b/g, '')
-  // MSSQL's join and query hints (`inner merge join`, `option (merge union)`) only pick an algorithm.
-  if (dialect === 'mssql') code = code.replace(/\bmerge\s+(join|union)\b/g, '')
+  const noise = sqlDialects[dialect].split.readOnlyNoise
+  if (noise) code = code.replace(noise, '')
   return start.test(code) && !SIDE_EFFECT.test(code)
 }

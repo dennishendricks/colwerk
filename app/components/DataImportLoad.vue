@@ -4,7 +4,12 @@ import type { DataImport } from '~/composables/data-import'
 
 const props = defineProps<{ wizard: DataImport }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+// Notes of the target's dialect, from its engine's locale file (engines/<name>/locales).
+const note = (kind: 'upsertHints' | 'notes') => {
+  const key = `dataImport.${kind}.${targetDialect.value}`
+  return te(key) ? t(key) : undefined
+}
 const {
   running,
   summary,
@@ -47,9 +52,7 @@ const strategyItems = computed(() =>
           @update:model-value="toggleKey(c.name)"
         />
       </div>
-      <p v-if="targetDialect === 'mysql'" class="mt-1 text-xs text-muted">
-        {{ t('dataImport.upsertMysqlHint') }}
-      </p>
+      <p v-if="note('upsertHints')" class="mt-1 text-xs text-muted">{{ note('upsertHints') }}</p>
     </UFormField>
     <UFormField :label="t('dataImport.onError')">
       <URadioGroup
@@ -63,7 +66,7 @@ const strategyItems = computed(() =>
     <UFormField :label="t('dataImport.batchSize')">
       <UInputNumber v-model="batchSize" :min="1" :max="maxBatch" :step="100" :step-snapping="false" class="w-40" />
     </UFormField>
-    <p v-if="targetDialect === 'clickhouse'" class="text-sm text-muted">{{ t('dataImport.clickhouseNote') }}</p>
+    <p v-if="note('notes')" class="text-sm text-muted">{{ note('notes') }}</p>
   </template>
   <template v-if="running">
     <UProgress />

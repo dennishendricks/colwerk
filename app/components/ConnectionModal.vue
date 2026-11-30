@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ConnectionSummary, SplitDialect } from '#core'
+import type { ConnectionSummary } from '#core'
 
 const props = defineProps<{ connection?: ConnectionSummary }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -19,7 +19,8 @@ const {
   driver,
   authItems,
   isEntra,
-  lakehouse,
+  has,
+  catalog,
   hostField,
   databaseField,
   showUser,
@@ -99,8 +100,8 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
           <UFormField
             :label="t(`connection.${hostField.label}`)"
             :help="hostField.help && t(`connection.${hostField.help}`)"
-            :required="lakehouse"
-            :class="lakehouse ? 'col-span-2' : undefined"
+            :required="catalog"
+            :class="catalog ? 'col-span-2' : undefined"
           >
             <UInput
               v-model="form.host"
@@ -111,12 +112,12 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
               :spellcheck="false"
             />
           </UFormField>
-          <UFormField v-if="!lakehouse" :label="t('connection.port')">
+          <UFormField v-if="!catalog" :label="t('connection.port')">
             <!-- ClickHouse serves HTTPS on another port. -->
             <UInput
               v-model.number="form.port"
               type="number"
-              :placeholder="form.dialect === 'clickhouse' && form.ssl ? '8443' : String(driver.defaultPort ?? '')"
+              :placeholder="String((form.ssl && driver.defaultTlsPort) || (driver.defaultPort ?? ''))"
               class="w-full"
             />
           </UFormField>
@@ -168,13 +169,13 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
           <UFormField
             v-if="showUser"
             :label="
-              form.dialect === 'mssql' && form.auth === 'entra-interactive'
+              driver.form.entraUserFromToken && form.auth === 'entra-interactive'
                 ? t('connection.account')
                 : t('connection.user')
             "
             :help="
               isEntra
-                ? form.dialect === 'mssql'
+                ? driver.form.entraUserFromToken
                   ? t('connection.accountHelp')
                   : t('connection.entraUserHelp')
                 : undefined
@@ -204,8 +205,8 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
               {{ t(`connection.entraHelp.${form.auth}`) }}
             </p>
           </UFormField>
-          <!-- Lakehouses take https from their URL. -->
-          <UFormField v-if="!lakehouse" class="col-span-2">
+          <!-- Catalogs take https from their URL. -->
+          <UFormField v-if="!catalog" class="col-span-2">
             <USwitch v-model="form.ssl" :label="t('connection.useTls')" />
           </UFormField>
         </template>
@@ -241,14 +242,14 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
                 :mcp-login-available="mcpLoginAvailable"
               />
               <UFormField
-                v-if="form.dialect === 'duckdb' && form.file && form.file !== ':memory:'"
+                v-if="has('v1Storage') && form.file && form.file !== ':memory:'"
                 class="col-span-2"
                 :help="t('connection.v1StorageHelp')"
               >
                 <USwitch v-model="form.v1Storage" :label="t('connection.v1Storage')" />
               </UFormField>
               <UFormField
-                v-if="form.dialect === 'duckdb'"
+                v-if="has('mcpExternalAccess')"
                 class="col-span-2"
                 :help="t('connection.mcpExternalAccessHelp')"
               >
@@ -288,7 +289,7 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
               </UFormField>
               <UFormField
                 class="col-span-2"
-                :help="t(`connection.readOnlyHelps.${lakehouse ? 'lakehouse' : form.dialect}`)"
+                :help="t(`connection.readOnlyHelps.${driver?.form.readOnlyHelp ?? form.dialect}`)"
               >
                 <USwitch v-model="form.readOnly" :label="t('connection.readOnly')" />
               </UFormField>
@@ -302,7 +303,7 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
                   @update:model-value="(v) => (form.requireWhere = v)"
                 />
               </UFormField>
-              <template v-if="planCheckDialects.includes(form.dialect as SplitDialect)">
+              <template v-if="form.dialect && planCheckDialects.includes(sqlDialect(form.dialect))">
                 <UFormField class="col-span-2" :help="t('connection.checkPlanHelp')">
                   <USwitch
                     :model-value="form.checkPlan ?? !!form.confirmWrites"

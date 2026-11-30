@@ -1,5 +1,6 @@
 import { analyse, columnsOf, findTable, scopeOf, blockAt, visibleName, type SchemaModel } from './sql-scope.ts'
 import type { SplitDialect } from './sql-split.ts'
+import { sqlDialects } from '../../engines/index.ts'
 
 export interface LintOptions {
   /** Unknown tables and columns, ambiguous columns. */
@@ -16,11 +17,6 @@ export interface SqlDiagnostic {
   params: Record<string, string>
 }
 
-// DuckDB reads files and lakehouse catalogs and ClickHouse has table functions and dynamic schemas: unknown names
-// there are no mistakes. Everyone else has the loaded schema as the truth.
-const CHECKS_NAMES = new Set<SplitDialect>(['postgres', 'mysql', 'mssql', 'sqlite'])
-// Catalog tables that are not listed as tables of a schema.
-const SYSTEM_TABLE: Partial<Record<SplitDialect, string>> = { postgres: 'pg_', mssql: 'sys', sqlite: 'sqlite_' }
 const SYSTEM_COLUMNS = new Set(['ctid', 'xmin', 'xmax', 'cmin', 'cmax', 'tableoid', 'rowid', 'oid', '_rowid_'])
 // Parentheses that hold no columns of the query: functions with keywords instead of arguments (`extract(year from d)`)
 // and the column list of MERGE's `when not matched then insert (a, b)`.
@@ -48,14 +44,16 @@ export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, 
       if (isName(j) && j > i + 1) created.add(tokens[j]!.text.toLowerCase())
     }
 
-    if (CHECKS_NAMES.has(dialect)) {
+    // Where unknown names are no mistakes (files, table functions), the dialect leaves `checkNames` off.
+    const { checkNames, systemTablePrefix: prefix } = sqlDialects[dialect].lint
+    if (checkNames) {
       for (const block of blocks) {
         for (const s of block.sources) {
           if (s.kind !== 'table' || s.parts > 2) continue
           const name = s.name.toLowerCase()
           // `update t set … from orders t`: the target is the alias of another source.
           const alias = !s.schema && block.sources.some((o) => o !== s && visibleName(o).toLowerCase() === name)
-          const system = !s.schema && SYSTEM_TABLE[dialect] && name.startsWith(SYSTEM_TABLE[dialect])
+          const system = !s.schema && prefix && name.startsWith(prefix)
           if (/^[#@$]/.test(name) || name === 'dual' || created.has(name) || alias || system) continue
           // Only where the tables of the schema are loaded.
           const loaded = s.schema

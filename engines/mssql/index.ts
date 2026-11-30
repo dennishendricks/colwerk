@@ -1,0 +1,38 @@
+// SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts).
+import { defineEngine } from '../../core/engine.ts'
+import { entraAuths } from '../../core/types.ts'
+
+export const mssql = defineEngine({
+  dialect: 'mssql',
+  label: 'SQL Server',
+  sql: 'mssql',
+  defaultPort: 1433,
+  auths: ['password', 'windows', ...entraAuths],
+  capabilities: {
+    supportsCancel: true,
+    supportsSchemas: true,
+    supportsNetwork: true,
+    supportsDatabases: true,
+    sessionActions: ['terminate'],
+    supportsSsh: true,
+    supportsDryRun: true,
+    supportsEditing: true,
+    supportsImport: true,
+  },
+  // tedious: socket error, connection closed
+  connectionLost: ['ESOCKET', 'ECONNCLOSED'],
+  form: {
+    target: 'server',
+    options: [
+      'instanceName',
+      'connectRetries',
+      'language',
+      'dateFormat',
+      'readOnlyIntent',
+      'multiSubnetFailover',
+      'sslServerName',
+      'sslStrict',
+    ],
+    entraUserFromToken: true,
+  },
+})

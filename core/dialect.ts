@@ -1,0 +1,253 @@
+// Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers
+// that work on a dialect object. Imports nothing but types, so the engines can import it without a cycle.
+import type { Scan } from './plan-check.ts'
+import type { CellValue, QueryResult, Session } from './types.ts'
+
+/** How the statement splitter (core/sql-split.ts) reads the dialect's scripts. */
+export interface SplitRules {
+  /** `;` inside parentheses does not end a statement (`create rule … do (…; …)`). */
+  countParens?: boolean
+  /** Backslash escapes in strings and double-quoted identifiers. */
+  backslashEscapes?: boolean
+  /** `#` starts a line comment. */
+  hashComments?: boolean
+  /** `--` starts a comment only before whitespace or a control character: `1--1` is `1 - -1`. */
+  dashCommentNeedsSpace?: boolean
+  /** Block comments nest. */
+  nestedComments?: boolean
+  /** `E'…'` escape strings with backslash escapes. */
+  escapeStrings?: boolean
+  /** `$tag$…$tag$` strings. */
+  dollarQuotes?: boolean
+  /** Backtick-quoted identifiers, `escaped`: with backslash escapes. */
+  backticks?: 'plain' | 'escaped'
+  /** `[…]` identifiers. */
+  brackets?: boolean
+  /** Alternative quoting `q'[…]'` (also `nq'…'`). */
+  alternativeQuotes?: boolean
+  /** Double quotes enclose strings, not identifiers. */
+  doubleQuotedStrings?: boolean
+  /** Start of routines and triggers whose body contains `;` itself; tested on the masked, lowercased statement. */
+  routine?: RegExp
+  /** A routine's body runs to the end of the batch (or `/` line), not to its `end`. */
+  routineToBatchEnd?: boolean
+  /** `DELIMITER` lines of the client: the following statements end at the new delimiter. */
+  delimiterDirective?: boolean
+  /** `GO [count]` on its own line ends a batch. */
+  goBatches?: boolean
+  /** `/` on its own line ends a statement. */
+  slashLines?: boolean
+  /** `;` is optional, so blank lines separate statements too (statement under the cursor). */
+  optionalSemicolons?: boolean
+  /** Phrases that read like writes but only name columns or pick an algorithm; removed before read-only checks. */
+  readOnlyNoise?: RegExp
+}
+
+/** Dialect-independent column type of the data import (core/import-sql.ts). */
+export type Canonical =
+  { kind: SimpleKind } | { kind: 'decimal'; precision?: number; scale?: number } | { kind: 'text'; length?: number }
+
+export type SimpleKind =
+  | 'boolean'
+  | 'smallint'
+  | 'integer'
+  | 'bigint'
+  | 'real'
+  | 'double'
+  | 'date'
+  | 'time'
+  | 'timestamp'
+  | 'timestamptz'
+  | 'uuid'
+  | 'json'
+  | 'binary'
+
+export interface ImportColumn {
+  name: string
+  type: string
+}
+
+export interface ExplainContext {
+  session: Session
+  statement: string
+  /** Runs the statement too, to show the actual plan (only where `analyze` is true). */
+  analyze: boolean
+  /** Runs SQL in the session with the plan's timeout and row limit (or `rowLimit`). */
+  run: (sql: string, rowLimit?: number) => Promise<QueryResult>
+  /** The session can no longer be used (an option could not be switched off again). */
+  dropSession: () => Promise<void>
+}
+
+export interface SqlDialect {
+  id: string
+  split: SplitRules
+  /** Unquoted names that mean the same name, so generated SQL needs no quotes (Postgres folds to lower case). */
+  plainIdent: RegExp
+  /** Quoted identifier; always quoted, so reserved words and any case survive. */
+  quoteIdent(name: string): string
+  stringLiteral(value: string): string
+  booleanLiteral(value: boolean): string
+  /** Literal of binary data, `hex` without `0x`. */
+  binaryLiteral(hex: string): string
+  /** Literal of an ISO 8601 timestamp; `digits` of its fraction of a second. */
+  timestampLiteral(value: string, digits: number): string
+  /** Text typed into the result grid as it goes into a string literal (MySQL: timestamps without `T` and `Z`). */
+  editText?(text: string): string
+  /** Rows a single INSERT … VALUES may hold. */
+  maxInsertRows: number
+  /** The n-th positional parameter (1-based) of a statement template. */
+  param(n: number): string
+  /** SELECT of the first `n` rows. */
+  selectFirst(columns: string, from: string, n: number): string
+  /** Statements of a transaction; undefined: the database has none. */
+  transaction?: { begin: string; commit: string; rollback: string }
+  /**
+   * Puts a session of MCP clients into a state that refuses writes (server/utils/mcp.ts), usually a transaction that
+   * is never committed: closing the session rolls back whatever the statement changed. Second line of defence behind
+   * `isSelectStatement`, which is a text heuristic.
+   */
+  readOnlyGuard: string
+  // Data import (core/import-sql.ts)
+  /** Canonical type of a type name as this dialect's driver reports it, before the generic rules; `lower` lowercased. */
+  sourceType?(name: string, lower: string): Canonical | undefined
+  types: Record<SimpleKind, string>
+  decimalType(c: { precision?: number; scale?: number }): string
+  /** Text column, `key`: part of the primary key. */
+  textType(length: number | undefined, key: boolean): string
+  createTable?(table: string, columns: (ImportColumn & { key: boolean })[]): string
+  truncate(table: string): string
+  /** One statement inserting `rows` and updating those whose `keys` exist; undefined: no upserts. */
+  upsert?(table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]): string
+  // Editing in the result grid (core/table-edit.ts)
+  booleanType: RegExp
+  /** Types the grid cannot write, beyond the generated and computed ones. */
+  readOnlyType?: RegExp
+  /** UPDATE … SET c = DEFAULT is accepted. */
+  updateToDefault: boolean
+  /** Tail of an INSERT of a row with only default values. */
+  insertDefaults: string
+  // Execution plans (core/plans.ts)
+  explain(ctx: ExplainContext): Promise<{ plan: string; format?: 'showplan' }>
+  /** The plan with runtime statistics is available (`explain` with `analyze`). */
+  analyze: boolean
+  /** Plan check: tables the plan of a statement reads completely; `dml`: INSERT, UPDATE and DELETE are checked too. */
+  planCheck?: {
+    scans(ctx: Omit<ExplainContext, 'analyze'>): Promise<Scan[]>
+    dml: boolean
+  }
+  /** Before a dry run of `statement` (MySQL: refuses tables that cannot roll back). */
+  checkDryRun?(session: Session, statement: string): Promise<void>
+  // Editor (app/utils/sql-lint.ts)
+  lint: {
+    /** Unknown tables and columns are mistakes (the loaded schema is the truth). */
+    checkNames: boolean
+    /** Catalog tables that are not listed as tables of a schema. */
+    systemTablePrefix?: string
+  }
+}
+
+const doubled = (value: string, quote: string) => value.replaceAll(quote, quote + quote)
+
+/** Defaults of standard SQL; a dialect spreads them and overrides what differs. */
+export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textType' | 'explain'> = {
+  split: {},
+  plainIdent: /^[A-Za-z_][A-Za-z0-9_$]*$/,
+  quoteIdent: (name) => `"${doubled(name, '"')}"`,
+  stringLiteral: (value) => `'${doubled(value, "'")}'`,
+  booleanLiteral: (value) => (value ? 'TRUE' : 'FALSE'),
+  binaryLiteral: (hex) => `X'${hex}'`,
+  timestampLiteral(value) {
+    return this.stringLiteral(value)
+  },
+  maxInsertRows: Infinity,
+  param: () => '?',
+  selectFirst: (columns, from, n) => `select ${columns} from ${from} limit ${n};`,
+  transaction: { begin: 'begin transaction', commit: 'commit', rollback: 'rollback' },
+  readOnlyGuard: 'set transaction read only',
+  truncate: (table) => `truncate table ${table}`,
+  upsert(this: SqlDialect, table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]) {
+    return onConflictUpsert(this, table, columns, keys, rows)
+  },
+  booleanType: /^bool(ean)?$/i,
+  updateToDefault: false,
+  insertDefaults: 'default values',
+  analyze: true,
+  lint: { checkNames: false },
+}
+
+/** `schema.table` (any number of parts), each part quoted. */
+export const qualified = (d: SqlDialect, parts: string[]) => parts.map((p) => d.quoteIdent(p)).join('.')
+
+// Wrappers of ClickHouse types (`Nullable(Int32)`) are skipped.
+const WRAPPED = /^(?:(?:nullable|lowcardinality)\()*/i
+const NUMERIC_TYPE =
+  /^(?:u?int\d*|tinyint|smallint|mediumint|bigint|integer|hugeint|uhugeint|ubigint|uinteger|usmallint|utinyint|decimal|smalldecimal|numeric|number|dec|float\d*|binary_float|binary_double|double|real|money|smallmoney)\b/i
+const BINARY_TYPE = /^(?:bytea|blob|tinyblob|mediumblob|longblob|binary|varbinary|image|raw|long raw)\b/i
+const TEMPORAL_TYPE = /date|time/i
+const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
+const HEX = /^0x(?:[0-9a-f]{2})*$/i
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})?$/
+
+/** Literal of `value` for a column of `type` (empty: unknown type, numbers and binary stay strings). */
+export function literal(d: SqlDialect, value: CellValue, type = ''): string {
+  if (value === null) return 'NULL'
+  if (typeof value === 'boolean') return d.booleanLiteral(value)
+  if (typeof value === 'number') return String(value)
+  // Arrays, structs and maps as JSON text: fits JSON columns, other types may need a cast.
+  if (typeof value === 'object') return d.stringLiteral(JSON.stringify(value))
+  const t = type.replace(WRAPPED, '')
+  if (NUMERIC_TYPE.test(t) && NUMBER.test(value)) return value
+  if (BINARY_TYPE.test(t) && HEX.test(value)) return d.binaryLiteral(value.slice(2))
+  const ts = TEMPORAL_TYPE.test(t) ? value.match(TIMESTAMP) : null
+  if (ts) return d.timestampLiteral(value, ts[1]?.length ?? 0)
+  return d.stringLiteral(value)
+}
+
+/** `2024-01-02T03:04:05.123456+01:00` → `2024-01-02 02:04:05.123456` (UTC, without zone). */
+export function utcText(value: string): string {
+  const [, base = '', frac, zone] = value.match(/^(.*?:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})?$/) ?? []
+  const shifted = zone && zone !== 'Z' ? new Date(`${base}${zone}`).toISOString().slice(0, 19) : base
+  return `${shifted.replace('T', ' ')}${frac ? `.${frac}` : ''}`
+}
+
+/** One INSERT of `rows`, whose values are in the order of `columns`; without trailing semicolon. */
+export function insertRows(d: SqlDialect, table: string[], columns: ImportColumn[], rows: CellValue[][]): string {
+  const values = rows.map((row) => `(${columns.map((c, i) => literal(d, row[i] ?? null, c.type)).join(', ')})`)
+  return `insert into ${qualified(d, table)} (${columns.map((c) => d.quoteIdent(c.name)).join(', ')}) values\n  ${values.join(',\n  ')}`
+}
+
+/** DECIMAL of at most `max` digits, (38, 10) without precision of the source; `name` of the type. */
+export const boundedDecimal =
+  (max: number, name = 'decimal') =>
+  (c: { precision?: number; scale?: number }) => {
+    const precision = Math.min(c.precision ?? 38, max)
+    const scale = Math.min(c.precision === undefined ? 10 : (c.scale ?? 0), precision)
+    return `${name}(${precision},${scale})`
+  }
+
+/** Plan from a prefixed EXPLAIN whose last column holds the plan text, one row per line. */
+export async function explainLines(
+  ctx: ExplainContext,
+  prefix: string,
+  line: (row: CellValue[]) => string = (r) => String(r.at(-1)),
+): Promise<string> {
+  const result = await ctx.run(`${prefix} ${ctx.statement}`)
+  return result.resultSets.map((set) => set.rows.map(line).join('\n')).join('\n\n')
+}
+
+/** INSERT … ON CONFLICT (PostgreSQL, SQLite, DuckDB). */
+export function onConflictUpsert(
+  d: SqlDialect,
+  table: string[],
+  columns: ImportColumn[],
+  keys: string[],
+  rows: CellValue[][],
+): string {
+  const q = (name: string) => d.quoteIdent(name)
+  const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)
+  const insert = insertRows(d, table, columns, rows)
+  const conflict = `on conflict (${keys.map(q).join(', ')})`
+  return rest.length
+    ? `${insert}\n${conflict} do update set ${rest.map((c) => `${q(c)} = excluded.${q(c)}`).join(', ')}`
+    : `${insert}\n${conflict} do nothing`
+}

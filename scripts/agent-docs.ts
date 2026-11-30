@@ -1,10 +1,11 @@
-// File indexes for coding agents: writes core/CLAUDE.md, server/CLAUDE.md and app/CLAUDE.md with one line per
-// source file, taken from its header comment, else its exports (API routes: method and path). Claude Code loads
-// such a file when it reads files in that directory, so agents need not list and open files to find their way.
+// File indexes for coding agents: writes core/CLAUDE.md, engines/CLAUDE.md, server/CLAUDE.md and app/CLAUDE.md with
+// one line per source file, taken from its header comment, else its exports (API routes: method and path). Claude
+// Code loads such a file when it reads files in that directory, so agents need not list and open files to find their
+// way.
 // `--check` only compares and exits with 1 if an index is outdated (CI). The pre-commit hook runs it.
 import { readFile, writeFile } from 'node:fs/promises'
 
-const DIRS = ['core', 'server', 'app']
+const DIRS = ['core', 'engines', 'server', 'app']
 /** Files from this size on get a hint to grep first and read in parts. */
 const LARGE = 20_000
 const MAX_EXPORTS = 10

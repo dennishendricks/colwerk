@@ -19,11 +19,11 @@ const { run, cancel } = useExecution()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { t } = useI18n()
 
-// SQLite, ClickHouse and HANA have no plan with runtime statistics without executing the statement as usual.
+// Some dialects have no plan with runtime statistics without executing the statement as usual.
 const planItems = computed(() => [
   [
     { label: 'Plan', icon: 'i-lucide-list-tree', onSelect: () => emit('explain') },
-    ...(['sqlite', 'clickhouse', 'hana'].includes(props.driver?.dialect ?? '')
+    ...(props.driver && !sqlDialects[sqlDialect(props.driver.dialect)].analyze
       ? []
       : [{ label: 'Analyze', icon: 'i-lucide-gauge', onSelect: () => emit('explain', true) }]),
     ...(props.canDryRun

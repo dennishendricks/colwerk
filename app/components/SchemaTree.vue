@@ -135,14 +135,10 @@ async function generateSql(schema: string, table: string, statement: Statement) 
   const { dialect } = driver.value
   const name = `${q(schema)}.${q(table)}`
   const list = cols.map((c) => q(c.name)).join(', ')
+  const d = sqlDialects[sqlDialect(dialect)]
   // The dialect's positional parameters, as placeholders to fill in.
   let n = 0
-  const param = () => {
-    n++
-    if (dialect === 'clickhouse') return `{p${n}:String}`
-    if (dialect === 'oracle') return `:p${n}`
-    return dialect === 'mysql' || dialect === 'hana' ? '?' : dialect === 'mssql' ? `@p${n}` : `$${n}`
-  }
+  const param = () => d.param(++n)
   const pk = cols.filter((c) => c.primaryKey)
   // Without a primary key the row is identified by all columns; a table of only key columns updates them.
   const set = () =>
@@ -151,8 +147,7 @@ async function generateSql(schema: string, table: string, statement: Statement) 
       .join(', ')
   const where = () => (pk.length ? pk : cols).map((c) => `${q(c.name)} = ${param()}`).join(' and ')
   const sql = {
-    select: () =>
-      dialect === 'mssql' ? `select top 100 ${list} from ${name};` : `select ${list} from ${name} limit 100;`,
+    select: () => d.selectFirst(list, name, 100),
     insert: () => `insert into ${name} (${list}) values (${cols.map(param).join(', ')});`,
     update: () => `update ${name} set ${set()} where ${where()};`,
     delete: () => `delete from ${name} where ${where()};`,

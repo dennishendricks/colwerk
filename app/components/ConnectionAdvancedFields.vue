@@ -1,12 +1,16 @@
 <script setup lang="ts">
-// Engine options under "More options" in the connection dialog: login details, socket, SQL Server settings, SSH tunnel, TLS and MCP login
-import type { ConnectionInput, ConnectionSummary, DateFormat } from '#core'
+// Engine options under "More options" in the connection dialog: login details, the engine's optional fields (its
+// manifest's `form.options`), SSH tunnel, TLS and MCP login
+import type { ConnectionInput, ConnectionOption, ConnectionSummary, DateFormat } from '#core'
 
 defineProps<{ connection?: ConnectionSummary; mcpLoginAvailable: boolean }>()
 const form = defineModel<Partial<ConnectionInput>>('form', { required: true })
 const clearSshSecret = defineModel<boolean>('clearSshSecret', { default: false })
 const clearMcpPassword = defineModel<boolean>('clearMcpPassword', { default: false })
 const { t } = useI18n()
+const { drivers } = useConnections()
+const has = (option: ConnectionOption) =>
+  !!drivers.value.find((d) => d.dialect === form.value.dialect)?.form.options?.includes(option)
 
 // `default` stands for no SET DATEFORMAT (the session language decides); select items cannot have an empty value.
 const dateFormatItems = computed(() => [
@@ -36,7 +40,7 @@ const dateFormat = computed({
       </UFormField>
     </template>
     <UFormField
-      v-if="form.dialect === 'unity'"
+      v-if="has('region')"
       :label="t('connection.region')"
       :help="t('connection.regionHelp')"
       class="col-span-2"
@@ -77,7 +81,7 @@ const dateFormat = computed({
       </UFormField>
     </template>
     <UFormField
-      v-if="(form.dialect === 'postgres' || form.dialect === 'mysql') && !form.ssh"
+      v-if="has('socket') && !form.ssh"
       :label="t('connection.socket')"
       :help="t(`connection.socketHelp.${form.dialect}`)"
       class="col-span-2"
@@ -85,7 +89,7 @@ const dateFormat = computed({
       <UInput v-model="form.socket" class="w-full" autocorrect="off" autocapitalize="off" :spellcheck="false" />
     </UFormField>
     <UFormField
-      v-if="form.dialect === 'postgres'"
+      v-if="has('searchPath')"
       :label="t('connection.searchPath')"
       :help="t('connection.searchPathHelp')"
       class="col-span-2"
@@ -99,40 +103,46 @@ const dateFormat = computed({
         :spellcheck="false"
       />
     </UFormField>
-    <template v-if="form.dialect === 'mssql'">
-      <UFormField v-if="!form.ssh" :label="t('connection.instanceName')" :help="t('connection.instanceNameHelp')">
-        <UInput
-          v-model="form.instanceName"
-          class="w-full"
-          placeholder="SQLEXPRESS"
-          autocorrect="off"
-          autocapitalize="off"
-          :spellcheck="false"
-        />
-      </UFormField>
-      <UFormField :label="t('connection.connectRetries')" :help="t('connection.connectRetriesHelp')">
-        <UInput v-model.number="form.connectRetries" type="number" min="0" placeholder="3" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('connection.language')" :help="t('connection.languageHelp')">
-        <UInput
-          v-model="form.language"
-          class="w-full"
-          placeholder="us_english"
-          autocorrect="off"
-          autocapitalize="off"
-          :spellcheck="false"
-        />
-      </UFormField>
-      <UFormField :label="t('connection.dateFormat')" :help="t('connection.dateFormatHelp')">
-        <USelect v-model="dateFormat" :items="dateFormatItems" class="w-full" />
-      </UFormField>
-      <UFormField class="col-span-2" :help="t('connection.readOnlyIntentHelp')">
-        <USwitch v-model="form.readOnlyIntent" :label="t('connection.readOnlyIntent')" />
-      </UFormField>
-      <UFormField class="col-span-2" :help="t('connection.multiSubnetFailoverHelp')">
-        <USwitch v-model="form.multiSubnetFailover" :label="t('connection.multiSubnetFailover')" />
-      </UFormField>
-    </template>
+    <UFormField
+      v-if="has('instanceName') && !form.ssh"
+      :label="t('connection.instanceName')"
+      :help="t('connection.instanceNameHelp')"
+    >
+      <UInput
+        v-model="form.instanceName"
+        class="w-full"
+        placeholder="SQLEXPRESS"
+        autocorrect="off"
+        autocapitalize="off"
+        :spellcheck="false"
+      />
+    </UFormField>
+    <UFormField
+      v-if="has('connectRetries')"
+      :label="t('connection.connectRetries')"
+      :help="t('connection.connectRetriesHelp')"
+    >
+      <UInput v-model.number="form.connectRetries" type="number" min="0" placeholder="3" class="w-full" />
+    </UFormField>
+    <UFormField v-if="has('language')" :label="t('connection.language')" :help="t('connection.languageHelp')">
+      <UInput
+        v-model="form.language"
+        class="w-full"
+        placeholder="us_english"
+        autocorrect="off"
+        autocapitalize="off"
+        :spellcheck="false"
+      />
+    </UFormField>
+    <UFormField v-if="has('dateFormat')" :label="t('connection.dateFormat')" :help="t('connection.dateFormatHelp')">
+      <USelect v-model="dateFormat" :items="dateFormatItems" class="w-full" />
+    </UFormField>
+    <UFormField v-if="has('readOnlyIntent')" class="col-span-2" :help="t('connection.readOnlyIntentHelp')">
+      <USwitch v-model="form.readOnlyIntent" :label="t('connection.readOnlyIntent')" />
+    </UFormField>
+    <UFormField v-if="has('multiSubnetFailover')" class="col-span-2" :help="t('connection.multiSubnetFailoverHelp')">
+      <USwitch v-model="form.multiSubnetFailover" :label="t('connection.multiSubnetFailover')" />
+    </UFormField>
     <ConnectionSshFields v-model:form="form" v-model:clear="clearSshSecret" :stored="!!connection?.hasSshSecret" />
     <template v-if="form.ssl">
       <UFormField :label="t('connection.caCert')" :help="t('connection.caCertHelp')" class="col-span-2">
@@ -146,20 +156,23 @@ const dateFormat = computed({
           :disabled="form.sslInsecure"
         />
       </UFormField>
-      <template v-if="form.dialect === 'mssql'">
-        <UFormField :label="t('connection.sslServerName')" :help="t('connection.sslServerNameHelp')" class="col-span-2">
-          <UInput
-            v-model="form.sslServerName"
-            class="w-full"
-            autocorrect="off"
-            autocapitalize="off"
-            :spellcheck="false"
-          />
-        </UFormField>
-        <UFormField class="col-span-2" :help="t('connection.sslStrictHelp')">
-          <USwitch v-model="form.sslStrict" :label="t('connection.sslStrict')" />
-        </UFormField>
-      </template>
+      <UFormField
+        v-if="has('sslServerName')"
+        :label="t('connection.sslServerName')"
+        :help="t('connection.sslServerNameHelp')"
+        class="col-span-2"
+      >
+        <UInput
+          v-model="form.sslServerName"
+          class="w-full"
+          autocorrect="off"
+          autocapitalize="off"
+          :spellcheck="false"
+        />
+      </UFormField>
+      <UFormField v-if="has('sslStrict')" class="col-span-2" :help="t('connection.sslStrictHelp')">
+        <USwitch v-model="form.sslStrict" :label="t('connection.sslStrict')" />
+      </UFormField>
       <UFormField class="col-span-2" :help="form.sslInsecure ? t('connection.insecureHelp') : undefined">
         <USwitch v-model="form.sslInsecure" color="warning" :label="t('connection.insecure')" />
       </UFormField>

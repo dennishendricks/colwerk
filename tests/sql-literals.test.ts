@@ -21,8 +21,8 @@ for (const d of dialects) {
 
   test(`sql literals: ${d} values`, () => {
     assertEquals(sqlLiteral(d, null), 'NULL')
-    assertEquals(sqlLiteral(d, true), d === 'mssql' ? '1' : 'TRUE')
-    assertEquals(sqlLiteral(d, false), d === 'mssql' ? '0' : 'FALSE')
+    assertEquals(sqlLiteral(d, true), d === 'mssql' || d === 'sqlite' ? '1' : 'TRUE')
+    assertEquals(sqlLiteral(d, false), d === 'mssql' || d === 'sqlite' ? '0' : 'FALSE')
     assertEquals(sqlLiteral(d, 1.5), '1.5')
     assertEquals(sqlLiteral(d, '12.50', 'numeric(12,2)'), '12.50')
     assertEquals(sqlLiteral(d, '12.50', 'Nullable(Int64)'), '12.50')

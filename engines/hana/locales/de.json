@@ -1,0 +1,6 @@
+{
+  "connection": {
+    "tenantDatabase": "Tenant-Datenbank",
+    "tenantDatabaseHelp": "Über den Port der Systemdatenbank (3xx13); leer = die Datenbank des Ports"
+  }
+}

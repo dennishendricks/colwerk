@@ -1,0 +1,10 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "duckdb": "Öffnet die Datenbankdatei schreibgeschützt. In-Memory-Datenbanken: Colwerk verweigert schreibende Anweisungen."
+    }
+  },
+  "errors": {
+    "mcpDuckdbInUse": "Colwerk hat {file} zum Schreiben geöffnet, daher kann MCP die Datei nicht in seiner Sandbox lesen. Trenne die Verbindung, öffne sie schreibgeschützt oder erlaube MCP für sie Dateien und URLs zu lesen."
+  }
+}

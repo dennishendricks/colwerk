@@ -1,0 +1,10 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "postgres": "Sets default_transaction_read_only, and Colwerk refuses writing statements. A session can switch this off again (SET …); for real protection use a login with SELECT privileges only."
+    },
+    "socketHelp": {
+      "postgres": "Directory of the socket, e.g. /var/run/postgresql. Replaces the host."
+    }
+  }
+}

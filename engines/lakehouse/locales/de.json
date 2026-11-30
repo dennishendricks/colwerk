@@ -1,0 +1,20 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "lakehouse": "Colwerk verweigert schreibende Anweisungen, anhand des SQL-Texts. Echten Schutz bieten nur Zugangsdaten mit reinem Lesezugriff auf den Katalog."
+    },
+    "catalogUrl": "Katalog-URL",
+    "catalogUrlHelp": "Iceberg-REST-Katalog, z. B. Apache Polaris, Lakekeeper oder Nessie",
+    "workspaceUrl": "Workspace-URL",
+    "workspace": "Workspace",
+    "workspaceHelp": "Name oder ID des Fabric-Workspace",
+    "warehouse": "Warehouse",
+    "warehouseHelp": "Wie im Katalog eingerichtet",
+    "catalog": "Katalog",
+    "catalogHelp": "Standardkatalog; die übrigen sind in der Werkzeugleiste wählbar",
+    "lakehouse": "Lakehouse",
+    "lakehouseHelp": "Standard-Lakehouse; die übrigen sind in der Werkzeugleiste wählbar",
+    "deltaFolder": "Ordner",
+    "deltaFolderHelp": "Absoluter Pfad eines Ordners mit Delta-Tabellen (Unterordner mit _delta_log) oder einer einzelnen Tabelle"
+  }
+}

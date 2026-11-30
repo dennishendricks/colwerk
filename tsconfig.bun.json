@@ -1,5 +1,5 @@
 {
-  // The sources outside Nuxt: shared core, launcher, build scripts and tests, all run by Bun.
+  // The sources outside Nuxt: shared core, engines, launcher, build scripts and tests, all run by Bun.
   "compilerOptions": {
     "target": "ESNext",
     "module": "Preserve",
@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["core", "launcher", "scripts", "tests"]
+  "include": ["core", "engines", "launcher", "scripts", "tests"]
 }

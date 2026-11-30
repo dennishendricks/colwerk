@@ -2,7 +2,7 @@
 import { test } from 'bun:test'
 import { createExporter } from '../core/export/index.ts'
 import { loadDriver } from '../core/registry.ts'
-import { sqlDialect } from '../core/types.ts'
+import { sqlDialect } from '../engines/index.ts'
 import type { ConnectionConfig, Session } from '../core/types.ts'
 import { assertEquals } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'

@@ -24,6 +24,7 @@ jobs:
             app:
               - 'app/**'
               - 'core/**'
+              - 'engines/**'
               - 'server/**'
               - 'launcher/**'
               - 'src-tauri/src/**'

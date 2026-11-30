@@ -1,0 +1,6 @@
+{
+  "connection": {
+    "serviceName": "Servicename",
+    "serviceNameHelp": "Z. B. FREEPDB1 oder ORCLPDB1"
+  }
+}

@@ -1,9 +1,10 @@
+import { editDialects, sqlDialects } from '../engines/index.ts'
 import { quoteIdent } from './sql-literals.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
-import type { CellValue, ColumnInfo, ConnectionConfig, Dialect, IndexInfo, ResultColumn } from './types.ts'
+import type { CellValue, ColumnInfo, ConnectionConfig, IndexInfo, ResultColumn } from './types.ts'
 
-/** Engines whose results can be edited: transactional DML (not ClickHouse, not the catalogs behind lakehouses). */
-export const editDialects: Dialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite']
+// Engines with `supportsEditing` in their manifests.
+export { editDialects } from '../engines/index.ts'
 
 /** Why the results of a connection cannot be edited, undefined if they can. The one place that decides it per connection. */
 export function editBlocker(
@@ -88,7 +89,7 @@ export type EditBlock = 'connection' | 'dialect' | 'query' | 'view' | 'noKey' | 
 const READ_ONLY_TYPE =
   /\[\]$|^(list|struct|map|union)\b|geometry|geography|bytea|blob|binary|image|hierarchyid|sql_variant|rowversion/i
 const readOnlyType = (type: string, dialect: SplitDialect) =>
-  READ_ONLY_TYPE.test(type) || (dialect === 'mssql' && /^timestamp$/i.test(type))
+  READ_ONLY_TYPE.test(type) || !!sqlDialects[dialect].readOnlyType?.test(type)
 
 /** Maps the result columns onto the table and picks its key; `columns` of `keyMissing` names the missing key columns. */
 export function buildEditTarget(
@@ -133,8 +134,7 @@ export interface Changes {
 }
 
 /** Whether DEFAULT can be set in an existing row (UPDATE … SET c = DEFAULT); new rows can always use it. */
-export const canUpdateToDefault = (dialect: SplitDialect) =>
-  dialect === 'postgres' || dialect === 'mysql' || dialect === 'mssql'
+export const canUpdateToDefault = (dialect: SplitDialect) => sqlDialects[dialect].updateToDefault
 
 /** Editor for a column type: boolean select, date input, multi-line text, or single-line text. */
 export function editorKind(
@@ -142,25 +142,20 @@ export function editorKind(
   dialect: SplitDialect,
   text: string,
 ): 'boolean' | 'date' | 'long' | 'text' {
-  if (/^bool(ean)?$/i.test(column.type) || (dialect === 'mssql' && /^bit$/i.test(column.type))) return 'boolean'
+  if (sqlDialects[dialect].booleanType.test(column.type)) return 'boolean'
   if (/^date$/i.test(column.type)) return 'date'
   if (/json|text|clob|xml/i.test(column.type) || text.length > 100 || text.includes('\n')) return 'long'
   return 'text'
 }
 
-// The session runs in UTC and MySQL rejects the T/Z form for DATETIME.
-const ISO_TIMESTAMP = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d(?:\.\d+)?)Z?$/
-
+/** Literal of a value typed into the grid, whose column type is not known here: numbers and JSON stay text. */
 export function sqlLiteral(value: CellValue, dialect: SplitDialect): string {
+  const d = sqlDialects[dialect]
   if (value === null) return 'NULL'
-  if (typeof value === 'boolean') {
-    return dialect === 'mssql' || dialect === 'sqlite' ? (value ? '1' : '0') : value ? 'TRUE' : 'FALSE'
-  }
+  if (typeof value === 'boolean') return d.booleanLiteral(value)
   if (typeof value === 'number') return String(value)
-  let text = typeof value === 'string' ? value : JSON.stringify(value)
-  if (dialect === 'mysql') text = text.replace(ISO_TIMESTAMP, '$1 $2').replaceAll('\\', '\\\\')
-  const quoted = `'${text.replaceAll("'", "''")}'`
-  return dialect === 'mssql' ? `N${quoted}` : quoted
+  const text = typeof value === 'string' ? value : JSON.stringify(value)
+  return d.stringLiteral(d.editText ? d.editText(text) : text)
 }
 
 /** DELETEs, then UPDATEs, then INSERTs; exactly the statements that are executed. */
@@ -187,9 +182,7 @@ export function editStatements(target: EditTarget, rows: CellValue[][], changes:
     statements.push(
       cells.length
         ? `insert into ${into} (${cells.map(([name]) => name).join(', ')}) values (${cells.map(([, v]) => v).join(', ')})`
-        : dialect === 'mysql'
-          ? `insert into ${into} () values ()`
-          : `insert into ${into} default values`,
+        : `insert into ${into} ${sqlDialects[dialect].insertDefaults}`,
     )
   }
   return statements

@@ -10,7 +10,7 @@ export type DataImport = ReturnType<typeof useDataImport>
 
 export function useDataImport() {
   const { t } = useI18n()
-  const { connections, connectionOf, connectionItems } = useConnections()
+  const { connections, connectionOf, connectionItems, driverOf } = useConnections()
   const { state, keyOf, loadTables, loadColumns, defaultSchema } = useSchema()
   const { schemaItems, tableItems, loadLevels } = useSchemaLevels()
   const { addTab } = useTabs()
@@ -71,7 +71,7 @@ export function useDataImport() {
 
   const targetItems = computed(() =>
     connections.value
-      .filter((c) => !isLakehouse(c.dialect) && !c.readOnly)
+      .filter((c) => !!driverOf(c.id)?.capabilities.supportsImport && !c.readOnly)
       .map((c) => ({ label: c.name, value: c.id })),
   )
   const targetColumns = computed(() =>
@@ -232,7 +232,8 @@ export function useDataImport() {
     const primary = new Set(targetColumns.value.filter((c) => c.primaryKey).map((c) => c.name))
     keys.value = isNew.value ? [] : mapped.value.filter((c) => primary.has(c.name)).map((c) => c.name)
   })
-  const maxBatch = computed(() => (targetDialect.value === 'mssql' ? 1000 : 10000))
+  // Rows per INSERT; the dialect may take fewer.
+  const maxBatch = computed(() => Math.min(10000, sqlDialects[targetDialect.value].maxInsertRows))
   const canStart = computed(() => strategy.value !== 'upsert' || keys.value.length > 0)
   const toggleKey = (name: string) =>
     (keys.value = keys.value.includes(name) ? keys.value.filter((k) => k !== name) : [...keys.value, name])

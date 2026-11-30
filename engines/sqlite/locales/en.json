@@ -1,0 +1,7 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "sqlite": "Opens the database file read-only."
+    }
+  }
+}

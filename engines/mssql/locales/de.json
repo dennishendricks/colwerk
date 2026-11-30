@@ -1,0 +1,7 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "mssql": "SQL Server kennt keine schreibgeschützte Sitzung: Colwerk verweigert schreibende Anweisungen selbst, anhand des SQL-Texts. Echten Schutz bietet nur ein Login, das nur in der Rolle db_datareader ist."
+    }
+  }
+}

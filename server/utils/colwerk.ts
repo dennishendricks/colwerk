@@ -12,7 +12,6 @@ import {
   drivers,
   type ConnectionImportSource,
   importSources,
-  isLakehouse,
   mcpConfig,
   mcpLoginAuths,
   parseColumnList,
@@ -92,11 +91,13 @@ export function parseSources(value: unknown): string[] | undefined {
 
 export function parseConnection(body: unknown): ConnectionInput {
   const raw = (body ?? {}) as Record<string, unknown>
-  const b = raw.dialect === 'mssql' ? splitMssqlBackslashes(raw) : raw
-  const str = (k: string) => (typeof b[k] === 'string' && b[k] !== '' ? (b[k] as string) : undefined)
-  const dialect = b.dialect as Dialect
+  const dialect = raw.dialect as Dialect
   const driver = drivers.find((d) => d.dialect === dialect)
   if (!driver) throw createError({ statusCode: 400, message: 'Unknown dialect' })
+  const { target, options = [] } = driver.form
+  // Named instances come with SQL Server's notation `host\instance` (and `DOMAIN\user`).
+  const b = options.includes('instanceName') ? splitMssqlBackslashes(raw) : raw
+  const str = (k: string) => (typeof b[k] === 'string' && b[k] !== '' ? (b[k] as string) : undefined)
   if (!str('name')) throw createError({ statusCode: 400, message: 'Name is required', data: { key: 'nameRequired' } })
   const port = b.port === undefined || b.port === null || b.port === '' ? undefined : Number(b.port)
   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) {
@@ -135,14 +136,13 @@ export function parseConnection(body: unknown): ConnectionInput {
     throw createError({ statusCode: 400, message: 'Client ID is required', data: { key: 'clientIdRequired' } })
   }
   // Catalog URL (Iceberg, Unity) or workspace (OneLake); the Delta folder.
-  if (isLakehouse(dialect) && dialect !== 'files' && !(dialect === 'delta' ? str('file') : str('host'))) {
-    throw createError({
-      statusCode: 400,
-      message: dialect === 'delta' ? 'Folder is required' : 'Address is required',
-      data: { key: dialect === 'delta' ? 'folderRequired' : 'addressRequired' },
-    })
+  if (target === 'catalog' && !str('host')) {
+    throw createError({ statusCode: 400, message: 'Address is required', data: { key: 'addressRequired' } })
   }
-  const ssh = b.ssh === true && ['postgres', 'mysql', 'mssql', 'clickhouse', 'oracle', 'hana'].includes(dialect)
+  if (target === 'folder' && !str('file')) {
+    throw createError({ statusCode: 400, message: 'Folder is required', data: { key: 'folderRequired' } })
+  }
+  const ssh = b.ssh === true && driver.capabilities.supportsSsh
   const sshAuth = ssh ? ((str('sshAuth') as SshAuth | undefined) ?? 'password') : undefined
   if (sshAuth !== undefined && !sshAuths.includes(sshAuth)) {
     throw createError({ statusCode: 400, message: 'Invalid SSH login' })
@@ -214,8 +214,8 @@ export function parseConnection(body: unknown): ConnectionInput {
     file: str('file'),
     readOnly: b.readOnly === true,
     v1Storage: b.v1Storage === true,
-    region: dialect === 'unity' || dialect === 'files' ? str('region') : undefined,
-    sources: dialect === 'files' ? parseSources(b.sources) : undefined,
+    region: options.includes('region') ? str('region') : undefined,
+    sources: target === 'sources' ? parseSources(b.sources) : undefined,
     oauthServerUri: auth === 'oauth-client' ? str('oauthServerUri') : undefined,
     oauthScope: auth === 'oauth-client' ? str('oauthScope') : undefined,
     ssh: ssh || undefined,
@@ -237,7 +237,7 @@ export function parseConnection(body: unknown): ConnectionInput {
     mcpUser: mcpLogin && auth !== 'token' ? str('mcpUser') : undefined,
     // undefined = keep stored MCP password, '' = remove it
     mcpPassword: !mcpLogin ? '' : typeof b.mcpPassword === 'string' ? b.mcpPassword : undefined,
-    mcpExternalAccess: dialect === 'duckdb' && b.mcpExternalAccess === true,
+    mcpExternalAccess: options.includes('mcpExternalAccess') && b.mcpExternalAccess === true,
     requireWhere: typeof b.requireWhere === 'boolean' ? b.requireWhere : undefined,
     maskMcp: b.maskMcp === false ? false : undefined,
     maskColumns: parseColumnList(b.maskColumns),

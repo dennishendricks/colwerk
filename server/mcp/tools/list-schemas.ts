@@ -1,3 +1,4 @@
+import { engines } from '#core'
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
@@ -18,7 +19,7 @@ For MySQL/MariaDB a schema is a database: all of them are listed unless "databas
       const connection = await connectionOf(connectionId)
       const db = await databaseOf(connection, database)
       // MySQL lists every database as a schema: filter instead of switching.
-      const mysql = connection.dialect === 'mysql'
+      const mysql = engines[connection.dialect].capabilities.databasesAsSchemas
       let schemas = await dbCall(() =>
         workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
       )
