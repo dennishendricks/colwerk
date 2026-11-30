@@ -29,6 +29,15 @@ for booleans, a date picker for dates, a text area for long text and JSON (:kbd[
 set those values; both are also in the context menu. `DEFAULT` on an existing row works on PostgreSQL, MySQL and SQL
 Server.
 
+Values can also be changed in the [record view](/docs/data/result-grid/#record-view) (:kbd[shift+Enter]).
+
+## Pasting from a spreadsheet
+
+Copy cells in Excel, Numbers or Google Sheets, select a cell in the grid and press :kbd[meta+V]. The values fill the
+cells from there to the right and down; rows past the end of the result are added as new rows. Each value is set as if
+typed into the cell; an empty cell becomes `NULL` if the column allows it, and `true`/`1` or `false`/`0` set a boolean.
+Columns that cannot be edited and deleted rows are skipped. Read-only results ignore pasting.
+
 ## Adding and deleting rows
 
 - **Add row** in the footer adds a row with `DEFAULT` in every column.

@@ -4,6 +4,7 @@ import type { CellValue, ResultColumn, ResultSet } from '#core'
 import { insertSql } from '~~/core/sql-literals.ts'
 import { csvLine, markdownRow } from '~~/core/values.ts'
 import type { GridEdit } from '~/composables/grid-edits'
+import type { EditColumn, EditValue } from '~/utils/table-edit'
 import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'
 import type { SplitDialect } from '~/utils/sql-split'
 
@@ -19,6 +20,7 @@ const props = defineProps<{
 // Text of the quick filter, whose input lives in the caller's status bar.
 const filter = defineModel<string>('filter', { default: '' })
 const { t, locale } = useI18n()
+const { macOS } = useKbd()
 // Separator and quoting of the CSV copy as chosen in the settings dialog.
 const { settings } = useSettings()
 
@@ -107,7 +109,6 @@ function view(): { columns: ResultColumn[]; rows: CellValue[][] } {
     rows: api.getRowModel().rows.map((row) => indices.map((i) => row.original.cells[i] ?? null)),
   }
 }
-defineExpose({ filteredCount, view })
 
 // The table has a fixed layout of exactly the column sizes, which pinned offsets and resizing rely on.
 const table = useTemplateRef<{
@@ -127,6 +128,7 @@ const { columns, filtering } = useGridColumns(
   editable,
   edits,
   () => table.value?.$el,
+  (index, col) => !!selection.value?.rows.has(index) && selection.value.cols.has(col),
   () => {
     const id = props.maskConnectionId
     if (!id) return undefined
@@ -146,6 +148,132 @@ const { columns, filtering } = useGridColumns(
 )
 const editor = useTemplateRef('editor')
 
+// Range selection, by dragging or shift+click: positions in the shown rows and in `getVisibleCells()` (0 is `#`).
+type CellAt = { row: number; col: number }
+const anchor = shallowRef<CellAt>()
+const head = shallowRef<CellAt>()
+// Positions change meaning with the order, filter and columns.
+watch([() => props.result, sorting, columnFilters, globalFilter, columnVisibility, columnPinning], () => {
+  anchor.value = head.value = undefined
+})
+const shownRows = () => table.value?.tableApi.getRowModel().rows ?? []
+// Result row and column indexes of the range, top to bottom and left to right.
+const range = computed(() => {
+  const [a, b, rows] = [anchor.value, head.value, shownRows()]
+  if (!a || !b || !rows.length) return undefined
+  return {
+    rows: rows.slice(Math.min(a.row, b.row), Math.max(a.row, b.row) + 1).map((r) => r.original.index),
+    cols: rows[0]!
+      .getVisibleCells()
+      .slice(Math.min(a.col, b.col), Math.max(a.col, b.col) + 1)
+      .map((c) => Number(c.column.id)),
+  }
+})
+const selection = computed(() => range.value && { rows: new Set(range.value.rows), cols: new Set(range.value.cols) })
+// Values as the cells show them, pending edits included; DEFAULT counts as empty.
+const rangeValues = () =>
+  range.value!.rows.map((index) =>
+    range.value!.cols.map((col) => {
+      const v = currentValue(index, col)
+      return 'default' in v ? null : v.value
+    }),
+  )
+// Count, Sum and Average for the status line, from two cells on.
+const selectionSummary = computed(() => {
+  if (!range.value || range.value.rows.length * range.value.cols.length < 2) return undefined
+  const { count, sum, average } = rangeStats(rangeValues().flat())
+  // A string keeps the exact decimal sum (Intl.NumberFormat formats numeric strings without rounding them to a float).
+  const n = (v: number | string, digits = 20) =>
+    new Intl.NumberFormat(locale.value, { maximumFractionDigits: digits }).format(v as number)
+  return [
+    t('grid.count', { n: n(count) }),
+    ...(sum === undefined ? [] : [t('grid.sum', { n: n(sum) }), t('grid.average', { n: n(average!, 6) })]),
+  ].join(' · ')
+})
+defineExpose({ filteredCount, view, selectionSummary })
+
+const root = useTemplateRef('root')
+function cellAt(e: Event): CellAt | undefined {
+  const td = (e.target as Element).closest('td')
+  const row = td?.closest<HTMLElement>('tr[data-index]')?.dataset.index
+  return td && row !== undefined && td.cellIndex > 0 ? { row: Number(row), col: td.cellIndex } : undefined
+}
+let dragging = false
+function onMousedown(e: MouseEvent) {
+  const cell = e.button === 0 ? cellAt(e) : undefined
+  if (!cell) return
+  // No text selection while dragging; the grid takes the focus for its keys instead.
+  e.preventDefault()
+  root.value!.focus({ preventScroll: true })
+  if (!e.shiftKey || !anchor.value) anchor.value = cell
+  head.value = cell
+  dragging = true
+  window.addEventListener('mouseup', () => (dragging = false), { once: true })
+}
+function onMouseover(e: MouseEvent) {
+  const cell = dragging ? cellAt(e) : undefined
+  if (cell) head.value = cell
+}
+
+function onKeydown(e: KeyboardEvent) {
+  const mod = macOS.value ? e.metaKey : e.ctrlKey
+  const key = e.key.toLowerCase()
+  if (mod && key === 'c' && range.value) copySelection()
+  else if (mod && key === 'v' && props.edit && range.value) paste()
+  else if (e.shiftKey && key === 'enter' && head.value) record.value = head.value.row
+  else return
+  e.preventDefault()
+}
+
+async function copySelection() {
+  await navigator.clipboard.writeText(toTsv(rangeValues()))
+  toast.add({ title: t('grid.cellsCopied'), color: 'success', icon: 'i-lucide-check' })
+}
+
+// Like the cell editor: text as typed, a boolean column true or false. An empty field is NULL where allowed, as
+// copying writes NULL as an empty field.
+function pastedValue(column: EditColumn, text: string): EditValue {
+  if (!text && column.nullable) return { value: null }
+  if (editorKind(column, props.edit!.target.dialect, text) === 'boolean') {
+    return { value: ['true', '1'].includes(text.toLowerCase()) }
+  }
+  return { value: text }
+}
+// Tab-separated text (a spreadsheet's copy) from the range's top left cell on; rows past the end are added.
+async function paste() {
+  const { columns } = props.edit!.target
+  const rows = shownRows()
+  const ids = rows[0]!.getVisibleCells().map((c) => c.column.id)
+  const top = Math.min(anchor.value!.row, head.value!.row)
+  const left = Math.min(anchor.value!.col, head.value!.col)
+  parseTsv(await navigator.clipboard.readText()).forEach((fields, i) => {
+    const row = rows[top + i]
+    if (!row) addRow()
+    const index = row ? row.original.index : props.result.rows.length + changes.inserted.length - 1
+    if (changes.deleted.has(index)) return
+    fields.forEach((text, j) => {
+      const id = ids[left + j]
+      const column = id && id !== '#' ? columns[Number(id)] : undefined
+      if (column) setValue(index, Number(id), pastedValue(column, text))
+    })
+  })
+}
+
+// Record view: the position of its row in the shown rows, undefined while closed.
+const record = ref<number>()
+const recordView = computed(() => {
+  const rows = shownRows()
+  const index = record.value === undefined ? undefined : rows[record.value]?.original.index
+  if (index === undefined) return undefined
+  const canEdit = !!props.edit && !changes.deleted.has(index)
+  return {
+    index,
+    count: rows.length,
+    values: props.result.columns.map((_, col) => currentValue(index, col)),
+    editable: props.result.columns.map((_, col) => canEdit && !!props.edit!.target.columns[col]),
+  }
+})
+
 // Desktop app only: a native context menu. In the browser the browser's own menu stays.
 function onRowContextmenu(e: Event, row: TableRow<Row>) {
   const col = cellColumn(e, row)
@@ -156,9 +284,12 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
   const canEdit = !!column && !changes.deleted.has(index)
   const { columns } = props.result
   const { cells } = row.original
+  const position = Number((e.target as Element).closest<HTMLElement>('tr[data-index]')?.dataset.index)
   return showContextMenu(e as MouseEvent, [
     { label: t('grid.copyValue'), enabled: col !== undefined, action: () => copyValue(cells[col!] ?? null) },
+    { label: t('grid.copySelection'), enabled: !!range.value, action: copySelection },
     { label: t('grid.showValue'), enabled: col !== undefined, action: () => showDetail(row, col!) },
+    { label: t('grid.showRecord'), action: () => (record.value = position) },
     'separator',
     {
       label: t('grid.copyJson'),
@@ -250,7 +381,7 @@ const review = useTemplateRef('review')
 </script>
 
 <template>
-  <div class="flex h-full flex-col" data-tour="grid">
+  <div ref="root" class="flex h-full flex-col outline-none" tabindex="-1" data-tour="grid" @keydown="onKeydown">
     <UTable
       ref="table"
       v-model:sorting="sorting"
@@ -278,6 +409,8 @@ const review = useTemplateRef('review')
         empty: 'text-start',
       }"
       @dblclick="onDblclick"
+      @mousedown="onMousedown"
+      @mouseover="onMouseover"
     >
       <!-- The empty row spans all columns; the text sticks to the left edge so it stays in view when scrolled. -->
       <template #empty>
@@ -315,6 +448,12 @@ const review = useTemplateRef('review')
       </template>
     </div>
     <GridCellDetail v-model:open="detailOpen" :detail="detail" @copy="copyValue" />
+    <GridRecordView
+      v-model:position="record"
+      :columns="result.columns"
+      :record="recordView"
+      @edit="(col, anchor) => editor!.open(recordView!.index, col, anchor)"
+    />
     <GridColumnFilter v-model="filtering" />
     <GridCellEditor
       ref="editor"

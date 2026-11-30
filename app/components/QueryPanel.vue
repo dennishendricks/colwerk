@@ -57,9 +57,11 @@ const showSwitcher = computed(
 
 const { edit, sourceConnection, saveEdits } = useResultEditability(props.tab, currentSet, viewedPin)
 
-const grid = useTemplateRef<{ filteredCount?: number; view(): { columns: ResultColumn[]; rows: CellValue[][] } }>(
-  'grid',
-)
+const grid = useTemplateRef<{
+  filteredCount?: number
+  selectionSummary?: string
+  view(): { columns: ResultColumn[]; rows: CellValue[][] }
+}>('grid')
 const {
   exportFormat,
   exportScope,
@@ -205,7 +207,7 @@ const status = computed(() => {
       : t('query.filteredOf', { filtered: n(filtered), rows: n(set.rows.length) })
   return `${t('common.rows', { n: rows }, set.rows.length)}${
     set.truncated ? ` – ${t('query.truncated', { limit: n(set.rows.length) })}` : ''
-  } · ${time}`
+  }${grid.value?.selectionSummary ? ` · ${grid.value.selectionSummary}` : ''} · ${time}`
 })
 </script>
 
