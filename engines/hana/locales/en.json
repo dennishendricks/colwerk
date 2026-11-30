@@ -1,5 +1,8 @@
 {
   "connection": {
+    "readOnlyHelps": {
+      "hana": "SAP HANA has no read-only session: Colwerk refuses writing statements itself, based on the SQL text. For real protection use a user with SELECT privileges only."
+    },
     "tenantDatabase": "Tenant database",
     "tenantDatabaseHelp": "Through the port of the system database (3xx13); empty = the database of the port"
   }

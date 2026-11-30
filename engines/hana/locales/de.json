@@ -1,5 +1,8 @@
 {
   "connection": {
+    "readOnlyHelps": {
+      "hana": "SAP HANA kennt keine schreibgeschützte Sitzung: Colwerk verweigert schreibende Anweisungen selbst, anhand des SQL-Texts. Echten Schutz bietet nur ein Benutzer mit reinen SELECT-Rechten."
+    },
     "tenantDatabase": "Tenant-Datenbank",
     "tenantDatabaseHelp": "Über den Port der Systemdatenbank (3xx13); leer = die Datenbank des Ports"
   }

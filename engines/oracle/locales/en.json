@@ -1,5 +1,8 @@
 {
   "connection": {
+    "readOnlyHelps": {
+      "oracle": "On Oracle 23ai the session is set to read_only, and Colwerk refuses writing statements. Older versions: only Colwerk refuses them, based on the SQL text. For real protection use a user with SELECT privileges only."
+    },
     "serviceName": "Service name",
     "serviceNameHelp": "E.g. FREEPDB1 or ORCLPDB1"
   }
