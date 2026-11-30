@@ -1,0 +1,7 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "mssql": "SQL Server has no read-only session: Colwerk refuses writing statements itself, based on the SQL text. For real protection use a login that is only in the db_datareader role."
+    }
+  }
+}

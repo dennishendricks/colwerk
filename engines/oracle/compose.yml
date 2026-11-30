@@ -1,0 +1,15 @@
+# Oracle for the tests, included by docker-compose.yml. Credentials are for local development only.
+services:
+  # Oracle Database 23ai Free; the init script runs in the pluggable database FREEPDB1 as the user dbm.
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: dbm
+      APP_USER: dbm
+      APP_USER_PASSWORD: dbm
+    ports: ['127.0.0.1:51521:1521']
+    volumes: ['./init.sql:/container-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh']
+      interval: 5s
+      retries: 60

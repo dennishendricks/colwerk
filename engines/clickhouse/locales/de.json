@@ -1,0 +1,12 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "clickhouse": "Sendet readonly = 2 mit jeder Anfrage: nur Lesen und Ändern von Einstellungen. Echten Schutz bietet nur ein Benutzer mit readonly = 1 im Einstellungsprofil."
+    }
+  },
+  "dataImport": {
+    "notes": {
+      "clickhouse": "ClickHouse kennt keine Transaktionen: jeder Stapel ist ein Insert."
+    }
+  }
+}

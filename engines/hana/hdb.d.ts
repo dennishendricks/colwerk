@@ -1,4 +1,4 @@
-// Types of the parts of the SAP HANA client `hdb` that core/drivers/hana.ts uses (the package ships none)
+// Types of the parts of the SAP HANA client `hdb` that ./driver.ts uses (the package ships none)
 declare module 'hdb' {
   import type { Readable } from 'node:stream'
 

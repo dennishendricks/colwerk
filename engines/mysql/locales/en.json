@@ -1,0 +1,15 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "mysql": "SET SESSION TRANSACTION READ ONLY, and Colwerk refuses writing statements. Temporary tables stay writable and a session can switch it off again; for real protection use an account with only SELECT privileges (GRANT SELECT ON db.* TO …)."
+    },
+    "socketHelp": {
+      "mysql": "Path to the socket, or the named pipe on Windows. Replaces host and port."
+    }
+  },
+  "dataImport": {
+    "upsertHints": {
+      "mysql": "MySQL and MariaDB match on any unique key of the table."
+    }
+  }
+}

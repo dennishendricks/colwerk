@@ -1,0 +1,20 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "lakehouse": "Colwerk refuses writing statements, based on the SQL text. For real protection use catalog credentials with read access only."
+    },
+    "catalogUrl": "Catalog URL",
+    "catalogUrlHelp": "Iceberg REST catalog, e.g. Apache Polaris, Lakekeeper or Nessie",
+    "workspaceUrl": "Workspace URL",
+    "workspace": "Workspace",
+    "workspaceHelp": "Name or ID of the Fabric workspace",
+    "warehouse": "Warehouse",
+    "warehouseHelp": "As configured in the catalog",
+    "catalog": "Catalog",
+    "catalogHelp": "Default catalog; the others can be selected in the toolbar",
+    "lakehouse": "Lakehouse",
+    "lakehouseHelp": "Default lakehouse; the others can be selected in the toolbar",
+    "deltaFolder": "Folder",
+    "deltaFolderHelp": "Absolute path of a folder with Delta tables (subfolders with _delta_log), or of one table"
+  }
+}

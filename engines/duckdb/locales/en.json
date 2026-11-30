@@ -1,0 +1,10 @@
+{
+  "connection": {
+    "readOnlyHelps": {
+      "duckdb": "Opens the database file read-only. In-memory databases: Colwerk refuses writing statements."
+    }
+  },
+  "errors": {
+    "mcpDuckdbInUse": "Colwerk has {file} open for writing, so MCP cannot read it in its sandbox. Disconnect the connection, open it read-only, or let MCP read files and URLs for it."
+  }
+}

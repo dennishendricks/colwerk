@@ -1,0 +1,16 @@
+# MariaDB (MySQL) for the tests, included by docker-compose.yml. Credentials are for local development only.
+services:
+  mariadb:
+    image: mariadb:11
+    command: ['--innodb-buffer-pool-size=16M']
+    environment:
+      MARIADB_USER: dbm
+      MARIADB_PASSWORD: dbm
+      MARIADB_ROOT_PASSWORD: dbm
+      MARIADB_DATABASE: dbm
+    ports: ['127.0.0.1:53306:3306']
+    volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 2s
+      retries: 30

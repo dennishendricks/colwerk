@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import pkg from './package.json' with { type: 'json' }
 
 // Records the npm packages that end up in the client and server bundles in `.nuxt/bundled-packages.json`,
@@ -37,6 +37,13 @@ const ssh2WithoutNative = {
   resolveId: (id: string) => (/sshcrypto\.node$|^cpu-features$/.test(id) ? '\0ssh2-native' : undefined),
   load: (id: string) => (id === '\0ssh2-native' ? 'export default undefined' : undefined),
 }
+
+// UI strings of the engines (engines/<name>/locales), merged into the app's locale files; paths relative to
+// i18n/locales.
+const engineLocales = (code: string) =>
+  readdirSync('engines', { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(`engines/${d.name}/locales/${code}.json`))
+    .map((d) => `../../engines/${d.name}/locales/${code}.json`)
 
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxt/eslint', '@nuxtjs/i18n', '@nuxtjs/mcp-toolkit'],
@@ -101,8 +108,8 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     defaultLocale: 'en',
     locales: [
-      { code: 'de', language: 'de-DE', name: 'Deutsch', file: 'de.json' },
-      { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
+      { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json', ...engineLocales('de')] },
+      { code: 'en', language: 'en-US', name: 'English', files: ['en.json', ...engineLocales('en')] },
     ],
     detectBrowserLanguage: { useCookie: false, fallbackLocale: 'en' },
     // The locale files are precompiled at build time; the client needs no message compiler.

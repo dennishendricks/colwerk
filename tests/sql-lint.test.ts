@@ -4,7 +4,7 @@ import { lintSql, type LintOptions } from '../app/utils/sql-lint.ts'
 import type { SchemaModel } from '../app/utils/sql-scope.ts'
 import type { SplitDialect } from '../app/utils/sql-split.ts'
 
-// The tables of docker/init/postgres.sql, plus a second schema for the other cases.
+// The tables of engines/postgres/init.sql, plus a second schema for the other cases.
 const model: SchemaModel = {
   defaultSchema: 'public',
   tables: {

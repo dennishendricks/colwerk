@@ -1,0 +1,14 @@
+# PostgreSQL for the tests, included by docker-compose.yml. Credentials are for local development only.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: dbm
+      POSTGRES_PASSWORD: dbm
+      POSTGRES_DB: dbm
+    ports: ['127.0.0.1:55432:5432']
+    volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'dbm']
+      interval: 2s
+      retries: 30
