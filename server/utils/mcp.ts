@@ -171,6 +171,7 @@ export function quoteIdent(name: string, dialect: Dialect): string {
 // Opens a transaction that is never committed: closing the session rolls back whatever the statement
 // changed (SQLite: the session's connection refuses writes). Second line of defence behind `isSelectStatement`,
 // which is a text heuristic.
+// Oracle and HANA refuse writes inside a read-only transaction.
 // ClickHouse has no transactions: `readonly = 2` refuses writes for the rest of the session but still accepts the
 // settings Colwerk sends with every request.
 const GUARD: Record<SplitDialect, string> = {
@@ -180,6 +181,8 @@ const GUARD: Record<SplitDialect, string> = {
   duckdb: 'begin transaction',
   sqlite: 'pragma query_only = on',
   clickhouse: 'set readonly = 2',
+  oracle: 'set transaction read only',
+  hana: 'set transaction read only',
 }
 
 /**

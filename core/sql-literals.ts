@@ -25,8 +25,8 @@ export function stringLiteral(dialect: SplitDialect, value: string): string {
 // Wrappers of ClickHouse types (`Nullable(Int32)`) are skipped.
 const WRAPPED = /^(?:(?:nullable|lowcardinality)\()*/i
 const NUMERIC_TYPE =
-  /^(?:u?int\d*|tinyint|smallint|mediumint|bigint|integer|hugeint|uhugeint|ubigint|uinteger|usmallint|utinyint|decimal|numeric|dec|float\d*|double|real|money|smallmoney)\b/i
-const BINARY_TYPE = /^(?:bytea|blob|tinyblob|mediumblob|longblob|binary|varbinary|image)\b/i
+  /^(?:u?int\d*|tinyint|smallint|mediumint|bigint|integer|hugeint|uhugeint|ubigint|uinteger|usmallint|utinyint|decimal|smalldecimal|numeric|number|dec|float\d*|binary_float|binary_double|double|real|money|smallmoney)\b/i
+const BINARY_TYPE = /^(?:bytea|blob|tinyblob|mediumblob|longblob|binary|varbinary|image|raw|long raw)\b/i
 const TEMPORAL_TYPE = /date|time/i
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
 const HEX = /^0x(?:[0-9a-f]{2})*$/i
@@ -35,7 +35,10 @@ const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d+))?(Z|[+-]\d{2}:
 /** Literal of `value` for a column of `type` (empty: unknown type, numbers and binary stay strings). */
 export function sqlLiteral(dialect: SplitDialect, value: CellValue, type = ''): string {
   if (value === null) return 'NULL'
-  if (typeof value === 'boolean') return dialect === 'mssql' ? (value ? '1' : '0') : value ? 'TRUE' : 'FALSE'
+  // Oracle has no boolean literals in SQL before 23ai; booleans are stored as number(1).
+  if (typeof value === 'boolean') {
+    return dialect === 'mssql' || dialect === 'oracle' ? (value ? '1' : '0') : value ? 'TRUE' : 'FALSE'
+  }
   if (typeof value === 'number') return String(value)
   // Arrays, structs and maps as JSON text: fits JSON columns, other types may need a cast.
   if (typeof value === 'object') return stringLiteral(dialect, JSON.stringify(value))
@@ -49,18 +52,24 @@ export function sqlLiteral(dialect: SplitDialect, value: CellValue, type = ''): 
 
 function binaryLiteral(dialect: SplitDialect, hex: string): string {
   if (dialect === 'postgres') return `'\\x${hex}'::bytea`
-  if (dialect === 'mysql' || dialect === 'sqlite') return `X'${hex}'`
+  if (dialect === 'mysql' || dialect === 'sqlite' || dialect === 'hana') return `X'${hex}'`
+  if (dialect === 'oracle') return `hextoraw('${hex}')`
   if (dialect === 'mssql') return `0x${hex}`
   return `unhex('${hex}')`
 }
 
 // ClickHouse parses the ISO form with its zone itself; MySQL wants UTC without zone (Colwerk's MySQL sessions run
-// with time_zone '+00:00', TIMESTAMP values arrive with `Z`). The others accept ISO 8601 as it is.
+// with time_zone '+00:00', TIMESTAMP values arrive with `Z`), as does HANA, which has no zoned type. Oracle takes ANSI
+// timestamp literals, with the zone after a blank. The others accept ISO 8601 as it is.
 function timestampLiteral(dialect: SplitDialect, value: string, digits: number): string {
   if (dialect === 'clickhouse') {
     return `parseDateTime64BestEffort(${stringLiteral(dialect, value)}, ${Math.min(digits, 9)})`
   }
-  if (dialect === 'mysql') return stringLiteral(dialect, utcText(value))
+  if (dialect === 'mysql' || dialect === 'hana') return stringLiteral(dialect, utcText(value))
+  if (dialect === 'oracle') {
+    const [, base = '', zone] = value.match(/^(.*?)(Z|[+-]\d{2}:\d{2})?$/) ?? []
+    return `timestamp ${stringLiteral(dialect, `${base.replace('T', ' ')}${zone ? ` ${zone === 'Z' ? '+00:00' : zone}` : ''}`)}`
+  }
   return stringLiteral(dialect, value)
 }
 
@@ -71,8 +80,9 @@ function utcText(value: string): string {
   return `${shifted.replace('T', ' ')}${frac ? `.${frac}` : ''}`
 }
 
-/** Rows a single INSERT … VALUES may hold (SQL Server: 1000 row constructors). */
-export const maxInsertRows = (dialect: SplitDialect) => (dialect === 'mssql' ? 1000 : Infinity)
+/** Rows a single INSERT … VALUES may hold (SQL Server: 1000 row constructors; Oracle before 23ai and HANA: one). */
+export const maxInsertRows = (dialect: SplitDialect) =>
+  dialect === 'mssql' ? 1000 : dialect === 'oracle' || dialect === 'hana' ? 1 : Infinity
 
 /** One INSERT of `rows`, whose values are in the order of `columns`; without trailing semicolon. */
 export function insertSql(
