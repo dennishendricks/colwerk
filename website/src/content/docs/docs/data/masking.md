@@ -69,7 +69,7 @@ column name to one of these lists, without reconnecting.
 
 A query result does not tell which table a column comes from. Where the table is unknown, a qualified entry of
 **Always mask** applies to every column of that name, and a qualified entry of **Never mask** applies to none. The
-`sample-rows` and `describe-table` tools of MCP know the table, so qualified entries apply there exactly.
+`sample-rows`, `describe-table` and `search-schema` tools of MCP know the table, so qualified entries apply there exactly.
 
 ## Exports
 
@@ -80,7 +80,8 @@ shown rows and the full result. **Copy as** copies the values unmasked.
 ## AI assistants
 
 With **Mask PII for AI assistants** on (connection dialog, **Advanced**), Colwerk masks the answers of `run-query` and
-`sample-rows`, and `describe-table` marks masked columns with `masked: true`. `run-query` refuses a query that names a
+`sample-rows`; `describe-table` and `search-schema` mark masked columns with `masked: true`, the schema resource with
+`masked`. `run-query`, `explain-query` and `check-query` refuse a query that names a
 masked column anywhere, in the column list, in `WHERE`, `JOIN` or `ORDER BY`, so the assistant cannot get at the values
 through aliases, expressions or filters. It also refuses functions that turn whole rows into one value, such as
 `row_to_json` or `FOR JSON`. The [audit log](/docs/mcp/audit-log/) records which columns were masked.

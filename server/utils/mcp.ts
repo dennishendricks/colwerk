@@ -4,12 +4,13 @@ import {
   type ConnectionSummary,
   createMasker,
   type Dialect,
+  drivers,
   isSelectStatement,
   type MaskOptions,
+  maskMethodOf,
   maskViolation,
   ownMcpSessions,
   type QueryResult,
-  type SchemaInfo,
   type SplitDialect,
   sqlDialect,
   type TableInfo,
@@ -38,7 +39,7 @@ export async function mcpRequest<T>(clientName: string, next: () => Promise<T>):
 }
 
 /** Statement timeout for queries run by an MCP client. */
-const QUERY_TIMEOUT_SECONDS = 30
+export const QUERY_TIMEOUT_SECONDS = 30
 
 export async function connectionOf(connectionId: string): Promise<ConnectionSummary> {
   const config = (await store.list()).find((c) => c.id === connectionId)
@@ -100,17 +101,58 @@ export async function audited<T>(
   }
 }
 
-/** MySQL schemas are databases; every other connection is bound to the one database it was configured with. */
-export function databasesOf(connection: ConnectionSummary, schemas?: SchemaInfo[]): string[] {
-  if (connection.dialect === 'mysql' && schemas) return schemas.map((s) => s.name)
+const supportsDatabases = (connection: ConnectionSummary) =>
+  !!drivers.find((d) => d.dialect === connection.dialect)?.capabilities.supportsDatabases
+
+/** The databases a tool can address: those of the server where the engine can switch, otherwise the configured one. */
+export async function databasesOf(connection: ConnectionSummary): Promise<string[]> {
+  if (supportsDatabases(connection)) {
+    const databases = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'databases' }))
+    return databases.map((d) => d.name)
+  }
   const database = connection.database ?? connection.file
   return database ? [database] : []
 }
 
-export async function tableOf(connectionId: string, schema: string, table: string): Promise<TableInfo> {
-  const connection = await connectionOf(connectionId)
-  const tables = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'tables', schema }))
-  const info = tables.find((t) => t.name === table)
+/** Checks the `database` input of a tool; undefined means the connection's own database. */
+export async function databaseOf(connection: ConnectionSummary, database?: string): Promise<string | undefined> {
+  if (database === undefined || database === '' || database === connection.database) return undefined
+  const databases = await databasesOf(connection)
+  if (!supportsDatabases(connection) || !databases.includes(database)) {
+    throw createError({
+      statusCode: 404,
+      message: `Database '${database}' is not available through this connection. Available: ${
+        databases.join(', ') || 'none'
+      }.`,
+    })
+  }
+  return database
+}
+
+/** Checks that `schema` exists (its name is the database on MySQL and ClickHouse). */
+export async function schemaOf(connection: ConnectionSummary, schema: string, database?: string): Promise<void> {
+  const schemas = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, database))
+  if (!schemas.some((s) => s.name === schema)) {
+    throw createError({
+      statusCode: 404,
+      message: `Schema '${schema}' not found. Call list-schemas for valid names.`,
+    })
+  }
+}
+
+/** The tables and views of `schema`, which must exist. */
+export async function tablesOf(connection: ConnectionSummary, schema: string, database?: string): Promise<TableInfo[]> {
+  await schemaOf(connection, schema, database)
+  return dbCall(() => workbench.introspect(sessionId(connection), { kind: 'tables', schema }, false, database))
+}
+
+export async function tableOf(
+  connection: ConnectionSummary,
+  schema: string,
+  table: string,
+  database?: string,
+): Promise<TableInfo> {
+  const info = (await tablesOf(connection, schema, database)).find((t) => t.name === table)
   if (!info) {
     throw createError({
       statusCode: 404,
@@ -141,20 +183,16 @@ const GUARD: Record<SplitDialect, string> = {
 }
 
 /**
- * Runs one SELECT/WITH statement in a session of its own, closed afterwards. With masking on (connection option
- * `maskMcp`), a statement naming masked columns is refused and masked columns of the result are replaced;
- * `source` is the table a generated statement reads (sample-rows).
+ * Checks that `sql` is one SELECT/WITH statement and, with masking on (connection option `maskMcp`), names no masked
+ * column; returns the masking options. Records the SQL in the audit entry first, so that refused SQL is logged too.
  */
-export async function readQuery(
-  connectionId: string,
+export async function checkRead(
+  connection: ConnectionSummary,
   sql: string,
-  rowLimit: number,
   source?: MaskOptions['source'],
-): Promise<QueryResult> {
-  const connection = await connectionOf(connectionId)
+): Promise<MaskOptions | undefined> {
   const dialect = sqlDialect(connection.dialect)
   const details = auditing.getStore()
-  // Before the check, so that refused SQL is logged too.
   if (details) details.sql = sql
   if (!isSelectStatement(sql, dialect)) {
     throw createError({ statusCode: 400, message: 'Only a single SELECT or WITH statement is allowed.' })
@@ -167,27 +205,99 @@ export async function readQuery(
       message: `${violation} Masked columns contain personal data and cannot be read, filtered or joined on by MCP clients.`,
     })
   }
+  return masking
+}
+
+/**
+ * Runs `fn` in a tab of its own inside the read-only guard (GUARD), closed afterwards. Database errors get a hint
+ * for the assistant: the dialect to write, or check-query after a timeout.
+ */
+export async function guarded<T>(
+  connection: ConnectionSummary,
+  database: string | undefined,
+  fn: (tabId: string, id: string) => Promise<T>,
+): Promise<T> {
+  const dialect = sqlDialect(connection.dialect)
   const tabId = `mcp:${crypto.randomUUID()}`
   try {
-    const result = await dbCall(async () => {
+    return await dbCall(async () => {
       const id = sessionId(connection)
       // On read-only connections the request setting already protects; setting `readonly` again may be refused.
       if (!(dialect === 'clickhouse' && connection.readOnly)) {
-        await workbench.execute(tabId, id, GUARD[dialect], 1, QUERY_TIMEOUT_SECONDS)
+        await workbench.execute(tabId, id, GUARD[dialect], 1, QUERY_TIMEOUT_SECONDS, database)
       }
-      return workbench.execute(tabId, id, sql, rowLimit, QUERY_TIMEOUT_SECONDS)
+      return fn(tabId, id)
     })
-    if (details) details.rowCount = result.resultSets[0]?.rows.length ?? 0
-    if (!masking) return result
-    const masked = new Set<string>()
-    const resultSets = result.resultSets.map((set) => {
-      const masker = createMasker(set.columns, masking)
-      for (const name of masker.masked) masked.add(name)
-      return { ...set, columns: masker.columns, rows: masker.mask(set.rows) }
-    })
-    if (details && masked.size) details.masked = [...masked]
-    return { ...result, resultSets }
+  } catch (e) {
+    const err = e as { statusCode?: number; message: string; data?: { code?: string } }
+    if (err.statusCode !== 400) throw e
+    const hint =
+      err.data?.code === 'ETIMEOUT'
+        ? ' Narrow the query down, or call check-query to find full scans of large tables.'
+        : ` Write SQL in the dialect '${connection.dialect}' (see list-connections) and check names with describe-table.`
+    throw createError({ statusCode: 400, message: err.message + hint, data: err.data })
   } finally {
     await workbench.closeTab(tabId)
   }
+}
+
+/**
+ * Runs one SELECT/WITH statement (see checkRead) in a session of its own, closed afterwards. Masked columns of the
+ * result are replaced; `source` is the table a generated statement reads (sample-rows).
+ */
+export async function readQuery(
+  connection: ConnectionSummary,
+  sql: string,
+  rowLimit: number,
+  options: { source?: MaskOptions['source']; database?: string } = {},
+): Promise<QueryResult> {
+  const masking = await checkRead(connection, sql, options.source)
+  const result = await guarded(connection, options.database, (tabId, id) =>
+    workbench.execute(tabId, id, sql, rowLimit, QUERY_TIMEOUT_SECONDS, options.database),
+  )
+  const details = auditing.getStore()
+  if (details) details.rowCount = result.resultSets[0]?.rows.length ?? 0
+  if (!masking) return result
+  const masked = new Set<string>()
+  const resultSets = result.resultSets.map((set) => {
+    const masker = createMasker(set.columns, masking)
+    for (const name of masker.masked) masked.add(name)
+    return { ...set, columns: masker.columns, rows: masker.mask(set.rows) }
+  })
+  if (details && masked.size) details.masked = [...masked]
+  return { ...result, resultSets }
+}
+
+/** A tool result with `structuredContent` (matching the tool's `outputSchema`) and the same JSON as text for older clients. */
+export const structured = <T extends Record<string, unknown>>(value: T) => ({
+  content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+  structuredContent: value,
+})
+
+/** Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown. */
+export async function schemaMarkdown(connectionId: string, schema: string): Promise<string> {
+  const connection = await connectionOf(connectionId)
+  const tables = await tablesOf(connection, schema)
+  const lines = [`# Schema ${schema} (${connection.name}, ${connection.dialect})`]
+  for (const t of tables) {
+    const columns = await dbCall(() =>
+      workbench.introspect(sessionId(connection), { kind: 'columns', schema, table: t.name }),
+    )
+    const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table: t.name }) : undefined
+    lines.push('', `## ${t.name} (${t.kind}${t.rowEstimate === null ? '' : `, ~${t.rowEstimate} rows`})`)
+    if (t.comment) lines.push('', t.comment)
+    lines.push('')
+    for (const c of columns) {
+      const flags = [
+        c.primaryKey && 'primary key',
+        !c.nullable && 'not null',
+        c.references && `-> ${c.references.schema}.${c.references.table}.${c.references.column}`,
+        masking && maskMethodOf(c.name, masking) && 'masked',
+      ].filter(Boolean)
+      lines.push(
+        `- ${c.name} ${c.type}${flags.length ? ` (${flags.join(', ')})` : ''}${c.comment ? `: ${c.comment}` : ''}`,
+      )
+    }
+  }
+  return lines.join('\n')
 }

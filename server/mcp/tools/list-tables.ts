@@ -1,35 +1,41 @@
 import { z } from 'zod'
+import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'
 
 export default defineMcpTool({
   name: 'list-tables',
   title: 'List tables',
   description: `Lists the tables and views of a schema with estimated row counts and comments.
 
-WHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns.
+WHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns, or search-schema to
+find tables and columns by name across all schemas.
 rowEstimate comes from the catalog statistics and may be outdated; it is null for views.`,
   inputSchema: {
-    connectionId: z.string().describe('connectionId from list-connections'),
-    schema: z.string().describe('Schema name from list-schemas'),
+    ...connectionInput,
+    schema: schemaInput,
     filter: z.string().optional().describe('Only names containing this text (case-insensitive)'),
   },
+  outputSchema: {
+    tables: z.array(
+      z.object({
+        name: z.string(),
+        type: z.enum(['table', 'view']),
+        rowEstimate: z.number().nullable(),
+        comment: z.string().nullable(),
+      }),
+    ),
+  },
   annotations: { readOnlyHint: true, openWorldHint: false },
-  async handler({ connectionId, schema, filter }) {
+  async handler({ connectionId, database, schema, filter }) {
     return audited('list-tables', connectionId, async () => {
       const connection = await connectionOf(connectionId)
-      const schemas = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }))
-      if (!schemas.some((s) => s.name === schema)) {
-        throw createError({
-          statusCode: 404,
-          message: `Schema '${schema}' not found. Call list-schemas for valid names.`,
-        })
-      }
-      const tables = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'tables', schema }))
+      const db = await databaseOf(connection, database)
+      const tables = await tablesOf(connection, schema, db)
       const needle = filter?.toLowerCase()
-      return {
+      return structured({
         tables: tables
           .filter((t) => !needle || t.name.toLowerCase().includes(needle))
           .map((t) => ({ name: t.name, type: t.kind, rowEstimate: t.rowEstimate, comment: t.comment })),
-      }
+      })
     })
   },
 })

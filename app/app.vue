@@ -98,8 +98,13 @@ if (isDesktop) {
 // Queries prepared by an MCP client (tool open-query) open in a new tab, without running.
 function onServerEvent(type: string, data: string) {
   if (type !== 'open-query') return
-  const { connectionId, sql, title } = JSON.parse(data) as { connectionId: string; sql: string; title?: string }
-  openInNewTab(connectionId, sql, title)
+  const { connectionId, database, sql, title } = JSON.parse(data) as {
+    connectionId: string
+    database?: string
+    sql: string
+    title?: string
+  }
+  openInNewTab(connectionId, sql, title, database)
 }
 
 // Files opened with Colwerk from the system (file associations): the shell keeps them until the page has loaded
@@ -109,9 +114,9 @@ async function openSystemFiles() {
   await openPaths(await invoke<string[]>('take_opened_files'))
 }
 
-function openInNewTab(connectionId: string, sql: string, title?: string) {
+function openInNewTab(connectionId: string, sql: string, title?: string, database?: string) {
   activeConnectionId.value = connectionId
-  const tab = addTab(connectionId)
+  const tab = addTab(connectionId, database)
   tab.sql = sql
   if (title) tab.title = title
 }

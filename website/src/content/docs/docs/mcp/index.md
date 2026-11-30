@@ -70,8 +70,16 @@ argument `mcp`.
 
 ## What the assistant can do
 
-The assistant gets [seven tools](/docs/mcp/tools/): it can list your connections, schemas and tables, describe a table,
-read sample rows, run a `SELECT` and open a query in a new tab. It cannot:
+The assistant gets [fourteen tools](/docs/mcp/tools/): it can list your connections, schemas, tables, routines and
+foreign keys, search the schema by name, describe tables, read the source of views and routines, read sample rows,
+look at the execution plan of a query and check it for full scans, run a `SELECT`, compare two schemas and open a
+query in a new tab. On servers with several databases (PostgreSQL, SQL Server, MySQL/MariaDB, ClickHouse, Unity
+Catalog, OneLake) it can work in any database the login can access, not only the one in the connection.
+
+Clients that support them also get [prompts and resources](/docs/mcp/tools/#prompts): ready-made tasks such as
+"explain the relations of a schema", and a schema overview the assistant can read in one go.
+
+It cannot:
 
 - see passwords or other credentials,
 - insert, update or delete rows or change the schema,
@@ -86,7 +94,8 @@ and is not run.
 
 Every query of an assistant goes through three layers:
 
-1. **Text check.** Only a single statement starting with `SELECT` or `WITH` is accepted.
+1. **Text check.** Only a single statement starting with `SELECT` or `WITH` is accepted. This also applies to
+   `explain-query` and `check-query`, which never run the query (no `ANALYZE`).
 2. **A transaction that is never committed.** The query runs in a session of its own, inside a read-only transaction
    that is rolled back afterwards (PostgreSQL `BEGIN READ ONLY`, MySQL `START TRANSACTION READ ONLY`, SQLite
    `query_only`, ClickHouse `readonly = 2`, SQL Server and DuckDB a transaction that is rolled back).

@@ -3,6 +3,8 @@
 
 export interface OpenQueryRequest {
   connectionId: string
+  /** Database other than the connection's own. */
+  database?: string
   sql: string
   title?: string
 }

@@ -234,45 +234,9 @@
   },
   "mcpTools": [
     {
-      "name": "describe-table",
-      "title": "Describe table",
-      "description": "Describes the structure of a table or view: columns with data type, nullability, primary key,\nforeign keys (target schema, table and column), indexes and comments; the table's indexes with key columns, uniqueness and primary flag;\nplus partitioning and clustering if present. Columns with `masked: true` hold personal data: run-query refuses\nqueries naming them.\n\nWHEN TO USE: Before writing a query against a table, to get column names, types and join paths right.",
-      "readOnly": true,
-      "parameters": [
-        {
-          "name": "connectionId",
-          "type": "string",
-          "required": true,
-          "default": null,
-          "description": "connectionId from list-connections"
-        },
-        {
-          "name": "schema",
-          "type": "string",
-          "required": true,
-          "default": null,
-          "description": "Schema name from list-schemas"
-        },
-        {
-          "name": "table",
-          "type": "string",
-          "required": true,
-          "default": null,
-          "description": "Table or view name from list-tables"
-        }
-      ]
-    },
-    {
-      "name": "list-connections",
-      "title": "List connections",
-      "description": "Lists the database connections configured in Colwerk, with their databases and whether they are reachable.\n\nWHEN TO USE: Always call this first. Every other tool needs a connectionId from this list.\nWrite SQL in the dialect given in \"dialect\": postgres (PostgreSQL), mysql (MySQL/MariaDB), mssql (SQL Server, T-SQL), duckdb (DuckDB), sqlite (SQLite), clickhouse (ClickHouse).\nThe lakehouse dialects iceberg (Apache Iceberg), delta (Delta Lake), unity (Databricks Unity Catalog) and onelake (Microsoft Fabric OneLake) are queried with DuckDB SQL.\nNames are not unique; identify a connection by connectionId.",
-      "readOnly": true,
-      "parameters": []
-    },
-    {
-      "name": "list-schemas",
-      "title": "List schemas",
-      "description": "Lists the schemas of a connection with the number of tables and views in each.\n\nWHEN TO USE: To get an overview of a database before looking for tables.\nFor MySQL/MariaDB a schema is a database.",
+      "name": "check-query",
+      "title": "Check query",
+      "description": "Checks the execution plan of one read-only query (SELECT or WITH) for full scans of large tables,\nwithout running it: the same check the editor runs before a statement. Lists each table the plan reads completely\nwith its estimated rows, if those reach the connection's threshold (\"threshold\").\n\nWHEN TO USE: Before run-query on large tables, and after a timeout, to find the missing filter or index.\n\"supported: false\" means the database has no plan check (only PostgreSQL, MySQL/MariaDB, SQL Server and ClickHouse).",
       "readOnly": true,
       "parameters": [
         {
@@ -287,14 +251,71 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description": "One of the connection's databases from list-connections; defaults to all"
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "sql",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "One SELECT or WITH statement"
         }
       ]
     },
     {
-      "name": "list-tables",
-      "title": "List tables",
-      "description": "Lists the tables and views of a schema with estimated row counts and comments.\n\nWHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns.\nrowEstimate comes from the catalog statistics and may be outdated; it is null for views.",
+      "name": "compare-schemas",
+      "title": "Compare schemas",
+      "description": "Compares the structure of two schemas of the same engine (PostgreSQL, MySQL/MariaDB or SQL Server), e.g.\nstaging and production: which tables, views, columns, constraints and indexes are only in the source (\"added\"), only\nin the target (\"removed\") or different (\"changed\"). Returns the script that would make the target equal to the\nsource; it is not run.\n\nWHEN TO USE: To find out how two databases or schemas differ. Hand the script to the user with open-query on the\ntarget connection if they want to apply it; never run it yourself.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "sourceConnectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId of the source from list-connections"
+        },
+        {
+          "name": "sourceDatabase",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Database of the source; defaults to the connection's own"
+        },
+        {
+          "name": "sourceSchema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema of the source from list-schemas"
+        },
+        {
+          "name": "targetConnectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId of the target from list-connections"
+        },
+        {
+          "name": "targetDatabase",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Database of the target; defaults to the connection's own"
+        },
+        {
+          "name": "targetSchema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema of the target from list-schemas"
+        }
+      ]
+    },
+    {
+      "name": "describe-table",
+      "title": "Describe tables",
+      "description": "Describes the structure of one or more tables or views of a schema: columns with data type, nullability,\nprimary key, foreign keys (target schema, table and column), indexes and comments; the table's indexes with key\ncolumns, uniqueness and primary flag; plus partitioning and clustering if present. Columns with `masked: true` hold\npersonal data: run-query refuses queries naming them.\n\nWHEN TO USE: Before writing a query against tables, to get column names, types and join paths right.\nPass all tables a query needs at once (up to 20).",
       "readOnly": true,
       "parameters": [
         {
@@ -303,6 +324,209 @@
           "required": true,
           "default": null,
           "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema name from list-schemas"
+        },
+        {
+          "name": "tables",
+          "type": "array",
+          "required": true,
+          "default": null,
+          "description": "Table or view names from list-tables (1-20)"
+        }
+      ]
+    },
+    {
+      "name": "explain-query",
+      "title": "Explain query",
+      "description": "Returns the execution plan of one read-only query (SELECT or WITH) without running it (EXPLAIN, never\nANALYZE). On SQL Server the plan is Showplan XML (`format: 'showplan'`), elsewhere the database's text plan.\n\nWHEN TO USE: To see how the database would run a query (indexes used, joins, estimated rows) and improve it before\nrunning it with run-query or handing it over with open-query. The same checks as for run-query apply.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "sql",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "One SELECT or WITH statement"
+        }
+      ]
+    },
+    {
+      "name": "get-ddl",
+      "title": "Get DDL",
+      "description": "Returns the source (DDL) of a table, view or routine: CREATE TABLE, the query of a view, or the body of\na function or procedure (all overloads of the name).\n\nWHEN TO USE: To understand what a view computes or what a routine does, or to see constraints and defaults as the\ndatabase defines them.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema name from list-schemas"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Name from list-tables or list-routines"
+        },
+        { "name": "object", "type": "string", "required": true, "default": null, "description": "Kind of object" }
+      ]
+    },
+    {
+      "name": "list-connections",
+      "title": "List connections",
+      "description": "Lists the database connections configured in Colwerk, with their databases and whether they are reachable.\n\nWHEN TO USE: Always call this first. Every other tool needs a connectionId from this list.\nWrite SQL in the dialect given in \"dialect\": postgres (PostgreSQL), mysql (MySQL / MariaDB), mssql (SQL Server), duckdb (DuckDB), sqlite (SQLite), clickhouse (ClickHouse).\nThe dialects iceberg (Apache Iceberg (REST catalog)), delta (Delta Lake (folder)), unity (Databricks Unity Catalog), onelake (Microsoft Fabric OneLake), files (Files (DuckDB)) are queried with DuckDB SQL.\nNames are not unique; identify a connection by connectionId.\n\"databases\" are the databases the connection can address: pass one as \"database\" to the other tools to work in it\n(defaults to the connection's own). For MySQL/MariaDB and ClickHouse a database is also the schema.",
+      "readOnly": true,
+      "parameters": []
+    },
+    {
+      "name": "list-relations",
+      "title": "List relations",
+      "description": "Lists the foreign keys of a schema: which columns of a table reference which columns of another table.\nIncludes foreign keys pointing into or out of the schema.\n\nWHEN TO USE: To get the join paths between tables or an overview of how a schema is connected, in one call instead\nof describing every table. `columns[i]` references `refColumns[i]`.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema name from list-schemas"
+        },
+        {
+          "name": "table",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Only foreign keys from or to this table; defaults to all"
+        }
+      ]
+    },
+    {
+      "name": "list-routines",
+      "title": "List routines",
+      "description": "Lists the functions and stored procedures of a schema.\n\nWHEN TO USE: To find logic kept in the database. Use get-ddl for the source of a routine.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema name from list-schemas"
+        }
+      ]
+    },
+    {
+      "name": "list-schemas",
+      "title": "List schemas",
+      "description": "Lists the schemas of a connection with the number of tables and views in each.\n\nWHEN TO USE: To get an overview of a database before looking for tables.\nFor MySQL/MariaDB a schema is a database: all of them are listed unless \"database\" names one.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        }
+      ]
+    },
+    {
+      "name": "list-tables",
+      "title": "List tables",
+      "description": "Lists the tables and views of a schema with estimated row counts and comments.\n\nWHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns, or search-schema to\nfind tables and columns by name across all schemas.\nrowEstimate comes from the catalog statistics and may be outdated; it is null for views.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
         },
         {
           "name": "schema",
@@ -333,6 +557,13 @@
           "default": null,
           "description": "connectionId from list-connections"
         },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
         { "name": "sql", "type": "string", "required": true, "default": null, "description": "The SQL to open" },
         { "name": "title", "type": "string", "required": false, "default": null, "description": "Tab title" },
         {
@@ -347,7 +578,7 @@
     {
       "name": "run-query",
       "title": "Run query",
-      "description": "Runs one read-only SQL query (SELECT or WITH) and returns its rows.\n\nWHEN TO USE: To answer questions from the data.\nOnly a single SELECT/WITH statement is accepted; it runs in a transaction that is rolled back.\nThe server enforces a statement timeout of 30 s and the row limit.\nWhen the connection masks PII, queries naming columns marked `masked` in describe-table are refused, and\nmatching result columns are masked; work with the other columns (keys, counts without those columns). On large tables filter and aggregate\nin SQL instead of fetching raw rows. Write SQL in the connection's dialect (see list-connections).\nWHEN NOT TO USE: When the user wants to see, edit or run the query themselves; use open-query.",
+      "description": "Runs one read-only SQL query (SELECT or WITH) and returns the rows of its result.\n\nWHEN TO USE: To answer questions from the data.\nOnly a single SELECT/WITH statement is accepted; it runs in a transaction that is rolled back.\nThe server enforces a statement timeout of 30 s and the row limit.\nWhen the connection masks PII, queries naming columns marked `masked` in describe-table are refused, and\nmatching result columns are masked; work with the other columns (keys, counts without those columns). On large tables filter and aggregate\nin SQL instead of fetching raw rows; call check-query first for queries on large tables. Write SQL in the\nconnection's dialect (see list-connections). Values follow one model: BIGINT and DECIMAL as strings, timestamps as\nISO 8601, binary as 0x hex.\nWHEN NOT TO USE: When the user wants to see, edit or run the query themselves; use open-query.",
       "readOnly": true,
       "parameters": [
         {
@@ -356,6 +587,13 @@
           "required": true,
           "default": null,
           "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
         },
         {
           "name": "sql",
@@ -387,6 +625,13 @@
           "description": "connectionId from list-connections"
         },
         {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
           "name": "schema",
           "type": "string",
           "required": true,
@@ -402,6 +647,76 @@
         },
         { "name": "limit", "type": "integer", "required": false, "default": 10, "description": "Number of rows (1-50)" }
       ]
+    },
+    {
+      "name": "search-schema",
+      "title": "Search schema",
+      "description": "Finds tables, views and columns whose name or comment contains a text, across all schemas of a\ndatabase (or one schema).\n\nWHEN TO USE: To find where something is stored (\"customer number\", \"invoice date\") without listing every schema and\ndescribing every table. Use describe-table on the hits for their full structure.\nTables are listed with the columns that match; a table whose own name or comment matches is listed with\n`matched: true`. Columns of at most 500 tables are searched per call; \"complete: false\" means some were\nskipped, so narrow the search down with \"schema\".",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Text to find in names and comments (case-insensitive)"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Only this schema from list-schemas; defaults to all"
+        }
+      ]
+    }
+  ],
+  "mcpPrompts": [
+    {
+      "name": "answer-question",
+      "description": "Answer a question from the data with read-only queries, and open the final query in the editor.",
+      "arguments": ["connection", "question"]
+    },
+    {
+      "name": "explain-relations",
+      "description": "Join paths between the tables of a schema, from its foreign keys.",
+      "arguments": ["connection", "schema", "tables"]
+    },
+    {
+      "name": "explore-database",
+      "description": "Overview of a database: schemas, the largest tables, what they are for and how they are related.",
+      "arguments": ["connection", "database"]
+    },
+    {
+      "name": "optimize-query",
+      "description": "Review a query and its execution plan, and open an improved version in the editor.",
+      "arguments": ["connection", "sql"]
+    }
+  ],
+  "mcpResources": [
+    {
+      "name": "connections",
+      "uri": "colwerk://connections",
+      "description": "The database connections configured in Colwerk with id, name, folder, dialect and database."
+    },
+    {
+      "name": "schema",
+      "uri": "colwerk://connections/{connectionId}/schemas/{schema}",
+      "description": "Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown. Masked columns are marked."
     }
   ]
 }

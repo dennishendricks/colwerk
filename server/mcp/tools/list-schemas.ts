@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { connectionInput } from '../../utils/mcp-inputs.ts'
 
 export default defineMcpTool({
   name: 'list-schemas',
@@ -6,36 +7,32 @@ export default defineMcpTool({
   description: `Lists the schemas of a connection with the number of tables and views in each.
 
 WHEN TO USE: To get an overview of a database before looking for tables.
-For MySQL/MariaDB a schema is a database.`,
-  inputSchema: {
-    connectionId: z.string().describe('connectionId from list-connections'),
-    database: z
-      .string()
-      .optional()
-      .describe("One of the connection's databases from list-connections; defaults to all"),
+For MySQL/MariaDB a schema is a database: all of them are listed unless "database" names one.`,
+  inputSchema: connectionInput,
+  outputSchema: {
+    schemas: z.array(z.object({ name: z.string(), tables: z.number(), views: z.number() })),
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database }) {
     return audited('list-schemas', connectionId, async () => {
       const connection = await connectionOf(connectionId)
-      let schemas = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }))
-      if (database !== undefined) {
-        const databases = databasesOf(connection, schemas)
-        if (!databases.includes(database)) {
-          throw createError({
-            statusCode: 404,
-            message: `Database '${database}' is not available through this connection. Available: ${
-              databases.join(', ') || 'none'
-            }.`,
-          })
-        }
-        if (connection.dialect === 'mysql') schemas = schemas.filter((s) => s.name === database)
-      }
-      return {
+      const db = await databaseOf(connection, database)
+      // MySQL lists every database as a schema: filter instead of switching.
+      const mysql = connection.dialect === 'mysql'
+      let schemas = await dbCall(() =>
+        workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
+      )
+      if (mysql && database) schemas = schemas.filter((s) => s.name === database)
+      return structured({
         schemas: await Promise.all(
           schemas.map(async ({ name }) => {
             const tables = await dbCall(() =>
-              workbench.introspect(sessionId(connection), { kind: 'tables', schema: name }),
+              workbench.introspect(
+                sessionId(connection),
+                { kind: 'tables', schema: name },
+                false,
+                mysql ? undefined : db,
+              ),
             )
             return {
               name,
@@ -44,7 +41,7 @@ For MySQL/MariaDB a schema is a database.`,
             }
           }),
         ),
-      }
+      })
     })
   },
 })

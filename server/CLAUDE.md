@@ -53,13 +53,26 @@
 - `api/workspace.get.ts`: GET /api/workspace; Open editor tabs per window, restored on the next start (see server/utils/workspace.ts)
 - `api/workspace.post.ts`: POST /api/workspace; Saves the open tabs of one window (see server/utils/workspace.ts)
 - `mcp/index.ts`
+- `mcp/prompts/answer-question.ts`: MCP prompt answer-question: answer from the data with read-only queries, final query opened in the editor
+- `mcp/prompts/explain-relations.ts`: MCP prompt explain-relations: join paths of a schema
+- `mcp/prompts/explore-database.ts`: MCP prompt explore-database: overview of a database through the MCP tools
+- `mcp/prompts/optimize-query.ts`: MCP prompt optimize-query: review a query with its plan and open an improved one
+- `mcp/resources/connections.ts`: Resource colwerk://connections: the connections configured in Colwerk, without connecting to them
+- `mcp/resources/schema.ts`: Resource template colwerk://connections/{connectionId}/schemas/{schema}: tables, columns and foreign keys of a schema as Markdown, to put a whole schema into the context at once
+- `mcp/tools/check-query.ts`: MCP tool check-query: the plan check of the editor (full scans of large tables) for a read-only query
+- `mcp/tools/compare-schemas.ts`: MCP tool compare-schemas: differences between two schemas and the script that aligns the target
 - `mcp/tools/describe-table.ts`
+- `mcp/tools/explain-query.ts`: MCP tool explain-query: execution plan of a read-only query, without running it
+- `mcp/tools/get-ddl.ts`: MCP tool get-ddl: source of a table, view or routine
 - `mcp/tools/list-connections.ts`
+- `mcp/tools/list-relations.ts`: MCP tool list-relations: the foreign keys of a schema or table
+- `mcp/tools/list-routines.ts`: MCP tool list-routines: functions and procedures of a schema
 - `mcp/tools/list-schemas.ts`
 - `mcp/tools/list-tables.ts`
 - `mcp/tools/open-query.ts`
 - `mcp/tools/run-query.ts`
 - `mcp/tools/sample-rows.ts`
+- `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
 - `middleware/security.ts`
 - `plugins/csp.ts`
 - `utils/audit.ts`: exports recordAudit, getAudit, clearAudit, setAuditRetention
@@ -70,7 +83,8 @@
 - `utils/history.ts`: exports getHistory, clearHistory, recordHistory
 - `utils/imports.ts`: exports startJob, progressOf, cancelJob, finishJob, parseSource, sourceDialect
 - `utils/masking.ts`: Masking options (core/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
-- `utils/mcp.ts`: exports mcpRequest, connectionOf, sessionId, audited, databasesOf, tableOf, quoteIdent, readQuery
+- `utils/mcp-inputs.ts`: Input fields and texts shared by the MCP tools; imported explicitly, since scripts/docs-data.ts loads the tools outside Nitro
+- `utils/mcp.ts`: exports mcpRequest, QUERY_TIMEOUT_SECONDS, connectionOf, sessionId, audited, databasesOf, databaseOf, schemaOf, tablesOf, tableOf, +6 more
 - `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/settings.ts)
 - `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/tours.ts)
 - `utils/workspace.ts`: exports Workspace, getWorkspace, saveWindowWorkspace
