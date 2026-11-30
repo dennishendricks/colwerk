@@ -110,6 +110,36 @@ const registry: Record<Dialect, RegistryEntry> = {
     },
     load: () => import('./drivers/clickhouse.ts').then((m) => m.clickhouseDriver),
   },
+  oracle: {
+    dialect: 'oracle',
+    label: 'Oracle',
+    defaultPort: 1521,
+    auths: ['password'],
+    capabilities: {
+      supportsCancel: true,
+      supportsSchemas: true,
+      supportsNetwork: true,
+      supportsDatabases: false,
+      locksDatabase: false,
+      sessionActions: ['terminate'],
+    },
+    load: () => import('./drivers/oracle.ts').then((m) => m.oracleDriver),
+  },
+  hana: {
+    dialect: 'hana',
+    label: 'SAP HANA',
+    defaultPort: 30015,
+    auths: ['password'],
+    capabilities: {
+      supportsCancel: true,
+      supportsSchemas: true,
+      supportsNetwork: true,
+      supportsDatabases: false,
+      locksDatabase: false,
+      sessionActions: ['cancel', 'terminate'],
+    },
+    load: () => import('./drivers/hana.ts').then((m) => m.hanaDriver),
+  },
   // Lakehouses run on DuckDB: an in-memory database per connection with the format's extensions.
   iceberg: lakehouse('iceberg', 'Apache Iceberg (REST catalog)', ['oauth-client', 'token', 'none'], {
     supportsSchemas: true,

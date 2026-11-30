@@ -5,7 +5,7 @@ import { loadDriver } from '../core/registry.ts'
 import type { ConnectionConfig } from '../core/types.ts'
 
 /** Connections to the databases from docker-compose.yml. */
-export const testConnections: Record<'postgres' | 'mysql' | 'mssql' | 'clickhouse', ConnectionConfig> = {
+export const testConnections: Record<'postgres' | 'mysql' | 'mssql' | 'clickhouse' | 'oracle', ConnectionConfig> = {
   postgres: {
     id: 'pg',
     name: 'pg',
@@ -43,6 +43,16 @@ export const testConnections: Record<'postgres' | 'mysql' | 'mssql' | 'clickhous
     host: '127.0.0.1',
     port: 58123,
     database: 'dbm',
+    user: 'dbm',
+    password: 'dbm',
+  },
+  oracle: {
+    id: 'ora',
+    name: 'ora',
+    dialect: 'oracle',
+    host: '127.0.0.1',
+    port: 51521,
+    database: 'FREEPDB1',
     user: 'dbm',
     password: 'dbm',
   },

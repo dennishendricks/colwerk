@@ -142,7 +142,7 @@ export function parseConnection(body: unknown): ConnectionInput {
       data: { key: dialect === 'delta' ? 'folderRequired' : 'addressRequired' },
     })
   }
-  const ssh = b.ssh === true && ['postgres', 'mysql', 'mssql', 'clickhouse'].includes(dialect)
+  const ssh = b.ssh === true && ['postgres', 'mysql', 'mssql', 'clickhouse', 'oracle', 'hana'].includes(dialect)
   const sshAuth = ssh ? ((str('sshAuth') as SshAuth | undefined) ?? 'password') : undefined
   if (sshAuth !== undefined && !sshAuths.includes(sshAuth)) {
     throw createError({ statusCode: 400, message: 'Invalid SSH login' })

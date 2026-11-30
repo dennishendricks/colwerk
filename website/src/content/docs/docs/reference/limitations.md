@@ -21,7 +21,9 @@ permissions only.
 
 ## Session monitor
 
-SQL Server can only terminate sessions, ClickHouse can only cancel queries. Without `pg_read_all_stats`, `PROCESS` or
+SQL Server can only terminate sessions, ClickHouse can only cancel queries. Oracle needs `SELECT` on `V$SESSION` and
+`V$SQL` for the monitor and `ALTER SYSTEM` to cancel or terminate; SAP HANA lists only your own sessions without
+`CATALOG READ`. Without `pg_read_all_stats`, `PROCESS` or
 `VIEW SERVER STATE` only your own sessions are visible (MySQL: no lock relations either).
 
 ## Export

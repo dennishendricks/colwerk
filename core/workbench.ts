@@ -107,7 +107,7 @@ export class Workbench {
   /**
    * The execution plan of exactly one statement as text (on SQL Server as Showplan XML, `format: 'showplan'`), in
    * the tab's session (same session state as `execute`). `analyze` runs the statement, so it is only accepted for
-   * read-only statements and not on SQLite or ClickHouse.
+   * read-only statements and not on SQLite, ClickHouse or HANA.
    */
   async explain(
     tabId: string,
@@ -122,7 +122,8 @@ export class Workbench {
     const ranges = splitStatements(sql, dialect)
     if (ranges.length !== 1) throw new AppError('explainSingle', 'Only a single statement can be explained.')
     const statement = sql.slice(ranges[0]!.from, ranges[0]!.to)
-    if (analyze && (dialect === 'sqlite' || dialect === 'clickhouse' || !isReadOnlyStatement(statement, dialect))) {
+    const noAnalyze = dialect === 'sqlite' || dialect === 'clickhouse' || dialect === 'hana'
+    if (analyze && (noAnalyze || !isReadOnlyStatement(statement, dialect))) {
       throw new AppError(
         'analyzeReadOnly',
         'ANALYZE executes the statement and is only available for read-only statements.',

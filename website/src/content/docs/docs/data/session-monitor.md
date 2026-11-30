@@ -1,6 +1,6 @@
 ---
 title: Session monitor
-description: See running queries and blocking chains on PostgreSQL, MySQL, SQL Server and ClickHouse, and cancel queries or terminate sessions.
+description: See running queries and blocking chains on PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA and ClickHouse, and cancel queries or terminate sessions.
 sidebar:
   order: 8
 ---
@@ -15,6 +15,8 @@ whom. It uses a session of its own, so it works even when other sessions are blo
 | PostgreSQL    |      ✓       |         ✓         |
 | MySQL/MariaDB |      ✓       |         ✓         |
 | SQL Server    |              |         ✓         |
+| Oracle        |   ✓ (18c+)   |         ✓         |
+| SAP HANA      |      ✓       |         ✓         |
 | ClickHouse    |      ✓       |                   |
 
 DuckDB, SQLite and lakehouses have no session monitor.

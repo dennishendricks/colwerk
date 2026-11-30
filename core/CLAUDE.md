@@ -29,9 +29,12 @@
 - `drivers/duckdb.ts`: exports DuckDBSession, duckdbDriver
 - `drivers/entra.ts`: exports ENTRA_SCOPE, isEntra, entraToken
 - `drivers/foreign-keys.ts`: exports ForeignKeyRow, groupForeignKeys
+- `drivers/hana.ts`: SAP HANA through SAP's pure JavaScript client `hdb`
+- `drivers/hdb.d.ts`: Types of the parts of the SAP HANA client `hdb` that core/drivers/hana.ts uses (the package ships none)
 - `drivers/lakehouse.ts`: Lakehouse formats through DuckDB and its extensions; **21 KB: grep, then read in parts**
 - `drivers/mssql.ts`: exports COLUMN_TYPE, mssqlDriver; **26 KB: grep, then read in parts**
 - `drivers/mysql.ts`: exports mysqlDriver
+- `drivers/oracle.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **20 KB: grep, then read in parts**
 - `drivers/postgres.ts`: exports postgresDriver; **20 KB: grep, then read in parts**
 - `drivers/sqlite.ts`: exports sqliteDriver
 - `drivers/tls.ts`: exports tlsOptions

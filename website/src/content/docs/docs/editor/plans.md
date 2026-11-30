@@ -17,10 +17,16 @@ statement at a time.
 | MySQL      | `EXPLAIN FORMAT=JSON`    | `ANALYZE FORMAT=JSON`        |
 | SQL Server | graphical (Showplan XML) | graphical, with actual rows  |
 | DuckDB     | `EXPLAIN`                | `EXPLAIN ANALYZE`            |
+| Oracle     | `DBMS_XPLAN.DISPLAY`     | `DBMS_XPLAN.DISPLAY_CURSOR`  |
+| SAP HANA   | `EXPLAIN PLAN`           | –                            |
 | SQLite     | `EXPLAIN QUERY PLAN`     | –                            |
 | ClickHouse | `EXPLAIN indexes = 1`    | –                            |
 
 Text plans appear in the result area with a **Copy** button.
+
+Oracle and SAP HANA write the plan into `PLAN_TABLE` or `EXPLAIN_PLAN_TABLE` and Colwerk deletes it afterwards. Oracle's
+**Analyze** reads the actual plan from the cursor cache, which needs `SELECT` on the `V$` views (e.g.
+`SELECT_CATALOG_ROLE`).
 
 ## SQL Server plans
 

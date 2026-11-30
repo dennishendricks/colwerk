@@ -5,7 +5,7 @@ import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from '../core/sql-split.ts'
 
-const DIALECTS: SplitDialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite', 'clickhouse']
+const DIALECTS: SplitDialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite', 'clickhouse', 'oracle', 'hana']
 const RUNS = 1500
 
 /** mulberry32 */
@@ -53,13 +53,22 @@ const TOKENS: Record<SplitDialect, string[]> = {
   mysql: [...COMMON, "'\\';'", '"\\";"', '`a;b`', '`a``;`', '# h;\n', '1--1', '/*! ; */'],
   mssql: [...COMMON, '[a;b]', '[a]];]', "N'x;'", '/* /* ; */ ; */', '@v', 'gone'],
   sqlite: [...COMMON, '[a;b]', '`a;b`', '$v', 'case when 1 then 2 end'],
+  oracle: [...COMMON, "q'[a;b]'", "q'{x'y;}'", "nq'!\n/\n;!'", ':v', 'a$b#', '"x""y;"', '4 / 2'],
+  hana: [...COMMON, "N'x;'", ':v', '"x""y;"', 'case when 1 then 2 end'],
 }
 // Statements whose body contains `;`; each is one statement of the script.
 const BLOCKS: Partial<Record<SplitDialect, string[]>> = {
   postgres: ['create function f() returns int language sql begin atomic select 1; select 2; end'],
   mysql: ['create procedure p() begin if 1 then select 1; end if; select 2; end'],
   sqlite: ['create trigger tr after insert on t begin select 1; delete from u; end'],
+  hana: ['create procedure p as begin for i in 1..2 do select 1 from dummy; end for; end'],
 }
+// PL/SQL: each ends at a `/` line (mode `slash`).
+const ORACLE_BLOCKS = [
+  'begin\n  null;\nend;',
+  'declare x int;\nbegin select 1 into x from dual; end;',
+  'create or replace package p as\n  procedure q;\nend p;',
+]
 
 function statement(r: ReturnType<typeof random>, dialect: SplitDialect): string {
   const blocks = BLOCKS[dialect]
@@ -74,15 +83,19 @@ function statement(r: ReturnType<typeof random>, dialect: SplitDialect): string 
 const WHITESPACE = [' ', '\n', '\t', '\n\n', ' \r\n']
 
 /** A script of known statements, joined the way the dialect's client separates them. */
-function script(seed: number, dialect: SplitDialect, mode: 'statements' | 'batches' | 'delimiter') {
+function script(seed: number, dialect: SplitDialect, mode: 'statements' | 'batches' | 'delimiter' | 'slash') {
   const r = random(seed)
-  const raw = Array.from({ length: 1 + r.int(5) }, () => statement(r, dialect))
+  const raw = Array.from({ length: 1 + r.int(5) }, () =>
+    mode === 'slash' && !r.int(3) ? r.pick(ORACLE_BLOCKS) : statement(r, dialect),
+  )
   // Ranges are trimmed: without the line break that ends a trailing line comment.
   const statements = raw.map((s) => s.trim())
   const ws = () => r.pick(WHITESPACE)
   let sql: string
   if (mode === 'batches') {
     sql = raw.map((s) => `${s}\n${r.pick(['GO', 'go', '  Go  ', 'GO -- next'])}\n`).join(ws())
+  } else if (mode === 'slash') {
+    sql = raw.map((s) => `${s}\n${r.pick(['/', '  /', '/  '])}\n`).join(ws())
   } else if (mode === 'delimiter') {
     // The block statements contain `;` and need the other delimiter.
     sql = `DELIMITER //\n${raw.map((s) => `${s}${ws()}//`).join(ws())}\nDELIMITER ;\nselect 0;`
@@ -119,8 +132,27 @@ test('generated mysql scripts with DELIMITER', () => {
   }
 })
 
+test('generated oracle scripts with / lines', () => {
+  for (let seed = 0; seed < RUNS; seed++) {
+    const { sql, statements } = script(seed, 'oracle', 'slash')
+    assertEquals(texts(sql, 'oracle'), statements, `seed ${seed}: ${JSON.stringify(sql)}`)
+  }
+})
+
 // Characters that start or end literals, comments and statements, so random input hits the edge cases often.
-const ALPHABET = [...'\';"`[]$-/*#\\()\n \tEeGgOo1aä', 'go', 'GO\n', '$$', '$a$', 'begin ', 'end', 'case ', 'create ']
+const ALPHABET = [
+  ...'\';"`[]$-/*#\\()\n \tEeGgOoQq1aä',
+  'go',
+  'GO\n',
+  '$$',
+  '$a$',
+  'begin ',
+  'end',
+  'case ',
+  'create ',
+  '\n/\n',
+  'do ',
+]
 
 function fuzz(seed: number): string {
   const r = random(seed)
@@ -139,19 +171,22 @@ test('fuzz: ranges are ordered, trimmed and drop nothing but delimiters and blan
       for (const { from, to } of ranges) {
         assertEquals(from >= end && to > from && to <= sql.length, true, at)
         assertEquals(/^\s|\s$/.test(sql.slice(from, to)), false, at)
-        // Between two statements: only blanks and `;` (mssql also `GO` lines, mysql also `DELIMITER` lines).
+        // Between two statements: only blanks and `;` (oracle also `/` lines, mssql also `GO` lines, mysql also
+        // `DELIMITER` lines).
         const gap = sql.slice(end, from)
-        if (dialect !== 'mssql' && dialect !== 'mysql') assertEquals(/^[\s;]*$/.test(gap), true, `${at} gap ${gap}`)
+        const blank = dialect === 'oracle' ? /^[\s;/]*$/ : /^[\s;]*$/
+        if (dialect !== 'mssql' && dialect !== 'mysql') assertEquals(blank.test(gap), true, `${at} gap ${gap}`)
         end = to
       }
-      if (dialect !== 'mssql' && dialect !== 'mysql') assertEquals(/^[\s;]*$/.test(sql.slice(end)), true, at)
+      const blank = dialect === 'oracle' ? /^[\s;/]*$/ : /^[\s;]*$/
+      if (dialect !== 'mssql' && dialect !== 'mysql') assertEquals(blank.test(sql.slice(end)), true, at)
     }
   }
 })
 
 test('fuzz: a statement splits into itself again', () => {
-  // mssql and mysql are left out: `GO` and `DELIMITER` depend on the line start, which a range may cut off.
-  for (const dialect of ['postgres', 'duckdb', 'sqlite', 'clickhouse'] as const) {
+  // mssql, mysql and oracle are left out: `GO`, `DELIMITER` and `/` depend on the line start, which a range may cut off.
+  for (const dialect of ['postgres', 'duckdb', 'sqlite', 'clickhouse', 'hana'] as const) {
     for (let seed = 0; seed < RUNS * 2; seed++) {
       const sql = fuzz(seed)
       for (const text of texts(sql, dialect)) {

@@ -18,8 +18,9 @@ or **Copy to connection …** (from this table).
 
 ## 2. Target and mapping
 
-The preview shows the first 20 rows. Choose the **target connection**: PostgreSQL, MySQL/MariaDB, SQL Server,
-ClickHouse, DuckDB or SQLite, not read-only.
+The preview shows the first 20 rows. Choose the **target connection**: PostgreSQL, MySQL/MariaDB, SQL Server, Oracle,
+SAP HANA, ClickHouse, DuckDB or SQLite, not read-only. Oracle and SAP HANA take one row per `INSERT`, so imports into
+them are slower.
 
 - **Existing table**: map each source column to a target column, or skip it. Columns with the same name (ignoring case)
   are matched automatically.

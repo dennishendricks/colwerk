@@ -45,6 +45,9 @@ export async function explainPlan(
     if (typeof xml !== 'string') throw new AppError('planMissing', 'SQL Server returned no execution plan.')
     return { plan: xml, durationMs: performance.now() - started, format: 'showplan' }
   }
+  if (dialect === 'oracle' || dialect === 'hana') {
+    return { plan: await explainTable(s, dialect, statement, analyze, run), durationMs: performance.now() - started }
+  }
   const prefix = {
     postgres: analyze ? 'explain (analyze, buffers, format text)' : 'explain (format text)',
     duckdb: analyze ? 'explain analyze' : 'explain',
@@ -65,6 +68,55 @@ export async function explainPlan(
   return {
     plan: dialect === 'mysql' ? JSON.stringify(JSON.parse(plan), null, 2) : plan,
     durationMs: performance.now() - started,
+  }
+}
+
+/**
+ * Oracle and HANA write the plan into a table: Oracle's PLAN_TABLE, formatted by DBMS_XPLAN (with `analyze`, the
+ * statement runs with row statistics and DBMS_XPLAN reads the actual plan from the cursor cache, which needs SELECT on
+ * the V$ views), HANA's EXPLAIN_PLAN_TABLE, indented by level here. The rows are deleted afterwards.
+ */
+async function explainTable(
+  s: Session,
+  dialect: 'oracle' | 'hana',
+  statement: string,
+  analyze: boolean,
+  run: (sql: string) => Promise<QueryResult>,
+): Promise<string> {
+  const id = `colwerk_${crypto.randomUUID().slice(0, 8)}`
+  const lines = (r: QueryResult) => r.resultSets.flatMap((set) => set.rows.map((row) => String(row[0] ?? '')))
+  if (dialect === 'oracle' && analyze) {
+    await run('alter session set statistics_level = all')
+    try {
+      await run(statement)
+      return lines(await run(`select * from table(dbms_xplan.display_cursor(null, null, 'ALLSTATS LAST'))`)).join('\n')
+    } finally {
+      await s.execute('alter session set statistics_level = typical', { rowLimit: 1 }).catch(() => {})
+    }
+  }
+  const table = dialect === 'oracle' ? 'plan_table' : 'explain_plan_table'
+  await run(`explain plan set ${dialect === 'oracle' ? 'statement_id' : 'statement_name'} = '${id}' for ${statement}`)
+  try {
+    if (dialect === 'oracle') {
+      return lines(await run(`select * from table(dbms_xplan.display(null, '${id}', 'TYPICAL'))`)).join('\n')
+    }
+    const result = await run(
+      `select level, operator_name, operator_details, schema_name, table_name, output_size, subtree_cost
+       from explain_plan_table where statement_name = '${id}' order by operator_id`,
+    )
+    return (result.resultSets[0]?.rows ?? [])
+      .map(([level, name, details, schema, tableName, rows, cost]) => {
+        const target = tableName ? ` ${schema ? `${String(schema)}.` : ''}${String(tableName)}` : ''
+        const info = details ? ` (${String(details).replace(/\s+/g, ' ')})` : ''
+        return `${'  '.repeat(Math.max(0, Number(level) - 1))}${String(name)}${target}${info}  rows=${String(rows)} cost=${String(cost)}`
+      })
+      .join('\n')
+  } finally {
+    await s
+      .execute(`delete from ${table} where statement_${dialect === 'oracle' ? 'id' : 'name'} = '${id}'`, {
+        rowLimit: 1,
+      })
+      .catch(() => {})
   }
 }
 

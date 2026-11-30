@@ -66,6 +66,8 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
         iceberg: { label: 'warehouse', help: 'warehouseHelp' },
         unity: { label: 'catalog', help: 'catalogHelp' },
         onelake: { label: 'lakehouse', help: 'lakehouseHelp' },
+        oracle: { label: 'serviceName', help: 'serviceNameHelp' },
+        hana: { label: 'tenantDatabase', help: 'tenantDatabaseHelp' },
       })[form.dialect as string] ?? { label: 'database', help: undefined },
   )
   // A host prefilled for a server is no catalog URL or workspace.
