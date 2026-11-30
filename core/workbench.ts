@@ -7,6 +7,7 @@ import { dmlKind, dryRunDialects } from './sql-dml.ts'
 import { DEFAULT_SCAN_ROWS, type PlanWarning, planCheckDialects } from './plan-check.ts'
 import {
   AppError,
+  type CellValue,
   type ConnectionConfig,
   DbError,
   type IntrospectRequest,
@@ -220,6 +221,52 @@ export class Workbench {
   async stream(tabId: string, connectionId: string, sql: string, sink: RowSink, database?: string): Promise<void> {
     await this.refuseWrites(connectionId, sql)
     return this.runTab(tabId, connectionId, database, (s) => s.stream(sql, sink))
+  }
+
+  /**
+   * The `rowLimit` rows after the first `offset` ones of a single read-only statement: it runs again in the tab's
+   * session (`stream`), which is aborted once they are read. Without ORDER BY the order may differ from the first run.
+   */
+  async loadMore(
+    tabId: string,
+    connectionId: string,
+    sql: string,
+    offset: number,
+    rowLimit: number,
+    timeoutSeconds: number,
+    database?: string,
+  ): Promise<{ rows: CellValue[][]; truncated: boolean }> {
+    // Running the statement again must not repeat side effects.
+    if (!isReadOnlyStatement(sql, sqlDialect((await this.resolveConfig(connectionId)).dialect))) {
+      throw new AppError('loadMoreReadOnly', 'More rows can only be loaded for a single read-only statement.')
+    }
+    const rows: CellValue[][] = []
+    let skip = offset
+    let truncated = false
+    await this.runTab(tabId, connectionId, database, (s) =>
+      withTimeout(s, timeoutSeconds, () =>
+        s
+          .stream(sql, {
+            columns() {},
+            async rows(chunk) {
+              const start = Math.min(skip, chunk.length)
+              skip -= start
+              for (const row of chunk.slice(start)) {
+                if (rows.length === rowLimit) {
+                  truncated = true
+                  // Rejecting aborts the statement: the rows after this page are not needed.
+                  throw new Error('page complete')
+                }
+                rows.push(row)
+              }
+            },
+          })
+          .catch((e) => {
+            if (!truncated) throw e
+          }),
+      ),
+    )
+    return { rows, truncated }
   }
 
   /**

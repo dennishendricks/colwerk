@@ -6,7 +6,8 @@ sidebar:
 ---
 
 Results appear in a grid below the editor. The status line shows the number of rows, the duration, and whether the
-result was cut at the row limit.
+result was cut at the row limit; **Load more** then appends the next rows (see
+[Row limit and timeout](/docs/editor/running-queries/#row-limit-and-timeout)).
 
 ## Columns
 
@@ -41,9 +42,24 @@ visible column, ignoring case.
 Long text is shortened in the cell. Double-click a cell (or **Show value …** in the context menu) to see the full value,
 with JSON formatted, and copy it.
 
+## Selecting cells
+
+Drag across cells, or click one and shift+click another, to select a range. From two cells on, the status line shows the
+**Count** of values that are not `NULL`, and for numbers their **Sum** and **Average**; `BIGINT` and `DECIMAL` values
+are summed exactly.
+
+:kbd[meta+C] (or **Copy selection** in the context menu) copies the range as tab-separated text, which pastes into
+Excel, Numbers or Google Sheets as cells. `NULL` becomes an empty cell.
+
+## Record view
+
+**Show row as record** in the context menu, or :kbd[shift+Enter] with a cell selected, shows the row as a form: one line
+per column with its name, type and full value. The arrows switch to the previous and next row, in the order and filter
+of the grid. If the result can be [edited](/docs/data/editing/), click a value to change it.
+
 ## Copying
 
-Right-click a row: **Copy value**, **Copy row as JSON**, **CSV**, **Markdown** or **SQL INSERT**. CSV uses the separator
+Right-click a row: **Copy value**, **Copy selection**, **Copy row as JSON**, **CSV**, **Markdown** or **SQL INSERT**. CSV uses the separator
 and quoting of the [CSV settings](/docs/data/export/#csv-settings).
 
 **Copy as** in the export bar copies the whole result as Markdown, JSON or SQL INSERT, exactly as the grid shows it:

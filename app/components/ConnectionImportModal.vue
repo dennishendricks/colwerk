@@ -143,7 +143,9 @@ async function runImport() {
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium">{{ t(`connectionImport.sources.${s.source}`) }}</p>
                 <p class="truncate text-xs text-muted" :title="s.path ?? undefined">
-                  {{ s.path ?? t('connectionImport.notFound') }}
+                  {{
+                    s.path ?? t(s.source === 'colwerk' ? 'connectionImport.colwerkHint' : 'connectionImport.notFound')
+                  }}
                 </p>
               </div>
               <UButton

@@ -5,7 +5,7 @@ import { engines, type ImportPlan, runImport, sqlDialect } from '#core'
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
   const body = await readBody<
-    Partial<Pick<ImportPlan, 'columns' | 'strategy' | 'keys' | 'batchSize' | 'onError'>> & {
+    Partial<Pick<ImportPlan, 'columns' | 'strategy' | 'keys' | 'batchSize' | 'onError' | 'atomic'>> & {
       source?: unknown
       target?: { connectionId?: string; database?: string; schema?: string; table?: string; create?: string }
     }
@@ -44,7 +44,8 @@ export default defineEventHandler(async (event) => {
     strategy: body.strategy!,
     keys: body.keys,
     batchSize: Math.min(10_000, Math.max(1, Math.floor(Number(body.batchSize)) || 500)),
-    onError: body.onError === 'skip' ? 'skip' : 'stop',
+    onError: body.onError === 'skip' && body.atomic !== true ? 'skip' : 'stop',
+    atomic: body.atomic === true,
   }
   const job = startJob(id)
   try {

@@ -13,6 +13,7 @@ const NONE: DriverCapabilities = {
   supportsDryRun: false,
   supportsEditing: false,
   supportsImport: false,
+  saveToDuckdb: false,
   databasesAsSchemas: false,
   mcpSandbox: false,
   readOnlySession: false,

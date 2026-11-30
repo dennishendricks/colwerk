@@ -14,6 +14,7 @@
 - `components/CompareSide.vue`
 - `components/ConnectionAdvancedFields.vue`
 - `components/ConnectionColorPicker.vue`
+- `components/ConnectionExportModal.vue`
 - `components/ConnectionFileFields.vue`
 - `components/ConnectionImportModal.vue`
 - `components/ConnectionMcpLogin.vue`
@@ -33,6 +34,7 @@
 - `components/GridCellDetail.vue`
 - `components/GridCellEditor.vue`
 - `components/GridColumnFilter.vue`
+- `components/GridRecordView.vue`
 - `components/GridReviewModal.vue`
 - `components/HistoryModal.vue`
 - `components/McpModal.vue`
@@ -44,7 +46,7 @@
 - `components/ResultExportBar.vue`
 - `components/ResultGrid.vue`
 - `components/ResultSwitcher.vue`
-- `components/SchemaTree.vue`: **30 KB: grep, then read in parts**
+- `components/SchemaTree.vue`: **32 KB: grep, then read in parts**
 - `components/SecretInput.vue`
 - `components/SessionMonitorModal.vue`
 - `components/SettingsModal.vue`
@@ -113,6 +115,7 @@
 - `utils/duration.ts`: exports formatDuration, formatClock
 - `utils/er-model.ts`: exports ErColumn, ErTable, ErRelation, ErModel, tableKey, buildErModel, toMermaid, toDbml, ErNode, ErEdge, +3 more
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
+- `utils/grid-selection.ts`: Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average
 - `utils/locale.ts`: exports useChosenLocale
 - `utils/motion.ts`: exports PointerMark, modalOrigin
 - `utils/open-url.ts`: exports websiteUrl, privacyUrl, changelogUrl, docsUrl, openUrl

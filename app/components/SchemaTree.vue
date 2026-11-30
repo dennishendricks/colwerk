@@ -13,7 +13,7 @@ import type {
 
 const props = defineProps<{ connectionId: string; database?: string }>()
 
-const { driverOf, connectionOf } = useConnections()
+const { driverOf, connectionOf, openDatabaseFile } = useConnections()
 const { state, keyOf, loadSchemas, loadTables, loadColumns, loadIndexes, loadRoutines, loadObjects, loadDdl } =
   useSchema()
 const { tabs, activeTabId, addTab } = useTabs()
@@ -189,6 +189,36 @@ async function showDdl(schema: string, name: string, object: 'table' | 'view' | 
 }
 
 const copy = (text: string) => navigator.clipboard.writeText(text)
+
+// Files connections: their tables and views, saved as tables of a DuckDB file.
+const saving = ref(false)
+async function saveToDuckdb() {
+  try {
+    const name = `${connectionOf(props.connectionId)?.name ?? 'files'}.duckdb`
+    const path = await fileDialog('save', t('files.saveToDuckdb'), name)
+    if (!path) return
+    saving.value = true
+    const { tables } = await api<{ tables: number }>(`/api/connections/${props.connectionId}/save-duckdb`, {
+      method: 'POST',
+      body: { path },
+    })
+    toast.add({
+      title: t('files.saved', { n: tables }),
+      description: path,
+      icon: 'i-lucide-check',
+      actions: [{ label: t('files.openSaved'), onClick: () => void openDatabaseFile(path, 'duckdb') }],
+    })
+  } catch (e) {
+    toast.add({
+      title: t('files.saveFailed'),
+      description: errorMessage(e),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    saving.value = false
+  }
+}
 
 // One context menu for the whole tree; the row right-clicked sets its target.
 const menuTarget = shallowRef<
@@ -405,6 +435,17 @@ function fkTitle(c: ColumnInfo) {
           :title="t('dataImport.title')"
           :aria-label="t('dataImport.title')"
           @click="openImport({ target: { connectionId, database } })"
+        />
+        <UButton
+          v-if="driver?.capabilities.saveToDuckdb"
+          icon="i-lucide-hard-drive-download"
+          size="xs"
+          variant="ghost"
+          color="neutral"
+          :loading="saving"
+          :title="t('files.saveToDuckdb')"
+          :aria-label="t('files.saveToDuckdb')"
+          @click="saveToDuckdb"
         />
         <UButton
           icon="i-lucide-refresh-cw"

@@ -15,6 +15,7 @@
 - `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
 - `connection-import/ads.ts`: exports parseJsonc, parseAds
 - `connection-import/beekeeper.ts`: exports BEEKEEPER_DEFAULT_KEY, simpleDecrypt, readBeekeeper
+- `connection-import/colwerk.ts`: Colwerk's own connection file: exported to share connections with a team, read again as an import source
 - `connection-import/dbeaver.ts`: exports DBEAVER_CREDENTIALS_KEY, decryptDbeaverCredentials, readDbeaver
 - `connection-import/dbt.ts`: exports sslModes, parseDbt
 - `connection-import/index.ts`: Import of connections from other database tools
@@ -26,6 +27,7 @@
 - `drivers/entra.ts`: exports ENTRA_SCOPE, isEntra, entraToken
 - `drivers/foreign-keys.ts`: exports ForeignKeyRow, groupForeignKeys
 - `drivers/tls.ts`: exports tlsOptions
+- `duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
 - `engine.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
 - `export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
@@ -39,7 +41,7 @@
 - `history.ts`: exports HistoryEntry, HISTORY_LIMIT, addToHistory
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
-- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./import.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
 - `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
 - `login.ts`: exports withoutLogin, isLoginForbidden
 - `masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
@@ -64,4 +66,4 @@
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **23 KB: grep, then read in parts**
 - `values.ts`: exports STREAM_BATCH, toHex, sqlTimestampToIso, normalizeValue, cellText, csvDelimiters, csvQuotes, csvEscapes, csvEncodings, CsvOptions, +8 more
-- `workbench.ts`: exports Workbench; **21 KB: grep, then read in parts**
+- `workbench.ts`: exports Workbench; **23 KB: grep, then read in parts**

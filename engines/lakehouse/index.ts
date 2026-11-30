@@ -10,7 +10,8 @@ const lakehouse = (
   dialect: LakehouseDialect,
   label: string,
   auths: ConnectionAuth[],
-  capabilities: Pick<DriverCapabilities, 'supportsSchemas' | 'supportsNetwork' | 'supportsDatabases'>,
+  capabilities: Pick<DriverCapabilities, 'supportsSchemas' | 'supportsNetwork' | 'supportsDatabases'> &
+    Partial<Pick<DriverCapabilities, 'saveToDuckdb'>>,
   form: ConnectionForm,
 ) =>
   defineEngine({
@@ -70,6 +71,6 @@ export const files = lakehouse(
   'files',
   'Files (DuckDB)',
   ['none', 's3', 'gcs', 'token'],
-  { supportsSchemas: true, supportsNetwork: false, supportsDatabases: false },
+  { supportsSchemas: true, supportsNetwork: false, supportsDatabases: false, saveToDuckdb: true },
   { target: 'sources', options: ['region'] },
 )

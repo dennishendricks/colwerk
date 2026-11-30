@@ -100,6 +100,7 @@
     "privacy": "Datenschutzhinweise",
     "exportDiagnostics": "Diagnose exportieren …",
     "importConnections": "Verbindungen importieren …",
+    "exportConnections": "Verbindungen exportieren …",
     "settings": "Einstellungen …"
   },
   "diagnostics": {
@@ -286,6 +287,7 @@
     "mcpExternalAccess": "KI-Assistenten (MCP) Dateien und URLs lesen lassen",
     "mcpExternalAccessHelp": "Aus: MCP-Abfragen öffnen die Datenbank schreibgeschützt in einer eigenen DuckDB-Instanz, die keine Dateien oder URLs lesen kann (read_csv, read_text, httpfs). An: Sie laufen in der Instanz des Editors mit deren Zugriff.",
     "import": "Importieren",
+    "export": "Exportieren",
     "maskMcp": "PII für KI-Assistenten maskieren",
     "maskMcpHelp": "MCP-Antworten zeigen maskierte Spalten nur maskiert, Abfragen, die sie nennen, werden abgelehnt. Eine Textprüfung: Für eine Garantie dem MCP-Login keine Rechte auf diese Spalten geben.",
     "maskColumns": "Immer maskieren",
@@ -322,7 +324,11 @@
     "urlDescription": "Eine CSV-, TSV-, Parquet-, JSON- oder Excel-Datei auf S3 (s3://), Google Cloud Storage (gs://) oder einem Webserver (https://). Zugangsdaten werden in den Einstellungen der Datei-Verbindung hinterlegt.",
     "urlLabel": "URL",
     "urlInvalid": "Bitte eine s3://-, gs://- oder https://-URL einer unterstützten Datei angeben.",
-    "query": "Abfragen"
+    "query": "Abfragen",
+    "saveToDuckdb": "Als DuckDB-Datei speichern …",
+    "saved": "{n} Tabellen in die DuckDB-Datei gespeichert",
+    "openSaved": "Als Verbindung öffnen",
+    "saveFailed": "Speichern in die DuckDB-Datei fehlgeschlagen"
   },
   "quickOpen": {
     "title": "Zu Tabelle springen",
@@ -498,6 +504,7 @@
     "addCursor": "Cursor darüber/darunter hinzufügen (im Editor)",
     "drag": "Ziehen",
     "blockSelection": "Blockauswahl über mehrere Zeilen (im Editor)",
+    "record": "Zeile als Datensatz anzeigen (im Ergebnis)",
     "overview": "Shortcut-Übersicht anzeigen"
   },
   "query": {
@@ -517,6 +524,9 @@
     "plan": "Ausführungsplan",
     "filteredOf": "{filtered} von {rows}",
     "truncated": "auf Limit {limit} gekürzt",
+    "loadMore": "Mehr laden",
+    "loadMoreHint": "Führt die Abfrage erneut aus und hängt die nächsten {n} Zeilen an",
+    "loadMoreFailed": "Weitere Zeilen konnten nicht geladen werden",
     "connection": "Verbindung",
     "moreOptions": "Weitere Optionen",
     "format": "Formatieren",
@@ -594,6 +604,15 @@
     "removeFilter": "Filter entfernen",
     "hide": "Ausblenden",
     "copyValue": "Wert kopieren",
+    "copySelection": "Auswahl kopieren",
+    "cellsCopied": "Zellen kopiert",
+    "showRecord": "Zeile als Datensatz anzeigen",
+    "record": "Zeile {n} von {count}",
+    "previousRow": "Vorherige Zeile",
+    "nextRow": "Nächste Zeile",
+    "count": "Anzahl: {n}",
+    "sum": "Summe: {n}",
+    "average": "Mittelwert: {n}",
     "showValue": "Wert anzeigen …",
     "copyJson": "Datensatz als JSON kopieren",
     "copyCsv": "Datensatz als CSV kopieren",
@@ -699,6 +718,9 @@
     "onError": "Bei Fehlern",
     "onErrorStop": "Abbrechen (der fehlerhafte Stapel wird zurückgerollt)",
     "onErrorSkip": "Fehlerhafte Zeilen überspringen",
+    "atomic": "Alles oder nichts",
+    "atomicHint": "Führt den ganzen Import in einer Transaktion aus: Ein Fehler oder ein Abbruch rollt alle Zeilen zurück. Fehlerhafte Zeilen werden nicht übersprungen.",
+    "rolledBack": "Der Import wurde zurückgerollt; es wurden keine Zeilen geschrieben.",
     "start": "Importieren",
     "confirmTitle": "Import starten?",
     "confirmDescription": "Schreibt in {table} von „{connection}“.",
@@ -757,6 +779,7 @@
     "sessionNotStopped": "Die Sitzung konnte nicht gestoppt werden; sie ist möglicherweise bereits beendet.",
     "explainSingle": "Ein Ausführungsplan ist nur für eine einzelne Anweisung möglich.",
     "analyzeReadOnly": "ANALYZE führt die Anweisung aus und ist nur für lesende Anweisungen verfügbar.",
+    "loadMoreReadOnly": "Weitere Zeilen lassen sich nur für eine einzelne lesende Anweisung laden.",
     "planMissing": "SQL Server hat keinen Ausführungsplan geliefert.",
     "noResultSet": "Die Anweisung hat keine Ergebnismenge geliefert.",
     "exportCancelled": "Der Export wurde abgebrochen.",
@@ -829,8 +852,10 @@
       "beekeeper": "Beekeeper Studio",
       "ads": "Azure Data Studio",
       "pgpass": ".pgpass",
-      "dbt": "dbt profiles.yml"
+      "dbt": "dbt profiles.yml",
+      "colwerk": "Colwerk-Export"
     },
+    "colwerkHint": "Eine aus Colwerk exportierte Datei: bitte wählen",
     "notFound": "Nicht am Standardort gefunden",
     "scan": "Verbindungen anzeigen",
     "chooseFile": "Datei wählen …",
@@ -858,6 +883,12 @@
       "relativePath": "Relativer Pfad {path}: Dateiort prüfen",
       "options": "Nicht übernommen: {options}"
     }
+  },
+  "connectionExport": {
+    "title": "Verbindungen exportieren",
+    "description": "Speichert die ausgewählten Verbindungen als Datei, die Sie mit Ihrem Team teilen können. Passwörter und andere Geheimnisse sind nicht enthalten.",
+    "exportN": "{n} Verbindung exportieren | {n} Verbindungen exportieren",
+    "saved": "{n} Verbindung exportiert | {n} Verbindungen exportiert"
   },
   "settings": {
     "title": "Einstellungen",

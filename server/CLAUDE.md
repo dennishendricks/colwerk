@@ -10,9 +10,11 @@
 - `api/connections/[id]/disconnect.post.ts`: POST /api/connections/:id/disconnect; Closes all sessions of the connection until it is connected again, so other tools can open a DuckDB file
 - `api/connections/[id]/introspect.post.ts`: POST /api/connections/:id/introspect
 - `api/connections/[id]/masking.post.ts`: POST /api/connections/:id/masking; Sets the masked and unmasked columns of a connection without closing its sessions (unlike saving the connection)
+- `api/connections/[id]/save-duckdb.post.ts`: POST /api/connections/:id/save-duckdb; Saves the tables and views of a files connection as tables of a DuckDB file; answers with the number of tables
 - `api/connections/[id]/sessions/[session]/stop.post.ts`: POST /api/connections/:id/sessions/:session/stop
 - `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions; Closes the monitor's session when the monitor is closed
 - `api/connections/[id]/sessions/index.get.ts`: GET /api/connections/:id/sessions
+- `api/connections/export.post.ts`: POST /api/connections/export
 - `api/connections/import/index.get.ts`: GET /api/connections/import
 - `api/connections/import/index.post.ts`: POST /api/connections/import
 - `api/connections/import/scan.post.ts`: POST /api/connections/import/scan
@@ -46,6 +48,7 @@
 - `api/tabs/[id]/execute.post.ts`: POST /api/tabs/:id/execute
 - `api/tabs/[id]/explain.post.ts`: POST /api/tabs/:id/explain
 - `api/tabs/[id]/export.post.ts`: POST /api/tabs/:id/export
+- `api/tabs/[id]/load-more.post.ts`: POST /api/tabs/:id/load-more; The next rows of a truncated result: the statement runs again in the tab's session (see Workbench.loadMore)
 - `api/tabs/[id]/plan-check.post.ts`: POST /api/tabs/:id/plan-check
 - `api/tours.get.ts`: GET /api/tours; Status of the guided tours (see server/utils/tours.ts)
 - `api/tours.post.ts`: POST /api/tours; Sets the status of one guided tour; answers with the states of all tours

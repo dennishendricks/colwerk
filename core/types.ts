@@ -194,6 +194,8 @@ export interface DriverCapabilities {
   supportsEditing: boolean
   /** Data can be imported into its tables (not the catalogs behind lakehouses). */
   supportsImport: boolean
+  /** Its tables and views (an in-memory DuckDB database) can be saved as tables of a DuckDB file (files). */
+  saveToDuckdb: boolean
   /** Every database is listed as a schema of the connection (MySQL). */
   databasesAsSchemas: boolean
   /** MCP clients get a sandboxed session unless the connection allows external access (DuckDB). */

@@ -65,6 +65,7 @@ export {
   readImport,
   sameConnection,
 } from './connection-import/index.ts'
+export { type ColwerkExport, exportConnections } from './connection-import/colwerk.ts'
 export {
   previewImport,
   runImport,
@@ -73,4 +74,5 @@ export {
   type ImportSource,
   type ImportSummary,
 } from './import.ts'
+export { saveToDuckdb } from './duckdb-save.ts'
 export * from './compare/index.ts'

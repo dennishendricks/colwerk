@@ -1,4 +1,4 @@
-import type { ExportFormat, QueryResult, TransactionState } from '#core'
+import type { CellValue, ExportFormat, QueryResult, TransactionState } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'
 
@@ -98,6 +98,35 @@ export function useExecution() {
       tab.transaction = openTransaction(
         (e as { data?: { data?: { transaction?: TransactionState } } }).data?.data?.transaction,
       )
+    } finally {
+      tab.running = false
+    }
+  }
+
+  /** Appends the next `rowLimit` rows to the current result set; its statement runs again (see Workbench.loadMore). */
+  async function loadMore(tab: QueryTab) {
+    const { result, source, resultIndex } = tab
+    const set = result?.resultSets[resultIndex]
+    if (!result || !source || !set?.statement || tab.running || tab.exporting) return
+    tab.running = true
+    try {
+      const { rows, truncated } = await api<{ rows: CellValue[][]; truncated: boolean }>(
+        `/api/tabs/${tab.id}/load-more`,
+        {
+          method: 'POST',
+          body: {
+            connectionId: source.connectionId,
+            database: source.database,
+            sql: source.sql.slice(set.statement.from, set.statement.to),
+            offset: set.rows.length,
+            rowLimit: tab.rowLimit,
+            timeout: tab.timeout,
+          },
+        },
+      )
+      const resultSets = [...result.resultSets]
+      resultSets[resultIndex] = { ...set, rows: [...set.rows, ...rows], truncated }
+      tab.result = markRaw({ ...result, resultSets })
     } finally {
       tab.running = false
     }
@@ -221,5 +250,5 @@ export function useExecution() {
     }
   }
 
-  return { run, explain, dryRun, planWarnings, applyEdits, withVariables, cancel, exportResult }
+  return { run, loadMore, explain, dryRun, planWarnings, applyEdits, withVariables, cancel, exportResult }
 }

@@ -43,16 +43,23 @@ A new table is always appended to.
   transaction; on ClickHouse, which has no transactions, each batch is one insert.
 - **On errors**: **Stop** (the failed batch is rolled back) or **Skip failed rows** (the failed batch is retried row by
   row, and the rows that fail are counted).
+- **All or nothing**: runs the whole import in one transaction instead of one per batch. An error or a cancel rolls
+  back every row, so the table stays as it was; failed rows are not skipped. On PostgreSQL, SQL Server, DuckDB and
+  SQLite a new table and a truncate are rolled back too. On MySQL/MariaDB, Oracle and SAP HANA `CREATE TABLE` and
+  `TRUNCATE` commit at once, so they run before the transaction: a new table then stays empty, a truncated table empty.
+  Not offered for ClickHouse, which has no transactions. A long import holds its locks until it ends.
 
 If the target connection asks before writing statements, or you chose truncate, Colwerk shows what it will run and asks
 before starting.
 
 ## Progress
 
-The wizard shows rows read, inserted, updated and failed. **Cancel** stops the import; batches written before are kept.
+The wizard shows rows read, inserted, updated and failed. **Cancel** stops the import; batches written before are kept, unless
+the import is **All or nothing**.
 At the end, **Query target table** opens the result in a new tab.
 
 :::note
-The import commits batch by batch, so a stopped import leaves the batches written so far. Source and target in the same
+The import commits batch by batch, so a stopped import leaves the batches written so far; choose **All or nothing** to
+avoid that. Source and target in the same
 SQLite file are not supported.
 :::

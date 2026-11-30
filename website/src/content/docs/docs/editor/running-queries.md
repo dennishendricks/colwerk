@@ -30,8 +30,12 @@ transaction with `BEGIN`. See [Transactions](/docs/editor/transactions/).
 Every tab has its own values in the toolbar:
 
 - **Limit**: 200 rows by default (1 to 100,000). Colwerk reads only that many rows and cancels the rest, so a large
-  table does not strain the server. The status line says when the result was truncated; the
-  [export](/docs/data/export/) can still write the full result.
+  table does not strain the server. The status line says when the result was truncated; **Load more** next to it
+  appends the next rows (as many as the limit), and the [export](/docs/data/export/) can still write the full result.
+  Load more runs the statement again in the tab's session and skips the rows already shown, so it is only offered for
+  a single read-only statement. Without `ORDER BY` the database may return the rows in a different order the second
+  time, and rows can be missing or repeated; changes made meanwhile by others show up too. Sorting, filters and
+  pending edits in the grid are kept.
 - **Timeout (s)**: 60 seconds by default (up to 86,400). When it runs out, Colwerk cancels the statement.
 
 Both are saved with the tab and copied when you duplicate it.

@@ -100,6 +100,7 @@
     "privacy": "Privacy Notice",
     "exportDiagnostics": "Export Diagnostics …",
     "importConnections": "Import Connections …",
+    "exportConnections": "Export Connections …",
     "settings": "Settings …"
   },
   "diagnostics": {
@@ -286,6 +287,7 @@
     "mcpExternalAccess": "Let AI assistants (MCP) read files and URLs",
     "mcpExternalAccessHelp": "Off: MCP queries open the database read-only in a DuckDB instance of their own, which cannot read files or URLs (read_csv, read_text, httpfs). On: they run in the editor's instance with its access.",
     "import": "Import",
+    "export": "Export",
     "maskMcp": "Mask PII for AI assistants",
     "maskMcpHelp": "MCP answers show masked columns only masked, and queries naming them are refused. A text check: for a guarantee, give the MCP login no rights on these columns.",
     "maskColumns": "Always mask",
@@ -322,7 +324,11 @@
     "urlDescription": "A CSV, TSV, Parquet, JSON or Excel file on S3 (s3://), Google Cloud Storage (gs://) or a web server (https://). Credentials are set in the settings of the files connection.",
     "urlLabel": "URL",
     "urlInvalid": "Enter an s3://, gs:// or https:// URL of a supported file.",
-    "query": "Query"
+    "query": "Query",
+    "saveToDuckdb": "Save to DuckDB file …",
+    "saved": "{n} tables saved to the DuckDB file",
+    "openSaved": "Open as connection",
+    "saveFailed": "Saving to the DuckDB file failed"
   },
   "quickOpen": {
     "title": "Go to table",
@@ -498,6 +504,7 @@
     "addCursor": "Add cursor above/below (in the editor)",
     "drag": "Drag",
     "blockSelection": "Block selection across lines (in the editor)",
+    "record": "Show row as record (in the result)",
     "overview": "Show shortcut overview"
   },
   "query": {
@@ -517,6 +524,9 @@
     "plan": "Execution plan",
     "filteredOf": "{filtered} of {rows}",
     "truncated": "truncated to limit {limit}",
+    "loadMore": "Load more",
+    "loadMoreHint": "Runs the query again and appends the next {n} rows",
+    "loadMoreFailed": "Could not load more rows",
     "connection": "Connection",
     "moreOptions": "More options",
     "format": "Format",
@@ -594,6 +604,15 @@
     "removeFilter": "Remove filter",
     "hide": "Hide",
     "copyValue": "Copy value",
+    "copySelection": "Copy selection",
+    "cellsCopied": "Cells copied",
+    "showRecord": "Show row as record",
+    "record": "Row {n} of {count}",
+    "previousRow": "Previous row",
+    "nextRow": "Next row",
+    "count": "Count: {n}",
+    "sum": "Sum: {n}",
+    "average": "Average: {n}",
     "showValue": "Show value …",
     "copyJson": "Copy row as JSON",
     "copyCsv": "Copy row as CSV",
@@ -699,6 +718,9 @@
     "onError": "On errors",
     "onErrorStop": "Stop (the failed batch is rolled back)",
     "onErrorSkip": "Skip failed rows",
+    "atomic": "All or nothing",
+    "atomicHint": "Runs the whole import in one transaction: an error or a cancel rolls back every row. Failed rows are not skipped.",
+    "rolledBack": "The import was rolled back; no rows were written.",
     "start": "Import",
     "confirmTitle": "Start import?",
     "confirmDescription": "Writes into {table} of “{connection}”.",
@@ -757,6 +779,7 @@
     "sessionNotStopped": "The session could not be stopped; it may have ended already.",
     "explainSingle": "An execution plan is only available for a single statement.",
     "analyzeReadOnly": "ANALYZE executes the statement and is only available for read-only statements.",
+    "loadMoreReadOnly": "More rows can only be loaded for a single read-only statement.",
     "planMissing": "SQL Server returned no execution plan.",
     "noResultSet": "The statement returned no result set.",
     "exportCancelled": "The export was cancelled.",
@@ -829,8 +852,10 @@
       "beekeeper": "Beekeeper Studio",
       "ads": "Azure Data Studio",
       "pgpass": ".pgpass",
-      "dbt": "dbt profiles.yml"
+      "dbt": "dbt profiles.yml",
+      "colwerk": "Colwerk export"
     },
+    "colwerkHint": "A file exported from Colwerk: choose it",
     "notFound": "Not found at the default location",
     "scan": "Show connections",
     "chooseFile": "Choose file …",
@@ -858,6 +883,12 @@
       "relativePath": "Relative path {path}: check the file location",
       "options": "Not imported: {options}"
     }
+  },
+  "connectionExport": {
+    "title": "Export connections",
+    "description": "Saves the selected connections as a file to share with your team. Passwords and other secrets are not included.",
+    "exportN": "Export {n} connection | Export {n} connections",
+    "saved": "{n} connection exported | {n} connections exported"
   },
   "settings": {
     "title": "Settings",
