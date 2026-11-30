@@ -100,6 +100,7 @@
     "privacy": "Privacy Notice",
     "exportDiagnostics": "Export Diagnostics …",
     "importConnections": "Import Connections …",
+    "exportConnections": "Export Connections …",
     "settings": "Settings …"
   },
   "diagnostics": {
@@ -286,6 +287,7 @@
     "mcpExternalAccess": "Let AI assistants (MCP) read files and URLs",
     "mcpExternalAccessHelp": "Off: MCP queries open the database read-only in a DuckDB instance of their own, which cannot read files or URLs (read_csv, read_text, httpfs). On: they run in the editor's instance with its access.",
     "import": "Import",
+    "export": "Export",
     "maskMcp": "Mask PII for AI assistants",
     "maskMcpHelp": "MCP answers show masked columns only masked, and queries naming them are refused. A text check: for a guarantee, give the MCP login no rights on these columns.",
     "maskColumns": "Always mask",
@@ -828,8 +830,10 @@
       "beekeeper": "Beekeeper Studio",
       "ads": "Azure Data Studio",
       "pgpass": ".pgpass",
-      "dbt": "dbt profiles.yml"
+      "dbt": "dbt profiles.yml",
+      "colwerk": "Colwerk export"
     },
+    "colwerkHint": "A file exported from Colwerk: choose it",
     "notFound": "Not found at the default location",
     "scan": "Show connections",
     "chooseFile": "Choose file …",
@@ -857,6 +861,12 @@
       "relativePath": "Relative path {path}: check the file location",
       "options": "Not imported: {options}"
     }
+  },
+  "connectionExport": {
+    "title": "Export connections",
+    "description": "Saves the selected connections as a file to share with your team. Passwords and other secrets are not included.",
+    "exportN": "Export {n} connection | Export {n} connections",
+    "saved": "{n} connection exported | {n} connections exported"
   },
   "settings": {
     "title": "Settings",

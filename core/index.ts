@@ -65,6 +65,7 @@ export {
   readImport,
   sameConnection,
 } from './connection-import/index.ts'
+export { type ColwerkExport, exportConnections } from './connection-import/colwerk.ts'
 export {
   previewImport,
   runImport,

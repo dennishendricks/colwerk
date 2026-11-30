@@ -100,6 +100,7 @@
     "privacy": "Datenschutzhinweise",
     "exportDiagnostics": "Diagnose exportieren …",
     "importConnections": "Verbindungen importieren …",
+    "exportConnections": "Verbindungen exportieren …",
     "settings": "Einstellungen …"
   },
   "diagnostics": {
@@ -286,6 +287,7 @@
     "mcpExternalAccess": "KI-Assistenten (MCP) Dateien und URLs lesen lassen",
     "mcpExternalAccessHelp": "Aus: MCP-Abfragen öffnen die Datenbank schreibgeschützt in einer eigenen DuckDB-Instanz, die keine Dateien oder URLs lesen kann (read_csv, read_text, httpfs). An: Sie laufen in der Instanz des Editors mit deren Zugriff.",
     "import": "Importieren",
+    "export": "Exportieren",
     "maskMcp": "PII für KI-Assistenten maskieren",
     "maskMcpHelp": "MCP-Antworten zeigen maskierte Spalten nur maskiert, Abfragen, die sie nennen, werden abgelehnt. Eine Textprüfung: Für eine Garantie dem MCP-Login keine Rechte auf diese Spalten geben.",
     "maskColumns": "Immer maskieren",
@@ -828,8 +830,10 @@
       "beekeeper": "Beekeeper Studio",
       "ads": "Azure Data Studio",
       "pgpass": ".pgpass",
-      "dbt": "dbt profiles.yml"
+      "dbt": "dbt profiles.yml",
+      "colwerk": "Colwerk-Export"
     },
+    "colwerkHint": "Eine aus Colwerk exportierte Datei: bitte wählen",
     "notFound": "Nicht am Standardort gefunden",
     "scan": "Verbindungen anzeigen",
     "chooseFile": "Datei wählen …",
@@ -857,6 +861,12 @@
       "relativePath": "Relativer Pfad {path}: Dateiort prüfen",
       "options": "Nicht übernommen: {options}"
     }
+  },
+  "connectionExport": {
+    "title": "Verbindungen exportieren",
+    "description": "Speichert die ausgewählten Verbindungen als Datei, die Sie mit Ihrem Team teilen können. Passwörter und andere Geheimnisse sind nicht enthalten.",
+    "exportN": "{n} Verbindung exportieren | {n} Verbindungen exportieren",
+    "saved": "{n} Verbindung exportiert | {n} Verbindungen exportiert"
   },
   "settings": {
     "title": "Einstellungen",
