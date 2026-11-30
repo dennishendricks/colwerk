@@ -6,8 +6,10 @@ import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
 import { addFileSources, fileSecrets, viewNames } from '../engines/lakehouse/driver.ts'
+import { saveToDuckdb } from '../core/duckdb-save.ts'
 import { driverStatus, loadDriver } from '../core/registry.ts'
 import { AppError, type ConnectionConfig, DbError, type Session } from '../core/types.ts'
+import { Workbench } from '../core/workbench.ts'
 import { assert, assertEquals } from './assert.ts'
 import { tempDir } from './helpers.ts'
 
@@ -193,5 +195,31 @@ test.skipIf(!extensions)('files: https sources with a bearer token', async () =>
     assertEquals(denied.failed.length, 1)
   } finally {
     await server.stop(true)
+  }
+})
+
+test('files: tables and views are saved as tables of a DuckDB file', async () => {
+  const config: ConnectionConfig = { id: 'files-save', name: 'files', dialect: 'files', sources: [orders, items] }
+  const wb = new Workbench(async () => config)
+  const path = join(dir, 'saved.duckdb')
+  try {
+    await wb.execute('t', 'files-save', 'create table extra as select 42 as n', 1, 10)
+    assertEquals(await saveToDuckdb(wb, 'files-save', path), 3)
+  } finally {
+    await wb.closeAll()
+  }
+  const s = await (await loadDriver('duckdb')).connect({ id: 'saved', name: 'saved', dialect: 'duckdb', file: path })
+  try {
+    assertEquals(
+      (await s.introspect({ kind: 'tables', schema: 'main' })).map((t) => [t.name, t.kind]),
+      [
+        ['extra', 'table'],
+        ['items', 'table'],
+        ['orders', 'table'],
+      ],
+    )
+    assertEquals(await rows(s, 'select sum(total) from orders'), [[13.75]])
+  } finally {
+    await s.close()
   }
 })

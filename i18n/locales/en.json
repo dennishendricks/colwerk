@@ -322,7 +322,11 @@
     "urlDescription": "A CSV, TSV, Parquet, JSON or Excel file on S3 (s3://), Google Cloud Storage (gs://) or a web server (https://). Credentials are set in the settings of the files connection.",
     "urlLabel": "URL",
     "urlInvalid": "Enter an s3://, gs:// or https:// URL of a supported file.",
-    "query": "Query"
+    "query": "Query",
+    "saveToDuckdb": "Save to DuckDB file …",
+    "saved": "{n} tables saved to the DuckDB file",
+    "openSaved": "Open as connection",
+    "saveFailed": "Saving to the DuckDB file failed"
   },
   "quickOpen": {
     "title": "Go to table",

@@ -47,4 +47,11 @@ Tables you create in a files connection live in memory and are gone when Colwerk
 change. The views over the files are created again.
 :::
 
+## Save to a DuckDB file
+
+To keep the data, click **Save to DuckDB file …** (the drive button in the schema tree header) and choose a file. Every
+table and view of the files connection becomes a table of that DuckDB file, so views over files are stored with their
+data and no longer need the files. An existing DuckDB file keeps its other tables; tables of the same name are
+replaced. **Open as connection** in the message that follows adds the file as a DuckDB connection.
+
 To load a file into a database table instead, use the [data import](/docs/data/import/).

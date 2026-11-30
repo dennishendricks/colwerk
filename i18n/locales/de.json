@@ -322,7 +322,11 @@
     "urlDescription": "Eine CSV-, TSV-, Parquet-, JSON- oder Excel-Datei auf S3 (s3://), Google Cloud Storage (gs://) oder einem Webserver (https://). Zugangsdaten werden in den Einstellungen der Datei-Verbindung hinterlegt.",
     "urlLabel": "URL",
     "urlInvalid": "Bitte eine s3://-, gs://- oder https://-URL einer unterstützten Datei angeben.",
-    "query": "Abfragen"
+    "query": "Abfragen",
+    "saveToDuckdb": "Als DuckDB-Datei speichern …",
+    "saved": "{n} Tabellen in die DuckDB-Datei gespeichert",
+    "openSaved": "Als Verbindung öffnen",
+    "saveFailed": "Speichern in die DuckDB-Datei fehlgeschlagen"
   },
   "quickOpen": {
     "title": "Zu Tabelle springen",
