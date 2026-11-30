@@ -448,7 +448,13 @@
           "default": null,
           "description": "Name from list-tables or list-routines"
         },
-        { "name": "object", "type": "string", "required": true, "default": null, "description": "Kind of object" }
+        {
+          "name": "object",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Kind of object (view also for a materialized view)"
+        }
       ]
     },
     {

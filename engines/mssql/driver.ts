@@ -188,6 +188,25 @@ const sqlFor = (stringAgg: boolean) => {
     select name, case type when 'P' then 'procedure' else 'function' end as kind from sys.objects
     where schema_id = schema_id(@schema) and type in ('FN', 'IF', 'TF', 'P') and is_ms_shipped = 0
     order by name`,
+    sequences: `select name from sys.sequences where schema_id = schema_id(@schema) order by name`,
+    triggers: `
+    select t.name, o.name as [table],
+      case t.is_instead_of_trigger when 1 then 'INSTEAD OF ' else 'AFTER ' end
+        + ${agg('e.type_desc', `' OR '`, 'e.type', 'from sys.trigger_events e where e.object_id = t.object_id')} as event
+    from sys.triggers t join sys.objects o on o.object_id = t.parent_id
+    where o.schema_id = schema_id(@schema) and (@table is null or o.name = @table)
+    order by 2, 1`,
+    // Alias types with their base type, table types and CLR types.
+    types: `
+    select c.name, null as labels,
+      case when c.is_table_type = 1 then 'table type' when c.is_assembly_type = 1 then 'CLR type'
+        else ${COLUMN_TYPE.replaceAll('user_type_id', 'system_type_id')} end as definition
+    from sys.types c where c.is_user_defined = 1 and c.schema_id = schema_id(@schema)
+    order by c.name`,
+    checks: `
+    select name, definition as expression from sys.check_constraints
+    where parent_object_id = object_id(quotename(@schema) + '.' + quotename(@table))
+    order by name`,
     definition: `select object_definition(object_id(quotename(@schema) + '.' + quotename(@name))) as ddl`,
     // SQL Server has no built-in table DDL: columns, key/foreign key/check constraints, then the other indexes.
     // Aggregates must not contain subqueries, so column lists are built in `cross apply` first.
@@ -512,12 +531,20 @@ class MssqlSession implements Session {
         }
         return ddl.trim() as IntrospectResult<R>
       }
+      if (req.kind === 'sequences' || req.kind === 'types') {
+        return [...(await request.query(SQL[req.kind])).recordset] as IntrospectResult<R>
+      }
+      if (req.kind === 'triggers') {
+        request.input('table', sql.NVarChar, req.table ?? null)
+        return [...(await request.query(SQL.triggers)).recordset] as IntrospectResult<R>
+      }
       if (req.kind === 'foreignKeys') {
         request.input('table', sql.NVarChar, req.table ?? null)
         const { recordset } = await request.query<ForeignKeyRow>(SQL.foreignKeys)
         return groupForeignKeys(recordset) as IntrospectResult<R>
       }
       request.input('table', sql.NVarChar, req.table)
+      if (req.kind === 'checks') return [...(await request.query(SQL.checks)).recordset] as IntrospectResult<R>
       if (req.kind === 'indexes') {
         const { recordset } = await request.query(SQL.indexes)
         return recordset.map((r): IndexInfo => ({

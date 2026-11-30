@@ -12,6 +12,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type RowSink,
@@ -126,7 +127,27 @@ const SQL = {
       (select concat(p.partition_method, ' (', p.partition_expression, ')') from information_schema.partitions p
         where p.table_schema = t.table_schema and p.table_name = t.table_name and p.partition_method is not null
         limit 1) as partitioning
-    from information_schema.tables t where t.table_schema = ? order by t.table_name`,
+    from information_schema.tables t where t.table_schema = ? and t.table_type <> 'SEQUENCE' order by t.table_name`,
+  // MariaDB only (MySQL has no sequences).
+  sequences: `
+    select table_name as name from information_schema.tables
+    where table_schema = ? and table_type = 'SEQUENCE' order by table_name`,
+  triggers: `
+    select trigger_name as name, event_object_table as \`table\`, concat(action_timing, ' ', event_manipulation) as event
+    from information_schema.triggers
+    where trigger_schema = ? and (? is null or event_object_table = ?)
+    order by 2, 1`,
+  // MariaDB names checks per table; MySQL (8.0.16 on) per schema and without the table in check_constraints.
+  checks: `
+    select constraint_name as name, check_clause as expression from information_schema.check_constraints
+    where constraint_schema = ? and table_name = ? order by 1`,
+  checksMysql: `
+    select c.constraint_name as name, c.check_clause as expression
+    from information_schema.table_constraints t
+    join information_schema.check_constraints c
+      on c.constraint_schema = t.constraint_schema and c.constraint_name = t.constraint_name
+    where t.table_schema = ? and t.table_name = ? and t.constraint_type = 'CHECK'
+    order by 1`,
   columns: `
     select c.column_name as name, c.column_type as type, c.is_nullable = 'YES' as nullable,
       c.column_key = 'PRI' as pk,
@@ -411,6 +432,22 @@ class MysqlSession implements Session {
         const [rows] = await db.query(SQL.foreignKeys, [req.schema, t, t, req.schema, t, t])
         return groupForeignKeys(rows as ForeignKeyRow[]) as IntrospectResult<R>
       }
+      if (req.kind === 'sequences') return (await db.query(SQL.sequences, [req.schema]))[0] as IntrospectResult<R>
+      if (req.kind === 'triggers') {
+        const t = req.table ?? null
+        return (await db.query(SQL.triggers, [req.schema, t, t]))[0] as IntrospectResult<R>
+      }
+      if (req.kind === 'checks') {
+        const args = [req.schema, req.table]
+        // MySQL before 8.0.16 has no check constraints.
+        const [rows] = await db
+          .query(SQL.checks, args)
+          .catch(() => db.query(SQL.checksMysql, args))
+          .catch(() => [[]])
+        return rows as IntrospectResult<R>
+      }
+      // Kinds not in the manifest's schemaObjects.
+      if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
       if (req.kind === 'ddl') {
         const types =
           req.object === 'routine'

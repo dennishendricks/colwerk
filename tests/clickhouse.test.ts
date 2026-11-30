@@ -164,4 +164,19 @@ test.skipIf(ignore)('clickhouse: introspection', async () => {
     await s.execute('drop function if exists colwerk_add_ch', { rowLimit: 1 })
   }
   await assertRejects(() => s.introspect({ kind: 'ddl', schema: 'dbm', name: 'nope', object: 'view' }))
+
+  await s.execute('drop view if exists dbm.colwerk_mv_ch', { rowLimit: 1 })
+  await s.execute('create materialized view dbm.colwerk_mv_ch engine = Memory as select customer_id from dbm.orders', {
+    rowLimit: 1,
+  })
+  try {
+    const mv = (await s.introspect({ kind: 'tables', schema: 'dbm' })).find((t) => t.name === 'colwerk_mv_ch')
+    assertEquals([mv?.kind, mv?.rowEstimate], ['materialized view', null])
+    assertMatch(
+      await s.introspect({ kind: 'ddl', schema: 'dbm', name: 'colwerk_mv_ch', object: 'view' }),
+      /^CREATE MATERIALIZED VIEW/,
+    )
+  } finally {
+    await s.execute('drop view if exists dbm.colwerk_mv_ch', { rowLimit: 1 })
+  }
 })

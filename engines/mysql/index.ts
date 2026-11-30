@@ -18,6 +18,7 @@ export const mysql = defineEngine({
     supportsEditing: true,
     supportsImport: true,
     databasesAsSchemas: true,
+    schemaObjects: ['sequences', 'triggers', 'checks'],
   },
   connectionLost: ['PROTOCOL_CONNECTION_LOST'],
   form: { target: 'server', options: ['socket'] },

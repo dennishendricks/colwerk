@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-dynamic-delete -- the reactive records below are keyed maps; deleting entries is intended. */
 import type {
+  CheckInfo,
   ColumnInfo,
   DatabaseInfo,
   ForeignKeyInfo,
@@ -7,7 +8,11 @@ import type {
   IntrospectRequest,
   RoutineInfo,
   SchemaInfo,
+  SchemaObjectKind,
+  SequenceInfo,
   TableInfo,
+  TriggerInfo,
+  TypeInfo,
 } from '#core'
 import type { SchemaModel } from '~/utils/sql-scope'
 
@@ -29,6 +34,8 @@ interface SchemaState {
   routines: Record<string, RoutineInfo[]>
   /** Keyed like `columns` (one table), or by `keyOf(schema)` (a whole schema). */
   foreignKeys: Record<string, ForeignKeyInfo[]>
+  /** The engine's `schemaObjects`, keyed by `keyOf(schema, table, kind)`. */
+  objects: Record<string, (SequenceInfo | TriggerInfo | TypeInfo | CheckInfo)[]>
   loading: Record<string, boolean>
   errors: Record<string, string>
 }
@@ -56,6 +63,7 @@ export function useSchema() {
       indexes: {},
       routines: {},
       foreignKeys: {},
+      objects: {},
       loading: {},
       errors: {},
     })
@@ -94,7 +102,7 @@ export function useSchema() {
   }
 
   /** `group` keys the indexes of a table or the routines of a schema (loading state, expansion). */
-  const keyOf = (schema: string, table?: string, group?: 'indexes' | 'routines' | 'foreignKeys') =>
+  const keyOf = (schema: string, table?: string, group?: 'indexes' | 'routines' | 'foreignKeys' | SchemaObjectKind) =>
     JSON.stringify([schema, table ?? null, ...(group ? [group] : [])])
 
   /** Databases the login can switch to; listed through the connection's default database. */
@@ -116,6 +124,7 @@ export function useSchema() {
         s.indexes = {}
         s.routines = {}
         s.foreignKeys = {}
+        s.objects = {}
       }
     })
 
@@ -163,6 +172,16 @@ export function useSchema() {
       { kind: 'foreignKeys', schema, ...(table ? { table } : {}) },
       refresh,
       (s, v) => (s.foreignKeys[keyOf(schema, table)] = v),
+    )
+
+  /** Sequences, triggers or types of a schema, or the checks of a table (`table` set). */
+  const loadObjects = (target: SchemaTarget, kind: SchemaObjectKind, schema: string, table?: string, refresh = false) =>
+    introspect<SchemaState['objects'][string]>(
+      target,
+      keyOf(schema, table, kind),
+      { kind, schema, table } as IntrospectRequest,
+      refresh,
+      (s, v) => (s.objects[keyOf(schema, table, kind)] = v),
     )
 
   /** Current definition of a table, view or routine (not cached). */
@@ -219,6 +238,7 @@ export function useSchema() {
     loadIndexes,
     loadRoutines,
     loadForeignKeys,
+    loadObjects,
     loadDdl,
     defaultSchema,
     completionSchema,

@@ -17,6 +17,7 @@ const NONE: DriverCapabilities = {
   databasesAsSchemas: false,
   mcpSandbox: false,
   readOnlySession: false,
+  schemaObjects: [],
 }
 
 export const defineEngine = (

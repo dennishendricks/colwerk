@@ -14,6 +14,7 @@ export const oracle = defineEngine({
     sessionActions: ['terminate'],
     supportsSsh: true,
     supportsImport: true,
+    schemaObjects: ['sequences', 'triggers', 'checks'],
   },
   // node-oracledb thin: connection broken, connection closed, end-of-file on the communication channel.
   connectionLost: ['NJS-500', 'NJS-003', 'ORA-03113', 'ORA-03114', 'ORA-03135'],

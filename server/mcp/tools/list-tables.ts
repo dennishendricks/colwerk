@@ -18,7 +18,7 @@ rowEstimate comes from the catalog statistics and may be outdated; it is null fo
     tables: z.array(
       z.object({
         name: z.string(),
-        type: z.enum(['table', 'view']),
+        type: z.enum(['table', 'view', 'materialized view']),
         rowEstimate: z.number().nullable(),
         comment: z.string().nullable(),
       }),

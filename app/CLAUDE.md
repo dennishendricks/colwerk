@@ -46,7 +46,7 @@
 - `components/ResultExportBar.vue`
 - `components/ResultGrid.vue`
 - `components/ResultSwitcher.vue`
-- `components/SchemaTree.vue`: **26 KB: grep, then read in parts**
+- `components/SchemaTree.vue`: **32 KB: grep, then read in parts**
 - `components/SecretInput.vue`
 - `components/SessionMonitorModal.vue`
 - `components/SettingsModal.vue`

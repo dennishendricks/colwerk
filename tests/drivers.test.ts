@@ -5,6 +5,7 @@ import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
 import { loadDriver } from '../core/registry.ts'
+import { engines } from '../engines/index.ts'
 import { type ConnectionConfig, DbError, type ForeignKeyInfo, type QueryResult, type Session } from '../core/types.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
@@ -37,6 +38,14 @@ interface Case {
   begin?: string
   /** Name of the table `createTemp` creates; default `t` (SQL Server: `#t`). */
   tempTable?: string
+  /**
+   * Idempotent, in `schema`, as far as the engine's `schemaObjects` go: table `colwerk_obj_so` with a check `x > 0`
+   * (named `colwerk_chk_so` where names are kept) and an insert trigger `colwerk_trg_so`, sequence `colwerk_seq_so`,
+   * type `colwerk_mood_so` (an enum of 'a', 'b' where enums exist) and materialized view `colwerk_mv_so` if `matview`.
+   */
+  objects?: string[]
+  dropObjects?: string[]
+  matview?: boolean
 }
 
 const cases: Case[] = [
@@ -64,6 +73,25 @@ const cases: Case[] = [
       'drop function if exists sales.colwerk_add_so(int)',
       'drop procedure if exists sales.colwerk_touch_so()',
     ],
+    objects: [
+      'drop materialized view if exists sales.colwerk_mv_so',
+      'drop table if exists sales.colwerk_obj_so',
+      'create table sales.colwerk_obj_so (x int constraint colwerk_chk_so check (x > 0))',
+      `create or replace function sales.colwerk_trg_fn_so() returns trigger language plpgsql as 'begin return new; end'`,
+      'create trigger colwerk_trg_so before insert on sales.colwerk_obj_so for each row execute procedure sales.colwerk_trg_fn_so()',
+      'create sequence if not exists sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+      `create type sales.colwerk_mood_so as enum ('a', 'b')`,
+      'create materialized view sales.colwerk_mv_so as select x from sales.colwerk_obj_so',
+    ],
+    dropObjects: [
+      'drop materialized view if exists sales.colwerk_mv_so',
+      'drop table if exists sales.colwerk_obj_so',
+      'drop function if exists sales.colwerk_trg_fn_so()',
+      'drop sequence if exists sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+    ],
+    matview: true,
   },
   {
     config: testConnections.mysql,
@@ -88,6 +116,14 @@ const cases: Case[] = [
       'create procedure colwerk_touch_so() select 1',
     ],
     dropRoutines: ['drop function if exists colwerk_add_so', 'drop procedure if exists colwerk_touch_so'],
+    // Sequences: MariaDB only.
+    objects: [
+      'drop table if exists colwerk_obj_so',
+      'create table colwerk_obj_so (x int, constraint colwerk_chk_so check (x > 0))',
+      'create trigger colwerk_trg_so before insert on colwerk_obj_so for each row set new.x = new.x',
+      'create sequence if not exists colwerk_seq_so',
+    ],
+    dropObjects: ['drop table if exists colwerk_obj_so', 'drop sequence if exists colwerk_seq_so'],
   },
   {
     config: testConnections.mssql,
@@ -111,6 +147,20 @@ const cases: Case[] = [
       'create or alter procedure sales.colwerk_touch_so as select 1',
     ],
     dropRoutines: ['drop function if exists sales.colwerk_add_so', 'drop procedure if exists sales.colwerk_touch_so'],
+    objects: [
+      'drop table if exists sales.colwerk_obj_so',
+      'create table sales.colwerk_obj_so (x int constraint colwerk_chk_so check (x > 0))',
+      'create trigger sales.colwerk_trg_so on sales.colwerk_obj_so after insert as set nocount on',
+      'drop sequence if exists sales.colwerk_seq_so',
+      'create sequence sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+      'create type sales.colwerk_mood_so from nvarchar(20)',
+    ],
+    dropObjects: [
+      'drop table if exists sales.colwerk_obj_so',
+      'drop sequence if exists sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+    ],
   },
   {
     config: { id: 'duck-test', name: 'duck', dialect: 'duckdb', file: ':memory:' },
@@ -135,6 +185,18 @@ const cases: Case[] = [
     annotate: [`comment on table sales.orders is 'Orders'`, `comment on column sales.orders.total is 'Order total'`],
     routines: ['create or replace macro sales.colwerk_add_so(a) as a + 1'],
     dropRoutines: ['drop macro if exists sales.colwerk_add_so'],
+    objects: [
+      'drop table if exists sales.colwerk_obj_so',
+      'create table sales.colwerk_obj_so (x int check (x > 0))',
+      'create sequence if not exists sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+      `create type sales.colwerk_mood_so as enum ('a', 'b')`,
+    ],
+    dropObjects: [
+      'drop table if exists sales.colwerk_obj_so',
+      'drop sequence if exists sales.colwerk_seq_so',
+      'drop type if exists sales.colwerk_mood_so',
+    ],
   },
   {
     config: testConnections.oracle,
@@ -161,6 +223,20 @@ const cases: Case[] = [
     dropRoutines: ['drop function dbm.colwerk_add_so', 'drop procedure dbm.colwerk_touch_so'],
     begin: 'set transaction read write',
     tempTable: 'ora$ptt_t',
+    objects: [
+      'drop materialized view if exists dbm.colwerk_mv_so',
+      'drop table if exists dbm.colwerk_obj_so',
+      'create table dbm.colwerk_obj_so (x number constraint colwerk_chk_so check (x > 0))',
+      'create or replace trigger dbm.colwerk_trg_so before insert on dbm.colwerk_obj_so for each row begin null; end;',
+      'create sequence if not exists dbm.colwerk_seq_so',
+      'create materialized view dbm.colwerk_mv_so as select x from dbm.colwerk_obj_so',
+    ],
+    dropObjects: [
+      'drop materialized view if exists dbm.colwerk_mv_so',
+      'drop table if exists dbm.colwerk_obj_so',
+      'drop sequence if exists dbm.colwerk_seq_so',
+    ],
+    matview: true,
   },
   {
     config: { id: 'sqlite-test', name: 'sqlite', dialect: 'sqlite', file: ':memory:' },
@@ -186,6 +262,12 @@ const cases: Case[] = [
     annotate: ['analyze'],
     routines: [],
     dropRoutines: [],
+    objects: [
+      'drop table if exists colwerk_obj_so',
+      'create table colwerk_obj_so (x int)',
+      'create trigger colwerk_trg_so after insert on colwerk_obj_so begin select 1; end',
+    ],
+    dropObjects: ['drop table if exists colwerk_obj_so'],
   },
 ]
 
@@ -692,6 +774,57 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
       s.introspect({ kind: 'ddl', schema: c.schema, name: 'does_not_exist_so', object: 'view' }),
     )
   })
+
+  test.skipIf(ignore)(
+    `${name}: schema objects`,
+    async () => {
+      const s = await session()
+      const kinds = engines[name].capabilities.schemaObjects
+      const schema = c.schema
+      for (const stmt of c.objects ?? []) await s.execute(stmt, { rowLimit: 1 })
+      try {
+        if (kinds.includes('sequences')) {
+          const sequences = await s.introspect({ kind: 'sequences', schema })
+          assert(
+            sequences.some((x) => x.name === n('colwerk_seq_so')),
+            `sequences: ${sequences.map((x) => x.name)}`,
+          )
+        }
+        if (kinds.includes('triggers')) {
+          const triggers = await s.introspect({ kind: 'triggers', schema, table: n('colwerk_obj_so') })
+          assertEquals(
+            triggers.map((x) => [x.name, x.table]),
+            [[n('colwerk_trg_so'), n('colwerk_obj_so')]],
+          )
+          assertMatch(triggers[0]!.event, /^(before|after) insert$/i)
+          assertEquals(await s.introspect({ kind: 'triggers', schema, table: n('orders') }), [])
+        }
+        if (kinds.includes('types')) {
+          const type = (await s.introspect({ kind: 'types', schema })).find((x) => x.name === n('colwerk_mood_so'))
+          if (type?.labels) assertEquals(type.labels, ['a', 'b'])
+          else assertMatch(type?.definition ?? '', /nvarchar\(20\)/)
+        }
+        if (kinds.includes('checks')) {
+          const checks = await s.introspect({ kind: 'checks', schema, table: n('colwerk_obj_so') })
+          assertEquals(checks.length, 1)
+          assertMatch(checks[0]!.expression, /x\W*\s*>\s*\(?0/i)
+          if (name !== 'duckdb') assertEquals(checks[0]!.name, n('colwerk_chk_so'))
+        }
+        if (c.matview) {
+          const tables = await s.introspect({ kind: 'tables', schema })
+          assertEquals(tables.find((t) => t.name === n('colwerk_mv_so'))?.kind, 'materialized view')
+          assertMatch(
+            await s.introspect({ kind: 'ddl', schema, name: n('colwerk_mv_so'), object: 'view' }),
+            /^create materialized view[\s\S]*colwerk_obj_so/i,
+          )
+        }
+      } finally {
+        for (const stmt of c.dropObjects ?? []) await s.execute(stmt, { rowLimit: 1 })
+      }
+      // Oracle takes seconds for the DDL of the materialized view.
+    },
+    30_000,
+  )
 
   test.skipIf(ignore)(`${name}: close`, async () => {
     await shared?.close()

@@ -27,7 +27,7 @@ skipped, so narrow the search down with "schema".`,
       z.object({
         schema: z.string(),
         table: z.string(),
-        type: z.enum(['table', 'view']),
+        type: z.enum(['table', 'view', 'materialized view']),
         comment: z.string().nullable(),
         matched: z.boolean(),
         columns: z.array(

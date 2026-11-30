@@ -115,7 +115,8 @@ const sqlFor = (v: number) => ({
     where nspname not like 'pg\\_%' and nspname <> 'information_schema'
     order by nspname`,
   tables: `
-    select c.relname as name, case when c.relkind in ('v', 'm') then 'view' else 'table' end as kind,
+    select c.relname as name,
+      case c.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end as kind,
       -- reltuples is -1 until the first ANALYZE; partitioned parents have no rows of their own.
       case when c.relkind in ('r', 'm') and c.reltuples >= 0 then c.reltuples::float8 end as "rowEstimate",
       obj_description(c.oid, 'pg_class') as comment,
@@ -186,6 +187,42 @@ const sqlFor = (v: number) => ({
       and not exists (select 1 from pg_depend d
                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
     group by 1, 2
+    order by 1`,
+  sequences: `
+    select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = $1 and c.relkind = 'S'
+    order by 1`,
+  // tgtype bits: 2 before, 64 instead of (else after); 4 insert, 8 delete, 16 update, 32 truncate.
+  triggers: `
+    select t.tgname as name, c.relname as "table",
+      case when t.tgtype & 2 > 0 then 'BEFORE ' when t.tgtype & 64 > 0 then 'INSTEAD OF ' else 'AFTER ' end
+        || concat_ws(' OR ', case when t.tgtype & 4 > 0 then 'INSERT' end, case when t.tgtype & 16 > 0 then 'UPDATE' end,
+                     case when t.tgtype & 8 > 0 then 'DELETE' end, case when t.tgtype & 32 > 0 then 'TRUNCATE' end) as event
+    from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = $1 and ($2::text is null or c.relname = $2) and not t.tgisinternal
+    order by 2, 1`,
+  // Enums, domains, ranges and standalone composite types (not the row types of tables); not those of extensions.
+  types: `
+    select t.typname as name,
+      case when t.typtype = 'e' then array(select e.enumlabel::text from pg_enum e
+                                            where e.enumtypid = t.oid order by e.enumsortorder) end as labels,
+      case t.typtype
+        when 'd' then 'domain ' || format_type(t.typbasetype, t.typtypmod)
+        when 'r' then 'range of ' || (select format_type(r.rngsubtype, null) from pg_range r where r.rngtypid = t.oid)
+        when 'c' then '(' || (select string_agg(format('%I %s', a.attname, format_type(a.atttypid, a.atttypmod)), ', '
+                                                order by a.attnum)
+                                from pg_attribute a where a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped) || ')'
+      end as definition
+    from pg_type t join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = $1
+      and (t.typtype in ('e', 'd', 'r') or (t.typtype = 'c' and (select c.relkind from pg_class c where c.oid = t.typrelid) = 'c'))
+      and not exists (select 1 from pg_depend d
+                      where d.classid = 'pg_type'::regclass and d.objid = t.oid and d.deptype = 'e')
+    order by 1`,
+  checks: `
+    select k.conname as name, pg_get_expr(k.conbin, k.conrelid, true) as expression
+    from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = $1 and c.relname = $2 and k.contype = 'c'
     order by 1`,
   viewDdl: `
     select format(E'create %sview %I.%I as\\n%s', case c.relkind when 'm' then 'materialized ' else '' end,
@@ -400,6 +437,15 @@ class PostgresSession implements Session {
       }
       if (req.kind === 'foreignKeys') {
         return (await this.client.query(SQL.foreignKeys, [req.schema, req.table ?? null])).rows as IntrospectResult<R>
+      }
+      if (req.kind === 'sequences' || req.kind === 'types') {
+        return (await this.client.query(SQL[req.kind], [req.schema])).rows as IntrospectResult<R>
+      }
+      if (req.kind === 'triggers') {
+        return (await this.client.query(SQL.triggers, [req.schema, req.table ?? null])).rows as IntrospectResult<R>
+      }
+      if (req.kind === 'checks') {
+        return (await this.client.query(SQL.checks, [req.schema, req.table])).rows as IntrospectResult<R>
       }
       if (req.kind === 'ddl') {
         const { rows } = await this.client.query<{ ddl: string }>(DDL[req.object], [req.schema, req.name])

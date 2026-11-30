@@ -1,4 +1,4 @@
-import type { IntrospectRequest } from '#core'
+import { engines, type IntrospectRequest, isSchemaObjectRequest } from '#core'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
@@ -8,9 +8,18 @@ export default defineEventHandler(async (event) => {
     database?: string
   }>(event)
   if (
-    !['databases', 'schemas', 'tables', 'columns', 'indexes', 'routines', 'foreignKeys', 'ddl'].includes(request?.kind)
+    !['databases', 'schemas', 'tables', 'columns', 'indexes', 'routines', 'foreignKeys', 'ddl'].includes(
+      request?.kind,
+    ) &&
+    !(request && isSchemaObjectRequest(request))
   ) {
     throw createError({ statusCode: 400, message: 'Invalid request' })
+  }
+  if (isSchemaObjectRequest(request)) {
+    const { dialect } = await store.get(id)
+    if (!engines[dialect].capabilities.schemaObjects.includes(request.kind)) {
+      throw createError({ statusCode: 400, message: 'Not available for this database' })
+    }
   }
   const db = parseDatabase(database)
   // A bare string would be sent as text/html.

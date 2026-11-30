@@ -25,22 +25,22 @@
 - `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **21 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
 - `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML
-- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **27 KB: grep, then read in parts**
+- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **28 KB: grep, then read in parts**
 - `mssql/editor.ts`: SQL Server in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
-- `mysql/driver.ts`: exports mysqlDriver
+- `mysql/driver.ts`: exports mysqlDriver; **22 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans
-- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **20 KB: grep, then read in parts**
+- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **23 KB: grep, then read in parts**
 - `oracle/editor.ts`: Oracle in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans
-- `postgres/driver.ts`: exports postgresDriver; **20 KB: grep, then read in parts**
+- `postgres/driver.ts`: exports postgresDriver; **23 KB: grep, then read in parts**
 - `postgres/editor.ts`: PostgreSQL in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `postgres/index.ts`: PostgreSQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `sqlite/dialect.ts`: SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns
-- `sqlite/driver.ts`: exports sqliteDriver
+- `sqlite/driver.ts`: exports sqliteDriver; **21 KB: grep, then read in parts**
 - `sqlite/editor.ts`: SQLite in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `sqlite/index.ts`: SQLite database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)

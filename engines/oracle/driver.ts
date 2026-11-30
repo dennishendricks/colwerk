@@ -13,6 +13,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type ResultSet as ColwerkResultSet,
@@ -108,7 +109,10 @@ const SQL = {
     where oracle_maintained = 'N' and (username = user or exists (select 1 from all_objects o where o.owner = u.username))
     order by username`,
   tables: `
-    select t.table_name as name, 'table' as kind, t.num_rows as row_estimate, c.comments as "comment",
+    select t.table_name as name,
+      case when exists (select 1 from all_mviews m where m.owner = t.owner and m.mview_name = t.table_name)
+        then 'materialized view' else 'table' end as kind,
+      t.num_rows as row_estimate, c.comments as "comment",
       (select p.partitioning_type || ' (' ||
           (select listagg(k.column_name, ', ') within group (order by k.column_position) from all_part_key_columns k
             where k.owner = p.owner and k.name = p.table_name and k.object_type = 'TABLE') || ')'
@@ -181,6 +185,26 @@ const SQL = {
     select object_type as type from all_objects
     where owner = :s and object_name = :n and object_type in ('FUNCTION', 'PROCEDURE')
     order by object_type`,
+  // Without the sequences of identity columns.
+  sequences: `
+    select s.sequence_name as name from all_sequences s
+    where s.sequence_owner = :s and not exists (select 1 from all_tab_identity_cols i
+                                                 where i.owner = s.sequence_owner and i.sequence_name = s.sequence_name)
+    order by 1`,
+  // trigger_type: e.g. `BEFORE EACH ROW`, `AFTER STATEMENT`, `INSTEAD OF`, `COMPOUND`.
+  triggers: `
+    select trigger_name as name, table_name as "table",
+      replace(replace(trigger_type, ' EACH ROW'), ' STATEMENT') || ' ' || triggering_event as event
+    from all_triggers
+    where owner = :s and base_object_type in ('TABLE', 'VIEW') and (:t is null or table_name = :t)
+    order by 2, 1`,
+  // Without the NOT NULL constraints of columns.
+  checks: `
+    select constraint_name as name, search_condition_vc as expression from all_constraints
+    where owner = :s and table_name = :t and constraint_type = 'C'
+      and not regexp_like(search_condition_vc, '^"[^"]+" IS NOT NULL$')
+    order by 1`,
+  isMview: `select count(*) as n from all_mviews where owner = :s and mview_name = :n`,
   ddl: `select dbms_metadata.get_ddl(:type, :n, :s) from dual`,
   dependentDdl: `select dbms_metadata.get_dependent_ddl(:type, :n, :s) from dual`,
   // DDL without storage clauses, each statement with its terminator (`;`, PL/SQL `/`).
@@ -405,10 +429,27 @@ class OracleSession implements Session {
         })),
       ) as IntrospectResult<R>
     }
+    if (req.kind === 'sequences') {
+      const rows = await this.query<Row>(SQL.sequences, { s: req.schema })
+      return rows.map((r) => ({ name: r.NAME })) as IntrospectResult<R>
+    }
+    if (req.kind === 'triggers') {
+      const rows = await this.query<Row>(SQL.triggers, { s: req.schema, t: req.table ?? null })
+      return rows.map((r) => ({ name: r.NAME, table: r.table, event: r.EVENT })) as IntrospectResult<R>
+    }
+    if (req.kind === 'checks') {
+      const rows = await this.query<Row>(SQL.checks, { s: req.schema, t: req.table })
+      return rows.map((r) => ({ name: r.NAME, expression: r.EXPRESSION })) as IntrospectResult<R>
+    }
+    // Kinds not in the manifest's schemaObjects.
+    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
+    const isMview = async () => Number((await this.query<Row>(SQL.isMview, { s: req.schema, n: req.name }))[0]!.N) > 0
     const types =
       req.object === 'routine'
         ? (await this.query<Row>(SQL.routineTypes, { s: req.schema, n: req.name })).map((r) => r.TYPE as string)
-        : [req.object.toUpperCase()]
+        : req.object === 'view' && (await isMview())
+          ? ['MATERIALIZED_VIEW']
+          : [req.object.toUpperCase()]
     const notFound = () =>
       new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
         params: { name: `${req.schema}.${req.name}` },

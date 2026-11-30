@@ -14,6 +14,7 @@ export const duckdb = defineEngine({
     supportsEditing: true,
     supportsImport: true,
     mcpSandbox: true,
+    schemaObjects: ['sequences', 'types', 'checks'],
   },
   form: { target: 'file', options: ['v1Storage', 'mcpExternalAccess'] },
 })
