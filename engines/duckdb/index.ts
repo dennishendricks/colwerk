@@ -15,4 +15,5 @@ export const duckdb = defineEngine({
     supportsImport: true,
     mcpSandbox: true,
   },
+  form: { target: 'file', options: ['v1Storage', 'mcpExternalAccess'] },
 })

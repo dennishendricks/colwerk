@@ -1,5 +1,6 @@
-// State of the connection dialog: the form, which fields the dialect and login show, and the payload to save
-import type { ConnectionAuth, ConnectionInput, ConnectionSummary } from '#core'
+// State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the
+// payload to save
+import type { ConnectionAuth, ConnectionInput, ConnectionOption, ConnectionSummary } from '#core'
 
 export function useConnectionForm(open: Ref<boolean>, connection: () => ConnectionSummary | undefined) {
   const { drivers } = useConnections()
@@ -41,43 +42,24 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
     { immediate: true },
   )
   const isEntra = computed(() => form.auth?.startsWith('entra-') ?? false)
-  // Lakehouses: the address is the catalog URL (Iceberg, Unity) or the workspace (OneLake), the database its
+  const target = computed(() => driver.value?.form.target)
+  /** The engine offers the optional field. */
+  const has = (option: ConnectionOption) => !!driver.value?.form.options?.includes(option)
+  // Catalogs: the address is the catalog URL (Iceberg, Unity) or the workspace (OneLake), the database its
   // warehouse, catalog or lakehouse; they log in with a token or an Entra login, without user name.
-  const lakehouse = computed(() => !!form.dialect && isLakehouse(form.dialect))
-  const hostField = computed(
-    () =>
-      ({
-        iceberg: {
-          label: 'catalogUrl',
-          help: 'catalogUrlHelp',
-          placeholder: 'https://catalog.example.com/api/catalog',
-        },
-        unity: {
-          label: 'workspaceUrl',
-          help: undefined,
-          placeholder: 'https://adb-1234567890123456.7.azuredatabricks.net',
-        },
-        onelake: { label: 'workspace', help: 'workspaceHelp', placeholder: '' },
-      })[form.dialect as string] ?? { label: 'host', help: undefined, placeholder: '' },
-  )
-  const databaseField = computed(
-    () =>
-      ({
-        iceberg: { label: 'warehouse', help: 'warehouseHelp' },
-        unity: { label: 'catalog', help: 'catalogHelp' },
-        onelake: { label: 'lakehouse', help: 'lakehouseHelp' },
-        oracle: { label: 'serviceName', help: 'serviceNameHelp' },
-        hana: { label: 'tenantDatabase', help: 'tenantDatabaseHelp' },
-      })[form.dialect as string] ?? { label: 'database', help: undefined },
-  )
-  // A host prefilled for a server is no catalog URL or workspace.
-  watch(lakehouse, (isLake) => {
-    if (isLake && form.host === '127.0.0.1') form.host = ''
-    else if (!isLake && !form.host) form.host = '127.0.0.1'
+  const catalog = computed(() => target.value === 'catalog')
+  const hostField = computed(() => driver.value?.form.host ?? { label: 'host' })
+  const databaseField = computed(() => driver.value?.form.database ?? { label: 'database' })
+  // A host prefilled for a server is no catalog URL, workspace or S3 endpoint.
+  watch(target, (to) => {
+    if (to !== 'server' && form.host === '127.0.0.1') form.host = ''
+    else if (to === 'server' && !form.host) form.host = '127.0.0.1'
   })
   // SQL Server takes the user from the Entra token; PostgreSQL and MySQL need the database user that belongs to it.
   const showUser = computed(
-    () => !lakehouse.value && (!isEntra.value || form.dialect !== 'mssql' || form.auth === 'entra-interactive'),
+    () =>
+      target.value === 'server' &&
+      (!isEntra.value || !driver.value?.form.entraUserFromToken || form.auth === 'entra-interactive'),
   )
   const showPassword = computed(() =>
     (
@@ -98,15 +80,15 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
   const mcpLoginAvailable = computed(
     () => !!driver.value?.auths.length && mcpLoginAuths.includes(form.auth as ConnectionAuth),
   )
-  // Lakehouses have engine options only for some logins.
+  // Catalogs have engine options only for some logins.
   const hasAdvanced = computed(
     () =>
-      !lakehouse.value ||
+      target.value === 'server' ||
       mcpLoginAvailable.value ||
       form.auth === 'oauth-client' ||
       form.auth === 'entra-default' ||
       form.auth === 'entra-interactive' ||
-      form.dialect === 'unity',
+      !!driver.value?.form.options?.length,
   )
 
   // An empty password field keeps the stored password (sent as `undefined`), `''` removes it (also when the login needs none).
@@ -129,7 +111,7 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
         ? ''
         : form.mcpPassword || (connection()?.hasMcpPassword ? undefined : '')
     // The fields that exclude a tunnel are hidden with it on.
-    const sources = form.dialect === 'files' ? sourcesText.value.split('\n') : undefined
+    const sources = target.value === 'sources' ? sourcesText.value.split('\n') : undefined
     return {
       ...form,
       password,
@@ -152,7 +134,8 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
     driver,
     authItems,
     isEntra,
-    lakehouse,
+    has,
+    catalog,
     hostField,
     databaseField,
     showUser,

@@ -18,4 +18,5 @@ export const clickhouse = defineEngine({
     supportsImport: true,
     readOnlySession: true,
   },
+  form: { target: 'server' },
 })

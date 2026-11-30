@@ -202,6 +202,52 @@ export interface DriverCapabilities {
   readOnlySession: boolean
 }
 
+/**
+ * Optional fields of the connection dialog beyond what `ConnectionForm.target` shows; each is a field of
+ * ConnectionConfig of the same name, shown under "More options" (`region`: also for S3 sources).
+ */
+export const connectionOptions = [
+  'socket',
+  'searchPath',
+  'instanceName',
+  'connectRetries',
+  'language',
+  'dateFormat',
+  'readOnlyIntent',
+  'multiSubnetFailover',
+  'sslServerName',
+  'sslStrict',
+  'region',
+  'v1Storage',
+  'mcpExternalAccess',
+] as const
+export type ConnectionOption = (typeof connectionOptions)[number]
+
+/** A label of the connection dialog: keys below `connection.` in the locale files. */
+export interface FieldLabel {
+  label: string
+  help?: string
+  placeholder?: string
+}
+
+/** How the connection dialog asks for a connection of the engine. */
+export interface ConnectionForm {
+  /**
+   * What the connection points to: a server (host, port, database, login, TLS), a catalog or workspace (an address
+   * without port, which takes TLS from its URL), a database file, a folder, or a list of data files and URLs.
+   */
+  target: 'server' | 'catalog' | 'file' | 'folder' | 'sources'
+  /** Label of the address field where it is no host name. */
+  host?: FieldLabel
+  /** Label of the database field where it means something else (Oracle: service name). */
+  database?: FieldLabel
+  options?: ConnectionOption[]
+  /** With an Entra login the user comes from the token, the user field names the account to suggest (SQL Server). */
+  entraUserFromToken?: boolean
+  /** What the read-only switch does: `connection.readOnlyHelps.<key>`; undefined: the dialect. */
+  readOnlyHelp?: string
+}
+
 /** An engine as the server, the app and the MCP tools see it: engines/<name>/index.ts. */
 export interface DriverInfo {
   dialect: Dialect
@@ -216,6 +262,7 @@ export interface DriverInfo {
   capabilities: DriverCapabilities
   /** Driver error codes meaning the connection itself is gone; the session is reopened on next use. */
   connectionLost?: string[]
+  form: ConnectionForm
 }
 
 export interface DriverStatus extends DriverInfo {

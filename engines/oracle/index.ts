@@ -17,4 +17,5 @@ export const oracle = defineEngine({
   },
   // node-oracledb thin: connection broken, connection closed, end-of-file on the communication channel.
   connectionLost: ['NJS-500', 'NJS-003', 'ORA-03113', 'ORA-03114', 'ORA-03135'],
+  form: { target: 'server', database: { label: 'serviceName', help: 'serviceNameHelp' } },
 })

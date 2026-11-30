@@ -21,4 +21,5 @@ export const postgres = defineEngine({
   },
   // admin_shutdown, connection_failure, connection_does_not_exist
   connectionLost: ['57P01', '08006', '08003'],
+  form: { target: 'server', options: ['socket', 'searchPath'] },
 })

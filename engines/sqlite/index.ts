@@ -13,4 +13,5 @@ export const sqlite = defineEngine({
     supportsEditing: true,
     supportsImport: true,
   },
+  form: { target: 'file' },
 })

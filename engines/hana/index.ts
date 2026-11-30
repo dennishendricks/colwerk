@@ -17,4 +17,5 @@ export const hana = defineEngine({
   },
   // hdb: the client's connection is closed.
   connectionLost: ['EHDBCLOSE'],
+  form: { target: 'server', database: { label: 'tenantDatabase', help: 'tenantDatabaseHelp' } },
 })

@@ -20,4 +20,5 @@ export const mysql = defineEngine({
     databasesAsSchemas: true,
   },
   connectionLost: ['PROTOCOL_CONNECTION_LOST'],
+  form: { target: 'server', options: ['socket'] },
 })

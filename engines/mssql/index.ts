@@ -21,4 +21,18 @@ export const mssql = defineEngine({
   },
   // tedious: socket error, connection closed
   connectionLost: ['ESOCKET', 'ECONNCLOSED'],
+  form: {
+    target: 'server',
+    options: [
+      'instanceName',
+      'connectRetries',
+      'language',
+      'dateFormat',
+      'readOnlyIntent',
+      'multiSubnetFailover',
+      'sslServerName',
+      'sslStrict',
+    ],
+    entraUserFromToken: true,
+  },
 })
