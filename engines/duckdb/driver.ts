@@ -11,6 +11,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultSet,
   type RoutineInfo,
@@ -82,6 +83,19 @@ const SQL = {
   routines: `
     select distinct function_name as name, 'function' as kind from duckdb_functions()
     where database_name = current_database() and schema_name = $1 and not internal
+    order by 1`,
+  sequences: `
+    select sequence_name as name from duckdb_sequences()
+    where database_name = current_database() and schema_name = $1
+    order by 1`,
+  // duckdb_types() has the labels of enums but not the fields of structs: other types show their logical type.
+  types: `
+    select type_name as name, labels, case when labels is null then logical_type end as definition from duckdb_types()
+    where database_name = current_database() and schema_name = $1 and not internal
+    order by 1`,
+  checks: `
+    select constraint_name as name, expression from duckdb_constraints()
+    where database_name = current_database() and schema_name = $1 and table_name = $2 and constraint_type = 'CHECK'
     order by 1`,
   tableDdl: `
     select sql from (
@@ -220,6 +234,12 @@ export class DuckDBSession implements Session {
           .map((k): ForeignKeyInfo => ({ ...k, schema: req.schema, refSchema: req.schema })) as IntrospectResult<R>
       }
       if (req.kind === 'ddl') return (await this.ddl(req)) as IntrospectResult<R>
+      if (req.kind === 'sequences' || req.kind === 'types') {
+        return (await this.rows(SQL[req.kind], [req.schema])) as IntrospectResult<R>
+      }
+      if (req.kind === 'checks') return (await this.rows(SQL.checks, [req.schema, req.table])) as IntrospectResult<R>
+      // Kinds not in the manifest's schemaObjects.
+      if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
       const params = [req.schema, req.table]
       if (req.kind === 'indexes') {
         const [constraints, indexes] = await Promise.all([

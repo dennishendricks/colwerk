@@ -18,6 +18,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type ResultSet as ColwerkResultSet,
@@ -449,6 +450,8 @@ class HanaSession implements Session {
         })),
       ) as IntrospectResult<R>
     }
+    // Kinds not in the manifest's schemaObjects.
+    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
     // GET_OBJECT_DEFINITION covers tables, views, procedures and functions.
     const rows = await this.rows<Row>(`call get_object_definition(${lit(req.schema)}, ${lit(req.name)})`)
     const ddl = rows.map((r) => {

@@ -14,6 +14,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type ResultSet,
@@ -191,7 +192,9 @@ const SQL = {
     where name not in ('system', 'information_schema', 'INFORMATION_SCHEMA')
     order by name`,
   tables: `
-    select name, engine in ('View', 'MaterializedView', 'LiveView', 'WindowView') as is_view, total_rows as row_estimate,
+    select name, total_rows as row_estimate,
+      multiIf(engine = 'MaterializedView', 'materialized view', engine in ('View', 'LiveView', 'WindowView'), 'view',
+              'table') as kind,
       comment, partition_key, sorting_key
     from system.tables where database = {schema:String} and not is_temporary
     order by name`,
@@ -332,7 +335,7 @@ class ClickHouseSession implements Session {
     if (req.kind === 'tables') {
       const rows = await this.rows<{
         name: string
-        is_view: number
+        kind: TableInfo['kind']
         row_estimate: string | null
         comment: string
         partition_key: string
@@ -341,8 +344,8 @@ class ClickHouseSession implements Session {
       return rows.map((t): TableInfo => ({
         schema: req.schema,
         name: t.name,
-        kind: t.is_view ? 'view' : 'table',
-        rowEstimate: t.is_view || t.row_estimate === null ? null : Number(t.row_estimate),
+        kind: t.kind,
+        rowEstimate: t.kind !== 'table' || t.row_estimate === null ? null : Number(t.row_estimate),
         comment: t.comment || null,
         partitioning: t.partition_key || null,
         clustering: t.sorting_key ? `ORDER BY (${t.sorting_key})` : null,
@@ -361,6 +364,8 @@ class ClickHouseSession implements Session {
       }
       return ddl.map((r) => `${Object.values(r)[0]};`).join('\n\n') as IntrospectResult<R>
     }
+    // Kinds not in the manifest's schemaObjects.
+    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
     const params = { schema: req.schema, table: req.table }
     const skipping = await this.rows<{ name: string; expr: string }>(SQL.skippingIndexes, params)
     if (req.kind === 'indexes') {

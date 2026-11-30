@@ -12,6 +12,7 @@ export const sqlite = defineEngine({
     supportsDryRun: true,
     supportsEditing: true,
     supportsImport: true,
+    schemaObjects: ['triggers'],
   },
   form: { target: 'file' },
 })

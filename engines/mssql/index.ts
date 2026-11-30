@@ -18,6 +18,7 @@ export const mssql = defineEngine({
     supportsDryRun: true,
     supportsEditing: true,
     supportsImport: true,
+    schemaObjects: ['sequences', 'triggers', 'types', 'checks'],
   },
   // tedious: socket error, connection closed
   connectionLost: ['ESOCKET', 'ECONNCLOSED'],

@@ -14,6 +14,7 @@ import {
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
+  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type RoutineInfo,
@@ -185,6 +186,9 @@ const SQL = {
     from pragma_index_list(?, ?) l join pragma_index_info(l.name, ?) i
     order by l.name, i.seqno`,
   primaryKey: 'select name from pragma_table_info(?, ?) where pk > 0 order by pk',
+  triggers: (schema: string) => `
+    select name, tbl_name as "table", sql from ${ident(schema)}.sqlite_schema
+    where type = 'trigger' and (? = '' or tbl_name = ?) order by tbl_name, name`,
 }
 
 class SqliteSession implements Session {
@@ -361,6 +365,20 @@ class SqliteSession implements Session {
     }
     // SQLite has no stored routines.
     if (req.kind === 'routines') return [] as RoutineInfo[] as IntrospectResult<R>
+    if (req.kind === 'triggers') {
+      const rows = await this.rows<{ name: string; table: string; sql: string }>(SQL.triggers(req.schema), [
+        req.table ?? '',
+        req.table ?? '',
+      ])
+      // The catalog has the statement only; the timing defaults to BEFORE.
+      return rows.map(({ sql, ...r }) => {
+        const [, timing = 'before', event = ''] =
+          /\b(before|after|instead\s+of)?\s*\b(insert|update|delete)\b/i.exec(sql) ?? []
+        return { ...r, event: `${timing.replace(/\s+/, ' ')} ${event}`.toUpperCase() }
+      }) as IntrospectResult<R>
+    }
+    // Kinds not in the manifest's schemaObjects.
+    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
     if (req.kind === 'ddl') {
       // The table or view first, then its indexes and triggers; automatic indexes have no SQL.
       const rows =

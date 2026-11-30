@@ -18,6 +18,7 @@ export const postgres = defineEngine({
     supportsDryRun: true,
     supportsEditing: true,
     supportsImport: true,
+    schemaObjects: ['sequences', 'triggers', 'types', 'checks'],
   },
   // admin_shutdown, connection_failure, connection_does_not_exist
   connectionLost: ['57P01', '08006', '08003'],
