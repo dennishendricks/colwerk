@@ -23,6 +23,7 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      duckdb: ${{ steps.duckdb.outputs.duckdb }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -33,6 +34,21 @@ jobs:
             app:
               - '**'
               - '!website/**'
+      # What the DuckDB archive test (e2e.yml) exercises; a step of its own, as any of these paths counts.
+      - uses: dorny/paths-filter@v4
+        id: duckdb
+        with:
+          filters: |
+            duckdb:
+              - '.github/workflows/e2e.yml'
+              - 'package.json'
+              - 'bun.lock'
+              - 'scripts/duckdb-archive.ts'
+              - 'launcher/native.ts'
+              - 'core/data-dir.ts'
+              - 'core/registry.ts'
+              - 'core/drivers/duckdb*.ts'
+              - 'tests/duckdb-archive*.ts'
 
   check:
     needs: changes
@@ -44,6 +60,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - id: bun-cache
+        run: echo "dir=$(bun pm cache)" >> "$GITHUB_OUTPUT"
+        shell: bash
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.bun-cache.outputs.dir }}
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-
       - run: bun install --frozen-lockfile
       - run: bun fmt --check
       - run: bun run agent-docs --check
@@ -71,6 +95,8 @@ jobs:
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml -- -D warnings
 
   # Downloads DuckDB on every system (e2e.yml); after the checks, so a broken commit does not start five runners.
+  # In a pull request only when it touches what the test covers; always on main (and before every release).
   e2e:
-    needs: check
+    needs: [changes, check]
+    if: needs.changes.outputs.duckdb == 'true' || github.event_name == 'push'
     uses: ./.github/workflows/e2e.yml
