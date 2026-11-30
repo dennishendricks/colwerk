@@ -121,7 +121,7 @@
 - `utils/showplan.ts`: exports PlanOperator, MissingIndex, PlanStatement, isShowplan, parseShowplan
 - `utils/sql-assist.ts`: exports assistCompletion, assistLinter
 - `utils/sql-format.ts`: exports formatSql
-- `utils/sql-functions.ts`: exports SqlFunction, SQL_FUNCTIONS
+- `utils/sql-functions.ts`: exports SQL_FUNCTIONS
 - `utils/sql-guard.ts`: The checks live in core; re-exported for the app's auto-imports
 - `utils/sql-ident.ts`: exports identifier
 - `utils/sql-lint.ts`: exports LintOptions, SqlDiagnostic, lintSql

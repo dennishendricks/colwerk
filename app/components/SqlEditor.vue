@@ -3,7 +3,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language'
 import { forceLinting } from '@codemirror/lint'
-import { MSSQL, MySQL, PLSQL, PostgreSQL, sql, SQLDialect, SQLite, StandardSQL } from '@codemirror/lang-sql'
+import { sql } from '@codemirror/lang-sql'
 import { search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
 import {
@@ -24,9 +24,9 @@ import {
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import type { Dialect } from '#core'
+import { editorDialects } from '~~/engines/editor.ts'
 import type { LintOptions } from '~/utils/sql-lint'
 import type { SchemaModel } from '~/utils/sql-scope'
-import type { SplitDialect } from '~/utils/sql-split'
 
 const props = defineProps<{
   dialect?: Dialect
@@ -40,23 +40,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ run: []; explain: [] }>()
 const model = defineModel<string>({ required: true })
-
-// DuckDB's grammar (also of the lakehouses) is close to PostgreSQL's.
-const DIALECTS: Record<SplitDialect, SQLDialect> = {
-  postgres: PostgreSQL,
-  duckdb: PostgreSQL,
-  mysql: MySQL,
-  mssql: MSSQL,
-  sqlite: SQLite,
-  clickhouse: SQLDialect.define({
-    backslashEscapes: true,
-    hashComments: true,
-    identifierQuotes: '"`',
-    doubleDollarQuotedStrings: true,
-  }),
-  oracle: PLSQL,
-  hana: StandardSQL,
-}
 
 const highlight = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--sql-keyword)', fontWeight: '600' },
@@ -194,7 +177,7 @@ let view: EditorView | undefined
 
 function languageExtension() {
   return sql({
-    dialect: DIALECTS[sqlDialect(props.dialect ?? 'postgres')],
+    dialect: editorDialects[sqlDialect(props.dialect ?? 'postgres')].codemirror,
     schema: props.schema,
     defaultSchema: props.defaultSchema,
     upperCaseKeywords: false,

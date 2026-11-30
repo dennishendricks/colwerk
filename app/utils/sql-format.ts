@@ -1,18 +1,8 @@
-import { format, type SqlLanguage } from 'sql-formatter'
+import { format } from 'sql-formatter'
+import { editorDialects } from '../../engines/editor.ts'
 import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/settings.ts'
 import { maskLiterals, type SplitDialect } from './sql-split.ts'
 
-const LANGUAGES: Record<SplitDialect, SqlLanguage> = {
-  postgres: 'postgresql',
-  duckdb: 'duckdb',
-  mysql: 'mysql',
-  mssql: 'transactsql',
-  sqlite: 'sqlite',
-  clickhouse: 'clickhouse',
-  oracle: 'plsql',
-  // sql-formatter has no HANA dialect; standard SQL is the closest.
-  hana: 'sql',
-}
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i
 const SET_OPERATOR = /^\s*(?:union|intersect|except)(?:\s+(?:all|distinct))?\s*$/i
@@ -28,7 +18,7 @@ const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: '    ', s
 export function formatSql(sql: string, dialect: SplitDialect, options = defaultSqlFormatOptions): string {
   const indent = INDENTS[options.indent]
   let out = format(sql, {
-    language: LANGUAGES[dialect],
+    language: editorDialects[dialect].formatter,
     tabWidth: options.indent === 'spaces2' ? 2 : 4,
     useTabs: options.indent === 'tab',
     keywordCase: options.keywordCase,
