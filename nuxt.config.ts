@@ -59,6 +59,9 @@ export default defineNuxtConfig({
       // `require()` of a module with a default and named exports (e.g. `buffer`, unenv's `debug`) has to return
       // the default export, as in Node; Nitro's 'auto' returns the namespace there.
       commonJS: { requireReturnsDefault: 'preferred' },
+      // Nitro treats modules as free of side effects, which drops oracledb's `require('./thin')`: that import only
+      // installs the thin driver's implementations (`impl.ConnectionImpl` …), without them every connect fails.
+      moduleSideEffects: ['oracledb/'],
       rollupConfig: { plugins: [pgCommonJs, ssh2WithoutNative] },
     },
   },
