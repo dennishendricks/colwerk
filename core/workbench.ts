@@ -20,7 +20,8 @@ import {
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
 import { explainPlan, planScans } from './plans.ts'
-import { BEGIN_TRANSACTION, checkTransactional, CONNECTION_LOST, releasing, withTimeout } from './session-utils.ts'
+import { CONNECTION_LOST, releasing, withTimeout } from './session-utils.ts'
+import { sqlDialects } from '../engines/index.ts'
 
 const MONITOR_TIMEOUT = 15
 const monitorTab = (connectionId: string) => `monitor:${connectionId}`
@@ -122,8 +123,7 @@ export class Workbench {
     const ranges = splitStatements(sql, dialect)
     if (ranges.length !== 1) throw new AppError('explainSingle', 'Only a single statement can be explained.')
     const statement = sql.slice(ranges[0]!.from, ranges[0]!.to)
-    const noAnalyze = dialect === 'sqlite' || dialect === 'clickhouse' || dialect === 'hana'
-    if (analyze && (noAnalyze || !isReadOnlyStatement(statement, dialect))) {
+    if (analyze && (!sqlDialects[dialect].analyze || !isReadOnlyStatement(statement, dialect))) {
       throw new AppError(
         'analyzeReadOnly',
         'ANALYZE executes the statement and is only available for read-only statements.',
@@ -161,14 +161,15 @@ export class Workbench {
     const id = `dry:${tabId}`
     try {
       return await this.runTab(id, connectionId, database, async (s) => {
-        if (config.dialect === 'mysql') await checkTransactional(s, statement)
-        await s.execute(BEGIN_TRANSACTION[config.dialect]!, { rowLimit: 1 })
+        const d = sqlDialects[sqlDialect(config.dialect)]
+        await d.checkDryRun?.(s, statement)
+        await s.execute(d.transaction!.begin, { rowLimit: 1 })
         try {
           const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1 }))
           return { affectedRows: r.affectedRows ?? (r.resultSets.length ? null : 0), durationMs: r.durationMs }
         } finally {
           // Closing the session below also rolls back if this fails.
-          await s.execute('rollback', { rowLimit: 1 })
+          await s.execute(d.transaction!.rollback, { rowLimit: 1 })
         }
       })
     } finally {
@@ -188,7 +189,7 @@ export class Workbench {
     const candidates = splitStatements(sql, d)
       .slice(0, PLAN_CHECK_STATEMENTS)
       .map((r) => sql.slice(r.from, r.to))
-      .filter((text) => isSelectStatement(text, d) || (d !== 'clickhouse' && dmlKind(text, d)))
+      .filter((text) => isSelectStatement(text, d) || (sqlDialects[d].planCheck!.dml && dmlKind(text, d)))
     const scans = await this.runTab(tabId, connectionId, database, (s) =>
       planScans(s, d, candidates, () => this.closeTab(tabId)),
     )
@@ -244,7 +245,7 @@ export class Workbench {
         const run = (sql: string) => withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit: 1 }))
         let affectedRows = 0
         try {
-          await s.execute(BEGIN_TRANSACTION[config.dialect]!, { rowLimit: 1 })
+          await s.execute(sqlDialects[sqlDialect(config.dialect)].transaction!.begin, { rowLimit: 1 })
           for (const [i, sql] of statements.entries()) {
             const changed = (await run(sql)).affectedRows ?? 0
             if (!changed) {

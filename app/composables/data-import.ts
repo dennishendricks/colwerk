@@ -232,7 +232,8 @@ export function useDataImport() {
     const primary = new Set(targetColumns.value.filter((c) => c.primaryKey).map((c) => c.name))
     keys.value = isNew.value ? [] : mapped.value.filter((c) => primary.has(c.name)).map((c) => c.name)
   })
-  const maxBatch = computed(() => (targetDialect.value === 'mssql' ? 1000 : 10000))
+  // Rows per INSERT; the dialect may take fewer.
+  const maxBatch = computed(() => Math.min(10000, sqlDialects[targetDialect.value].maxInsertRows))
   const canStart = computed(() => strategy.value !== 'upsert' || keys.value.length > 0)
   const toggleKey = (name: string) =>
     (keys.value = keys.value.includes(name) ? keys.value.filter((k) => k !== name) : [...keys.value, name])

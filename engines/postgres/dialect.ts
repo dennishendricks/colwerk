@@ -1,0 +1,52 @@
+// PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans.
+import { explainLines, type SqlDialect, standard } from '../../core/dialect.ts'
+import { postgresScans } from '../../core/plan-check.ts'
+
+export const postgresSql: SqlDialect = {
+  ...standard,
+  id: 'postgres',
+  split: {
+    countParens: true,
+    nestedComments: true,
+    escapeStrings: true,
+    dollarQuotes: true,
+    // `begin atomic … end` (SQL-standard body); bodies in dollar quotes are masked.
+    routine: /^create\s+(or\s+replace\s+)?(function|procedure)\b/,
+  },
+  // Unquoted names are folded to lower case.
+  plainIdent: /^[a-z_][a-z0-9_$]*$/,
+  binaryLiteral: (hex) => `'\\x${hex}'::bytea`,
+  param: (n) => `$${n}`,
+  transaction: { begin: 'begin', commit: 'commit', rollback: 'rollback' },
+  readOnlyGuard: 'begin read only',
+  types: {
+    boolean: 'boolean',
+    smallint: 'smallint',
+    integer: 'integer',
+    bigint: 'bigint',
+    real: 'real',
+    double: 'double precision',
+    date: 'date',
+    time: 'time',
+    timestamp: 'timestamp',
+    timestamptz: 'timestamptz',
+    uuid: 'uuid',
+    json: 'jsonb',
+    binary: 'bytea',
+  },
+  decimalType: (c) =>
+    c.precision === undefined ? 'numeric' : `numeric(${c.precision},${Math.min(c.scale ?? 0, c.precision)})`,
+  textType: (n) => (n === undefined ? 'text' : `varchar(${n})`),
+  updateToDefault: true,
+  explain: async (ctx) => ({
+    plan: await explainLines(ctx, ctx.analyze ? 'explain (analyze, buffers, format text)' : 'explain (format text)'),
+  }),
+  planCheck: {
+    async scans(ctx) {
+      const set = (await ctx.run(`explain (format json, verbose) ${ctx.statement}`)).resultSets[0]
+      return set ? postgresScans(set.rows[0]![0]!) : []
+    },
+    dml: true,
+  },
+  lint: { checkNames: true, systemTablePrefix: 'pg_' },
+}

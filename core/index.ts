@@ -9,6 +9,8 @@ export { Workbench } from './workbench.ts'
 export { mcpConfig, ownMcpSessions } from './mcp-session.ts'
 export { withoutLogin } from './login.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql-split.ts'
+export { sqlDialects } from '../engines/index.ts'
+export type { SqlDialect } from './dialect.ts'
 export { createExporter, type Exporter, type ExportFormat, exportFormats, type ExportOptions } from './export/index.ts'
 export { fileDialog } from './dialog.ts'
 export {

@@ -44,7 +44,7 @@
 - `components/ResultExportBar.vue`
 - `components/ResultGrid.vue`
 - `components/ResultSwitcher.vue`
-- `components/SchemaTree.vue`: **25 KB: grep, then read in parts**
+- `components/SchemaTree.vue`: **24 KB: grep, then read in parts**
 - `components/SecretInput.vue`
 - `components/SessionMonitorModal.vue`
 - `components/SettingsModal.vue`
@@ -109,7 +109,7 @@
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
 - `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs
 - `utils/diagnostics.ts`: exports exportDiagnostics
-- `utils/dialect.ts`: Helpers from core/types.ts, re-exported for the app's auto-imports
+- `utils/dialect.ts`: Helpers from core/types.ts and the SQL dialects of engines/, re-exported for the app's auto-imports
 - `utils/duration.ts`: exports formatDuration, formatClock
 - `utils/er-model.ts`: exports ErColumn, ErTable, ErRelation, ErModel, tableKey, buildErModel, toMermaid, toDbml, ErNode, ErEdge, +3 more
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
