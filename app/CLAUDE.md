@@ -78,7 +78,7 @@
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
 - `composables/tabs.ts`: exports PinnedResult, QueryTab, ReturnedTab, hasOpenTransaction, forgetTransactions, useTabs
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
-- `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘])
+- `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);
 - `composables/zoom.ts`: exports useZoom
 - `plugins/locale.ts`: Applies the language chosen in the application menu; without one, the detected system language stays
 - `plugins/motion.client.ts`: Lets modals grow from the element that opened them (`.modal-motion` in main.css): the last pointer press is recorded and forgotten on any key, so modals opened by shortcut scale in place

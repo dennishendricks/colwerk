@@ -1,4 +1,4 @@
-// Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘])
+// Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);
 
 // Returns the zoomed font size, which the caller applies to the page.
 export function useWindowKeys() {
@@ -8,6 +8,12 @@ export function useWindowKeys() {
   const { macOS } = useKbd()
   const { size, zoomIn, zoomOut, resetZoom } = useZoom()
   function onKeydown(e: KeyboardEvent) {
+    // Outside text fields, WebKit (the desktop app on macOS) goes back in history on Backspace: to the blank splash
+    // page the window started with.
+    const target = e.target as HTMLElement
+    const editable =
+      target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+    if (e.key === 'Backspace' && !editable) return e.preventDefault()
     // By character, since + and = sit on different keys per layout; ⌘= is zooming in without shift.
     const zoom = { '+': zoomIn, '=': zoomIn, '-': zoomOut, '0': resetZoom }[e.key]
     if (zoom && !e.altKey && (macOS.value ? e.metaKey : e.ctrlKey)) {
