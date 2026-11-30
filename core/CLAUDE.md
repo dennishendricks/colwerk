@@ -64,4 +64,4 @@
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **21 KB: grep, then read in parts**
 - `values.ts`: exports STREAM_BATCH, toHex, sqlTimestampToIso, normalizeValue, cellText, csvDelimiters, csvQuotes, csvEscapes, csvEncodings, CsvOptions, +8 more
-- `workbench.ts`: exports Workbench; **21 KB: grep, then read in parts**
+- `workbench.ts`: exports Workbench; **23 KB: grep, then read in parts**

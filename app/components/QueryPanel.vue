@@ -9,7 +9,7 @@ const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 
 const { driverOf, connectionOf } = useConnections()
 const { activeTabId } = useTabs()
-const { run, cancel } = useExecution()
+const { run, cancel, loadMore } = useExecution()
 const { defaultSchema, completionSchema } = useSchema()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { settings } = useSettings()
@@ -142,11 +142,42 @@ function onResultKeydown(e: KeyboardEvent) {
   input.focus()
   input.select()
 }
-// The grid resets it itself, but not when a new result mounts a fresh grid (other result index).
+// The grid resets it itself, but not when a new result mounts a fresh grid (other result index). Not on loading
+// more rows, which replaces `result` too.
 watch(
-  () => props.tab.result,
+  () => props.tab.executedAt,
   () => (filter.value = ''),
 )
+
+// More rows run the statement again, so only for a single read-only statement, in the session it ran in.
+const canLoadMore = computed(() => {
+  const set = currentSet.value
+  const { source } = props.tab
+  return (
+    !viewedPin.value &&
+    !!set?.truncated &&
+    !!set.statement &&
+    !!source &&
+    source.connectionId === props.tab.connectionId &&
+    source.database === props.tab.database &&
+    isReadOnlyStatement(
+      source.sql.slice(set.statement.from, set.statement.to),
+      sqlDialect(driver.value?.dialect ?? 'postgres'),
+    )
+  )
+})
+async function loadMoreRows() {
+  try {
+    await loadMore(props.tab)
+  } catch (e) {
+    toast.add({
+      title: t('query.loadMoreFailed'),
+      description: errorMessage(e),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  }
+}
 
 const status = computed(() => {
   const { plan } = props.tab
@@ -221,6 +252,16 @@ const status = computed(() => {
             <span v-else-if="tab.error" class="text-error">{{ t('common.error') }}</span>
             <span v-else class="truncate" :title="status">{{ status || t('query.notRun') }}</span>
           </span>
+          <UButton
+            v-if="canLoadMore && !tab.error && !tab.plan"
+            size="xs"
+            variant="link"
+            class="-my-1 shrink-0 px-0"
+            :label="t('query.loadMore')"
+            :title="t('query.loadMoreHint', { n: tab.rowLimit.toLocaleString(locale) })"
+            :disabled="busy"
+            @click="loadMoreRows"
+          />
           <ResultSwitcher
             v-if="showSwitcher"
             :tab="tab"

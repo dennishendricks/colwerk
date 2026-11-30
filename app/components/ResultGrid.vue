@@ -52,9 +52,10 @@ const columnVisibility = ref<Record<string, boolean>>({})
 const columnSizing = ref<Record<string, number>>({})
 const columnFilters = ref<{ id: string; value: unknown }[]>([])
 const globalFilter = ref(filter.value)
-// Column ids are positions, so state of the previous result must not carry over.
+// Column ids are positions, so state of the previous result must not carry over. Loaded more rows keep the columns,
+// and with them sorting, filters and pending edits.
 watch(
-  () => props.result,
+  () => props.result.columns,
   () => {
     sorting.value = []
     columnPinning.value = { left: ['#'], right: [] }
