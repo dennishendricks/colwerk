@@ -10,11 +10,13 @@ import type { EditValue } from '~/utils/table-edit'
 
 // `root`: the table element, in which the column filter finds the header button to anchor at.
 // `masking`: PII masking of the result's connection (composables/masking.ts), shown in the headers and their menus.
+// `selected`: whether a cell (result row and column index) is in the range selection.
 export function useGridColumns(
   result: () => ResultSet,
   editable: Ref<boolean>,
   edits: GridEdits,
   root: () => HTMLElement | undefined,
+  selected: (index: number, col: number) => boolean,
   masking?: () => { isMasked(name: string): boolean; setMasked(name: string, masked: boolean): void } | undefined,
 ) {
   const { t } = useI18n()
@@ -24,6 +26,11 @@ export function useGridColumns(
   // Pinned headers are sticky, which already positions the resize handle.
   const headerClass = ({ column }: { column: Column }) => (column.getIsPinned() ? '' : 'relative')
   const pinnedClass = ({ column }: { column: Column }) => (column.getIsPinned() ? 'bg-default' : '')
+  // Important, so the row hover does not hide it; mixed with the page background, as pinned cells must stay opaque.
+  const cellClass = ({ column, row }: { column: Column; row: { original: Row } }) =>
+    selected(row.original.index, Number(column.id))
+      ? 'bg-[color-mix(in_oklab,var(--ui-primary)_25%,var(--ui-bg))]!'
+      : pinnedClass({ column })
 
   const columns = computed<TableColumn<Row>[]>(() => [
     {
@@ -85,7 +92,7 @@ export function useGridColumns(
       sortingFn: (a, b, id) => compareCells(a.getValue(id), b.getValue(id)),
       sortUndefined: 'last',
       filterFn: containsText,
-      meta: { style: { th: sizeStyle }, class: { th: headerClass, td: pinnedClass } },
+      meta: { style: { th: sizeStyle }, class: { th: headerClass, td: cellClass } },
       header: ({ column, header }) => [
         h(
           UDropdownMenu,

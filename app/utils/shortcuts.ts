@@ -24,5 +24,6 @@ export const shortcuts: { keys: string[]; label: string }[] = [
   { keys: ['meta', 'alt', '↑/↓'], label: 'addCursor' },
   // `drag` is translated too
   { keys: ['alt', 'drag'], label: 'blockSelection' },
+  { keys: ['shift', 'enter'], label: 'record' },
   { keys: ['?'], label: 'overview' },
 ]

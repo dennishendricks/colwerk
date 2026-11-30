@@ -258,6 +258,7 @@
     { "keys": ["meta", "E"], "label": "Show execution plan (in the editor)" },
     { "keys": ["meta", "alt", "↑/↓"], "label": "Add cursor above/below (in the editor)" },
     { "keys": ["alt", "Drag"], "label": "Block selection across lines (in the editor)" },
+    { "keys": ["shift", "enter"], "label": "Show row as record (in the result)" },
     { "keys": ["?"], "label": "Show shortcut overview" }
   ],
   "exportFormats": ["csv", "parquet", "xlsx", "json", "ndjson", "markdown", "insert"],

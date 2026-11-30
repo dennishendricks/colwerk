@@ -498,6 +498,7 @@
     "addCursor": "Cursor darüber/darunter hinzufügen (im Editor)",
     "drag": "Ziehen",
     "blockSelection": "Blockauswahl über mehrere Zeilen (im Editor)",
+    "record": "Zeile als Datensatz anzeigen (im Ergebnis)",
     "overview": "Shortcut-Übersicht anzeigen"
   },
   "query": {
@@ -594,6 +595,15 @@
     "removeFilter": "Filter entfernen",
     "hide": "Ausblenden",
     "copyValue": "Wert kopieren",
+    "copySelection": "Auswahl kopieren",
+    "cellsCopied": "Zellen kopiert",
+    "showRecord": "Zeile als Datensatz anzeigen",
+    "record": "Zeile {n} von {count}",
+    "previousRow": "Vorherige Zeile",
+    "nextRow": "Nächste Zeile",
+    "count": "Anzahl: {n}",
+    "sum": "Summe: {n}",
+    "average": "Mittelwert: {n}",
     "showValue": "Wert anzeigen …",
     "copyJson": "Datensatz als JSON kopieren",
     "copyCsv": "Datensatz als CSV kopieren",

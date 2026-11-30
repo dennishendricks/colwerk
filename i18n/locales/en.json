@@ -498,6 +498,7 @@
     "addCursor": "Add cursor above/below (in the editor)",
     "drag": "Drag",
     "blockSelection": "Block selection across lines (in the editor)",
+    "record": "Show row as record (in the result)",
     "overview": "Show shortcut overview"
   },
   "query": {
@@ -594,6 +595,15 @@
     "removeFilter": "Remove filter",
     "hide": "Hide",
     "copyValue": "Copy value",
+    "copySelection": "Copy selection",
+    "cellsCopied": "Cells copied",
+    "showRecord": "Show row as record",
+    "record": "Row {n} of {count}",
+    "previousRow": "Previous row",
+    "nextRow": "Next row",
+    "count": "Count: {n}",
+    "sum": "Sum: {n}",
+    "average": "Average: {n}",
     "showValue": "Show value …",
     "copyJson": "Copy row as JSON",
     "copyCsv": "Copy row as CSV",
