@@ -324,7 +324,11 @@
     "urlDescription": "Eine CSV-, TSV-, Parquet-, JSON- oder Excel-Datei auf S3 (s3://), Google Cloud Storage (gs://) oder einem Webserver (https://). Zugangsdaten werden in den Einstellungen der Datei-Verbindung hinterlegt.",
     "urlLabel": "URL",
     "urlInvalid": "Bitte eine s3://-, gs://- oder https://-URL einer unterstützten Datei angeben.",
-    "query": "Abfragen"
+    "query": "Abfragen",
+    "saveToDuckdb": "Als DuckDB-Datei speichern …",
+    "saved": "{n} Tabellen in die DuckDB-Datei gespeichert",
+    "openSaved": "Als Verbindung öffnen",
+    "saveFailed": "Speichern in die DuckDB-Datei fehlgeschlagen"
   },
   "quickOpen": {
     "title": "Zu Tabelle springen",
@@ -699,6 +703,9 @@
     "onError": "Bei Fehlern",
     "onErrorStop": "Abbrechen (der fehlerhafte Stapel wird zurückgerollt)",
     "onErrorSkip": "Fehlerhafte Zeilen überspringen",
+    "atomic": "Alles oder nichts",
+    "atomicHint": "Führt den ganzen Import in einer Transaktion aus: Ein Fehler oder ein Abbruch rollt alle Zeilen zurück. Fehlerhafte Zeilen werden nicht übersprungen.",
+    "rolledBack": "Der Import wurde zurückgerollt; es wurden keine Zeilen geschrieben.",
     "start": "Importieren",
     "confirmTitle": "Import starten?",
     "confirmDescription": "Schreibt in {table} von „{connection}“.",

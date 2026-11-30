@@ -324,7 +324,11 @@
     "urlDescription": "A CSV, TSV, Parquet, JSON or Excel file on S3 (s3://), Google Cloud Storage (gs://) or a web server (https://). Credentials are set in the settings of the files connection.",
     "urlLabel": "URL",
     "urlInvalid": "Enter an s3://, gs:// or https:// URL of a supported file.",
-    "query": "Query"
+    "query": "Query",
+    "saveToDuckdb": "Save to DuckDB file …",
+    "saved": "{n} tables saved to the DuckDB file",
+    "openSaved": "Open as connection",
+    "saveFailed": "Saving to the DuckDB file failed"
   },
   "quickOpen": {
     "title": "Go to table",
@@ -699,6 +703,9 @@
     "onError": "On errors",
     "onErrorStop": "Stop (the failed batch is rolled back)",
     "onErrorSkip": "Skip failed rows",
+    "atomic": "All or nothing",
+    "atomicHint": "Runs the whole import in one transaction: an error or a cancel rolls back every row. Failed rows are not skipped.",
+    "rolledBack": "The import was rolled back; no rows were written.",
     "start": "Import",
     "confirmTitle": "Start import?",
     "confirmDescription": "Writes into {table} of “{connection}”.",

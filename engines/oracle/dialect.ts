@@ -31,6 +31,7 @@ export const oracleSql: SqlDialect = {
   // No BEGIN: `set transaction` starts one, and the driver stops committing after every statement until COMMIT or
   // ROLLBACK.
   transaction: { begin: 'set transaction read write', commit: 'commit', rollback: 'rollback' },
+  transactionalDdl: false,
   // Writes are refused inside a read-only transaction.
   readOnlyGuard: 'set transaction read only',
   // Names other dialects use differently: `date` has a time, `number` is decimal.

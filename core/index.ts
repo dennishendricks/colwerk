@@ -74,4 +74,5 @@ export {
   type ImportSource,
   type ImportSummary,
 } from './import.ts'
+export { saveToDuckdb } from './duckdb-save.ts'
 export * from './compare/index.ts'

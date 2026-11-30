@@ -101,6 +101,8 @@ export interface SqlDialect {
   selectFirst(columns: string, from: string, n: number): string
   /** Statements of a transaction; undefined: the database has none. */
   transaction?: { begin: string; commit: string; rollback: string }
+  /** CREATE TABLE and TRUNCATE roll back with the transaction (MySQL, Oracle, SAP HANA: they commit it). */
+  transactionalDdl: boolean
   /**
    * Puts a session of MCP clients into a state that refuses writes (server/utils/mcp.ts), usually a transaction that
    * is never committed: closing the session rolls back whatever the statement changed. Second line of defence behind
@@ -163,6 +165,7 @@ export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textTy
   param: () => '?',
   selectFirst: (columns, from, n) => `select ${columns} from ${from} limit ${n};`,
   transaction: { begin: 'begin transaction', commit: 'commit', rollback: 'rollback' },
+  transactionalDdl: true,
   readOnlyGuard: 'set transaction read only',
   truncate: (table) => `truncate table ${table}`,
   upsert(this: SqlDialect, table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]) {

@@ -10,6 +10,7 @@
 - `api/connections/[id]/disconnect.post.ts`: POST /api/connections/:id/disconnect; Closes all sessions of the connection until it is connected again, so other tools can open a DuckDB file
 - `api/connections/[id]/introspect.post.ts`: POST /api/connections/:id/introspect
 - `api/connections/[id]/masking.post.ts`: POST /api/connections/:id/masking; Sets the masked and unmasked columns of a connection without closing its sessions (unlike saving the connection)
+- `api/connections/[id]/save-duckdb.post.ts`: POST /api/connections/:id/save-duckdb; Saves the tables and views of a files connection as tables of a DuckDB file; answers with the number of tables
 - `api/connections/[id]/sessions/[session]/stop.post.ts`: POST /api/connections/:id/sessions/:session/stop
 - `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions; Closes the monitor's session when the monitor is closed
 - `api/connections/[id]/sessions/index.get.ts`: GET /api/connections/:id/sessions

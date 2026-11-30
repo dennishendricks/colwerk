@@ -202,6 +202,38 @@ test('failed rows are skipped or stop the import', async () => {
   assertEquals(await count('lite', 'stop'), 2)
 })
 
+test('an atomic import leaves no rows on a failure or a cancel', async () => {
+  const path = file('nulls-atomic.csv')
+  await writeFile(path, 'id,name\n1,a\n2,b\n3,\n4,d\n')
+  const source: ImportSource = { kind: 'file', path }
+  await wb.execute('t', 'lite', 'create table atomic (id integer, name text not null)', 1, 10)
+  const failed = await runImport(
+    wb,
+    'atomic',
+    await plan(source, 'atomic', { batchSize: 2, onError: 'skip', atomic: true }),
+    noProgress(),
+    new AbortController().signal,
+  )
+  assert(failed.error)
+  assertEquals([failed.inserted, failed.failed], [0, 2])
+  assertEquals(await count('lite', 'atomic'), 0)
+
+  // The new table is rolled back too: SQLite's DDL is transactional.
+  const query: ImportSource = { kind: 'query', connectionId: 'duck', sql: 'select range as id from range(100000)' }
+  const progress = noProgress()
+  const abort = new AbortController()
+  const timer = setInterval(() => progress.inserted > 0 && abort.abort(), 1)
+  try {
+    const p = create({ ...(await plan(query, 'atomic_new')), batchSize: 100, atomic: true })
+    const summary = await runImport(wb, 'atomic-cancel', p, progress, abort.signal)
+    assert(summary.cancelled)
+    assertEquals(summary.inserted, 0)
+  } finally {
+    clearInterval(timer)
+  }
+  assertEquals(await rowsOf('lite', "select name from sqlite_master where name = 'atomic_new'"), [])
+})
+
 test('cancelling stops the import and keeps the batches written', async () => {
   const source: ImportSource = { kind: 'query', connectionId: 'duck', sql: 'select range as id from range(100000)' }
   const base = await plan(source, 'cancelled')
@@ -276,6 +308,19 @@ test('unsupported files and strategies are rejected', async () => {
         wb,
         'invalid',
         { ...p, target: { ...p.target, dialect: 'clickhouse' } },
+        noProgress(),
+        new AbortController().signal,
+      ),
+    AppError,
+    'not supported by the target',
+  )
+  const append = { ...p, strategy: 'append' as const, keys: [], atomic: true }
+  await assertRejects(
+    () =>
+      runImport(
+        wb,
+        'invalid',
+        { ...append, target: { ...append.target, dialect: 'clickhouse' } },
         noProgress(),
         new AbortController().signal,
       ),
