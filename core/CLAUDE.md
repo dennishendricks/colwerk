@@ -15,6 +15,7 @@
 - `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
 - `connection-import/ads.ts`: exports parseJsonc, parseAds
 - `connection-import/beekeeper.ts`: exports BEEKEEPER_DEFAULT_KEY, simpleDecrypt, readBeekeeper
+- `connection-import/colwerk.ts`: Colwerk's own connection file: exported to share connections with a team, read again as an import source
 - `connection-import/dbeaver.ts`: exports DBEAVER_CREDENTIALS_KEY, decryptDbeaverCredentials, readDbeaver
 - `connection-import/dbt.ts`: exports sslModes, parseDbt
 - `connection-import/index.ts`: Import of connections from other database tools
@@ -65,4 +66,4 @@
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **21 KB: grep, then read in parts**
 - `values.ts`: exports STREAM_BATCH, toHex, sqlTimestampToIso, normalizeValue, cellText, csvDelimiters, csvQuotes, csvEscapes, csvEncodings, CsvOptions, +8 more
-- `workbench.ts`: exports Workbench; **21 KB: grep, then read in parts**
+- `workbench.ts`: exports Workbench; **23 KB: grep, then read in parts**

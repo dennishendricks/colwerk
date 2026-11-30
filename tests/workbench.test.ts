@@ -45,6 +45,42 @@ test('a statement of a script can be run again for its full result', async () =>
   await wb.closeAll()
 })
 
+// Loading more rows runs the statement again, skips the rows already shown and stops after the next page.
+test('load more appends the next page of a truncated result', async () => {
+  const wb = workbench({ id: 'wb-more', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  const sql = 'SELECT range AS id FROM range(25000) ORDER BY id'
+  const first = (await wb.execute('tab', 'wb-more', sql, 10, 10)).resultSets[0]!
+  assert(first.truncated)
+  // Pages across the driver's stream batches.
+  const page = await wb.loadMore('tab', 'wb-more', sql, 10, 10_000, 10)
+  assertEquals(page.rows.length, 10_000)
+  assertEquals(page.rows[0], ['10'])
+  assertEquals(page.rows.at(-1), ['10009'])
+  assert(page.truncated)
+  const last = await wb.loadMore('tab', 'wb-more', sql, 20_000, 5_000, 10)
+  assertEquals(last.rows.length, 5_000)
+  assertEquals(last.rows.at(-1), ['24999'])
+  assert(!last.truncated)
+  const beyond = await wb.loadMore('tab', 'wb-more', sql, 25_000, 10, 10)
+  assertEquals(beyond, { rows: [], truncated: false })
+  // The session is usable after an aborted stream.
+  assertEquals((await wb.execute('tab', 'wb-more', 'select 1 as x', 10, 10)).resultSets[0]!.rows, [[1]])
+  await wb.closeAll()
+})
+
+test('load more refuses statements that are not read-only', async () => {
+  const wb = workbench({ id: 'wb-more-write', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  await wb.execute('tab', 'wb-more-write', 'create table t (id int)', 10, 10)
+  for (const sql of ['insert into t values (1) returning id', 'select 1; select 2']) {
+    const err = await assertRejects(() => wb.loadMore('tab', 'wb-more-write', sql, 0, 10, 10), AppError)
+    assertEquals(err.key, 'loadMoreReadOnly')
+  }
+  assertEquals((await wb.execute('tab', 'wb-more-write', 'select count(*) as n from t', 10, 10)).resultSets[0]!.rows, [
+    ['0'],
+  ])
+  await wb.closeAll()
+})
+
 test('closing a tab cancels its statement', async () => {
   const wb = workbench({ id: 'wb-close', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const started = performance.now()

@@ -12,6 +12,7 @@ interface MenuViewActions {
   openSettings: () => void
   openConnection: () => void
   openImport: () => void
+  openExport: () => void
   toggleSidebar: () => void
   openQuickOpen: () => void
 }
@@ -76,6 +77,7 @@ export function useApplicationMenu(view: MenuViewActions) {
         'separator',
         item(t('menu.newConnection'), 'new-connection'),
         item(t('menu.importConnections'), 'import-connections'),
+        item(t('menu.exportConnections'), 'export-connections'),
         item(
           activeConnection.value?.disconnected ? t('menu.connect') : t('menu.disconnect'),
           'toggle-connection',
@@ -175,6 +177,7 @@ export function useApplicationMenu(view: MenuViewActions) {
     'save-as': () => saveFile(activeTab.value, true),
     'new-connection': view.openConnection,
     'import-connections': view.openImport,
+    'export-connections': view.openExport,
     'toggle-connection': () => toggleConnection(),
     'close-tab': () => requestClose(activeTab.value),
     'import-data': () =>

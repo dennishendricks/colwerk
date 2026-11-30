@@ -6,7 +6,8 @@ sidebar:
 ---
 
 Results appear in a grid below the editor. The status line shows the number of rows, the duration, and whether the
-result was cut at the row limit.
+result was cut at the row limit; **Load more** then appends the next rows (see
+[Row limit and timeout](/docs/editor/running-queries/#row-limit-and-timeout)).
 
 ## Columns
 
