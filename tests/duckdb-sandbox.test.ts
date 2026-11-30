@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { rm, writeFile } from 'node:fs/promises'
-import { duckdbDriver } from '../core/drivers/duckdb.ts'
+import { duckdbDriver } from '../engines/duckdb/driver.ts'
 import { AppError, type ConnectionConfig, type Session } from '../core/types.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { tempDir } from './helpers.ts'

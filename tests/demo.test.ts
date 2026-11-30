@@ -1,7 +1,7 @@
 // Demo database of the guided tours: the setup runs again on every tour start and restores deleted rows
 import { test } from 'bun:test'
 import { DEMO_SETUP_SQL } from '../core/demo.ts'
-import { duckdbDriver } from '../core/drivers/duckdb.ts'
+import { duckdbDriver } from '../engines/duckdb/driver.ts'
 import { assertEquals } from './assert.ts'
 
 test('demo: setup creates the tables, can run again and restores deleted rows', async () => {

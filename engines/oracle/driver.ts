@@ -1,8 +1,8 @@
 // Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries)
 import oracledb from 'oracledb'
 import type { Connection, ExecuteOptions, Metadata, Result, ResultSet } from 'oracledb'
-import { groupForeignKeys, type ForeignKeyRow } from './foreign-keys.ts'
-import { maskLiterals, splitStatements } from '../sql-split.ts'
+import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { maskLiterals, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type CellValue,
@@ -22,8 +22,8 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { normalizeValue, STREAM_BATCH } from '../values.ts'
+} from '../../core/types.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
 
 const CANCELLED = 'ORA-01013'
 

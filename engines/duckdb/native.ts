@@ -3,9 +3,9 @@
 // unified value model (see `CellValue`) in one pass.
 import { existsSync } from 'node:fs'
 import type * as Bindings from '@duckdb/node-bindings'
-import { AppError, type CellValue } from '../types.ts'
-import { call, duckdb } from './duckdb-bindings.ts'
-import { type Decoder, describe } from './duckdb-vectors.ts'
+import { AppError, type CellValue } from '../../core/types.ts'
+import { call, duckdb } from './bindings.ts'
+import { type Decoder, describe } from './vectors.ts'
 
 // One cache per access mode: switching a connection to read-only would otherwise collide with the
 // read-write instance while it is still open.

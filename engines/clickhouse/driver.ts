@@ -2,7 +2,7 @@
 // a `session_id` keeps temporary tables and SET options per Colwerk session.
 import { type IncomingMessage, request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
-import { splitStatements } from '../sql-split.ts'
+import { splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type CellValue,
@@ -22,9 +22,9 @@ import {
   type Session,
   type SessionAction,
   type TableInfo,
-} from '../types.ts'
-import { normalizeValue, STREAM_BATCH } from '../values.ts'
-import { tlsOptions } from './tls.ts'
+} from '../../core/types.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
+import { tlsOptions } from '../../core/drivers/tls.ts'
 
 const QUERY_WAS_CANCELLED = '394'
 

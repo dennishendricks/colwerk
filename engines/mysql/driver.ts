@@ -1,8 +1,8 @@
 import mysql from 'mysql2'
 import type { Connection, ConnectionOptions, FieldPacket, ResultSetHeader, TypeCast } from 'mysql2'
-import { mysqlGeometryToText } from '../geometry.ts'
-import { groupForeignKeys, type ForeignKeyRow } from './foreign-keys.ts'
-import { mysqlServerScript, splitStatements } from '../sql-split.ts'
+import { mysqlGeometryToText } from '../../core/geometry.ts'
+import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { mysqlServerScript, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type ColumnInfo,
@@ -20,10 +20,10 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../values.ts'
-import { ENTRA_SCOPE, entraToken, isEntra } from './entra.ts'
-import { tlsOptions } from './tls.ts'
+} from '../../core/types.ts'
+import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values.ts'
+import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
+import { tlsOptions } from '../../core/drivers/tls.ts'
 
 const ER_QUERY_INTERRUPTED = 1317
 // mysql2 maps type ids to names and vice versa in one object.

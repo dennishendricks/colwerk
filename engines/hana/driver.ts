@@ -5,9 +5,9 @@
 import { readFile } from 'node:fs/promises'
 import hdb from 'hdb'
 import type { Client, ColumnMetadata, Lob, ResultSet } from 'hdb'
-import { wkbToText } from '../geometry.ts'
-import { groupForeignKeys, type ForeignKeyRow } from './foreign-keys.ts'
-import { maskLiterals, splitStatements } from '../sql-split.ts'
+import { wkbToText } from '../../core/geometry.ts'
+import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { maskLiterals, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type CellValue,
@@ -27,8 +27,8 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { normalizeValue, STREAM_BATCH } from '../values.ts'
+} from '../../core/types.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
 
 // Type codes of the HANA protocol (hdb's TypeCode).
 const TYPE_NAMES: Record<number, string> = {

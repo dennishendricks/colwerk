@@ -1,4 +1,4 @@
-import { type ImportPlan, isLakehouse, runImport, sqlDialect } from '#core'
+import { engines, type ImportPlan, runImport, sqlDialect } from '#core'
 
 // Answers with the summary once the import is done; the progress is reported by GET /api/imports/<id>. May run
 // long, like exports.
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'create must be a string' })
   }
   const config = await store.get(connectionId)
-  if (isLakehouse(config.dialect) || config.readOnly) {
+  if (!engines[config.dialect].capabilities.supportsImport || config.readOnly) {
     throw createError({ statusCode: 400, message: 'Invalid import target', data: { key: 'importTargetInvalid' } })
   }
   if (

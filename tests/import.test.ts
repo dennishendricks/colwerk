@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, test } from 'bun:test'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { connect } from '../core/drivers/duckdb-native.ts'
+import { connect } from '../engines/duckdb/native.ts'
 import { createTableSql, targetType } from '../core/import-sql.ts'
 import { type ImportPlan, type ImportProgress, type ImportSource, previewImport, runImport } from '../core/import.ts'
 import type { SplitDialect } from '../core/sql-split.ts'

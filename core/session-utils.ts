@@ -1,25 +1,14 @@
 // Helpers around an open database session, shared by the workbench and the plan queries.
+import { engines } from '../engines/index.ts'
 import { AppError, type Session } from './types.ts'
 
-// Error codes meaning the connection itself is gone; the session is dropped and reopened on next use.
+// Error codes meaning the connection itself is gone; the session is dropped and reopened on next use. Socket errors
+// of Node, and those the engines name in their manifests.
 export const CONNECTION_LOST = new Set([
   'ECONNRESET',
   'EPIPE',
   'ETIMEDOUT',
-  'ESOCKET',
-  'ECONNCLOSED',
-  'PROTOCOL_CONNECTION_LOST',
-  '57P01',
-  '08006',
-  '08003',
-  // Oracle (node-oracledb thin): connection broken, connection closed, end-of-file on the communication channel.
-  'NJS-500',
-  'NJS-003',
-  'ORA-03113',
-  'ORA-03114',
-  'ORA-03135',
-  // HANA (hdb): the client's connection is closed.
-  'EHDBCLOSE',
+  ...Object.values(engines).flatMap((e) => e.connectionLost ?? []),
 ])
 
 /** Cancels the statement when it has not finished after `timeoutSeconds`. */

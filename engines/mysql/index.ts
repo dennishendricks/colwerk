@@ -1,0 +1,23 @@
+// MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts).
+import { defineEngine } from '../../core/engine.ts'
+import { entraAuths } from '../../core/types.ts'
+
+export const mysql = defineEngine({
+  dialect: 'mysql',
+  label: 'MySQL / MariaDB',
+  sql: 'mysql',
+  defaultPort: 3306,
+  auths: ['password', ...entraAuths],
+  capabilities: {
+    supportsCancel: true,
+    supportsNetwork: true,
+    supportsDatabases: true,
+    sessionActions: ['cancel', 'terminate'],
+    supportsSsh: true,
+    supportsDryRun: true,
+    supportsEditing: true,
+    supportsImport: true,
+    databasesAsSchemas: true,
+  },
+  connectionLost: ['PROTOCOL_CONNECTION_LOST'],
+})

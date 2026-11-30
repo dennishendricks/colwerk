@@ -1,7 +1,7 @@
 import pg from 'pg'
 import Cursor from 'pg-cursor'
-import { hexEwkbToText } from '../geometry.ts'
-import { splitStatements } from '../sql-split.ts'
+import { hexEwkbToText } from '../../core/geometry.ts'
+import { splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type CellValue,
@@ -20,10 +20,10 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../values.ts'
-import { ENTRA_SCOPE, entraToken, isEntra } from './entra.ts'
-import { tlsOptions } from './tls.ts'
+} from '../../core/types.ts'
+import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values.ts'
+import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
+import { tlsOptions } from '../../core/drivers/tls.ts'
 
 const OID = {
   date: 1082,

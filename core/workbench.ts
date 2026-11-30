@@ -1,4 +1,4 @@
-import { drivers, loadDriver } from './registry.ts'
+import { loadDriver } from './registry.ts'
 import { secrets } from './secrets.ts'
 import { writingStatement } from './sql-guard.ts'
 import { openTunnel, type Tunnel } from './ssh-tunnel.ts'
@@ -16,12 +16,11 @@ import {
   type ServerSession,
   type Session,
   type SessionAction,
-  sqlDialect,
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
 import { explainPlan, planScans } from './plans.ts'
 import { CONNECTION_LOST, releasing, withTimeout } from './session-utils.ts'
-import { sqlDialects } from '../engines/index.ts'
+import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
 
 const MONITOR_TIMEOUT = 15
 const monitorTab = (connectionId: string) => `monitor:${connectionId}`
@@ -474,9 +473,7 @@ export class Workbench {
         host: config.host ?? 'localhost',
         port:
           config.port ??
-          (config.dialect === 'clickhouse' && config.ssl
-            ? 8443
-            : drivers.find((d) => d.dialect === config.dialect)!.defaultPort!),
+          ((config.ssl && engines[config.dialect].defaultTlsPort) || engines[config.dialect].defaultPort!),
       }
       const created: { refs: number; tunnel: Promise<Tunnel> } = {
         refs: 0,

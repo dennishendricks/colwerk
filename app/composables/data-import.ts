@@ -10,7 +10,7 @@ export type DataImport = ReturnType<typeof useDataImport>
 
 export function useDataImport() {
   const { t } = useI18n()
-  const { connections, connectionOf, connectionItems } = useConnections()
+  const { connections, connectionOf, connectionItems, driverOf } = useConnections()
   const { state, keyOf, loadTables, loadColumns, defaultSchema } = useSchema()
   const { schemaItems, tableItems, loadLevels } = useSchemaLevels()
   const { addTab } = useTabs()
@@ -71,7 +71,7 @@ export function useDataImport() {
 
   const targetItems = computed(() =>
     connections.value
-      .filter((c) => !isLakehouse(c.dialect) && !c.readOnly)
+      .filter((c) => !!driverOf(c.id)?.capabilities.supportsImport && !c.readOnly)
       .map((c) => ({ label: c.name, value: c.id })),
   )
   const targetColumns = computed(() =>

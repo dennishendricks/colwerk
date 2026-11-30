@@ -1,4 +1,4 @@
-import { lineStart, splitStatements } from '../sql-split.ts'
+import { lineStart, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
   type CellValue,
@@ -19,8 +19,8 @@ import {
   type Session,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { connect, type Connection } from './duckdb-native.ts'
+} from '../../core/types.ts'
+import { connect, type Connection } from './native.ts'
 
 function wrap(e: unknown): DbError {
   return e instanceof DbError ? e : new DbError(e instanceof Error ? e.message : String(e))

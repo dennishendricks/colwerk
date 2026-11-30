@@ -1,10 +1,10 @@
-import { sqlDialects } from '../engines/index.ts'
+import { editDialects, sqlDialects } from '../engines/index.ts'
 import { quoteIdent } from './sql-literals.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
-import type { CellValue, ColumnInfo, ConnectionConfig, Dialect, IndexInfo, ResultColumn } from './types.ts'
+import type { CellValue, ColumnInfo, ConnectionConfig, IndexInfo, ResultColumn } from './types.ts'
 
-/** Engines whose results can be edited: transactional DML (not ClickHouse, not the catalogs behind lakehouses). */
-export const editDialects: Dialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite']
+// Engines with `supportsEditing` in their manifests.
+export { editDialects } from '../engines/index.ts'
 
 /** Why the results of a connection cannot be edited, undefined if they can. The one place that decides it per connection. */
 export function editBlocker(

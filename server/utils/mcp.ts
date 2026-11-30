@@ -5,6 +5,7 @@ import {
   createMasker,
   type Dialect,
   drivers,
+  engines,
   isSelectStatement,
   type MaskOptions,
   maskMethodOf,
@@ -59,7 +60,7 @@ export function sessionId(connection: ConnectionSummary): string {
   }
   if (!ownMcpSessions(connection)) return connection.id
   const id = `mcp:${connection.id}`
-  if (connection.dialect === 'duckdb') sandboxes.add(id)
+  if (engines[connection.dialect].capabilities.mcpSandbox) sandboxes.add(id)
   return id
 }
 
@@ -204,8 +205,8 @@ export async function guarded<T>(
   try {
     return await dbCall(async () => {
       const id = sessionId(connection)
-      // On read-only connections the request setting already protects; setting `readonly` again may be refused.
-      if (!(dialect === 'clickhouse' && connection.readOnly)) {
+      // On read-only connections the session setting may already protect; setting it again may be refused.
+      if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
         await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
       }
       return fn(tabId, id)

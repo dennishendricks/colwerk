@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { Worker } from 'node:worker_threads'
-import { groupForeignKeys } from './foreign-keys.ts'
-import { maskLiterals, splitStatements, type StatementRange } from '../sql-split.ts'
+import { groupForeignKeys } from '../../core/drivers/foreign-keys.ts'
+import { maskLiterals, splitStatements, type StatementRange } from '../../core/sql-split.ts'
 import {
   AppError,
   type ColumnInfo,
@@ -21,8 +21,8 @@ import {
   type Session,
   type TableInfo,
   type TransactionState,
-} from '../types.ts'
-import { normalizeValue, STREAM_BATCH } from '../values.ts'
+} from '../../core/types.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
 
 type Request =
   | { op: 'open'; path: string; readOnly: boolean }

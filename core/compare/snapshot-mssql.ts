@@ -1,4 +1,4 @@
-import { COLUMN_TYPE } from '../drivers/mssql.ts'
+import { COLUMN_TYPE } from '../../engines/mssql/driver.ts'
 import type { Session } from '../types.ts'
 import { append, buildTables, group, groupByTable, type Snapshot, toViews } from './snapshot.ts'
 import { flag, query, quoteIdent, stringLiteral } from './sql.ts'

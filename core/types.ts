@@ -1,21 +1,8 @@
 // Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI.
-import type { SplitDialect } from './sql-split.ts'
+import type { Dialect, SplitDialect } from '../engines/index.ts'
 
-export type Dialect =
-  'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse' | 'oracle' | 'hana' | LakehouseDialect
-
-/**
- * Formats read through DuckDB and its extensions (core/drivers/lakehouse.ts), including plain data files (`files`);
- * their SQL is DuckDB's.
- */
-export const lakehouseDialects = ['iceberg', 'delta', 'unity', 'onelake', 'files'] as const
-export type LakehouseDialect = (typeof lakehouseDialects)[number]
-
-export const isLakehouse = (dialect: Dialect): dialect is LakehouseDialect =>
-  (lakehouseDialects as readonly string[]).includes(dialect)
-
-/** The SQL a connection of `dialect` speaks: lakehouses speak DuckDB's. */
-export const sqlDialect = (dialect: Dialect): SplitDialect => (isLakehouse(dialect) ? 'duckdb' : dialect)
+/** An engine (engines/<name>/index.ts); `SplitDialect` names the SQL it speaks. */
+export type { Dialect }
 
 /** Marking colors for connections, e.g. red for production. */
 export const connectionColors = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const
@@ -47,6 +34,9 @@ export const connectionAuths = [
   'gcs',
 ] as const
 export type ConnectionAuth = (typeof connectionAuths)[number]
+
+/** The Microsoft Entra logins (see ConnectionAuth). */
+export const entraAuths: ConnectionAuth[] = ['entra-default', 'entra-interactive', 'entra-service-principal']
 
 /** Logins that can have a separate login for MCP clients (same method, other user and password or token). */
 export const mcpLoginAuths: ConnectionAuth[] = ['password', 'windows', 'token']
@@ -196,15 +186,36 @@ export interface DriverCapabilities {
   locksDatabase: boolean
   /** Session monitor: what can be done with other sessions of the server (empty: no monitor, e.g. embedded databases). */
   sessionActions: SessionAction[]
+  /** The server can be reached through an SSH tunnel. */
+  supportsSsh: boolean
+  /** A single DML statement can be tried in a transaction that is rolled back (dry run). */
+  supportsDryRun: boolean
+  /** Results of plain single-table queries can be edited in the grid (transactional DML). */
+  supportsEditing: boolean
+  /** Data can be imported into its tables (not the catalogs behind lakehouses). */
+  supportsImport: boolean
+  /** Every database is listed as a schema of the connection (MySQL). */
+  databasesAsSchemas: boolean
+  /** MCP clients get a sandboxed session unless the connection allows external access (DuckDB). */
+  mcpSandbox: boolean
+  /** A read-only connection already restricts the session, so the MCP read-only guard is not set again (ClickHouse). */
+  readOnlySession: boolean
 }
 
+/** An engine as the server, the app and the MCP tools see it: engines/<name>/index.ts. */
 export interface DriverInfo {
   dialect: Dialect
   label: string
+  /** The SQL the engine speaks (engines/<name>/dialect.ts); the lakehouses speak DuckDB's. */
+  sql: SplitDialect
   defaultPort?: number
+  /** Default port with TLS, when it differs (ClickHouse's HTTPS interface). */
+  defaultTlsPort?: number
   /** Logins the driver supports (network databases only); the first is the default. */
   auths: ConnectionAuth[]
   capabilities: DriverCapabilities
+  /** Driver error codes meaning the connection itself is gone; the session is reopened on next use. */
+  connectionLost?: string[]
 }
 
 export interface DriverStatus extends DriverInfo {

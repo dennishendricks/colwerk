@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import process from 'node:process'
 import type * as Bindings from '@duckdb/node-bindings'
-import { DbError } from '../types.ts'
+import { DbError } from '../../core/types.ts'
 
 function load(): typeof Bindings {
   const path = (globalThis as { colwerkDuckdbLibrary?: string }).colwerkDuckdbLibrary

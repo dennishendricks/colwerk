@@ -1,10 +1,9 @@
 import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
-import type { Dialect } from './types.ts'
 
 export type DmlKind = 'insert' | 'update' | 'delete' | 'merge'
 
-/** Engines whose DML a dry run can roll back reliably (not ClickHouse, not the catalogs behind lakehouses). */
-export const dryRunDialects: Dialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite']
+// Engines with `supportsDryRun` in their manifests.
+export { dryRunDialects } from '../engines/index.ts'
 
 const MAIN = ['select', 'insert', 'update', 'delete', 'merge']
 

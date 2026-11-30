@@ -11,7 +11,7 @@ import { dryRunDialects } from '../core/sql-dml.ts'
 import { editDialects } from '../core/table-edit.ts'
 import { dataCompareDialects, schemaCompareDialects } from '../core/compare/types.ts'
 import { exportFormats } from '../core/export/index.ts'
-import { isLakehouse } from '../core/types.ts'
+import { isLakehouse } from '../engines/index.ts'
 import { shortcuts } from '../app/utils/shortcuts.ts'
 
 const OUT = 'website/src/data/reference.json'
