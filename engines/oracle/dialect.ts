@@ -26,6 +26,8 @@ export const oracleSql: SqlDialect = {
   // One row per INSERT before 23ai.
   maxInsertRows: 1,
   param: (n) => `:p${n}`,
+  // No LIMIT: the row limiting clause of 12c.
+  selectFirst: (columns, from, n) => `select ${columns} from ${from} fetch first ${n} rows only;`,
   // No BEGIN: `set transaction` starts one, and the driver stops committing after every statement until COMMIT or
   // ROLLBACK.
   transaction: { begin: 'set transaction read write', commit: 'commit', rollback: 'rollback' },

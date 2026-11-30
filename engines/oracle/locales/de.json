@@ -1,5 +1,8 @@
 {
   "connection": {
+    "readOnlyHelps": {
+      "oracle": "Ab Oracle 23ai wird die Sitzung auf read_only gesetzt, und Colwerk verweigert schreibende Anweisungen. Ältere Versionen: nur Colwerk verweigert sie, anhand des SQL-Texts. Echten Schutz bietet nur ein Benutzer mit reinen SELECT-Rechten."
+    },
     "serviceName": "Servicename",
     "serviceNameHelp": "Z. B. FREEPDB1 oder ORCLPDB1"
   }
