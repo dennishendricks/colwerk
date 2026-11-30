@@ -651,7 +651,12 @@
     "indexes": "Indizes ({n})",
     "functions": "Funktionen ({n})",
     "procedure": "Prozedur",
-    "function": "Funktion"
+    "function": "Funktion",
+    "sequences": "Sequenzen ({n})",
+    "triggers": "Trigger ({n})",
+    "types": "Typen ({n})",
+    "checks": "Checks ({n})",
+    "materializedView": "Materialized View"
   },
   "dataImport": {
     "title": "Daten importieren",

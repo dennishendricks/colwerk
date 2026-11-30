@@ -38,7 +38,7 @@ For MySQL/MariaDB a schema is a database: all of them are listed unless "databas
             return {
               name,
               tables: tables.filter((t) => t.kind === 'table').length,
-              views: tables.filter((t) => t.kind === 'view').length,
+              views: tables.filter((t) => t.kind !== 'table').length,
             }
           }),
         ),

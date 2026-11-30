@@ -42,7 +42,7 @@ const groups = computed((): CommandPaletteGroup[] => [
       tables.map((table) => ({
         label: table.name,
         suffix: schema,
-        icon: table.kind === 'view' ? 'i-lucide-eye' : 'i-lucide-table-2',
+        icon: table.kind === 'table' ? 'i-lucide-table-2' : 'i-lucide-eye',
         onSelect: () => {
           open.value = false
           emit('select', schema, table.name)

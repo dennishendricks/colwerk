@@ -16,6 +16,7 @@ import {
   type ServerSession,
   type Session,
   type SessionAction,
+  isSchemaObjectRequest,
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
 import { explainPlan, planScans } from './plans.ts'
@@ -430,7 +431,8 @@ export class Workbench {
           table === request.table) ||
         (request.kind === 'indexes' && kind === 'indexes' && schema === request.schema && table === request.table) ||
         (request.kind === 'routines' && kind === 'routines' && schema === request.schema) ||
-        (request.kind === 'foreignKeys' && kind === 'foreignKeys' && schema === request.schema)
+        (request.kind === 'foreignKeys' && kind === 'foreignKeys' && schema === request.schema) ||
+        (isSchemaObjectRequest(request) && kind === request.kind && schema === request.schema)
       if (below) this.cache.delete(key)
     }
   }

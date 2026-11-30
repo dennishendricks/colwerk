@@ -28,7 +28,7 @@ Pass all tables a query needs at once (up to ${MAX_TABLES}).`,
     tables: z.array(
       z.object({
         table: z.string(),
-        type: z.enum(['table', 'view']),
+        type: z.enum(['table', 'view', 'materialized view']),
         rowEstimate: z.number().nullable(),
         comment: z.string().nullable(),
         partitioning: z.string().nullable(),

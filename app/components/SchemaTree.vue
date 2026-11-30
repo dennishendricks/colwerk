@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import type { ContextMenuItem } from '@nuxt/ui'
-import type { ColumnInfo, RoutineInfo, TableInfo } from '#core'
+import type {
+  CheckInfo,
+  ColumnInfo,
+  RoutineInfo,
+  SchemaObjectKind,
+  SequenceInfo,
+  TableInfo,
+  TriggerInfo,
+  TypeInfo,
+} from '#core'
 
 const props = defineProps<{ connectionId: string; database?: string }>()
 
 const { driverOf, connectionOf } = useConnections()
-const { state, keyOf, loadSchemas, loadTables, loadColumns, loadIndexes, loadRoutines, loadDdl } = useSchema()
+const { state, keyOf, loadSchemas, loadTables, loadColumns, loadIndexes, loadRoutines, loadObjects, loadDdl } =
+  useSchema()
 const { tabs, activeTabId, addTab } = useTabs()
 const { run } = useExecution()
 const { openImport } = useImport()
@@ -20,6 +30,9 @@ const schemaTarget = computed(() => ({ connectionId: props.connectionId, databas
 const s = computed(() => state(schemaTarget.value))
 const driver = computed(() => driverOf(props.connectionId))
 const expanded = reactive(new Set<string>())
+// Groups below a schema the engine lists; checks are listed below a table.
+const schemaObjects = computed(() => driver.value?.capabilities.schemaObjects.filter((k) => k !== 'checks') ?? [])
+const hasChecks = computed(() => !!driver.value?.capabilities.schemaObjects.includes('checks'))
 
 // Without a schema level (MySQL/MariaDB) and a single database, the tables are shown directly.
 const flatSchema = computed(() => {
@@ -52,6 +65,9 @@ function toggle(key: string, load: () => void) {
 function loadSchema(schema: string) {
   if (!s.value.tables[schema]) loadTables(schemaTarget.value, schema)
   if (!s.value.routines[schema]) loadRoutines(schemaTarget.value, schema)
+  for (const kind of schemaObjects.value) {
+    if (!s.value.objects[keyOf(schema, undefined, kind)]) loadObjects(schemaTarget.value, kind, schema)
+  }
 }
 
 function toggleSchema(schema: string) {
@@ -62,6 +78,9 @@ function toggleTable(schema: string, table: string) {
   toggle(keyOf(schema, table), () => {
     if (!s.value.columns[keyOf(schema, table)]) loadColumns(schemaTarget.value, schema, table)
     if (!s.value.indexes[keyOf(schema, table)]) loadIndexes(schemaTarget.value, schema, table)
+    if (hasChecks.value && !s.value.objects[keyOf(schema, table, 'checks')]) {
+      loadObjects(schemaTarget.value, 'checks', schema, table)
+    }
   })
 }
 
@@ -73,6 +92,7 @@ function toggleGroup(key: string) {
 function refreshTable(schema: string, table: string) {
   loadColumns(schemaTarget.value, schema, table, true)
   loadIndexes(schemaTarget.value, schema, table, true)
+  if (hasChecks.value) loadObjects(schemaTarget.value, 'checks', schema, table, true)
 }
 
 const q = (name: string) => quoteIdent(sqlDialect(driver.value!.dialect), name)
@@ -172,7 +192,10 @@ const copy = (text: string) => navigator.clipboard.writeText(text)
 
 // One context menu for the whole tree; the row right-clicked sets its target.
 const menuTarget = shallowRef<
-  { schema: string; table: TableInfo } | { schema: string; routine: RoutineInfo } | { schema: string }
+  | { schema: string; table: TableInfo }
+  | { schema: string; routine: RoutineInfo }
+  | { schema: string; object: string }
+  | { schema: string }
 >()
 
 // ER diagram of a schema, or of a table and its neighbors.
@@ -191,6 +214,9 @@ const menuItems = computed((): ContextMenuItem[][] => {
   const target = menuTarget.value
   if (!target) return []
   const { schema } = target
+  if ('object' in target) {
+    return [[{ label: t('schema.copyName'), icon: 'i-lucide-copy', onSelect: () => copy(target.object) }]]
+  }
   if (!('table' in target) && !('routine' in target)) {
     return [
       [
@@ -210,7 +236,7 @@ const menuItems = computed((): ContextMenuItem[][] => {
   }
   const { name, kind } = target.table
   const statements: Statement[] =
-    kind === 'view' || readOnly.value ? ['select'] : ['select', 'insert', 'update', 'delete']
+    kind !== 'table' || readOnly.value ? ['select'] : ['select', 'insert', 'update', 'delete']
   return [
     [
       { label: t('schema.query'), icon: 'i-lucide-play', onSelect: () => selectTable(schema, name) },
@@ -223,7 +249,11 @@ const menuItems = computed((): ContextMenuItem[][] => {
         icon: 'i-lucide-code',
         children: statements.map((st) => ({ label: st.toUpperCase(), onSelect: () => generateSql(schema, name, st) })),
       },
-      { label: t('schema.showDdl'), icon: 'i-lucide-file-code', onSelect: () => showDdl(schema, name, kind) },
+      {
+        label: t('schema.showDdl'),
+        icon: 'i-lucide-file-code',
+        onSelect: () => showDdl(schema, name, kind === 'table' ? 'table' : 'view'),
+      },
     ],
     [
       ...(kind === 'table'
@@ -297,14 +327,21 @@ const columnHits = (schema: string, table: string) =>
 const tableHits = (schema: string) =>
   s.value.tables[schema]?.filter((t) => hit(t.name) || columnHits(schema, t.name).length) ?? []
 const routineHits = (schema: string) => s.value.routines[schema]?.filter((r) => hit(r.name)) ?? []
+const objectHits = (schema: string, kind: SchemaObjectKind) =>
+  s.value.objects[keyOf(schema, undefined, kind)]?.filter((o) => hit(o.name)) ?? []
 
 // A hit on a node itself shows all of its children.
 const shownColumns = (schema: string, table: string) =>
   query.value && !hit(schema) && !hit(table) ? columnHits(schema, table) : s.value.columns[keyOf(schema, table)]
 const shownTables = (schema: string) => (query.value && !hit(schema) ? tableHits(schema) : s.value.tables[schema])
 const shownRoutines = (schema: string) => (query.value && !hit(schema) ? routineHits(schema) : s.value.routines[schema])
+const shownObjects = (schema: string, kind: SchemaObjectKind) =>
+  query.value && !hit(schema) ? objectHits(schema, kind) : s.value.objects[keyOf(schema, undefined, kind)]
 
-const schemaHasHits = (schema: string) => !!tableHits(schema).length || !!routineHits(schema).length
+const schemaHasHits = (schema: string) =>
+  !!tableHits(schema).length ||
+  !!routineHits(schema).length ||
+  schemaObjects.value.some((k) => objectHits(schema, k).length)
 const shownSchemas = computed(() =>
   query.value ? s.value.schemas?.filter((x) => hit(x.name) || schemaHasHits(x.name)) : s.value.schemas,
 )
@@ -313,11 +350,31 @@ const tableOpen = (schema: string, table: string) =>
   expanded.has(keyOf(schema, table)) || (!!query.value && !!columnHits(schema, table).length)
 const routinesOpen = (schema: string) =>
   expanded.has(keyOf(schema, undefined, 'routines')) || (!!query.value && !!routineHits(schema).length)
+const objectsOpen = (schema: string, kind: SchemaObjectKind) =>
+  expanded.has(keyOf(schema, undefined, kind)) || (!!query.value && !!objectHits(schema, kind).length)
+
+const OBJECT_ICONS: Record<SchemaObjectKind, string> = {
+  sequences: 'i-lucide-arrow-down-0-1',
+  triggers: 'i-lucide-zap',
+  types: 'i-lucide-shapes',
+  checks: 'i-lucide-shield-check',
+}
+const tableIcon = (table: TableInfo) =>
+  ({ table: 'i-lucide-table-2', view: 'i-lucide-eye', 'materialized view': 'i-lucide-scan-eye' })[table.kind]
+
+/** Second column of a sequence, trigger, type or check: what it does or holds. */
+function objectDetail(o: SequenceInfo | TriggerInfo | TypeInfo | CheckInfo) {
+  if ('expression' in o) return o.expression
+  if ('event' in o) return `${o.table} · ${o.event}`
+  if ('labels' in o) return o.labels?.join(', ') ?? o.definition ?? ''
+  return ''
+}
 
 const rowCount = computed(() => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }))
 
 function tableTitle(table: TableInfo) {
   return [
+    table.kind === 'materialized view' && t('schema.materializedView'),
     table.comment,
     table.rowEstimate !== null && t('schema.rowEstimate', { n: table.rowEstimate.toLocaleString(locale.value) }),
     table.partitioning && t('schema.partitioning', { value: table.partitioning }),
@@ -431,10 +488,7 @@ function fkTitle(c: ColumnInfo) {
                   class="motion-chevron size-3.5 shrink-0 text-dimmed"
                   :class="tableOpen(schema.name, table.name) ? 'rotate-90' : ''"
                 />
-                <UIcon
-                  :name="table.kind === 'view' ? 'i-lucide-eye' : 'i-lucide-table-2'"
-                  class="size-4 shrink-0 text-muted"
-                />
+                <UIcon :name="tableIcon(table)" class="size-4 shrink-0 text-muted" />
                 <span class="truncate">{{ table.name }}</span>
                 <UIcon
                   v-if="s.loading[keyOf(schema.name, table.name)]"
@@ -533,6 +587,35 @@ function fkTitle(c: ColumnInfo) {
                     </div>
                   </div>
                 </template>
+                <p v-if="s.errors[keyOf(schema.name, table.name, 'checks')]" class="py-1 text-xs text-error">
+                  {{ s.errors[keyOf(schema.name, table.name, 'checks')] }}
+                </p>
+                <template v-if="s.objects[keyOf(schema.name, table.name, 'checks')]?.length">
+                  <button
+                    class="flex w-full items-center gap-1.5 py-0.5 text-left text-xs text-muted hover:bg-elevated"
+                    @click="toggleGroup(keyOf(schema.name, table.name, 'checks'))"
+                  >
+                    <UIcon
+                      name="i-lucide-chevron-right"
+                      class="motion-chevron size-3.5 shrink-0 text-dimmed"
+                      :class="expanded.has(keyOf(schema.name, table.name, 'checks')) ? 'rotate-90' : ''"
+                    />
+                    {{ t('schema.checks', { n: s.objects[keyOf(schema.name, table.name, 'checks')]!.length }) }}
+                  </button>
+                  <div v-if="expanded.has(keyOf(schema.name, table.name, 'checks'))" class="motion-expand pl-5">
+                    <div
+                      v-for="check in s.objects[keyOf(schema.name, table.name, 'checks')]"
+                      :key="check.name"
+                      class="flex items-center gap-1.5 py-0.5 text-xs"
+                    >
+                      <UIcon :name="OBJECT_ICONS.checks" class="size-3.5 shrink-0 text-dimmed" />
+                      <span class="max-w-[60%] shrink-0 truncate" :title="check.name">{{ check.name }}</span>
+                      <span class="min-w-0 truncate text-dimmed" :title="objectDetail(check)">{{
+                        objectDetail(check)
+                      }}</span>
+                    </div>
+                  </div>
+                </template>
               </div>
             </template>
 
@@ -568,6 +651,40 @@ function fkTitle(c: ColumnInfo) {
                   <span class="truncate">{{ routine.name }}</span>
                 </div>
               </div>
+            </template>
+
+            <template v-for="kind in schemaObjects" :key="kind">
+              <p v-if="s.errors[keyOf(schema.name, undefined, kind)]" class="px-3 py-1 text-xs text-error">
+                {{ s.errors[keyOf(schema.name, undefined, kind)] }}
+              </p>
+              <template v-if="shownObjects(schema.name, kind)?.length">
+                <button
+                  class="flex w-full items-center gap-1 px-2 py-0.5 text-left hover:bg-elevated"
+                  @click="toggleGroup(keyOf(schema.name, undefined, kind))"
+                >
+                  <UIcon
+                    name="i-lucide-chevron-right"
+                    class="motion-chevron size-3.5 shrink-0 text-dimmed"
+                    :class="objectsOpen(schema.name, kind) ? 'rotate-90' : ''"
+                  />
+                  <UIcon :name="OBJECT_ICONS[kind]" class="size-4 shrink-0 text-muted" />
+                  <span class="truncate">{{
+                    t(`schema.${kind}`, { n: shownObjects(schema.name, kind)!.length })
+                  }}</span>
+                </button>
+                <div v-if="objectsOpen(schema.name, kind)" class="motion-expand pl-4">
+                  <div
+                    v-for="o in shownObjects(schema.name, kind)"
+                    :key="JSON.stringify(o)"
+                    class="flex items-center gap-1.5 px-2 py-0.5 text-xs hover:bg-elevated"
+                    @contextmenu="menuTarget = { schema: schema.name, object: o.name }"
+                  >
+                    <span class="size-3.5 shrink-0" />
+                    <span class="max-w-[60%] shrink-0 truncate" :title="o.name">{{ o.name }}</span>
+                    <span class="min-w-0 truncate text-dimmed" :title="objectDetail(o)">{{ objectDetail(o) }}</span>
+                  </div>
+                </div>
+              </template>
             </template>
           </div>
         </template>
