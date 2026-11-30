@@ -18,6 +18,7 @@ export const hanaSql: SqlDialect = {
   transactionalDdl: false,
   // Writes are refused inside a read-only transaction.
   readOnlyGuard: 'set transaction read only',
+  ping: 'select 1 from dummy',
   types: {
     boolean: 'boolean',
     smallint: 'smallint',

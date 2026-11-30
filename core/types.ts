@@ -313,6 +313,8 @@ export interface QueryResult {
   durationMs: number
   /** Transaction state of the session after the statement; undefined if the driver cannot tell. */
   transaction?: TransactionState
+  /** The tab's session was lost while idle and reopened before the statement: temp tables and settings are gone. */
+  reconnected?: boolean
 }
 
 /** `failed`: a statement failed inside the transaction, only `ROLLBACK` is accepted (Postgres, DuckDB, SQL Server `XACT_STATE() = -1`). */

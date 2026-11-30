@@ -34,6 +34,7 @@ export const oracleSql: SqlDialect = {
   transactionalDdl: false,
   // Writes are refused inside a read-only transaction.
   readOnlyGuard: 'set transaction read only',
+  ping: 'select 1 from dual',
   // Names other dialects use differently: `date` has a time, `number` is decimal.
   sourceType(_name, t): Canonical | undefined {
     if (t === 'date') return { kind: 'timestamp' }

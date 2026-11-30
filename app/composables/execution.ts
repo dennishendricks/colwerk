@@ -28,6 +28,7 @@ const openTransaction = (state?: TransactionState) => (state === 'idle' ? undefi
 export function useExecution() {
   const { t } = useNuxtApp().$i18n
   const { driverOf } = useConnections()
+  const toast = useToast()
 
   /**
    * Asks for the values of the `${name}` variables in `sql` (prefilled from the tab's last ones) and substitutes them.
@@ -89,6 +90,14 @@ export function useExecution() {
       tab.resultIndex = Math.max(0, tab.result.resultSets.length - 1)
       tab.source = { connectionId: tab.connectionId, database: tab.database, sql }
       tab.transaction = openTransaction(tab.result.transaction)
+      if (tab.result.reconnected) {
+        toast.add({
+          title: t('query.reconnected'),
+          description: t('query.reconnectedHint'),
+          color: 'warning',
+          icon: 'i-lucide-plug-zap',
+        })
+      }
     } catch (e) {
       tab.result = undefined
       tab.error = errorMessage(e)
