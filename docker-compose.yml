@@ -64,6 +64,20 @@ services:
       interval: 2s
       retries: 30
 
+  # Oracle Database 23ai Free; the init script runs in the pluggable database FREEPDB1 as the user dbm.
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: dbm
+      APP_USER: dbm
+      APP_USER_PASSWORD: dbm
+    ports: ['127.0.0.1:51521:1521']
+    volumes: ['./docker/init/oracle.sql:/container-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh']
+      interval: 5s
+      retries: 60
+
   # SSH server for the tunnel tests; reaches the other services by their service names.
   openssh:
     image: linuxserver/openssh-server:latest

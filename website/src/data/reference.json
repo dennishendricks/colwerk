@@ -109,6 +109,42 @@
       }
     },
     {
+      "dialect": "oracle",
+      "label": "Oracle",
+      "lakehouse": false,
+      "defaultPort": 1521,
+      "auths": ["password"],
+      "features": {
+        "schemas": true,
+        "databases": false,
+        "cancel": true,
+        "sessionActions": ["terminate"],
+        "editRows": false,
+        "dryRun": false,
+        "planCheck": false,
+        "schemaCompare": false,
+        "dataCompare": false
+      }
+    },
+    {
+      "dialect": "hana",
+      "label": "SAP HANA",
+      "lakehouse": false,
+      "defaultPort": 30015,
+      "auths": ["password"],
+      "features": {
+        "schemas": true,
+        "databases": false,
+        "cancel": true,
+        "sessionActions": ["cancel", "terminate"],
+        "editRows": false,
+        "dryRun": false,
+        "planCheck": false,
+        "schemaCompare": false,
+        "dataCompare": false
+      }
+    },
+    {
       "dialect": "iceberg",
       "label": "Apache Iceberg (REST catalog)",
       "lakehouse": true,
@@ -417,7 +453,7 @@
     {
       "name": "list-connections",
       "title": "List connections",
-      "description": "Lists the database connections configured in Colwerk, with their databases and whether they are reachable.\n\nWHEN TO USE: Always call this first. Every other tool needs a connectionId from this list.\nWrite SQL in the dialect given in \"dialect\": postgres (PostgreSQL), mysql (MySQL / MariaDB), mssql (SQL Server), duckdb (DuckDB), sqlite (SQLite), clickhouse (ClickHouse).\nThe dialects iceberg (Apache Iceberg (REST catalog)), delta (Delta Lake (folder)), unity (Databricks Unity Catalog), onelake (Microsoft Fabric OneLake), files (Files (DuckDB)) are queried with DuckDB SQL.\nNames are not unique; identify a connection by connectionId.\n\"databases\" are the databases the connection can address: pass one as \"database\" to the other tools to work in it\n(defaults to the connection's own). For MySQL/MariaDB and ClickHouse a database is also the schema.",
+      "description": "Lists the database connections configured in Colwerk, with their databases and whether they are reachable.\n\nWHEN TO USE: Always call this first. Every other tool needs a connectionId from this list.\nWrite SQL in the dialect given in \"dialect\": postgres (PostgreSQL), mysql (MySQL / MariaDB), mssql (SQL Server), duckdb (DuckDB), sqlite (SQLite), clickhouse (ClickHouse), oracle (Oracle), hana (SAP HANA).\nThe dialects iceberg (Apache Iceberg (REST catalog)), delta (Delta Lake (folder)), unity (Databricks Unity Catalog), onelake (Microsoft Fabric OneLake), files (Files (DuckDB)) are queried with DuckDB SQL.\nNames are not unique; identify a connection by connectionId.\n\"databases\" are the databases the connection can address: pass one as \"database\" to the other tools to work in it\n(defaults to the connection's own). For MySQL/MariaDB and ClickHouse a database is also the schema.",
       "readOnly": true,
       "parameters": []
     },

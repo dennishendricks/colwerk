@@ -33,6 +33,10 @@ interface Case {
   /** Idempotent: function `colwerk_add_so(a)` returning a + 1 (and procedure `colwerk_touch_so` where supported) in `schema`. */
   routines: string[]
   dropRoutines: string[]
+  /** Statement that opens a transaction; default `begin transaction` (MySQL: `begin`). */
+  begin?: string
+  /** Name of the table `createTemp` creates; default `t` (SQL Server: `#t`). */
+  tempTable?: string
 }
 
 const cases: Case[] = [
@@ -133,6 +137,32 @@ const cases: Case[] = [
     dropRoutines: ['drop macro if exists sales.colwerk_add_so'],
   },
   {
+    config: testConnections.oracle,
+    values: `select 9007199254740993 as "big", 12345678901234567890.123 as "dec",
+      timestamp '2024-01-02 03:04:05.123456' as "ts", hextoraw('deadbeef') as "bin", null as "n"`,
+    // Thin mode reads timestamps as JavaScript dates: milliseconds.
+    ts: '2024-01-02T03:04:05.123',
+    schema: 'DBM',
+    customersSchema: 'DBM',
+    // DBMS_SESSION.SLEEP only notices the break when it ends.
+    sleep: 'select count(*) from all_objects a, all_objects b, all_objects c',
+    createTemp: 'create private temporary table ora$ptt_t (x int) on commit preserve definition',
+    insertSeven: 'insert into ora$ptt_t select level from dual connect by level <= 7',
+    multi: 'select 1 as "a"; select 2 as "b"',
+    annotate: [
+      `comment on table dbm.orders is 'Orders'`,
+      `comment on column dbm.orders.total is 'Order total'`,
+      `begin dbms_stats.gather_table_stats('DBM', 'ORDERS'); end;`,
+    ],
+    routines: [
+      'create or replace function dbm.colwerk_add_so(a number) return number as begin return a + 1; end;',
+      'create or replace procedure dbm.colwerk_touch_so as begin null; end;',
+    ],
+    dropRoutines: ['drop function dbm.colwerk_add_so', 'drop procedure dbm.colwerk_touch_so'],
+    begin: 'set transaction read write',
+    tempTable: 'ora$ptt_t',
+  },
+  {
     config: { id: 'sqlite-test', name: 'sqlite', dialect: 'sqlite', file: ':memory:' },
     setup: [
       'create table customers (id integer primary key, email text unique)',
@@ -163,6 +193,8 @@ for (const c of cases) {
   const name = c.config.dialect
   const ignore = c.config.host ? !(await reachable(c.config)) : false
   let shared: Session | undefined
+  // Oracle folds unquoted names to upper case: the expected names of the tables the tests query unquoted.
+  const n = (identifier: string) => (name === 'oracle' ? identifier.toUpperCase() : identifier)
 
   async function session(): Promise<Session> {
     if (!shared) {
@@ -195,7 +227,7 @@ for (const c of cases) {
     assertEquals(exact.rows.length, 5)
     assertEquals(exact.truncated, false)
     // The session stays usable after a truncated read.
-    assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 10 })), [[1]])
+    assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
   test.skipIf(ignore)(`${name}: session state, DML, multiple statements, errors`, async () => {
@@ -203,7 +235,7 @@ for (const c of cases) {
     await s.execute(c.createTemp, { rowLimit: 1 })
     const ins = await s.execute(c.insertSeven, { rowLimit: 1 })
     if (name !== 'duckdb') assertEquals(ins.affectedRows, 7)
-    const tableName = name === 'mssql' ? '#t' : 't'
+    const tableName = c.tempTable ?? (name === 'mssql' ? '#t' : 't')
     assertEquals(
       rows(await s.execute(`select count(*) as n from ${tableName}`, { rowLimit: 1 }))[0]![0]!.toString(),
       '7',
@@ -228,7 +260,7 @@ for (const c of cases) {
     const single = (await s.execute(`  select 1 as x ;`, { rowLimit: 10 })).resultSets[0]!.statement!
     assertEquals(`  select 1 as x ;`.slice(single.from, single.to), 'select 1 as x')
     await assertRejects(() => s.execute('select * from does_not_exist', { rowLimit: 1 }))
-    assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 10 })), [[1]])
+    assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
   test.skipIf(ignore)(`${name}: error position`, async () => {
@@ -247,7 +279,7 @@ for (const c of cases) {
 
   test.skipIf(ignore)(`${name}: transaction state`, async () => {
     const s = await session()
-    const begin = name === 'mysql' ? 'begin' : 'begin transaction'
+    const begin = c.begin ?? (name === 'mysql' ? 'begin' : 'begin transaction')
     assertEquals(await s.transactionState(), 'idle')
     await s.execute(begin, { rowLimit: 1 })
     assertEquals(await s.transactionState(), 'open')
@@ -533,7 +565,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
         await new Promise((r) => setTimeout(r, 1))
       },
     })
-    assertEquals(columns, ['id', 'total'])
+    assertEquals(columns, ['id', 'total'].map(n))
     assertEquals(count, 50_000)
     assert(maxBatch <= 2048, `batch of ${maxBatch} rows`)
 
@@ -552,7 +584,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
       'client gone',
     )
     assert(seen <= 2048, `${seen} rows after abort`)
-    assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 10 })), [[1]])
+    assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
   test.skipIf(ignore)(`${name}: cancel`, async () => {
@@ -563,7 +595,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     await s.cancel()
     await running
     assert(performance.now() - started < 10_000, 'cancel took too long')
-    assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 10 })), [[1]])
+    assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
   test.skipIf(ignore)(`${name}: introspection`, async () => {
@@ -574,25 +606,28 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     assert(databases.includes(c.config.database ?? 'memory'), `databases: ${databases}`)
     for (const stmt of c.annotate) await s.execute(stmt, { rowLimit: 1 })
     const tables = await s.introspect({ kind: 'tables', schema: c.schema })
-    const orders = tables.find((t) => t.name === 'orders')!
+    const orders = tables.find((t) => t.name === n('orders'))!
     assertEquals(orders.kind, 'table')
     assertEquals(orders.comment, name === 'sqlite' ? null : 'Orders')
     assertEquals(orders.partitioning, null)
     // Statistics are approximate: InnoDB samples pages.
     assert(orders.rowEstimate! > 25_000 && orders.rowEstimate! < 100_000, `rowEstimate: ${orders.rowEstimate}`)
-    const view = tables.find((t) => t.name === 'order_totals')!
+    const view = tables.find((t) => t.name === n('order_totals'))!
     assertEquals(view.kind, 'view')
     assertEquals(view.rowEstimate, null)
     assertEquals(view.comment, null)
     const cols = Object.fromEntries(
-      (await s.introspect({ kind: 'columns', schema: c.schema, table: 'orders' })).map((col) => [col.name, col]),
+      (await s.introspect({ kind: 'columns', schema: c.schema, table: n('orders') })).map((col) => [
+        col.name.toLowerCase(),
+        col,
+      ]),
     )
     assertEquals(cols.id!.primaryKey, true)
     assertEquals(cols.id!.nullable, false)
     assertEquals(cols.customer_id!.primaryKey, false)
-    assertEquals(cols.customer_id!.references, { schema: c.customersSchema, table: 'customers', column: 'id' })
-    assertEquals(cols.customer_id!.indexes, ['orders_customer_idx'])
-    assertMatch(cols.total!.type, /^(numeric|decimal)\(12,\s?2\)$/i)
+    assertEquals(cols.customer_id!.references, { schema: c.customersSchema, table: n('customers'), column: n('id') })
+    assertEquals(cols.customer_id!.indexes, [n('orders_customer_idx')])
+    assertMatch(cols.total!.type, /^(numeric|decimal|number)\(12,\s?2\)$/i)
     assertEquals(cols.total!.comment, name === 'sqlite' ? null : 'Order total')
     assertEquals(cols.id!.comment, null)
   })
@@ -600,27 +635,27 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   test.skipIf(ignore)(`${name}: foreign keys`, async () => {
     const s = await session()
     const pick = (k: ForeignKeyInfo) => [k.schema, k.table, k.columns, k.refSchema, k.refTable, k.refColumns]
-    const expected = [c.schema, 'orders', ['customer_id'], c.customersSchema, 'customers', ['id']]
+    const expected = [c.schema, n('orders'), [n('customer_id')], c.customersSchema, n('customers'), [n('id')]]
     assertEquals((await s.introspect({ kind: 'foreignKeys', schema: c.schema })).map(pick), [expected])
     assertEquals(
-      (await s.introspect({ kind: 'foreignKeys', schema: c.customersSchema, table: 'customers' })).map(pick),
+      (await s.introspect({ kind: 'foreignKeys', schema: c.customersSchema, table: n('customers') })).map(pick),
       [expected],
     )
-    assertEquals(await s.introspect({ kind: 'foreignKeys', schema: c.schema, table: 'order_totals' }), [])
+    assertEquals(await s.introspect({ kind: 'foreignKeys', schema: c.schema, table: n('order_totals') }), [])
   })
 
   test.skipIf(ignore)(`${name}: indexes, routines, DDL`, async () => {
     const s = await session()
-    const indexes = await s.introspect({ kind: 'indexes', schema: c.schema, table: 'orders' })
+    const indexes = await s.introspect({ kind: 'indexes', schema: c.schema, table: n('orders') })
     assertEquals(
       indexes.filter((i) => i.primary).map((i) => [i.columns, i.unique]),
-      [[['id'], true]],
+      [[[n('id')], true]],
     )
     assertEquals(
-      indexes.find((i) => i.name === 'orders_customer_idx'),
+      indexes.find((i) => i.name === n('orders_customer_idx')),
       {
-        name: 'orders_customer_idx',
-        columns: ['customer_id'],
+        name: n('orders_customer_idx'),
+        columns: [n('customer_id')],
         unique: false,
         primary: false,
       },
@@ -632,25 +667,25 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
       try {
         const routines = await s.introspect({ kind: 'routines', schema: c.schema })
         assertEquals(
-          routines.find((r) => r.name === 'colwerk_add_so'),
-          { name: 'colwerk_add_so', kind: 'function' },
+          routines.find((r) => r.name === n('colwerk_add_so')),
+          { name: n('colwerk_add_so'), kind: 'function' },
         )
-        if (name !== 'duckdb') assertEquals(routines.find((r) => r.name === 'colwerk_touch_so')?.kind, 'procedure')
+        if (name !== 'duckdb') assertEquals(routines.find((r) => r.name === n('colwerk_touch_so'))?.kind, 'procedure')
         assert(!routines.some((r) => ['sum', 'abs', 'now'].includes(r.name)), 'built-in functions listed')
         assertMatch(
-          await s.introspect({ kind: 'ddl', schema: c.schema, name: 'colwerk_add_so', object: 'routine' }),
-          /colwerk_add_so[\s\S]*\+ 1/,
+          await s.introspect({ kind: 'ddl', schema: c.schema, name: n('colwerk_add_so'), object: 'routine' }),
+          /colwerk_add_so[\s\S]*\+ 1/i,
         )
       } finally {
         for (const stmt of c.dropRoutines) await s.execute(stmt, { rowLimit: 1 })
       }
     }
 
-    const table = await s.introspect({ kind: 'ddl', schema: c.schema, name: 'orders', object: 'table' })
+    const table = await s.introspect({ kind: 'ddl', schema: c.schema, name: n('orders'), object: 'table' })
     assertMatch(table, /^create table/i)
-    for (const part of [/customer_id/, /references/i, /orders_customer_idx/]) assertMatch(table, part)
+    for (const part of [/customer_id/i, /references/i, /orders_customer_idx/i]) assertMatch(table, part)
     assertMatch(
-      await s.introspect({ kind: 'ddl', schema: c.schema, name: 'order_totals', object: 'view' }),
+      await s.introspect({ kind: 'ddl', schema: c.schema, name: n('order_totals'), object: 'view' }),
       /^create\b[\s\S]*view[\s\S]*sum\(/i,
     )
     await assertRejects(() =>

@@ -1,7 +1,8 @@
 // Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI.
 import type { SplitDialect } from './sql-split.ts'
 
-export type Dialect = 'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse' | LakehouseDialect
+export type Dialect =
+  'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse' | 'oracle' | 'hana' | LakehouseDialect
 
 /**
  * Formats read through DuckDB and its extensions (core/drivers/lakehouse.ts), including plain data files (`files`);
@@ -85,7 +86,7 @@ export interface ConnectionConfig {
    * Files: endpoint of S3-compatible storage (optional). */
   host?: string
   port?: number
-  /** Iceberg: warehouse; Unity: default catalog; OneLake: default lakehouse. */
+  /** Iceberg: warehouse; Unity: default catalog; OneLake: default lakehouse; Oracle: service name; HANA: tenant database. */
   database?: string
   user?: string
   password?: string
@@ -138,7 +139,7 @@ export interface ConnectionConfig {
   oauthServerUri?: string
   /** Iceberg `oauth-client`: requested scope, e.g. `PRINCIPAL_ROLE:ALL` (Apache Polaris). */
   oauthScope?: string
-  /** PostgreSQL, MySQL, SQL Server, ClickHouse: reach the server through an SSH tunnel (not with `socket` or `instanceName`). */
+  /** Network databases: reach the server through an SSH tunnel (not with `socket` or `instanceName`). */
   ssh?: boolean
   sshHost?: string
   /** undefined = 22 */

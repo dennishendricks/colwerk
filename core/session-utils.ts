@@ -13,6 +13,14 @@ export const CONNECTION_LOST = new Set([
   '57P01',
   '08006',
   '08003',
+  // Oracle (node-oracledb thin): connection broken, connection closed, end-of-file on the communication channel.
+  'NJS-500',
+  'NJS-003',
+  'ORA-03113',
+  'ORA-03114',
+  'ORA-03135',
+  // HANA (hdb): the client's connection is closed.
+  'EHDBCLOSE',
 ])
 
 /** Cancels the statement when it has not finished after `timeoutSeconds`. */
