@@ -109,6 +109,8 @@ export interface SqlDialect {
    * `isSelectStatement`, which is a text heuristic.
    */
   readOnlyGuard: string
+  /** Cheap statement that needs a round trip, to check an idle session before it is used (core/workbench.ts). */
+  ping: string
   // Data import (core/import-sql.ts)
   /** Canonical type of a type name as this dialect's driver reports it, before the generic rules; `lower` lowercased. */
   sourceType?(name: string, lower: string): Canonical | undefined
@@ -167,6 +169,7 @@ export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textTy
   transaction: { begin: 'begin transaction', commit: 'commit', rollback: 'rollback' },
   transactionalDdl: true,
   readOnlyGuard: 'set transaction read only',
+  ping: 'select 1',
   truncate: (table) => `truncate table ${table}`,
   upsert(this: SqlDialect, table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]) {
     return onConflictUpsert(this, table, columns, keys, rows)

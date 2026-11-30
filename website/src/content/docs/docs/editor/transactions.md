@@ -34,3 +34,17 @@ connection is disconnected. Colwerk asks before each of these. A tab with an ope
 window.
 
 Quitting Colwerk ends all sessions; open transactions are then rolled back by the database without asking.
+
+## Lost connections
+
+A tab's session can be lost while it sits idle: the computer sleeps, a firewall drops the idle connection, or the
+server restarts. Before the next statement of a tab that has been idle for more than 30 seconds, Colwerk checks the
+session with a short query.
+
+- **No open transaction:** Colwerk opens a new session and runs the statement there. A notice says that the connection
+  was re-established; temporary tables, variables and `SET` options of the old session are gone.
+- **Open transaction:** the statement does not run. The error says that the connection was lost and the transaction
+  was rolled back; the next run opens a new session.
+
+If the connection breaks while a statement runs, the statement fails with the database's error and the next run opens
+a new session. Colwerk does not repeat the statement, since it may have run in part.

@@ -17,6 +17,7 @@ import {
   type ServerSession,
   type Session,
   type SessionAction,
+  type TransactionState,
   isSchemaObjectRequest,
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
@@ -29,11 +30,22 @@ const monitorTab = (connectionId: string) => `monitor:${connectionId}`
 
 const PLAN_CHECK_STATEMENTS = 10
 
+// A tab session idle for longer is checked with the dialect's `ping` before its next statement (sleep, NAT timeouts,
+// server restarts); a ping that fails or takes longer than PING_TIMEOUT_MS counts as a lost connection.
+const PING_AFTER_MS = 30_000
+const PING_TIMEOUT_MS = 5_000
+
 interface TabSession {
   connectionId: string
   database?: string
   session: Promise<Session>
   busy: boolean
+  /** When the last statement finished (or the session was opened). */
+  usedAt: number
+  /** The state `execute` saw last; undefined if the driver cannot tell. */
+  transaction?: TransactionState
+  /** Opened in place of a session found lost; reported once by `execute`. */
+  reconnected?: boolean
 }
 
 /**
@@ -82,6 +94,7 @@ export class Workbench {
   /**
    * Cancels the statement when it has not finished after `timeoutSeconds` (connecting does not count).
    * Result and error carry the session's transaction state: a failed statement can leave a transaction open.
+   * `reconnected`: the tab's session was lost while idle and replaced by a new one (session state is gone).
    */
   async execute(
     tabId: string,
@@ -92,12 +105,15 @@ export class Workbench {
     database?: string,
   ): Promise<QueryResult> {
     await this.refuseWrites(connectionId, sql)
-    return this.runTab(tabId, connectionId, database, async (s) => {
-      const transaction = () => s.transactionState().catch(() => undefined)
+    return this.runTab(tabId, connectionId, database, async (s, tab) => {
+      const transaction = async () => (tab.transaction = await s.transactionState().catch(() => undefined))
+      const reconnected = tab.reconnected
+      tab.reconnected = undefined
       try {
         return {
           ...(await withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit }))),
           transaction: await transaction(),
+          ...(reconnected && { reconnected }),
         }
       } catch (err) {
         if (err instanceof DbError && !CONNECTION_LOST.has(err.code ?? '')) err.transaction = await transaction()
@@ -314,31 +330,84 @@ export class Workbench {
     }
   }
 
+  /**
+   * Runs `fn` in the tab's session, opened on first use. A session idle for a while is pinged first: if it is lost,
+   * a new one takes its place, unless a transaction was open; then the error says the transaction is gone.
+   */
   private async runTab<T>(
     tabId: string,
     connectionId: string,
     database: string | undefined,
-    fn: (s: Session) => Promise<T>,
+    fn: (s: Session, tab: TabSession) => Promise<T>,
   ): Promise<T> {
     let tab = this.tabs.get(tabId)
     if (tab && (tab.connectionId !== connectionId || tab.database !== database)) {
       await this.closeTab(tabId)
       tab = undefined
     }
-    if (!tab) {
-      tab = { connectionId, database, session: this.open(connectionId, database), busy: false }
-      tab.session.catch(() => this.tabs.delete(tabId))
-      this.tabs.set(tabId, tab)
-    }
+    tab ??= this.openTab(tabId, connectionId, database)
     if (tab.busy) throw new AppError('busy', 'A statement is already running in this tab.')
     tab.busy = true
     try {
-      return await fn(await tab.session)
+      let session = await tab.session
+      // A failed transaction refuses the ping on Postgres and DuckDB; it is rolled back first anyway.
+      if (
+        Date.now() - tab.usedAt > PING_AFTER_MS &&
+        tab.transaction !== 'failed' &&
+        !(await this.alive(session, connectionId))
+      ) {
+        this.tabs.delete(tabId)
+        void session.close().catch(() => {})
+        if (tab.transaction === 'open') {
+          throw new AppError(
+            'connectionLostTransaction',
+            'The connection to the database was lost; the open transaction was rolled back.',
+            { code: 'ECONNLOST' },
+          )
+        }
+        tab = this.openTab(tabId, connectionId, database)
+        tab.busy = true
+        tab.reconnected = true
+        session = await tab.session
+      }
+      return await fn(session, tab)
     } catch (e) {
       if (CONNECTION_LOST.has((e as DbError).code ?? '')) await this.closeTab(tabId)
       throw e
     } finally {
       tab.busy = false
+      tab.usedAt = Date.now()
+    }
+  }
+
+  private openTab(tabId: string, connectionId: string, database: string | undefined): TabSession {
+    const tab: TabSession = {
+      connectionId,
+      database,
+      session: this.open(connectionId, database),
+      busy: false,
+      usedAt: Date.now(),
+    }
+    tab.session.catch(() => this.tabs.get(tabId) === tab && this.tabs.delete(tabId))
+    this.tabs.set(tabId, tab)
+    return tab
+  }
+
+  /** Whether the session still answers the dialect's ping within PING_TIMEOUT_MS. */
+  private async alive(s: Session, connectionId: string): Promise<boolean> {
+    const ping = sqlDialects[sqlDialect((await this.resolveConfig(connectionId)).dialect)].ping
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), PING_TIMEOUT_MS)))
+    try {
+      return await Promise.race([
+        s.execute(ping, { rowLimit: 1 }).then(
+          () => true,
+          () => false,
+        ),
+        timeout,
+      ])
+    } finally {
+      clearTimeout(timer)
     }
   }
 

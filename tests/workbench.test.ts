@@ -1,5 +1,5 @@
 // Workbench behaviour on top of the drivers: timeout, cancelling on tab close, DuckDB read-only, introspection cache.
-import { test } from 'bun:test'
+import { setSystemTime, test } from 'bun:test'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
@@ -100,6 +100,35 @@ test('execute reports the transaction state, also on errors', async () => {
   assertEquals(err.transaction, 'failed')
   assertEquals((await wb.execute('tab', 'wb-tx', 'rollback', 1, 10)).transaction, 'idle')
   await wb.closeAll()
+})
+
+// An idle session is pinged before its next statement; a lost one is replaced unless a transaction was open.
+test('a session lost while idle is reopened, unless a transaction was open', async () => {
+  const wb = workbench({ id: 'wb-lost', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  const loseSession = async () => {
+    const tabs = (wb as unknown as { tabs: Map<string, { session: Promise<{ close(): Promise<void> }> }> }).tabs
+    await (await tabs.get('tab')!.session).close()
+    setSystemTime(new Date(Date.now() + 60_000))
+  }
+  try {
+    await wb.execute('tab', 'wb-lost', 'create table t (id int)', 1, 10)
+    await loseSession()
+    const result = await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)
+    assert(result.reconnected)
+    // A new in-memory database: the table of the lost session is gone.
+    await assertRejects(() => wb.execute('tab', 'wb-lost', 'select * from t', 1, 10), DbError)
+    assert(!(await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)).reconnected)
+
+    await wb.execute('tab', 'wb-lost', 'begin', 1, 10)
+    await loseSession()
+    const err = await assertRejects(() => wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10), AppError)
+    assertEquals(err.key, 'connectionLostTransaction')
+    const next = await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)
+    assertEquals([next.transaction, next.reconnected], ['idle', undefined])
+  } finally {
+    setSystemTime()
+    await wb.closeAll()
+  }
 })
 
 // The metadata session stays open while the tab session connects; before, the second connect hung forever
