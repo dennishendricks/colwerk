@@ -266,3 +266,50 @@ test('sqlite: temp triggers and nested case', () => {
 end`
   assertEquals(texts(`${trigger}; select 1`, 'sqlite'), [trigger, 'select 1'])
 })
+
+test('oracle: PL/SQL blocks and units end at a / line only', () => {
+  const sql = `select 1 from dual;
+create or replace procedure p as
+begin
+  insert into t values (1);
+end;
+/
+begin p; end;
+/
+select 'a;' from dual
+/
+select 4
+/ 2 from dual;`
+  assertEquals(texts(sql, 'oracle'), [
+    'select 1 from dual',
+    'create or replace procedure p as\nbegin\n  insert into t values (1);\nend;',
+    'begin p; end;',
+    "select 'a;' from dual",
+    'select 4\n/ 2 from dual',
+  ])
+})
+
+test('oracle: q quoted strings', () => {
+  const sql = `select q'[it's; ]'' ]', nq'{x;}' from dual; select Q'!a;!' x from dual; select aq'x' from dual`
+  assertEquals(texts(sql, 'oracle'), [
+    `select q'[it's; ]'' ]', nq'{x;}' from dual`,
+    `select Q'!a;!' x from dual`,
+    `select aq'x' from dual`,
+  ])
+})
+
+test('hana: procedure bodies and do blocks', () => {
+  const sql = `create procedure p as begin
+  declare i int;
+  for i in 1..2 do
+    if :i = 1 then select 1 from dummy; end if;
+  end for;
+end;
+do begin select 2 from dummy; end;
+select 3 from dummy`
+  assertEquals(texts(sql, 'hana'), [
+    'create procedure p as begin\n  declare i int;\n  for i in 1..2 do\n    if :i = 1 then select 1 from dummy; end if;\n  end for;\nend',
+    'do begin select 2 from dummy; end',
+    'select 3 from dummy',
+  ])
+})

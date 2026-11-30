@@ -1,4 +1,4 @@
-export type SplitDialect = 'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse'
+export type SplitDialect = 'postgres' | 'mysql' | 'mssql' | 'duckdb' | 'sqlite' | 'clickhouse' | 'oracle' | 'hana'
 
 export interface StatementRange {
   from: number
@@ -21,8 +21,10 @@ export interface SplitOptions {
  * - backticks (mysql, sqlite, clickhouse) and brackets (mssql, sqlite);
  * - `DELIMITER` lines (mysql): the following statements end at the new delimiter; the lines themselves are dropped;
  * - `GO [count]` on its own line (mssql): ends a batch; with `semicolons: false` a batch with a count is repeated;
+ * - `/` on its own line (oracle): ends a statement, the only end of PL/SQL blocks and units (SQL*Plus); `q'[…]'` strings;
  * - routine and trigger bodies, which contain `;` themselves: `begin … end` of sqlite triggers, postgres
- *   `begin atomic` and mysql routines, triggers and events, and the whole batch after `create procedure` etc. (mssql).
+ *   `begin atomic`, mysql routines, triggers and events and hana procedures, functions, triggers and `do` blocks, the
+ *   whole batch after `create procedure` etc. (mssql) and PL/SQL up to the next `/` line (oracle).
  * Ranges are trimmed and exclude the delimiter; empty statements are dropped.
  */
 export function splitStatements(
@@ -61,7 +63,9 @@ export function splitStatements(
           .toLowerCase(),
       )
     }
-    return header && (dialect === 'mssql' || bodyOpen(maskLiterals(sql.slice(start, i), dialect)))
+    return (
+      header && (dialect === 'mssql' || dialect === 'oracle' || bodyOpen(maskLiterals(sql.slice(start, i), dialect)))
+    )
   }
 
   while (i < n) {
@@ -94,6 +98,9 @@ export function splitStatements(
       } else {
         i++
       }
+    } else if (dialect === 'oracle' && ch === '/' && atLineStart(sql, i) && !sql.slice(i + 1, lineEnd(sql, i)).trim()) {
+      push(i)
+      start = i = Math.min(n, lineEnd(sql, i) + 1)
     } else if (ch === '\n' && blankLines && !sql.slice(sql.lastIndexOf('\n', i - 1) + 1, i).trim() && !inBody()) {
       push(i)
       start = ++i
@@ -197,6 +204,19 @@ export function literalEnd(sql: string, dialect: SplitDialect, i: number): numbe
     }
     return n
   }
+  // Oracle alternative quoting `q'[…]'` (also `nq'…'`): ends at the closing delimiter followed by `'`.
+  if (
+    dialect === 'oracle' &&
+    (ch === 'q' || ch === 'Q') &&
+    next === "'" &&
+    !IDENT.test((/[nN]/.test(sql[i - 1] ?? '') ? sql[i - 2] : sql[i - 1]) ?? '')
+  ) {
+    const open = sql[i + 2]
+    if (open === undefined) return n
+    const close = { '[': ']', '(': ')', '{': '}', '<': '>' }[open] ?? open
+    const end = sql.indexOf(`${close}'`, i + 3)
+    return end === -1 ? n : end + 2
+  }
   // `E'…'`: escape string with backslash escapes (not part of an identifier like `name'…'`, which is invalid anyway).
   if (ch === "'") return quoted("'", escapes || (pg && /[eE]/.test(sql[i - 1] ?? '') && !IDENT.test(sql[i - 2] ?? '')))
   if (ch === '"') return quoted('"', escapes)
@@ -219,12 +239,16 @@ const ROUTINE: Partial<Record<SplitDialect, RegExp>> = {
   mysql: /^create\s+(or\s+replace\s+)?(definer\s*=\s*\S+\s+)?(aggregate\s+)?(procedure|function|trigger|event)\b/,
   // The body runs to the end of the batch (`GO`).
   mssql: /^(create(\s+or\s+alter)?|alter)\s+(proc|procedure|function|trigger|view)\b/,
+  // PL/SQL: blocks and units end at a `/` line only (SQL*Plus).
+  oracle:
+    /^(declare|begin)\b|^create\s+(or\s+replace\s+)?((editionable|noneditionable)\s+)?(procedure|function|package|trigger|type)\b/,
+  hana: /^do\b|^create\s+(or\s+replace\s+)?(procedure|function|trigger)\b/,
 }
 
-/** `begin` (or `case`) without its `end` in the masked statement text; `end if` etc. close no block (mysql). */
+/** `begin` (or `case`) without its `end` in the masked statement text; `end if` etc. close no block (mysql, hana). */
 function bodyOpen(code: string): boolean {
   let depth = 0
-  for (const [word] of code.toLowerCase().matchAll(/\b(?:begin|case|end(?:\s+(?:if|loop|while|repeat)\b)?)\b/g)) {
+  for (const [word] of code.toLowerCase().matchAll(/\b(?:begin|case|end(?:\s+(?:if|loop|while|repeat|for)\b)?)\b/g)) {
     if (word === 'begin' || word === 'case') depth++
     else if (word === 'end') depth--
   }
