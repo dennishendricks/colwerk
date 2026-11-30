@@ -3,7 +3,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language'
 import { forceLinting } from '@codemirror/lint'
-import { MSSQL, MySQL, PostgreSQL, sql, SQLDialect, SQLite } from '@codemirror/lang-sql'
+import { MSSQL, MySQL, PLSQL, PostgreSQL, sql, SQLDialect, SQLite, StandardSQL } from '@codemirror/lang-sql'
 import { search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
 import {
@@ -54,6 +54,8 @@ const DIALECTS: Record<SplitDialect, SQLDialect> = {
     identifierQuotes: '"`',
     doubleDollarQuotedStrings: true,
   }),
+  oracle: PLSQL,
+  hana: StandardSQL,
 }
 
 const highlight = HighlightStyle.define([

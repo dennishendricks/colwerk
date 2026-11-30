@@ -9,6 +9,9 @@ const LANGUAGES: Record<SplitDialect, SqlLanguage> = {
   mssql: 'transactsql',
   sqlite: 'sqlite',
   clickhouse: 'clickhouse',
+  oracle: 'plsql',
+  // sql-formatter has no HANA dialect; standard SQL is the closest.
+  hana: 'sql',
 }
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i

@@ -140,7 +140,8 @@ async function generateSql(schema: string, table: string, statement: Statement) 
   const param = () => {
     n++
     if (dialect === 'clickhouse') return `{p${n}:String}`
-    return dialect === 'mysql' ? '?' : dialect === 'mssql' ? `@p${n}` : `$${n}`
+    if (dialect === 'oracle') return `:p${n}`
+    return dialect === 'mysql' || dialect === 'hana' ? '?' : dialect === 'mssql' ? `@p${n}` : `$${n}`
   }
   const pk = cols.filter((c) => c.primaryKey)
   // Without a primary key the row is identified by all columns; a table of only key columns updates them.

@@ -7,7 +7,9 @@ const form = defineModel<Partial<ConnectionInput>>('form', { required: true })
 const clearSecret = defineModel<boolean>('clear', { default: false })
 const { t } = useI18n()
 
-const sshSupported = computed(() => ['postgres', 'mysql', 'mssql', 'clickhouse'].includes(form.value.dialect ?? ''))
+const sshSupported = computed(() =>
+  ['postgres', 'mysql', 'mssql', 'clickhouse', 'oracle', 'hana'].includes(form.value.dialect ?? ''),
+)
 const sshAuthItems = (['password', 'key', 'agent'] as const).map((a) => ({
   label: t(`connection.sshAuths.${a}`),
   value: a,
