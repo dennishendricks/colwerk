@@ -35,6 +35,7 @@ export const mysqlSql: SqlDialect = {
   },
   editText: (text) => text.replace(ISO_TIMESTAMP, '$1 $2'),
   transaction: { begin: 'start transaction', commit: 'commit', rollback: 'rollback' },
+  transactionalDdl: false,
   readOnlyGuard: 'start transaction read only',
   sourceType(_name, t): Canonical | undefined {
     if (/^float(\(\d+\))?$/.test(t)) return { kind: 'real' }

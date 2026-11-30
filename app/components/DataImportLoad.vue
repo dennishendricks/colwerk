@@ -21,6 +21,8 @@ const {
   toggleKey,
   targetDialect,
   onError,
+  atomic,
+  canAtomic,
   batchSize,
   maxBatch,
   progress,
@@ -54,9 +56,16 @@ const strategyItems = computed(() =>
       </div>
       <p v-if="note('upsertHints')" class="mt-1 text-xs text-muted">{{ note('upsertHints') }}</p>
     </UFormField>
+    <UCheckbox
+      v-if="canAtomic"
+      v-model="atomic"
+      :label="t('dataImport.atomic')"
+      :description="t('dataImport.atomicHint')"
+    />
     <UFormField :label="t('dataImport.onError')">
       <URadioGroup
         v-model="onError"
+        :disabled="atomic && canAtomic"
         :items="[
           { label: t('dataImport.onErrorStop'), value: 'stop' },
           { label: t('dataImport.onErrorSkip'), value: 'skip' },
@@ -79,7 +88,8 @@ const strategyItems = computed(() =>
     :title="t('dataImport.summary', { ...summary, duration: formatDuration(summary.durationMs) })"
   >
     <template v-if="summary.cancelled || summary.error || summary.errors.length" #description>
-      <p v-if="summary.cancelled">{{ t('dataImport.cancelled') }}</p>
+      <p v-if="summary.cancelled">{{ t(atomic && canAtomic ? 'dataImport.rolledBack' : 'dataImport.cancelled') }}</p>
+      <p v-else-if="summary.error && atomic && canAtomic">{{ t('dataImport.rolledBack') }}</p>
       <p v-if="summary.error">{{ summary.error }}</p>
       <ul v-if="summary.errors.length" class="list-disc pl-5">
         <li v-for="(e, i) in summary.errors" :key="i">{{ e }}</li>

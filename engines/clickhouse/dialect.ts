@@ -23,6 +23,7 @@ export const clickhouseSql: SqlDialect = {
   },
   param: (n) => `{p${n}:String}`,
   transaction: undefined,
+  transactionalDdl: false,
   // `readonly = 2` refuses writes for the rest of the session but still accepts the settings Colwerk sends with
   // every request.
   readOnlyGuard: 'set readonly = 2',

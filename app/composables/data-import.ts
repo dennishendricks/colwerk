@@ -1,7 +1,14 @@
 // State and actions of the data import wizard (DataImportModal and its step components), one instance per modal
 import type { CellValue, ImportSource, ImportSummary, ResultColumn, ImportProgress } from '#core'
 import { fileFormat } from '~~/core/file-formats.ts'
-import { createTableSql, strategies, targetType, truncateSql, type ImportStrategy } from '~~/core/import-sql.ts'
+import {
+  beginSql,
+  createTableSql,
+  strategies,
+  targetType,
+  truncateSql,
+  type ImportStrategy,
+} from '~~/core/import-sql.ts'
 import { qualifiedName } from '~~/core/sql-literals.ts'
 
 // Wizard: source → target and mapping → load. The server runs the import (core/import.ts) and reports its progress.
@@ -49,6 +56,8 @@ export function useDataImport() {
   const strategy = ref<ImportStrategy>('append')
   const keys = ref<string[]>([])
   const onError = ref<'stop' | 'skip'>('stop')
+  // All or nothing: one transaction around the whole load.
+  const atomic = ref(false)
   const batchSize = ref(500)
   const confirming = ref(false)
   const importId = ref<string>()
@@ -64,6 +73,7 @@ export function useDataImport() {
     targetConnectionId.value ? { connectionId: targetConnectionId.value, database: targetDatabase.value } : undefined,
   )
   const targetDialect = computed(() => sqlDialect(targetConnection.value?.dialect ?? 'postgres'))
+  const canAtomic = computed(() => !!beginSql(targetDialect.value))
   const sourceDialect = computed(() => {
     const dialect = connectionOf(sourceConnectionId.value)?.dialect
     return sourceKind.value === 'connection' && dialect ? sqlDialect(dialect) : 'duckdb'
@@ -284,6 +294,7 @@ export function useDataImport() {
           keys: strategy.value === 'upsert' ? keys.value : [],
           batchSize: Math.min(batchSize.value || 500, maxBatch.value),
           onError: onError.value,
+          atomic: atomic.value && canAtomic.value,
         },
       })
     } catch (e) {
@@ -340,6 +351,8 @@ export function useDataImport() {
     strategy,
     keys,
     onError,
+    atomic,
+    canAtomic,
     batchSize,
     confirming,
     progress,
