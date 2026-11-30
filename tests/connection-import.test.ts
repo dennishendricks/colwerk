@@ -10,6 +10,7 @@ import { AppError } from '../core/types.ts'
 import { DBEAVER_CREDENTIALS_KEY } from '../core/connection-import/dbeaver.ts'
 import { BEEKEEPER_DEFAULT_KEY } from '../core/connection-import/beekeeper.ts'
 import { importPaths, previewImport, readImport, sameConnection } from '../core/connection-import/index.ts'
+import { exportConnections } from '../core/connection-import/colwerk.ts'
 
 const fixtures = join(import.meta.dir, 'fixtures', 'connection-import')
 const fixture = (name: string) => join(fixtures, name)
@@ -402,4 +403,75 @@ test('readImport reports missing and unreadable files', async () => {
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('Colwerk export: no secrets or machine state, read back as an import source', async () => {
+  const pg = {
+    id: 'a',
+    name: 'Sales',
+    folder: 'Prod',
+    dialect: 'postgres',
+    host: 'db.example.com',
+    user: 'alice',
+    passwordRef: { provider: '1password', reference: 'op://Team/Sales/password' },
+    ssh: true,
+    sshHost: 'bastion',
+    sshHostKey: 'SHA256:abc',
+    color: 'red',
+    hasPassword: true,
+    hasSshSecret: true,
+    hasMcpPassword: true,
+    disconnected: true,
+  } satisfies ConnectionSummary
+  const lite = {
+    id: 'b',
+    name: 'Local',
+    dialect: 'sqlite',
+    file: '/data/local.db',
+    hasPassword: false,
+    hasSshSecret: false,
+    hasMcpPassword: false,
+  } satisfies ConnectionSummary
+  // A full config passed in by mistake must not leak its secrets either.
+  const exported = exportConnections([
+    { ...pg, password: 'pw', sshSecret: 'ssh', mcpPassword: 'mcp' } as ConnectionSummary,
+    lite,
+  ])
+  const text = JSON.stringify(exported)
+  for (const secret of [':"pw"', ':"ssh"', ':"mcp"', 'SHA256:abc', '"id"', 'hasPassword', 'disconnected']) {
+    assertEquals(text.includes(secret), false)
+  }
+  assertEquals(exported.format, 'colwerk-connections')
+  assertEquals(exported.connections[0]!.passwordRef, pg.passwordRef)
+
+  const dir = await tempDir()
+  try {
+    const file = join(dir, 'colwerk-connections.json')
+    const unknown = { name: 'X', dialect: 'nope' }
+    await writeFile(file, JSON.stringify({ ...exported, connections: [...exported.connections, unknown] }))
+    const result = await readImport('colwerk', file)
+    const { id, hasPassword, hasSshSecret, hasMcpPassword, disconnected, sshHostKey, ...shared } = pg
+    assertEquals(
+      result.candidates.map((c) => [c.key, c.config]),
+      [
+        ['connection-1', shared],
+        ['connection-2', { name: 'Local', dialect: 'sqlite', file: '/data/local.db' }],
+      ],
+    )
+    assertEquals(result.skipped, [{ name: 'X', note: { key: 'unsupportedEngine', params: { engine: 'nope' } } }])
+    // Duplicates are found as for the other sources.
+    assertEquals(
+      previewImport(result, [lite], file).items.map((i) => i.duplicate),
+      [undefined, 'Local'],
+    )
+
+    await writeFile(file, JSON.stringify({ connections: [] }))
+    const other = await assertRejects(() => readImport('colwerk', file), AppError)
+    assertEquals((other as AppError).key, 'importUnreadable')
+    await writeFile(file, JSON.stringify({ ...exported, version: 99 }))
+    await assertRejects(() => readImport('colwerk', file), AppError)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+  assertEquals(importPaths('colwerk'), [])
 })

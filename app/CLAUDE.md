@@ -14,6 +14,7 @@
 - `components/CompareSide.vue`
 - `components/ConnectionAdvancedFields.vue`
 - `components/ConnectionColorPicker.vue`
+- `components/ConnectionExportModal.vue`
 - `components/ConnectionFileFields.vue`
 - `components/ConnectionImportModal.vue`
 - `components/ConnectionMcpLogin.vue`

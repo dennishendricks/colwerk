@@ -13,6 +13,7 @@
 - `api/connections/[id]/sessions/[session]/stop.post.ts`: POST /api/connections/:id/sessions/:session/stop
 - `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions; Closes the monitor's session when the monitor is closed
 - `api/connections/[id]/sessions/index.get.ts`: GET /api/connections/:id/sessions
+- `api/connections/export.post.ts`: POST /api/connections/export
 - `api/connections/import/index.get.ts`: GET /api/connections/import
 - `api/connections/import/index.post.ts`: POST /api/connections/import
 - `api/connections/import/scan.post.ts`: POST /api/connections/import/scan

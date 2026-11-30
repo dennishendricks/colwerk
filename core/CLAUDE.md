@@ -15,6 +15,7 @@
 - `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
 - `connection-import/ads.ts`: exports parseJsonc, parseAds
 - `connection-import/beekeeper.ts`: exports BEEKEEPER_DEFAULT_KEY, simpleDecrypt, readBeekeeper
+- `connection-import/colwerk.ts`: Colwerk's own connection file: exported to share connections with a team, read again as an import source
 - `connection-import/dbeaver.ts`: exports DBEAVER_CREDENTIALS_KEY, decryptDbeaverCredentials, readDbeaver
 - `connection-import/dbt.ts`: exports sslModes, parseDbt
 - `connection-import/index.ts`: Import of connections from other database tools
@@ -39,7 +40,7 @@
 - `history.ts`: exports HistoryEntry, HISTORY_LIMIT, addToHistory
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
-- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./import.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./compare/index.ts
 - `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
 - `login.ts`: exports withoutLogin, isLoginForbidden
 - `masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools

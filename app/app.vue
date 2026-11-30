@@ -148,6 +148,7 @@ const mcpOpen = ref(false)
 const auditOpen = ref(false)
 const historyOpen = ref(false)
 const importOpen = ref(false)
+const exportOpen = ref(false)
 const compareOpen = ref(false)
 const aboutOpen = ref(false)
 const settingsOpen = ref(false)
@@ -192,6 +193,7 @@ useApplicationMenu({
   openSettings: () => (settingsOpen.value = true),
   openConnection: () => openModal(),
   openImport: () => (importOpen.value = true),
+  openExport: () => (exportOpen.value = true),
   toggleSidebar,
   openQuickOpen,
 })
@@ -199,7 +201,17 @@ useApplicationMenu({
 defineMenuHandlers({
   compare: () => (compareOpen.value = true),
   'close-dialogs': () => {
-    for (const open of [modalOpen, importOpen, shortcutsOpen, mcpOpen, auditOpen, historyOpen, compareOpen, quickOpen])
+    for (const open of [
+      modalOpen,
+      importOpen,
+      exportOpen,
+      shortcutsOpen,
+      mcpOpen,
+      auditOpen,
+      historyOpen,
+      compareOpen,
+      quickOpen,
+    ])
       open.value = false
   },
 })
@@ -238,7 +250,7 @@ defineMenuHandlers({
         <div class="space-y-1 p-2" data-tour="connections">
           <div class="flex gap-1">
             <div class="min-w-0 flex-1">
-              <ConnectionPicker @edit="openModal" @import="importOpen = true" />
+              <ConnectionPicker @edit="openModal" @import="importOpen = true" @export="exportOpen = true" />
             </div>
             <UButton
               v-if="activeConnection && canToggle"
@@ -350,6 +362,7 @@ defineMenuHandlers({
 
     <LazyConnectionModal v-model:open="modalOpen" :connection="editing" />
     <LazyConnectionImportModal v-model:open="importOpen" />
+    <LazyConnectionExportModal v-model:open="exportOpen" />
     <FileQueryModals />
     <LazyShortcutsModal v-model:open="shortcutsOpen" />
     <LazyMcpModal v-model:open="mcpOpen" @audit="openAudit" />

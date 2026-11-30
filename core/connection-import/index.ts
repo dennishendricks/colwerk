@@ -10,11 +10,12 @@ import type { ConnectionSummary } from '../store.ts'
 import { AppError, type ConnectionConfig } from '../types.ts'
 import { parseAds, parseJsonc } from './ads.ts'
 import { readBeekeeper } from './beekeeper.ts'
+import { parseColwerk } from './colwerk.ts'
 import { readDbeaver } from './dbeaver.ts'
 import { parseDbt } from './dbt.ts'
 import { parsePgpass } from './pgpass.ts'
 
-export const importSources = ['dbeaver', 'beekeeper', 'ads', 'pgpass', 'dbt'] as const
+export const importSources = ['dbeaver', 'beekeeper', 'ads', 'pgpass', 'dbt', 'colwerk'] as const
 export type ImportSource = (typeof importSources)[number]
 
 /** Hint for a candidate or skipped connection; its text is the i18n key `connectionImport.notes.<key>`. */
@@ -108,6 +109,9 @@ export function importPaths(
         ...(env.DBT_PROFILES_DIR ? [p.join(env.DBT_PROFILES_DIR, 'profiles.yml')] : []),
         p.join(home, '.dbt', 'profiles.yml'),
       ]
+    // Exported files have no default location.
+    case 'colwerk':
+      return []
   }
 }
 
@@ -137,6 +141,8 @@ export async function readImport(source: ImportSource, file: string): Promise<Im
         return parsePgpass(await readFile(file, 'utf8'))
       case 'dbt':
         return parseDbt(parseYaml(await readFile(file, 'utf8')))
+      case 'colwerk':
+        return parseColwerk(JSON.parse(await readFile(file, 'utf8')))
     }
   } catch (e) {
     if ((e as { code?: string }).code === 'ENOENT') {

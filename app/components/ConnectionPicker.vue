@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ConnectionSummary } from '#core'
 
-const emit = defineEmits<{ edit: [connection?: ConnectionSummary]; import: [] }>()
+const emit = defineEmits<{ edit: [connection?: ConnectionSummary]; import: []; export: [] }>()
 
 const { connections, activeConnectionId, activeConnection: active, driverOf } = useConnections()
 const { t } = useI18n()
@@ -34,6 +34,11 @@ function edit(connection?: ConnectionSummary) {
 function importConnections() {
   open.value = false
   emit('import')
+}
+
+function exportConnections() {
+  open.value = false
+  emit('export')
 }
 
 function toggle(folder: string) {
@@ -83,6 +88,16 @@ const dialectIcon = (id: string) => (driverOf(id)?.capabilities.supportsNetwork 
               color="neutral"
               :label="t('connection.import')"
               @click="importConnections"
+            />
+            <UButton
+              v-if="connections.length"
+              icon="i-lucide-share"
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              :title="t('connection.export')"
+              :aria-label="t('connection.export')"
+              @click="exportConnections"
             />
             <UButton
               icon="i-lucide-plus"
