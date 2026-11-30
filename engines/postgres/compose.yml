@@ -1,7 +1,7 @@
 # PostgreSQL for the tests, included by docker-compose.yml. Credentials are for local development only.
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: dbm
       POSTGRES_PASSWORD: dbm
