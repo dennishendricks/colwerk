@@ -10,8 +10,8 @@ computer: there is no account, no telemetry and no cloud service in between.
 
 ## Databases
 
-Colwerk connects to **PostgreSQL**, **MySQL and MariaDB**, **Microsoft SQL Server**, **ClickHouse**, **DuckDB** and
-**SQLite**. Through DuckDB it also reads lakehouses: **Apache Iceberg** (REST catalog), **Delta Lake**, **Databricks
+Colwerk connects to **PostgreSQL**, **MySQL and MariaDB**, **Microsoft SQL Server**, **Oracle**, **SAP HANA**,
+**ClickHouse**, **DuckDB** and **SQLite**. Through DuckDB it also reads lakehouses: **Apache Iceberg** (REST catalog), **Delta Lake**, **Databricks
 Unity Catalog** and **Microsoft Fabric OneLake**, and it queries CSV, Parquet, JSON and Excel files on disk, S3, Google
 Cloud Storage or the web. The [feature matrix](/docs/reference/features/) shows what each engine supports.
 

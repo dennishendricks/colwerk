@@ -14,7 +14,8 @@ in the **File** menu.
 Every connection has a **Name**, an optional **Folder** and a **Database system**. The other fields depend on the
 engine:
 
-- [Databases](/docs/connections/databases/): PostgreSQL, MySQL/MariaDB, SQL Server, ClickHouse, DuckDB and SQLite.
+- [Databases](/docs/connections/databases/): PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse,
+  DuckDB and SQLite.
 - [Lakehouses](/docs/connections/lakehouses/): Iceberg, Delta Lake, Unity Catalog and OneLake.
 - [Files and URLs](/docs/connections/files/): CSV, Parquet, JSON and Excel through DuckDB.
 
@@ -53,6 +54,8 @@ Colwerk refuses any script that may change data or structures, before anything r
 | PostgreSQL | Sets `default_transaction_read_only`. A session can switch it off again with `SET`.               |
 | MySQL      | `SET SESSION TRANSACTION READ ONLY`. Temporary tables stay writable; a session can switch it off. |
 | SQL Server | No read-only session exists: Colwerk checks the SQL text only.                                    |
+| Oracle     | `ALTER SESSION SET READ_ONLY = TRUE` on Oracle 23ai; older versions: SQL text check only.         |
+| SAP HANA   | No read-only session exists: Colwerk checks the SQL text only.                                    |
 | ClickHouse | Sends `readonly = 2` with every request (reading and changing settings only).                     |
 | DuckDB     | Opens the database file read-only. In-memory databases: SQL text check only.                      |
 | SQLite     | Opens the database file read-only.                                                                |

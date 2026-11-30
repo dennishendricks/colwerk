@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Both settings are available for PostgreSQL, MySQL/MariaDB, SQL Server and ClickHouse, under **More options** in the
+Both settings are available for PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA and ClickHouse, under **More options** in the
 connection dialog.
 
 ## SSH tunnel

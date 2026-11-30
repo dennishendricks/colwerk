@@ -20,10 +20,12 @@ After each run Colwerk asks the session whether a transaction is open. If so, th
 the tab gets a warning icon, and **Commit** and **Rollback** appear in the toolbar and the **Query** menu. After an
 error inside a transaction, the badge reads **Transaction failed** and only Rollback is offered.
 
-Detection works on PostgreSQL, MySQL/MariaDB, SQL Server, DuckDB and SQLite. ClickHouse has no transactions.
+Detection works on PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, DuckDB and SQLite. ClickHouse has no
+transactions.
 
-You start transactions yourself, with `BEGIN`, `START TRANSACTION` or `BEGIN TRANSACTION`. Without one, statements are
-committed as they run.
+You start transactions yourself, with `BEGIN`, `START TRANSACTION` or `BEGIN TRANSACTION`; on Oracle and SAP HANA,
+which have no `BEGIN`, with `SET TRANSACTION` (Oracle also `SAVEPOINT`). Without one, statements are committed as they
+run.
 
 ## When a transaction is rolled back
 

@@ -1,32 +1,32 @@
 ---
 title: Databases
-description: Connection settings for PostgreSQL, MySQL and MariaDB, SQL Server, ClickHouse, DuckDB and SQLite in Colwerk.
+description: Connection settings for PostgreSQL, MySQL and MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB and SQLite in Colwerk.
 sidebar:
   order: 2
 ---
 
 ## Server databases
 
-PostgreSQL, MySQL/MariaDB, SQL Server and ClickHouse share these fields:
+PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA and ClickHouse share these fields:
 
-| Field          | Notes                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| Host           | Default `127.0.0.1`.                                                                     |
-| Port           | Defaults: PostgreSQL 5432, MySQL 3306, SQL Server 1433, ClickHouse 8123 (8443 with TLS). |
-| Database       | Optional; the default database of the connection.                                        |
-| Authentication | Shown when the engine offers more than one login.                                        |
-| User, Password | The password can come from a [password manager](/docs/connections/passwords/).           |
-| Use TLS        | Encrypts the connection; see [SSH tunnel and TLS](/docs/connections/ssh-tls/).           |
+| Field          | Notes                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Host           | Default `127.0.0.1`.                                                                                                  |
+| Port           | Defaults: PostgreSQL 5432, MySQL 3306, SQL Server 1433, Oracle 1521, SAP HANA 30015, ClickHouse 8123 (8443 with TLS). |
+| Database       | Optional; the default database of the connection. Oracle: the service name; SAP HANA: the tenant database.            |
+| Authentication | Shown when the engine offers more than one login.                                                                     |
+| User, Password | The password can come from a [password manager](/docs/connections/passwords/).                                        |
+| Use TLS        | Encrypts the connection; see [SSH tunnel and TLS](/docs/connections/ssh-tls/).                                        |
 
 ### Logins
 
-| Login                                    | PostgreSQL | MySQL | SQL Server | ClickHouse |
-| ---------------------------------------- | :--------: | :---: | :--------: | :--------: |
-| User and password                        |     ✓      |   ✓   |     ✓      |     ✓      |
-| Windows (NTLM)                           |            |       |     ✓      |            |
-| Microsoft Entra: Azure CLI / environment |     ✓      |   ✓   |     ✓      |            |
-| Microsoft Entra: browser (MFA)           |     ✓      |   ✓   |     ✓      |            |
-| Microsoft Entra: service principal       |     ✓      |   ✓   |     ✓      |            |
+| Login                                    | PostgreSQL | MySQL | SQL Server | Oracle | SAP HANA | ClickHouse |
+| ---------------------------------------- | :--------: | :---: | :--------: | :----: | :------: | :--------: |
+| User and password                        |     ✓      |   ✓   |     ✓      |   ✓    |    ✓     |     ✓      |
+| Windows (NTLM)                           |            |       |     ✓      |        |          |            |
+| Microsoft Entra: Azure CLI / environment |     ✓      |   ✓   |     ✓      |        |          |            |
+| Microsoft Entra: browser (MFA)           |     ✓      |   ✓   |     ✓      |        |          |            |
+| Microsoft Entra: service principal       |     ✓      |   ✓   |     ✓      |        |          |            |
 
 - **Windows (NTLM)** asks for domain, user and password.
 - **Entra: Azure CLI / environment** uses the sign-in of `az login`, Azure PowerShell, `azd` or the `AZURE_*`
@@ -70,6 +70,43 @@ Under More options:
 
 Scripts are split into batches at `GO` (also `GO 5`), as in SQL Server Management Studio. Variables do not survive a
 `GO`.
+
+### Oracle
+
+Colwerk connects through node-oracledb in thin mode: no Oracle Client or Instant Client is needed.
+
+- **Service name** (the Database field), e.g. `FREEPDB1` or `ORCLPDB1`. Empty: the listener's default service.
+- **Host** also takes a complete connect descriptor, `(DESCRIPTION=(ADDRESS=…)(CONNECT_DATA=…))`, which then replaces
+  port and service name.
+- **Use TLS** connects with `tcps`. The server certificate is checked against the system's CAs; **Skip certificate
+  verification** only skips the host name check. A CA file is not supported.
+- Native network encryption (`SQLNET.ENCRYPTION_SERVER`) is not supported; use TLS.
+
+Scripts follow SQL\*Plus: `;` ends a SQL statement, a `/` on its own line ends a PL/SQL block (`begin … end;`,
+`declare …`) or a `create procedure`, `function`, `package`, `trigger` or `type`. Results returned with
+`DBMS_SQL.RETURN_RESULT` appear as result sets. `q'[…]'` strings are recognized.
+
+Oracle has no `BEGIN` statement: every statement is committed on its own until `set transaction` or `savepoint` starts
+a transaction, which then lasts until `commit` or `rollback`. DDL commits the open transaction, as always in Oracle.
+
+Dates and timestamps are shown to the millisecond. `NUMBER` columns with a scale of 0 and up to 15 digits are numbers,
+all other `NUMBER` values are shown exactly as text. A **read-only connection** also makes the session read-only on
+Oracle 23ai; on older versions only Colwerk's check of the SQL text applies.
+
+### SAP HANA
+
+Colwerk connects through SAP's JavaScript client `hdb`; no SAP HANA client installation is needed.
+
+- **Port**: the SQL port of the database, `3<instance>15` for a single database, or the port of the system database
+  (`3<instance>13`) together with a **Tenant database**.
+- **Use TLS**: required by SAP HANA Cloud (port 443). **CA certificate** and **Skip certificate verification** apply.
+
+Statements end at `;`; the bodies of `create procedure`, `create function`, `create trigger` and `do begin … end`
+blocks stay together. As in Oracle, statements are committed one by one until `set transaction` starts a transaction.
+Stopping a running query opens a second connection and runs `ALTER SYSTEM CANCEL SESSION`, which may need the
+privilege `SESSION ADMIN`.
+
+The plan is shown without runtime statistics (no **Analyze**).
 
 ### ClickHouse
 
