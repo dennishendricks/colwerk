@@ -300,16 +300,38 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       [[1]],
     )
     const described = JSON.parse(
-      (await tool('describe-table', { connectionId: conn.id, schema: 'main', table: 'customers' })).text,
+      (await tool('describe-table', { connectionId: conn.id, schema: 'main', tables: ['customers'] })).text,
     )
     assertEquals(
-      described.columns.map((c: { name: string; masked?: boolean }) => [c.name, !!c.masked]),
+      described.tables[0].columns.map((c: { name: string; masked?: boolean }) => [c.name, !!c.masked]),
       [
         ['id', false],
         ['email', true],
         ['note', false],
       ],
     )
+    // The other tools mark or refuse masked columns too, and work without a plan check or foreign keys.
+    const found = JSON.parse((await tool('search-schema', { connectionId: conn.id, text: 'mail' })).text)
+    assertEquals(found.tables[0].columns, [{ name: 'email', type: 'TEXT', comment: null, masked: true }])
+    const explained = await tool('explain-query', { connectionId: conn.id, sql: 'select email from customers' })
+    assertStringIncludes(explained.text, 'masked columns')
+    assertEquals(
+      JSON.parse((await tool('explain-query', { connectionId: conn.id, sql: 'select id from customers' })).text).format,
+      'text',
+    )
+    assertEquals(
+      JSON.parse((await tool('check-query', { connectionId: conn.id, sql: 'select id from customers' })).text)
+        .supported,
+      false,
+    )
+    const ddl = { connectionId: conn.id, schema: 'main', name: 'customers', object: 'table' }
+    assertStringIncludes(JSON.parse((await tool('get-ddl', ddl)).text).ddl.toLowerCase(), 'create table')
+    assertEquals(
+      JSON.parse((await tool('list-relations', { connectionId: conn.id, schema: 'main' })).text).relations,
+      [],
+    )
+    const otherDb = await tool('list-tables', { connectionId: conn.id, schema: 'main', database: 'other' })
+    assertEquals(otherDb.error, true)
 
     // The grid's column menu changes the connection's lists without closing its sessions.
     await json(await post(`/api/connections/${conn.id}/masking`, { maskColumns: ['note'], unmaskColumns: [] }))
@@ -574,7 +596,11 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       }
       const tool = async (name: string, args: object) => {
         const { result } = (await mcp('tools/call', { name, arguments: args })).body
-        return { error: result.isError === true, text: result.content[0].text as string }
+        return {
+          error: result.isError === true,
+          text: result.content[0].text as string,
+          data: result.structuredContent,
+        }
       }
       // The MCP token only: neither none nor the UI's session token is enough.
       assertEquals((await mcp('tools/list', {}, {})).status, 401)
@@ -584,13 +610,20 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       )
       const { tools } = (await mcp('tools/list', {})).body.result
       assertEquals(tools.map((x: { name: string }) => x.name).sort(), [
+        'check-query',
+        'compare-schemas',
         'describe-table',
+        'explain-query',
+        'get-ddl',
         'list-connections',
+        'list-relations',
+        'list-routines',
         'list-schemas',
         'list-tables',
         'open-query',
         'run-query',
         'sample-rows',
+        'search-schema',
       ])
 
       const { connections } = JSON.parse((await tool('list-connections', {})).text)
@@ -611,6 +644,54 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       for (const sql of ['delete from sales.orders', `select nextval('sales.orders_id_seq')`]) {
         assertEquals((await tool('run-query', { connectionId: saved.id, sql })).error, true, sql)
       }
+
+      // Structure: search, several tables at once, relations, DDL, plans; answers carry structuredContent.
+      const found = (await tool('search-schema', { connectionId: saved.id, text: 'customer' })).data
+      const orders = found.tables.find((t: { table: string }) => t.table === 'orders')
+      assertEquals(
+        orders.columns.map((c: { name: string }) => c.name),
+        ['customer_id'],
+      )
+      assertEquals(found.tables.find((t: { table: string }) => t.table === 'customers').matched, true)
+      const described = (
+        await tool('describe-table', { connectionId: saved.id, schema: 'sales', tables: ['orders', 'order_totals'] })
+      ).data
+      assertEquals(
+        described.tables.map((t: { type: string }) => t.type),
+        ['table', 'view'],
+      )
+      const { relations } = (await tool('list-relations', { connectionId: saved.id, schema: 'sales' })).data
+      assertEquals([relations[0].table, relations[0].refTable], ['orders', 'customers'])
+      const view = { connectionId: saved.id, schema: 'sales', name: 'order_totals', object: 'view' }
+      assertStringIncludes((await tool('get-ddl', view)).data.ddl.toLowerCase(), 'sum(')
+      const sql = 'select * from sales.orders where total > 10'
+      assertStringIncludes((await tool('explain-query', { connectionId: saved.id, sql })).data.plan, 'orders')
+      assertEquals(
+        (await tool('explain-query', { connectionId: saved.id, sql: 'delete from sales.orders' })).error,
+        true,
+      )
+      assertEquals((await tool('check-query', { connectionId: saved.id, sql })).data.supported, true)
+      const unknown = await tool('list-schemas', { connectionId: saved.id, database: 'colwerk_no_such_db' })
+      assertEquals(unknown.error, true)
+      assertStringIncludes(unknown.text, 'Available:')
+      const failed = await tool('run-query', { connectionId: saved.id, sql: 'select nope from sales.orders' })
+      assertStringIncludes(failed.text, "dialect 'postgres'")
+
+      // Prompts and resources.
+      const { prompts } = (await mcp('prompts/list', {})).body.result
+      assertEquals(prompts.map((x: { name: string }) => x.name).sort(), [
+        'answer-question',
+        'explain-relations',
+        'explore-database',
+        'optimize-query',
+      ])
+      const prompt = (
+        await mcp('prompts/get', { name: 'answer-question', arguments: { connection: 'pg', question: 'How many?' } })
+      ).body.result
+      assertStringIncludes(prompt.messages[0].content.text, 'How many?')
+      const read = async (uri: string) => (await mcp('resources/read', { uri })).body.result.contents[0].text as string
+      assertStringIncludes(await read('colwerk://connections'), saved.id)
+      assertStringIncludes(await read(`colwerk://connections/${saved.id}/schemas/sales`), '## orders')
 
       assertStringIncludes(
         (await tool('open-query', { connectionId: saved.id, sql: 'select 1' })).text,

@@ -1,5 +1,5 @@
 // Reference data of the documentation: writes website/src/data/reference.json from the code (engines and what they
-// support, defaults and limits, shortcuts, MCP tools), so the reference pages cannot drift from the app. `--check` only compares
+// support, defaults and limits, shortcuts, MCP tools, prompts and resources), so the reference pages cannot drift from the app. `--check` only compares
 // and exits with 1 if the file is outdated (CI). The pre-commit hook runs it.
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { z } from 'zod'
@@ -40,7 +40,8 @@ const engines = drivers.map((d) => ({
 
 // The tools are Nuxt modules: `defineMcpTool` is an auto-import, the others are only used inside the handlers.
 // `#core` resolves through `imports` in package.json.
-Object.assign(globalThis, { defineMcpTool: (tool: unknown) => tool })
+const identity = (definition: unknown) => definition
+Object.assign(globalThis, { defineMcpTool: identity, defineMcpPrompt: identity, defineMcpResource: identity })
 const toolDir = 'server/mcp/tools'
 const mcpTools = await Promise.all(
   (await readdir(toolDir))
@@ -74,6 +75,27 @@ const mcpTools = await Promise.all(
     }),
 )
 
+const definitions = async <T>(dir: string): Promise<T[]> =>
+  Promise.all(
+    (await readdir(dir))
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map(async (file) => (await import(`../${dir}/${file}`)).default as T),
+  )
+const mcpPrompts = (
+  await definitions<{ name: string; description: string; inputSchema?: z.ZodRawShape }>('server/mcp/prompts')
+).map((p) => ({ name: p.name, description: p.description, arguments: Object.keys(p.inputSchema ?? {}) }))
+// A template's URI is a ResourceTemplate, whose template prints as the URI with placeholders.
+const mcpResources = (
+  await definitions<{ name: string; description: string; uri: string | { uriTemplate: object } }>(
+    'server/mcp/resources',
+  )
+).map((r) => ({
+  name: r.name,
+  uri: typeof r.uri === 'string' ? r.uri : r.uri.uriTemplate.toString(),
+  description: r.description,
+}))
+
 // labels in English, as the documentation is
 const strings = JSON.parse(await readFile('i18n/locales/en.json', 'utf8')).shortcuts as Record<string, string>
 const shortcutList = shortcuts.map((s) => ({
@@ -93,6 +115,8 @@ const data = {
     planCheckScanRows: DEFAULT_SCAN_ROWS,
   },
   mcpTools,
+  mcpPrompts,
+  mcpResources,
 }
 
 // Formatted like `bun fmt` would, so the pre-commit hook leaves the file alone; next to it for the same settings.

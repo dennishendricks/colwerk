@@ -74,6 +74,8 @@ jobs:
       - run: bun run docs-data --check
       - run: bun run lint
       - run: bun run typecheck
+      # Contract of the MCP tools, prompts and resources; needs no build or database.
+      - run: bun test tests/mcp-contract.test.ts
 
   # The desktop shell (src-tauri); its packages are only built for a release.
   shell:

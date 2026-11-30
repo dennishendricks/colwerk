@@ -13,7 +13,8 @@ Colwerk records every tool call of an AI assistant, including failed ones. Open 
 Each entry holds:
 
 - the time of the call and the client (name and version as the assistant reports them),
-- the tool and the connection (by the name it had at the time),
+- the tool (or the resource, as `resource:connections` or `resource:schema`) and the connection (by the name it had
+  at the time),
 - the SQL, if any,
 - the duration and, for `run-query` and `sample-rows`, the number of rows returned,
 - the columns [masked](/docs/data/masking/) in the answer,

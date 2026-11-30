@@ -19,7 +19,8 @@ clients. Name the connection when you have more than one.
 - "Describe the table `billing.invoices` and show me a few sample rows."
 - "Which tables have no primary key?"
 
-The assistant uses `list-connections`, `list-schemas`, `list-tables`, `describe-table` and `sample-rows` for this.
+The assistant uses `list-connections`, `list-schemas`, `list-tables`, `search-schema`, `describe-table`,
+`list-relations` and `sample-rows` for this.
 Row counts are estimates from the database statistics, so the assistant does not need `COUNT(*)` on large tables.
 
 ## Answer a question with data
@@ -29,7 +30,8 @@ Row counts are estimates from the database statistics, so the assistant does not
 - "Which products were ordered together most often?"
 - "Compare the average order value of new and returning customers."
 
-The assistant tries queries with `run-query` until it has the answer. Each query runs in a read-only transaction that is
+The assistant checks queries on large tables with `check-query` and tries them with `run-query` until it has the
+answer. Each query runs in a read-only transaction that is
 rolled back, with a timeout of 30 seconds and at most 1000 rows (see
 [How queries are protected](/docs/mcp/#how-queries-are-protected)).
 
@@ -57,6 +59,12 @@ data, which the assistant itself cannot run.
 - "Explain the purpose of the column `status` in `shipments` and list its values."
 
 Colwerk can also draw [ER diagrams](/docs/data/er-diagrams/) from the foreign keys itself, without an assistant.
+
+## Built-in prompts
+
+Colwerk also offers [prompts](/docs/mcp/tools/#prompts) of its own: `explore-database`, `explain-relations`,
+`answer-question` and `optimize-query`. Clients list them as commands, in Claude Code for example as
+`/mcp__colwerk__answer-question`, and ask for the connection and the question.
 
 ## Tips
 

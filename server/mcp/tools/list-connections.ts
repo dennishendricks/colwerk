@@ -1,16 +1,21 @@
-import { type ConnectionSummary, drivers, type SchemaInfo } from '#core'
+import { type ConnectionSummary, drivers } from '#core'
+import { z } from 'zod'
+import { dialectList } from '../../utils/mcp-inputs.ts'
 
 const PROBE_TIMEOUT_MS = 5000
 
 // Reuses the metadata session and its cache: a connection counts as reachable once its schemas were read.
-async function probe(connection: ConnectionSummary): Promise<SchemaInfo[]> {
+async function probe(connection: ConnectionSummary): Promise<string[]> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`No response within ${PROBE_TIMEOUT_MS / 1000} s`)), PROBE_TIMEOUT_MS)
   })
   try {
     return await Promise.race([
-      (async () => workbench.introspect(sessionId(connection), { kind: 'schemas' }))(),
+      (async () => {
+        await workbench.introspect(sessionId(connection), { kind: 'schemas' })
+        return databasesOf(connection)
+      })(),
       timeout,
     ])
   } finally {
@@ -24,14 +29,30 @@ export default defineMcpTool({
   description: `Lists the database connections configured in Colwerk, with their databases and whether they are reachable.
 
 WHEN TO USE: Always call this first. Every other tool needs a connectionId from this list.
-Write SQL in the dialect given in "dialect": postgres (PostgreSQL), mysql (MySQL/MariaDB), mssql (SQL Server, T-SQL), duckdb (DuckDB), sqlite (SQLite), clickhouse (ClickHouse).
-The lakehouse dialects iceberg (Apache Iceberg), delta (Delta Lake), unity (Databricks Unity Catalog) and onelake (Microsoft Fabric OneLake) are queried with DuckDB SQL.
-Names are not unique; identify a connection by connectionId.`,
+Write SQL in the dialect given in "dialect": ${dialectList}
+Names are not unique; identify a connection by connectionId.
+"databases" are the databases the connection can address: pass one as "database" to the other tools to work in it
+(defaults to the connection's own). For MySQL/MariaDB and ClickHouse a database is also the schema.`,
+  outputSchema: {
+    connections: z.array(
+      z.object({
+        connectionId: z.string(),
+        name: z.string(),
+        folder: z.string().nullable(),
+        dialect: z.string(),
+        dialectLabel: z.string(),
+        readOnly: z.boolean(),
+        databases: z.array(z.string()),
+        status: z.enum(['connected', 'unreachable']),
+        error: z.string().optional(),
+      }),
+    ),
+  },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler() {
     return audited('list-connections', undefined, async () => {
       const connections = await store.list()
-      return {
+      return structured({
         connections: await Promise.all(
           connections.map(async (c) => {
             const base = {
@@ -43,13 +64,19 @@ Names are not unique; identify a connection by connectionId.`,
               readOnly: c.readOnly === true,
             }
             try {
-              return { ...base, databases: databasesOf(c, await probe(c)), status: 'connected' }
+              return { ...base, databases: await probe(c), status: 'connected' as const }
             } catch (e) {
-              return { ...base, databases: databasesOf(c), status: 'unreachable', error: (e as Error).message }
+              const database = c.database ?? c.file
+              return {
+                ...base,
+                databases: database ? [database] : [],
+                status: 'unreachable' as const,
+                error: (e as Error).message,
+              }
             }
           }),
         ),
-      }
+      })
     })
   },
 })
