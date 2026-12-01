@@ -87,6 +87,28 @@ export default defineNuxtConfig({
   },
   vite: {
     plugins: [{ ...recordBundledPackages, apply: 'build' }],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vue', tags: ['$initial'], test: /node_modules[\\/](@vue|vue|vue-router|@?unhead)[\\/]/ },
+              {
+                name: 'reka',
+                tags: ['$initial'],
+                test: /node_modules[\\/](reka-ui|@floating-ui|@vueuse|@tanstack)[\\/]/,
+              },
+              {
+                name: 'ui',
+                tags: ['$initial'],
+                test: /node_modules[\\/](@nuxt[\\/]ui|tailwind-merge|tailwind-variants)[\\/]/,
+              },
+              { name: 'entry', tags: ['$initial'] },
+            ],
+          },
+        },
+      },
+    },
     // Dependencies of lazy components are otherwise only discovered on first use; the re-optimization
     // that follows breaks the pending dynamic import in dev ("Failed to fetch dynamically imported module").
     optimizeDeps: {
