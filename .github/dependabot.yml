@@ -1,10 +1,21 @@
 version: 2
+
+# The npm packages and Rust crates of Tauri must share major.minor, or the build fails: update them in one PR.
+multi-ecosystem-groups:
+  tauri:
+    schedule:
+      interval: 'weekly'
+    assignees:
+      - 'dennishendricks'
+
 updates:
   - package-ecosystem: 'bun'
     directory: '/'
     schedule:
       interval: 'weekly'
     versioning-strategy: 'increase'
+    multi-ecosystem-group: 'tauri'
+    patterns: ['@tauri-apps/*']
     assignees:
       - 'dennishendricks'
     groups:
@@ -54,6 +65,8 @@ updates:
     directory: '/src-tauri'
     schedule:
       interval: 'weekly'
+    multi-ecosystem-group: 'tauri'
+    patterns: ['tauri', 'tauri-*']
     assignees:
       - 'dennishendricks'
     groups:

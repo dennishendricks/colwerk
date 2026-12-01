@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Desktop shell of Colwerk: window, menus and dialogs around the server sidecar"
 license = "MIT"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.99"
 publish = false
 
 [build-dependencies]
