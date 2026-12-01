@@ -57,6 +57,11 @@ body {
   backdrop-filter: blur(12px);
 }
 
+.sl-markdown-content th,
+.sl-markdown-content td {
+  white-space: nowrap;
+}
+
 /* shortcuts in macOS or Windows/Linux notation (src/keys.ts), Head.astro marks Apple devices */
 .kbd {
   white-space: nowrap;
