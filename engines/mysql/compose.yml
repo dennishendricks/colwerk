@@ -1,7 +1,7 @@
 # MariaDB (MySQL) for the tests, included by docker-compose.yml. Credentials are for local development only.
 services:
   mariadb:
-    image: mariadb:11
+    image: mariadb:13
     command: ['--innodb-buffer-pool-size=16M']
     environment:
       MARIADB_USER: dbm
