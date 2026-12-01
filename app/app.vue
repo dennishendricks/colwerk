@@ -6,7 +6,6 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { de, en } from '@nuxt/ui/locale'
 import { dropActive } from '~/composables/data-files'
 
 const { connections, activeConnectionId, activeDatabase, activeConnection, driverOf, load } = useConnections()
@@ -218,7 +217,7 @@ defineMenuHandlers({
 </script>
 
 <template>
-  <UApp :locale="locale === 'de' ? de : en" :toaster="{ expand: false }">
+  <UApp :toaster="{ expand: false }">
     <div
       v-if="dropActive"
       class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center border-2 border-dashed border-primary bg-default/80 text-lg"
