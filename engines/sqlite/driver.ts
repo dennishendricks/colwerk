@@ -24,6 +24,7 @@ import {
   type TransactionState,
 } from '../../core/types.ts'
 import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
+import { spatialiteToText } from '../../core/geometry.ts'
 
 type Request =
   | { op: 'open'; path: string; readOnly: boolean }
@@ -32,6 +33,9 @@ type Request =
   | { op: 'rows'; sql: string; params: string[] }
   | { op: 'transaction' }
   | { op: 'close' }
+
+// SQLite has no column types to go by: a BLOB in SpatiaLite's geometry format is shown as WKT.
+const cell = (v: unknown) => (v instanceof Uint8Array && spatialiteToText(v)) || normalizeValue(v)
 
 type Data = { columns: ResultColumn[] } | { rows: unknown[][] }
 type Reply = Data | { result: unknown } | { error: WorkerError }
@@ -246,7 +250,7 @@ class SqliteSession implements Session {
       return {
         resultSets: result.resultSets.map((s) => ({
           ...s,
-          rows: s.rows.map((r) => r.map(normalizeValue)),
+          rows: s.rows.map((r) => r.map(cell)),
           statement: { from: ranges[s.statement]!.from, to: ranges[s.statement]!.to },
         })),
         affectedRows: result.resultSets.length ? undefined : result.changes,
@@ -266,7 +270,7 @@ class SqliteSession implements Session {
         if ('columns' in data) return sink.columns(data.columns)
         const worker = this.worker
         try {
-          await sink.rows(data.rows.map((r) => r.map(normalizeValue)))
+          await sink.rows(data.rows.map((r) => r.map(cell)))
           worker.postMessage({ op: 'next' })
         } catch (e) {
           // A failing sink stops the statement; the session stays usable.

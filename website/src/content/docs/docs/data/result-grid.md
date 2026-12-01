@@ -29,15 +29,14 @@ visible column, ignoring case.
 
 ## Values
 
-| Value                                | Shown as                |
-| ------------------------------------ | ----------------------- |
-| `NULL`                               | _NULL_, in italics      |
-| `BIGINT`, `DECIMAL`                  | exact, as text          |
-| dates and timestamps                 | ISO 8601                |
-| binary                               | hex, starting with `0x` |
-| JSON, arrays, structs                | JSON                    |
-| PostGIS, MySQL, DuckDB geometries    | WKT                     |
-| SQL Server and SpatiaLite geometries | hex                     |
+| Value                 | Shown as                |
+| --------------------- | ----------------------- |
+| `NULL`                | _NULL_, in italics      |
+| `BIGINT`, `DECIMAL`   | exact, as text          |
+| dates and timestamps  | ISO 8601                |
+| binary                | hex, starting with `0x` |
+| JSON, arrays, structs | JSON                    |
+| geometries            | WKT                     |
 
 Long text is shortened in the cell. Double-click a cell (or **Show value …** in the context menu) to see the full value,
 with JSON formatted, and copy it.

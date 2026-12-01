@@ -1,7 +1,15 @@
-// WKB → WKT; the WKB values were produced by DuckDB (`hex(geom::blob)`), the EWKB values by PostGIS.
+// WKB → WKT; the WKB values were produced by DuckDB (`hex(geom::blob)`), the EWKB values by PostGIS, the SQL Server
+// values by mssql's parser of the CLR format.
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { hexEwkbToText, mysqlGeometryToText, wkbToText } from '../core/geometry.ts'
+import {
+  type ClrGeometry,
+  clrGeometryToText,
+  hexEwkbToText,
+  mysqlGeometryToText,
+  spatialiteToText,
+  wkbToText,
+} from '../core/geometry.ts'
 
 const bytes = (hex: string) => Uint8Array.from(hex.match(/../g)!, (h) => Number.parseInt(h, 16))
 
@@ -56,4 +64,102 @@ test('geometry: PostGIS EWKB and MySQL keep the SRID', () => {
     'SRID=4326;POINT (1 2)',
   )
   assertEquals(mysqlGeometryToText(bytes('000000000101000000000000000000F03F0000000000000040')), 'POINT (1 2)')
+})
+
+/** A SpatiaLite BLOB: little-endian header with SRID and MBR, class type and body (hex), end marker. */
+function spatialite(srid: number, body: string): Uint8Array {
+  const head = new DataView(new ArrayBuffer(39))
+  head.setUint8(1, 1)
+  head.setInt32(2, srid, true)
+  head.setUint8(38, 0x7c)
+  return Uint8Array.from([...new Uint8Array(head.buffer), ...bytes(body), 0xfe])
+}
+
+test('geometry: SpatiaLite BLOBs', () => {
+  const p12 = '000000000000F03F0000000000000040'
+  const p34 = '00000000000008400000000000001040'
+  assertEquals(spatialiteToText(spatialite(4326, `01000000${p12}`)), 'SRID=4326;POINT (1 2)')
+  assertEquals(spatialiteToText(spatialite(0, `02000000020000000${p12.slice(1)}${p34}`)), 'LINESTRING (1 2, 3 4)')
+  // Entities of a collection start with 0x69 instead of the byte order.
+  assertEquals(
+    spatialiteToText(spatialite(4326, `040000000200000069010000000${p12.slice(1)}6901000000${p34}`)),
+    'SRID=4326;MULTIPOINT ((1 2), (3 4))',
+  )
+  // Compressed geometries, trailing bytes and other BLOBs are not decoded.
+  assertEquals(spatialiteToText(spatialite(0, `42420F0002000000${p12}${p34}`)), undefined)
+  assertEquals(spatialiteToText(spatialite(0, `01000000${p12}00`)), undefined)
+  assertEquals(spatialiteToText(bytes('DEADBEEF')), undefined)
+})
+
+const pt = (x: number, y: number, z: number | null = null, m: number | null = null) => ({ x, y, z, m })
+
+test('geometry: SQL Server geometry and geography', () => {
+  const polygon: ClrGeometry = {
+    srid: 0,
+    points: [pt(0, 0), pt(1, 0), pt(1, 1), pt(0, 0)],
+    figures: [{ pointOffset: 0 }],
+    shapes: [{ parentOffset: -1, figureOffset: 0, type: 3 }],
+  }
+  assertEquals(clrGeometryToText(polygon, false), 'POLYGON ((0 0, 1 0, 1 1, 0 0))')
+  // geography: latitude in x, WKT has longitude first.
+  const point: ClrGeometry = {
+    srid: 4326,
+    points: [pt(50.7, 7.1)],
+    figures: [{ pointOffset: 0 }],
+    shapes: [{ parentOffset: -1, figureOffset: 0, type: 1 }],
+  }
+  assertEquals(clrGeometryToText(point, true), 'SRID=4326;POINT (7.1 50.7)')
+  assertEquals(clrGeometryToText({ ...point, srid: 0, points: [pt(1, 2, 3, 4)] }, false), 'POINT ZM (1 2 3 4)')
+  const collection: ClrGeometry = {
+    srid: 0,
+    points: [pt(1, 2), pt(3, 4)],
+    figures: [{ pointOffset: 0 }, { pointOffset: 1 }],
+    shapes: [
+      { parentOffset: -1, figureOffset: 0, type: 7 },
+      { parentOffset: 0, figureOffset: 0, type: 1 },
+      { parentOffset: 0, figureOffset: 1, type: 4 },
+      { parentOffset: 2, figureOffset: 1, type: 1 },
+      { parentOffset: 2, figureOffset: -1, type: 1 },
+    ],
+  }
+  assertEquals(clrGeometryToText(collection, false), 'GEOMETRYCOLLECTION (POINT (1 2), MULTIPOINT ((3 4), EMPTY))')
+  const multipolygon: ClrGeometry = {
+    srid: 0,
+    points: [
+      pt(0, 0),
+      pt(4, 0),
+      pt(4, 4),
+      pt(0, 0),
+      pt(1, 1),
+      pt(2, 1),
+      pt(2, 2),
+      pt(1, 1),
+      pt(5, 5),
+      pt(6, 5),
+      pt(6, 6),
+      pt(5, 5),
+    ],
+    figures: [{ pointOffset: 0 }, { pointOffset: 4 }, { pointOffset: 8 }],
+    shapes: [
+      { parentOffset: -1, figureOffset: 0, type: 6 },
+      { parentOffset: 0, figureOffset: 0, type: 3 },
+      { parentOffset: 0, figureOffset: 2, type: 3 },
+    ],
+  }
+  assertEquals(
+    clrGeometryToText(multipolygon, false),
+    'MULTIPOLYGON (((0 0, 4 0, 4 4, 0 0), (1 1, 2 1, 2 2, 1 1)), ((5 5, 6 5, 6 6, 5 5)))',
+  )
+  assertEquals(
+    clrGeometryToText(
+      { srid: 0, points: [], figures: [], shapes: [{ parentOffset: -1, figureOffset: -1, type: 2 }] },
+      false,
+    ),
+    'LINESTRING EMPTY',
+  )
+  // Curves (circular strings and the like) are not decoded.
+  assertEquals(
+    clrGeometryToText({ ...polygon, shapes: [{ parentOffset: -1, figureOffset: 0, type: 8 }] }, false),
+    undefined,
+  )
 })

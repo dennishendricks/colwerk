@@ -37,7 +37,7 @@
 - `export/xlsx.ts`: XLSX: one sheet with inline strings (no shared-strings table, so a single pass is enough), written through a streaming deflate into a minimal ZIP container
 - `export/zip.ts`: Minimal streaming ZIP writer (deflate, data descriptors, no ZIP64), used by the XLSX export
 - `file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it and the extensions that needs
-- `geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText
+- `geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText, spatialiteToText, ClrGeometry, clrGeometryToText
 - `history.ts`: exports HistoryEntry, HISTORY_LIMIT, addToHistory
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
