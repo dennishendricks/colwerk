@@ -171,6 +171,7 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     assertEquals(sources.map((s: { source: string }) => s.source).sort(), [
       'ads',
       'beekeeper',
+      'colwerk',
       'dbeaver',
       'dbt',
       'pgpass',
