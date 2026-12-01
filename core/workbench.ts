@@ -21,6 +21,7 @@ import {
   isSchemaObjectRequest,
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
+import type { PlanFormat } from './dialect.ts'
 import { explainPlan, planScans } from './plans.ts'
 import { CONNECTION_LOST, releasing, withTimeout } from './session-utils.ts'
 import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
@@ -123,7 +124,7 @@ export class Workbench {
   }
 
   /**
-   * The execution plan of exactly one statement as text (on SQL Server as Showplan XML, `format: 'showplan'`), in
+   * The execution plan of exactly one statement as text (Showplan XML or JSON where `format` says so), in
    * the tab's session (same session state as `execute`). `analyze` runs the statement, so it is only accepted for
    * read-only statements and not on SQLite, ClickHouse or HANA.
    */
@@ -134,7 +135,7 @@ export class Workbench {
     analyze: boolean,
     timeoutSeconds: number,
     database?: string,
-  ): Promise<{ plan: string; durationMs: number; format?: 'showplan' }> {
+  ): Promise<{ plan: string; durationMs: number; format?: PlanFormat }> {
     const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
     // Checked here, not only in the UI: Postgres and DuckDB would run a second statement as such.
     const ranges = splitStatements(sql, dialect)

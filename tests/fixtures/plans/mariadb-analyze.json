@@ -1,0 +1,70 @@
+{
+  "query_optimization": {
+    "r_total_time_ms": 0.115209357
+  },
+  "query_block": {
+    "select_id": 1,
+    "cost": 0.7273807,
+    "r_loops": 1,
+    "r_total_time_ms": 0.408226408,
+    "filesort": {
+      "sort_key": "count(0) desc",
+      "r_loops": 1,
+      "r_total_time_ms": 0.043125156,
+      "r_used_priority_queue": false,
+      "r_output_rows": 4,
+      "r_buffer_size": "360",
+      "r_sort_mode": "sort_key,rowid",
+      "temporary_table": {
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "pa",
+              "access_type": "ALL",
+              "possible_keys": ["PRIMARY"],
+              "loops": 1,
+              "r_loops": 1,
+              "rows": 500,
+              "r_rows": 500,
+              "cost": 0.0923548,
+              "r_table_time_ms": 0.061302911,
+              "r_other_time_ms": 0.026368192,
+              "r_engine_stats": {
+                "pages_accessed": 1
+              },
+              "filtered": 100,
+              "r_total_filtered": 57,
+              "attached_condition": "pa.x > 2",
+              "r_filtered": 57
+            }
+          },
+          {
+            "table": {
+              "table_name": "pb",
+              "access_type": "ref",
+              "possible_keys": ["a_id"],
+              "key": "a_id",
+              "key_length": "5",
+              "used_key_parts": ["a_id"],
+              "ref": ["dbm.pa.id"],
+              "loops": 500,
+              "r_loops": 285,
+              "rows": 3,
+              "r_rows": 4,
+              "cost": 0.6350259,
+              "r_table_time_ms": 0.145045948,
+              "r_other_time_ms": 0.11859418,
+              "r_engine_stats": {
+                "pages_accessed": 572
+              },
+              "filtered": 100,
+              "r_total_filtered": 100,
+              "r_filtered": 100,
+              "using_index": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

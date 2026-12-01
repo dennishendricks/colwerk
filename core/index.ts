@@ -17,7 +17,7 @@ export {
   sqlDialect,
   sqlDialects,
 } from '../engines/index.ts'
-export type { SqlDialect } from './dialect.ts'
+export type { PlanFormat, SqlDialect } from './dialect.ts'
 export { createExporter, type Exporter, type ExportFormat, exportFormats, type ExportOptions } from './export/index.ts'
 export { fileDialog } from './dialog.ts'
 export {

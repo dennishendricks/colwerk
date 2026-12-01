@@ -1,12 +1,20 @@
 <script setup lang="ts">
-const props = defineProps<{ xml: string }>()
+import type { PlanFormat } from '#core'
+
+const props = defineProps<{ plan: string; format: PlanFormat }>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
 
+const parsers: Record<PlanFormat, (text: string) => PlanStatement[]> = {
+  showplan: parseShowplan,
+  postgres: parsePostgresPlan,
+  mysql: parseMysqlPlan,
+}
+
 const parsed = computed(() => {
   try {
-    return { statements: parseShowplan(props.xml) }
+    return { statements: parsers[props.format](props.plan) }
   } catch (e) {
     return { error: errorMessage(e) }
   }
@@ -30,7 +38,11 @@ function rows(statement: number, root?: PlanOperator) {
   return out
 }
 
+// Times only come with actual plans of PostgreSQL and MariaDB.
+const timed = (op?: PlanOperator): boolean => !!op && (op.timeMs !== undefined || op.children.some(timed))
+
 const number = (n: number) => n.toLocaleString(locale.value)
+const ms = (n: number) => n.toLocaleString(locale.value, { maximumFractionDigits: n < 10 ? 3 : 1 })
 const cost = (n: number) => n.toLocaleString(locale.value, { maximumSignificantDigits: 4 })
 const percent = (share: number) => `${Math.round(share * 100)} %`
 // An estimate that is off by a factor of 10 or more.
@@ -108,6 +120,7 @@ async function copyIndex(create: string) {
             <th class="py-1 text-right font-medium">{{ t('plan.estimatedRows') }}</th>
             <th v-if="statement.actual" class="py-1 text-right font-medium">{{ t('plan.actualRows') }}</th>
             <th class="py-1 text-right font-medium">{{ t('plan.subtreeCost') }}</th>
+            <th v-if="timed(statement.root)" class="py-1 text-right font-medium">{{ t('plan.time') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -154,6 +167,9 @@ async function copyIndex(create: string) {
               {{ op.actualRows === undefined ? '' : number(op.actualRows) }}
             </td>
             <td class="py-1 text-right tabular-nums">{{ cost(op.subtreeCost) }}</td>
+            <td v-if="timed(statement.root)" class="py-1 text-right tabular-nums">
+              {{ op.timeMs === undefined ? '' : ms(op.timeMs) }}
+            </td>
           </tr>
         </tbody>
       </table>

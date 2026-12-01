@@ -21,7 +21,7 @@ entirely on your computer and needs no account.
 - **Run scripts** that use dollar quoting and function bodies: Colwerk splits them the way `psql` does, and each tab
   keeps its own session with its transactions and temporary tables. See
   [Running queries](/docs/editor/running-queries/) and [Sessions and transactions](/docs/editor/transactions/).
-- **Read execution plans** with `EXPLAIN` or `EXPLAIN (ANALYZE, BUFFERS)`, and get a warning before a query does a
+- **Read execution plans** as a tree, from `EXPLAIN` or `EXPLAIN (ANALYZE, BUFFERS)`, and get a warning before a query does a
   `Seq Scan` on a large table. See [Execution plans](/docs/editor/plans/) and [Guard rails](/docs/editor/safety/).
 - **Edit rows in the grid** of a single-table result with a key, review the generated SQL and save it in one
   transaction. A dry run counts the rows an `UPDATE` or `DELETE` would change. See [Edit rows](/docs/data/editing/).
@@ -86,7 +86,7 @@ host are skipped.
 ### Does Colwerk support EXPLAIN ANALYZE for Postgres?
 
 Yes. **Plan** runs `EXPLAIN`, and **Analyze** runs `EXPLAIN (ANALYZE, BUFFERS)` for read-only statements. The plan
-appears in the result area with a **Copy** button.
+appears as a tree of operators with costs, rows and times; **Text** shows the JSON, **Copy** copies it.
 
 ## Get started
 

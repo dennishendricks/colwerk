@@ -590,7 +590,10 @@
     "noOperators": "The plan contains no operators.",
     "invalid": "The execution plan could not be read.",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "time": "Time (ms)",
+    "showText": "Text",
+    "showTree": "Tree"
   },
   "grid": {
     "noData": "No data",

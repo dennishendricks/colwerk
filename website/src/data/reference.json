@@ -388,7 +388,7 @@
     {
       "name": "explain-query",
       "title": "Explain query",
-      "description": "Returns the execution plan of one read-only query (SELECT or WITH) without running it (EXPLAIN, never\nANALYZE). On SQL Server the plan is Showplan XML (`format: 'showplan'`), elsewhere the database's text plan.\n\nWHEN TO USE: To see how the database would run a query (indexes used, joins, estimated rows) and improve it before\nrunning it with run-query or handing it over with open-query. The same checks as for run-query apply.",
+      "description": "Returns the execution plan of one read-only query (SELECT or WITH) without running it (EXPLAIN, never\nANALYZE). On SQL Server the plan is Showplan XML (`format: 'showplan'`), on PostgreSQL and MySQL/MariaDB the JSON of\nEXPLAIN (`format: 'postgres'` or `'mysql'`), elsewhere the database's text plan.\n\nWHEN TO USE: To see how the database would run a query (indexes used, joins, estimated rows) and improve it before\nrunning it with run-query or handing it over with open-query. The same checks as for run-query apply.",
       "readOnly": true,
       "parameters": [
         {

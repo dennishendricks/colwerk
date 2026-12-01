@@ -1,4 +1,4 @@
-import type { CellValue, ExportFormat, QueryResult, TransactionState } from '#core'
+import type { CellValue, ExportFormat, PlanFormat, QueryResult, TransactionState } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'
 
@@ -155,7 +155,7 @@ export function useExecution() {
     tab.viewPin = undefined
     tab.compare = false
     try {
-      const { plan, durationMs, format } = await api<{ plan: string; durationMs: number; format?: 'showplan' }>(
+      const { plan, durationMs, format } = await api<{ plan: string; durationMs: number; format?: PlanFormat }>(
         `/api/tabs/${tab.id}/explain`,
         {
           method: 'POST',
