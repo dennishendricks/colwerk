@@ -67,7 +67,6 @@ SQL and switch to the editor when you need a query.
 - A script commits each statement on its own unless it starts a transaction with `BEGIN`.
 - There is no session monitor and no schema compare for SQLite, and an import cannot use the same file as source and
   target.
-- SpatiaLite geometries are shown as hex.
 - macOS builds are for Apple Silicon only; Linux is available as `.deb` packages.
 
 The full list is in [Known limitations](/docs/reference/limitations/).

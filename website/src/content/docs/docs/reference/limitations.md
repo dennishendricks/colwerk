@@ -38,8 +38,8 @@ SQL Server can only terminate sessions, ClickHouse can only cancel queries. Orac
 
 ## Geometries
 
-SQL Server (`geometry`, `geography`) and SpatiaLite geometries use their own binary formats and are shown as hex;
-DuckDB, PostGIS and MySQL/MariaDB geometries are shown as WKT.
+Geometries are shown as WKT. SQL Server curves (`CIRCULARSTRING`, `COMPOUNDCURVE`, `CURVEPOLYGON`) and compressed
+SpatiaLite geometries are not decoded: they are shown as JSON and hex.
 
 ## Compare
 

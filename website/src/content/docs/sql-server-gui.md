@@ -83,7 +83,7 @@ ClickHouse, DuckDB or SQLite in the same app, on any of the three systems.
 - SQL Server sessions can only be terminated in the session monitor, not cancelled.
 - A read-only SQL Server connection relies on Colwerk's check of the SQL text; for real protection, use a login with
   read permissions only.
-- SQL Server geometries (`geometry`, `geography`) are shown as hex.
+- SQL Server curves (`CIRCULARSTRING`, `COMPOUNDCURVE`, `CURVEPOLYGON`) are shown as JSON, not as WKT.
 
 See [Known limitations](/docs/reference/limitations/).
 

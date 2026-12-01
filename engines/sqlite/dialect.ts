@@ -14,6 +14,8 @@ export const sqliteSql: SqlDialect = {
   transaction: { begin: 'begin', commit: 'commit', rollback: 'rollback' },
   // The session's connection refuses writes.
   readOnlyGuard: 'pragma query_only = on',
+  // SpatiaLite geometry columns (`geometry` itself is read-only everywhere): shown as WKT, stored as BLOBs.
+  readOnlyType: /^(multi)?(point|linestring|polygon)|^geometrycollection/i,
   types: {
     boolean: 'integer',
     smallint: 'integer',

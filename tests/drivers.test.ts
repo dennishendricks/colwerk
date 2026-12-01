@@ -470,6 +470,15 @@ for (const c of cases) {
     })
   }
 
+  if (name === 'sqlite') {
+    test(`${name}: SpatiaLite geometries as WKT`, async () => {
+      // POINT(1 2) with SRID 4326 as SpatiaLite stores it: header with SRID and MBR, class type, coordinates, end.
+      const point = `x'0001E6100000${'000000000000F03F0000000000000040'.repeat(2)}7C01000000000000000000F03F0000000000000040FE'`
+      const res = await (await session()).execute(`select ${point} as g, x'deadbeef' as b`, { rowLimit: 1 })
+      assertEquals(rows(res), [['SRID=4326;POINT (1 2)', '0xdeadbeef']])
+    })
+  }
+
   if (name === 'mysql') {
     test.skipIf(ignore)(`${name}: geometry as WKT with SRID`, async () => {
       const res = await (
@@ -562,6 +571,32 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   }
 
   if (name === 'mssql') {
+    test.skipIf(ignore)(`${name}: geometry and geography as WKT`, async () => {
+      const sql = `select geometry::STGeomFromText('POLYGON((0 0, 1 0, 1 1, 0 0))', 0) as g,
+        geography::Point(50.7, 7.1, 4326) as p,
+        geometry::STGeomFromText('GEOMETRYCOLLECTION(POINT(1 2), MULTIPOINT((3 4), EMPTY))', 0) as c,
+        geometry::STGeomFromText('POINT(1 2 3 4)', 0) as zm, cast(null as geometry) as n`
+      const expected = [
+        [
+          'POLYGON ((0 0, 1 0, 1 1, 0 0))',
+          'SRID=4326;POINT (7.1 50.7)',
+          'GEOMETRYCOLLECTION (POINT (1 2), MULTIPOINT ((3 4), EMPTY))',
+          'POINT ZM (1 2 3 4)',
+          null,
+        ],
+      ]
+      const s = await session()
+      assertEquals(rows(await s.execute(sql, { rowLimit: 1 })), expected)
+      const streamed: unknown[][] = []
+      await s.stream(sql, {
+        columns: () => {},
+        rows: async (r) => {
+          streamed.push(...r)
+        },
+      })
+      assertEquals(streamed, expected)
+    })
+
     test.skipIf(ignore)(`${name}: DECIMAL, NUMERIC and MONEY are exact`, async () => {
       const r = await (
         await session()

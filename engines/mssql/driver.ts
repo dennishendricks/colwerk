@@ -27,6 +27,7 @@ import {
 import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
+import { type ClrGeometry, clrGeometryToText } from '../../core/geometry.ts'
 
 type ColumnMeta = sql.IColumnMetadata[string]
 
@@ -57,7 +58,8 @@ function typeName(col: ColumnMeta): string {
   return name
 }
 
-// tedious delivers temporal values as Date in UTC (useUTC). Types without zone drop the trailing `Z`.
+// tedious delivers temporal values as Date in UTC (useUTC). Types without zone drop the trailing `Z`. Geometries
+// arrive parsed by mssql and are shown as WKT; curves keep the parsed form.
 function cell(value: unknown, type: string): CellValue {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const iso = value.toISOString()
@@ -65,6 +67,10 @@ function cell(value: unknown, type: string): CellValue {
     if (type === 'time') return iso.slice(11, -1)
     if (type === 'datetimeoffset') return iso
     return iso.slice(0, -1)
+  }
+  if ((type === 'geometry' || type === 'geography') && value) {
+    const wkt = clrGeometryToText(value as ClrGeometry, type === 'geography')
+    if (wkt) return wkt
   }
   // DECIMAL/NUMERIC/MONEY arrive as exact strings already (patches/tedious@*.patch).
   return normalizeValue(value)

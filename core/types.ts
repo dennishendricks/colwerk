@@ -282,7 +282,7 @@ export interface DriverStatus extends DriverInfo {
  * - BIGINT and DECIMAL/NUMERIC as string (no precision loss)
  * - timestamps/dates as ISO-8601 string
  * - binary data as hex string with `0x` prefix
- * - geometries (DuckDB, PostGIS, MySQL) as WKT, prefixed with `SRID=…;` when the value carries an SRID
+ * - geometries (DuckDB, PostGIS, MySQL, SQL Server, SpatiaLite) as WKT, prefixed with `SRID=…;` when the value carries an SRID
  * - everything else as JSON-compatible value (number, string, boolean, null, arrays, objects)
  */
 export type CellValue = string | number | boolean | null | CellValue[] | { [key: string]: CellValue }
