@@ -21,7 +21,7 @@ entirely on your computer and needs no account.
   client does. See [Running queries](/docs/editor/running-queries/).
 - **Write SQL with autocomplete** for tables, columns, aliases, functions and joins along foreign keys, with warnings for
   unknown names and `UPDATE` or `DELETE` without `WHERE`. See [The editor](/docs/editor/).
-- **Read plans** with `EXPLAIN FORMAT=JSON` and `ANALYZE FORMAT=JSON`, and get a warning before a query reads a large
+- **Read plans** as a tree, from `EXPLAIN FORMAT=JSON` and `ANALYZE FORMAT=JSON`, and get a warning before a query reads a large
   table completely (access type `ALL`). See [Execution plans](/docs/editor/plans/) and
   [Guard rails](/docs/editor/safety/).
 - **Edit rows in the grid** and save them in one transaction, or count the rows a statement would change with a dry

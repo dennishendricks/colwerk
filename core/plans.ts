@@ -1,6 +1,7 @@
 // Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check.
 // The dialects (engines/<name>/dialect.ts) run their EXPLAIN and read its output.
 import { type SplitDialect, sqlDialects } from '../engines/index.ts'
+import type { PlanFormat } from './dialect.ts'
 import type { Scan } from './plan-check.ts'
 import { CONNECTION_LOST, withTimeout } from './session-utils.ts'
 import { DbError, type Session } from './types.ts'
@@ -9,7 +10,7 @@ const PLAN_ROW_LIMIT = 10_000
 const PLAN_CHECK_TIMEOUT = 10
 
 /**
- * The plan of one statement as text (on SQL Server as Showplan XML). `analyze` runs the statement. `dropSession` is
+ * The plan of one statement as text (Showplan XML or JSON where `format` says so). `analyze` runs the statement. `dropSession` is
  * called when SQL Server cannot switch the plan option off again, so the session must not be used any further.
  */
 export async function explainPlan(
@@ -19,7 +20,7 @@ export async function explainPlan(
   analyze: boolean,
   timeoutSeconds: number,
   dropSession: () => Promise<void>,
-): Promise<{ plan: string; durationMs: number; format?: 'showplan' }> {
+): Promise<{ plan: string; durationMs: number; format?: PlanFormat }> {
   const started = performance.now()
   const run = (text: string, rowLimit = PLAN_ROW_LIMIT) =>
     withTimeout(s, timeoutSeconds, () => s.execute(text, { rowLimit }))

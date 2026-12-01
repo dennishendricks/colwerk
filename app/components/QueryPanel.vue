@@ -40,6 +40,9 @@ const {
   dryRunPending,
 } = useQueryRun(props.tab, editor, connection)
 
+// A plan with a format is shown as a tree, or as the text the database returned.
+const planText = ref(false)
+
 async function copyPlan() {
   await navigator.clipboard.writeText(props.tab.plan?.text ?? '')
   toast.add({ title: t('query.planCopied'), color: 'success', icon: 'i-lucide-check' })
@@ -303,6 +306,16 @@ const status = computed(() => {
             </template>
           </UInput>
           <UButton
+            v-if="!busy && !tab.error && tab.plan?.format"
+            :icon="planText ? 'i-lucide-list-tree' : 'i-lucide-file-text'"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :label="planText ? t('plan.showTree') : t('plan.showText')"
+            class="ml-auto"
+            @click="planText = !planText"
+          />
+          <UButton
             v-if="!busy && !tab.error && tab.plan"
             icon="i-lucide-copy"
             data-tour="plan-copy"
@@ -310,7 +323,7 @@ const status = computed(() => {
             color="neutral"
             variant="ghost"
             :label="t('common.copy')"
-            class="ml-auto"
+            :class="!tab.plan.format && 'ml-auto'"
             @click="copyPlan"
           />
         </div>
@@ -325,7 +338,7 @@ const status = computed(() => {
             :description="tab.error"
             class="m-3 w-auto whitespace-pre-wrap font-mono"
           />
-          <LazyPlanView v-else-if="tab.plan?.format === 'showplan'" :xml="tab.plan.text" />
+          <LazyPlanView v-else-if="tab.plan?.format && !planText" :plan="tab.plan.text" :format="tab.plan.format" />
           <pre v-else-if="tab.plan" class="h-full overflow-auto p-3 font-mono text-xs">{{ tab.plan.text }}</pre>
           <!-- Both grids share the quick filter; the row count in the status is the current result's. -->
           <SplitterGroup v-else-if="tab.compare && pinView" direction="horizontal" class="h-full">

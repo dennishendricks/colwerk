@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { QueryResult, ResultSet } from '#core'
+import type { PlanFormat, QueryResult, ResultSet } from '#core'
 import { invoke } from '@tauri-apps/api/core'
 import { emitTo } from '@tauri-apps/api/event'
 import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window'
@@ -43,10 +43,10 @@ export interface QueryTab {
   /** Connection and script that produced `result` (for exporting the full result of one of its statements). */
   source?: { connectionId: string; database?: string; sql: string }
   /**
-   * Execution plan shown instead of `result` (cleared by the next execute and vice versa). `format` `showplan`: SQL
-   * Server's Showplan XML, shown as a tree; `file`: the name of the .sqlplan file it was opened from.
+   * Execution plan shown instead of `result` (cleared by the next execute and vice versa). With a `format` (Showplan
+   * XML, JSON of PostgreSQL or MySQL) it is shown as a tree; `file`: the name of the .sqlplan file it was opened from.
    */
-  plan?: { text: string; durationMs: number; executedAt: number; format?: 'showplan'; file?: string }
+  plan?: { text: string; durationMs: number; executedAt: number; format?: PlanFormat; file?: string }
   /** Set while a download is being written; `cancelled` after the user aborted it. */
   exporting?: 'running' | 'cancelled'
   error?: string

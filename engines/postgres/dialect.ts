@@ -1,5 +1,5 @@
 // PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans.
-import { explainLines, type SqlDialect, standard } from '../../core/dialect.ts'
+import { type SqlDialect, standard } from '../../core/dialect.ts'
 import { postgresScans } from '../../core/plan-check.ts'
 
 export const postgresSql: SqlDialect = {
@@ -38,9 +38,12 @@ export const postgresSql: SqlDialect = {
     c.precision === undefined ? 'numeric' : `numeric(${c.precision},${Math.min(c.scale ?? 0, c.precision)})`,
   textType: (n) => (n === undefined ? 'text' : `varchar(${n})`),
   updateToDefault: true,
-  explain: async (ctx) => ({
-    plan: await explainLines(ctx, ctx.analyze ? 'explain (analyze, buffers, format text)' : 'explain (format text)'),
-  }),
+  explain: async (ctx) => {
+    const prefix = ctx.analyze ? 'explain (analyze, buffers, format json)' : 'explain (format json)'
+    // One row with the plan as a json value, which the driver hands over parsed.
+    const plan = (await ctx.run(`${prefix} ${ctx.statement}`)).resultSets[0]?.rows[0]?.[0]
+    return { plan: typeof plan === 'string' ? plan : JSON.stringify(plan, null, 2), format: 'postgres' }
+  },
   planCheck: {
     async scans(ctx) {
       const set = (await ctx.run(`explain (format json, verbose) ${ctx.statement}`)).resultSets[0]

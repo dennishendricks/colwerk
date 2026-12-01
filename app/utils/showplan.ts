@@ -1,4 +1,4 @@
-/** One operator (`RelOp`) of a SQL Server execution plan. */
+/** One operator of an execution plan (SQL Server: `RelOp`; PostgreSQL and MySQL: app/utils/plan-json.ts). */
 export interface PlanOperator {
   nodeId: number
   physicalOp: string
@@ -10,6 +10,8 @@ export interface PlanOperator {
   actualRows?: number
   actualExecutions?: number
   subtreeCost: number
+  /** Only in actual plans of PostgreSQL and MariaDB: time including the children, over all loops. */
+  timeMs?: number
   /** Cost of the operator itself, without its children. */
   cost: number
   /** `cost` as a share (0 to 1) of the statement cost. */

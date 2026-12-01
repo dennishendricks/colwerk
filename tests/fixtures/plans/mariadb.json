@@ -1,0 +1,41 @@
+{
+  "query_block": {
+    "select_id": 1,
+    "cost": 0.7273807,
+    "filesort": {
+      "sort_key": "count(0) desc",
+      "temporary_table": {
+        "nested_loop": [
+          {
+            "table": {
+              "table_name": "pa",
+              "access_type": "ALL",
+              "possible_keys": ["PRIMARY"],
+              "loops": 1,
+              "rows": 500,
+              "cost": 0.0923548,
+              "filtered": 100,
+              "attached_condition": "pa.x > 2"
+            }
+          },
+          {
+            "table": {
+              "table_name": "pb",
+              "access_type": "ref",
+              "possible_keys": ["a_id"],
+              "key": "a_id",
+              "key_length": "5",
+              "used_key_parts": ["a_id"],
+              "ref": ["dbm.pa.id"],
+              "loops": 500,
+              "rows": 3,
+              "cost": 0.6350259,
+              "filtered": 100,
+              "using_index": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

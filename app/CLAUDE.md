@@ -119,6 +119,7 @@
 - `utils/locale.ts`: exports useChosenLocale
 - `utils/motion.ts`: exports PointerMark, modalOrigin
 - `utils/open-url.ts`: exports websiteUrl, privacyUrl, changelogUrl, docsUrl, openUrl
+- `utils/plan-json.ts`: Execution plans of PostgreSQL (EXPLAIN (FORMAT JSON)) and MySQL/MariaDB (EXPLAIN FORMAT=JSON) as operator trees
 - `utils/pre-execution.ts`: Dry run and plan check helpers from core, re-exported for the app's auto-imports
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
 - `utils/showplan.ts`: exports PlanOperator, MissingIndex, PlanStatement, isShowplan, parseShowplan

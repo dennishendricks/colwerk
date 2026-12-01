@@ -67,6 +67,9 @@ export interface ImportColumn {
   type: string
 }
 
+/** A plan the app shows as a tree: Showplan XML (SQL Server), EXPLAIN as JSON (PostgreSQL, MySQL/MariaDB). */
+export type PlanFormat = 'showplan' | 'postgres' | 'mysql'
+
 export interface ExplainContext {
   session: Session
   statement: string
@@ -131,7 +134,7 @@ export interface SqlDialect {
   /** Tail of an INSERT of a row with only default values. */
   insertDefaults: string
   // Execution plans (core/plans.ts)
-  explain(ctx: ExplainContext): Promise<{ plan: string; format?: 'showplan' }>
+  explain(ctx: ExplainContext): Promise<{ plan: string; format?: PlanFormat }>
   /** The plan with runtime statistics is available (`explain` with `analyze`). */
   analyze: boolean
   /** Plan check: tables the plan of a statement reads completely; `dml`: INSERT, UPDATE and DELETE are checked too. */

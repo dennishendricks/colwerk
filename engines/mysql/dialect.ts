@@ -72,7 +72,7 @@ export const mysqlSql: SqlDialect = {
   explain: async (ctx) => {
     // One JSON document.
     const plan = await explainLines(ctx, ctx.analyze ? 'analyze format=json' : 'explain format=json')
-    return { plan: JSON.stringify(JSON.parse(plan), null, 2) }
+    return { plan: JSON.stringify(JSON.parse(plan), null, 2), format: 'mysql' }
   },
   planCheck: {
     async scans(ctx) {
