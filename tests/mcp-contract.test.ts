@@ -81,6 +81,17 @@ test('mcp contract: prompts take string arguments and name existing tools', asyn
   }
 })
 
+test('mcp contract: the server lists every definition', async () => {
+  const { mcpServer } = await import('../server/mcp/index.ts')
+  for (const [list, files] of [
+    [mcpServer.tools, tools],
+    [mcpServer.prompts, prompts],
+    [mcpServer.resources, resources],
+  ] as const) {
+    assertEquals(list.map((d) => d.name).sort(), files.map(([, d]) => d.name).sort())
+  }
+})
+
 test('mcp contract: descriptions and resources name existing tools', () => {
   for (const [file, d] of [...tools, ...resources]) {
     assert(d.description, `${file}: description`)

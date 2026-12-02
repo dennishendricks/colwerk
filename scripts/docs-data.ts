@@ -85,16 +85,9 @@ const definitions = async <T>(dir: string): Promise<T[]> =>
 const mcpPrompts = (
   await definitions<{ name: string; description: string; inputSchema?: z.ZodRawShape }>('server/mcp/prompts')
 ).map((p) => ({ name: p.name, description: p.description, arguments: Object.keys(p.inputSchema ?? {}) }))
-// A template's URI is a ResourceTemplate, whose template prints as the URI with placeholders.
 const mcpResources = (
-  await definitions<{ name: string; description: string; uri: string | { uriTemplate: object } }>(
-    'server/mcp/resources',
-  )
-).map((r) => ({
-  name: r.name,
-  uri: typeof r.uri === 'string' ? r.uri : r.uri.uriTemplate.toString(),
-  description: r.description,
-}))
+  await definitions<{ name: string; description: string; uri: string }>('server/mcp/resources')
+).map((r) => ({ name: r.name, uri: r.uri, description: r.description }))
 
 // labels in English, as the documentation is
 const strings = JSON.parse(await readFile('i18n/locales/en.json', 'utf8')).shortcuts as Record<string, string>
