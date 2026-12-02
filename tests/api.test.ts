@@ -384,6 +384,43 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     await json(await call('/api/history', { method: 'DELETE' }))
   })
 
+  test('mcp: handshake, notifications, templates and errors of the protocol', async () => {
+    const headers = { accept: 'application/json, text/event-stream', authorization: `Bearer ${mcpToken}` }
+    const rpc = (body: object) => call('/mcp', { method: 'POST', body: JSON.stringify(body) }, headers)
+    const init = await json(
+      await rpc({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+      }),
+    )
+    assertEquals([init.id, init.result.protocolVersion, init.result.serverInfo.name], [1, '2025-06-18', 'colwerk'])
+    assertStringIncludes(init.result.instructions, 'list-connections')
+    const notified = await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })
+    assertEquals([notified.status, await notified.text()], [202, ''])
+    const { resourceTemplates } = (await json(await rpc({ jsonrpc: '2.0', id: 2, method: 'resources/templates/list' })))
+      .result
+    assertEquals(resourceTemplates[0].uriTemplate, 'colwerk://connections/{connectionId}/schemas/{schema}')
+    const { prompts } = (await json(await rpc({ jsonrpc: '2.0', id: 3, method: 'prompts/list' }))).result
+    const question = prompts.find((p: { name: string }) => p.name === 'answer-question')
+    assertEquals(question.arguments[0], {
+      name: 'connection',
+      description: 'Name of the connection in Colwerk',
+      required: true,
+    })
+    assertEquals((await json(await rpc({ jsonrpc: '2.0', id: 4, method: 'nope' }))).error.code, -32601)
+    const invalid = (
+      await json(
+        await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'run-query', arguments: {} } }),
+      )
+    ).result
+    assertEquals(invalid.isError, true)
+    assertStringIncludes(invalid.content[0].text, 'connectionId')
+    const get = await call('/mcp', {}, headers)
+    assertEquals((get.body?.cancel(), get.status), 405)
+  })
+
   describe.skipIf(!pgUp)('postgres', () => {
     const pg = testConnections.postgres
     let saved: { id: string; hasPassword: boolean }

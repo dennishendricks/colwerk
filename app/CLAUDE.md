@@ -67,6 +67,7 @@
 - `composables/execution.ts`: exports variablePrompt, useExecution
 - `composables/grid-columns.ts`: Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter
 - `composables/grid-edits.ts`: Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save"
+- `composables/i18n.ts`: UI strings of i18n/locales and engines/<name>/locales: lookup, `{name}` interpolation, `{'…'}` literals and plurals
 - `composables/import.ts`: exports ImportRequest, importRequest, useImport
 - `composables/lint.ts`: exports useLintSettings
 - `composables/masking.ts`: PII masking in the UI: which result columns a connection masks (patterns of the settings, its column lists) and changing its column lists from the grid's column menu
@@ -82,7 +83,7 @@
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
 - `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);
 - `composables/zoom.ts`: exports useZoom
-- `plugins/locale.ts`: Applies the language chosen in the application menu; without one, the detected system language stays
+- `plugins/i18n.ts`: UI strings (app/composables/i18n.ts) as `$i18n`, `$t` and `<i18n-t>`; applies the language chosen in the application menu, without one the detected system language stays
 - `plugins/motion.client.ts`: Lets modals grow from the element that opened them (`.modal-motion` in main.css): the last pointer press is recorded and forgotten on any key, so modals opened by shortcut scale in place
 - `tours/data-compare.ts`: Tour: compare schemas and data of two connections (docs: data/compare)
 - `tours/edit-rows.ts`: Tour: edit rows in the result grid, on the demo table `orders` (docs: data/editing)
@@ -116,7 +117,7 @@
 - `utils/er-model.ts`: exports ErColumn, ErTable, ErRelation, ErModel, tableKey, buildErModel, toMermaid, toDbml, ErNode, ErEdge, +3 more
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
 - `utils/grid-selection.ts`: Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average
-- `utils/locale.ts`: exports useChosenLocale
+- `utils/locale.ts`: exports Locale, useChosenLocale
 - `utils/motion.ts`: exports PointerMark, modalOrigin
 - `utils/open-url.ts`: exports websiteUrl, privacyUrl, changelogUrl, docsUrl, openUrl
 - `utils/plan-json.ts`: Execution plans of PostgreSQL (EXPLAIN (FORMAT JSON)) and MySQL/MariaDB (EXPLAIN FORMAT=JSON) as operator trees
