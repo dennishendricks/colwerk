@@ -24,7 +24,7 @@ export interface SchemaTarget {
   database?: string
 }
 
-interface SchemaState {
+export interface SchemaState {
   databases?: DatabaseInfo[]
   schemas?: SchemaInfo[]
   tables: Record<string, TableInfo[]>

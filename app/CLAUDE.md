@@ -46,7 +46,8 @@
 - `components/ResultExportBar.vue`
 - `components/ResultGrid.vue`
 - `components/ResultSwitcher.vue`
-- `components/SchemaTree.vue`: **32 KB: grep, then read in parts**
+- `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
+- `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
 - `components/SecretInput.vue`
 - `components/SessionMonitorModal.vue`
 - `components/SettingsModal.vue`
@@ -77,7 +78,9 @@
 - `composables/result-editability.ts`: Whether a query tab's current result can be edited in the grid, resolved from the schema (#60)
 - `composables/result-export.ts`: Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
 - `composables/schema-levels.ts`: Select items and loading of cascading schema and table pickers for a connection (and database)
-- `composables/schema.ts`: exports SchemaTarget, forgetSchemas, useSchema
+- `composables/schema-tree-actions.ts`: Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, copying names, saving a files connection as a DuckDB file
+- `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
+- `composables/schema.ts`: exports SchemaTarget, SchemaState, forgetSchemas, useSchema
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
 - `composables/tabs.ts`: exports PinnedResult, QueryTab, ReturnedTab, hasOpenTransaction, forgetTransactions, useTabs
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
@@ -122,6 +125,7 @@
 - `utils/open-url.ts`: exports websiteUrl, privacyUrl, changelogUrl, docsUrl, openUrl
 - `utils/plan-json.ts`: Execution plans of PostgreSQL (EXPLAIN (FORMAT JSON)) and MySQL/MariaDB (EXPLAIN FORMAT=JSON) as operator trees
 - `utils/pre-execution.ts`: Dry run and plan check helpers from core, re-exported for the app's auto-imports
+- `utils/schema-objects.ts`: Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
 - `utils/showplan.ts`: exports PlanOperator, MissingIndex, PlanStatement, isShowplan, parseShowplan
 - `utils/sql-assist.ts`: exports assistCompletion, assistLinter
