@@ -50,6 +50,7 @@
 - `mcp-session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
 - `mcp-token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
 - `mssql-address.ts`: SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's separate fields
+- `page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
 - `plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
 - `plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
 - `registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)

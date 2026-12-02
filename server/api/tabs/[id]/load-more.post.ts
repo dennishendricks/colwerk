@@ -1,4 +1,4 @@
-// The next rows of a truncated result: the statement runs again in the tab's session (see Workbench.loadMore)
+// The next rows of a truncated result, read on from the previous page or by running it again (Workbench.loadMore)
 const MAX_ROW_LIMIT = 100_000
 const MAX_TIMEOUT = 86_400
 
