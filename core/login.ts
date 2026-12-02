@@ -1,3 +1,4 @@
+// Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 // Separate from drivers/entra.ts, which is loaded with the drivers only.

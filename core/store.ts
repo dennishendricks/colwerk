@@ -1,3 +1,4 @@
+// Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
 import { hkdfSync } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

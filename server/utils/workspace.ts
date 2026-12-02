@@ -1,3 +1,4 @@
+// Open editor tabs per window in a file, restored on the next start
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defaultDataDir } from '#core'

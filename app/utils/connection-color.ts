@@ -1,3 +1,4 @@
+// Tailwind classes of the connection colors
 import type { ConnectionColor } from '#core'
 
 // Labels are in the locale files (`colors.<key>`). Literal class names so that Tailwind generates them; the 500 shades stand out on light and dark backgrounds.

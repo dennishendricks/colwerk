@@ -1,3 +1,5 @@
+<!-- Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the
+     plan -->
 <script setup lang="ts">
 // Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
 import type { PlanWarning } from '~/utils/pre-execution'

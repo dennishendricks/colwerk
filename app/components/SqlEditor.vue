@@ -1,3 +1,4 @@
+<!-- CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys -->
 <script setup lang="ts">
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'

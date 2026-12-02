@@ -1,3 +1,4 @@
+<!-- Picks the color that marks a connection, or none -->
 <script setup lang="ts">
 // Picks the color that marks a connection, or none
 import type { ConnectionColor } from '#core'

@@ -1,3 +1,4 @@
+// Running data imports by id (progress and cancel) and validation of an import's source
 import { isAbsolute } from 'node:path'
 import type { ImportProgress, ImportSource, SplitDialect } from '#core'
 import { sqlDialect } from '#core'

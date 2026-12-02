@@ -1,3 +1,4 @@
+<!-- Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason -->
 <script setup lang="ts">
 // Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
 import type { ExportFormat } from '#core'

@@ -1,3 +1,4 @@
+<!-- A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager -->
 <script setup lang="ts">
 import type { SecretProvider, SecretRef } from '#core'
 

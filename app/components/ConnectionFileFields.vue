@@ -1,3 +1,5 @@
+<!-- Source fields of the connection dialog for engines without a server: data files and URLs, a folder or a
+     database file -->
 <script setup lang="ts">
 // Source of the connection dialog for engines without a server (their manifest's `form.target`): data files and URLs,
 // a folder or a database file

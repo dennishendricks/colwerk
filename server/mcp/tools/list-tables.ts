@@ -1,3 +1,4 @@
+// MCP tool list-tables: the tables and views of a schema with row estimates and comments
 import { z } from 'zod'
 import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'
 

@@ -1,3 +1,4 @@
+<!-- Step 2 of the data import wizard: preview, target table (existing or new) and column mapping -->
 <script setup lang="ts">
 // Step 2 of the data import wizard: preview, target table (existing or new) and column mapping
 import type { DataImport } from '~/composables/data-import'

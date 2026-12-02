@@ -1,26 +1,14 @@
+<!-- Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects,
+     loaded as they are opened, with one context menu for all of them -->
 <script setup lang="ts">
 import type { ContextMenuItem } from '@nuxt/ui'
-import type {
-  CheckInfo,
-  ColumnInfo,
-  RoutineInfo,
-  SchemaObjectKind,
-  SequenceInfo,
-  TableInfo,
-  TriggerInfo,
-  TypeInfo,
-} from '#core'
+import type { CheckInfo, RoutineInfo, TableInfo } from '#core'
 
 const props = defineProps<{ connectionId: string; database?: string }>()
 
-const { driverOf, connectionOf, openDatabaseFile } = useConnections()
-const { state, keyOf, loadSchemas, loadTables, loadColumns, loadIndexes, loadRoutines, loadObjects, loadDdl } =
-  useSchema()
-const { tabs, activeTabId, addTab } = useTabs()
-const { run } = useExecution()
+const { driverOf, connectionOf } = useConnections()
+const { state, keyOf, loadSchemas, loadTables, loadColumns, loadIndexes, loadRoutines, loadObjects } = useSchema()
 const { openImport } = useImport()
-const { settings } = useSettings()
-const toast = useToast()
 const { t, locale } = useI18n()
 
 // Read-only connections refuse the others.
@@ -33,6 +21,20 @@ const expanded = reactive(new Set<string>())
 // Groups below a schema the engine lists; checks are listed below a table.
 const schemaObjects = computed(() => driver.value?.capabilities.schemaObjects.filter((k) => k !== 'checks') ?? [])
 const hasChecks = computed(() => !!driver.value?.capabilities.schemaObjects.includes('checks'))
+
+const { selectTable, countRows, generateSql, showDdl, copy, saving, saveToDuckdb } = useSchemaTreeActions(schemaTarget)
+const {
+  search,
+  shownSchemas,
+  shownTables,
+  shownColumns,
+  shownRoutines,
+  shownObjects,
+  schemaOpen,
+  tableOpen,
+  routinesOpen,
+  objectsOpen,
+} = useSchemaTreeSearch(s, expanded, schemaObjects)
 
 // Without a schema level (MySQL/MariaDB) and a single database, the tables are shown directly.
 const flatSchema = computed(() => {
@@ -84,7 +86,7 @@ function toggleTable(schema: string, table: string) {
   })
 }
 
-/** Index and routine groups: their content is loaded with the parent. */
+/** Routine and object groups: their content is loaded with the schema. */
 function toggleGroup(key: string) {
   toggle(key, () => {})
 }
@@ -95,130 +97,8 @@ function refreshTable(schema: string, table: string) {
   if (hasChecks.value) loadObjects(schemaTarget.value, 'checks', schema, table, true)
 }
 
-const q = (name: string) => quoteIdent(sqlDialect(driver.value!.dialect), name)
-
-async function columnsOf(schema: string, table: string) {
-  const key = keyOf(schema, table)
-  if (!s.value.columns[key]) await loadColumns(schemaTarget.value, schema, table)
-  return s.value.columns[key]
-}
-
-async function format(sql: string) {
-  const { formatSql } = await import('~/utils/sql-format')
-  return formatSql(sql, sqlDialect(driver.value!.dialect), settings.value.sqlFormat)
-}
-
-/** Opens `sql` in a new tab of this connection and runs it if `execute` is set. */
-function openTab(title: string, sql: string, execute = false) {
-  const tab = addTab(props.connectionId, props.database)
-  tab.sql = sql
-  tab.title = title
-  if (execute) run(tab, sql)
-}
-
-/**
- * Appends a SELECT of all columns to the active tab (or a new one) and runs it with the tab's row limit.
- * `newTab`: always in a new tab instead.
- */
-async function selectTable(schema: string, table: string, newTab = false) {
-  const cols = await columnsOf(schema, table)
-  if (!cols || !driver.value) return
-  const sql = await format(`select ${cols.map((c) => q(c.name)).join(', ')} from ${q(schema)}.${q(table)};`)
-  if (newTab) return openTab(table, sql, true)
-  let tab = tabs.value.find((t) => t.id === activeTabId.value)
-  if (
-    !tab ||
-    tab.connectionId !== props.connectionId ||
-    tab.database !== props.database ||
-    tab.running ||
-    tab.exporting
-  )
-    tab = addTab(props.connectionId, props.database)
-  const prev = tab.sql
-  tab.sql = !prev.trim() ? sql : `${prev}${prev.trimEnd().endsWith(';') ? '' : ';'}\n\n${sql}`
-  run(tab, sql, tab.sql.length - sql.length)
-}
-
 // For the quick open palette: same action as a double-click on the table.
 defineExpose({ selectTable })
-
-async function countRows(schema: string, table: string) {
-  openTab(table, await format(`select count(*) from ${q(schema)}.${q(table)};`), true)
-}
-
-type Statement = 'select' | 'insert' | 'update' | 'delete'
-
-/** Opens a statement template for the table in a new tab, without running it. */
-async function generateSql(schema: string, table: string, statement: Statement) {
-  const cols = await columnsOf(schema, table)
-  if (!cols || !driver.value) return
-  const { dialect } = driver.value
-  const name = `${q(schema)}.${q(table)}`
-  const list = cols.map((c) => q(c.name)).join(', ')
-  const d = sqlDialects[sqlDialect(dialect)]
-  // The dialect's positional parameters, as placeholders to fill in.
-  let n = 0
-  const param = () => d.param(++n)
-  const pk = cols.filter((c) => c.primaryKey)
-  // Without a primary key the row is identified by all columns; a table of only key columns updates them.
-  const set = () =>
-    (pk.length < cols.length ? cols.filter((c) => !c.primaryKey) : cols)
-      .map((c) => `${q(c.name)} = ${param()}`)
-      .join(', ')
-  const where = () => (pk.length ? pk : cols).map((c) => `${q(c.name)} = ${param()}`).join(' and ')
-  const sql = {
-    select: () => d.selectFirst(list, name, 100),
-    insert: () => `insert into ${name} (${list}) values (${cols.map(param).join(', ')});`,
-    update: () => `update ${name} set ${set()} where ${where()};`,
-    delete: () => `delete from ${name} where ${where()};`,
-  }[statement]()
-  openTab(table, await format(sql))
-}
-
-async function showDdl(schema: string, name: string, object: 'table' | 'view' | 'routine') {
-  try {
-    openTab(`${name} (DDL)`, await loadDdl(schemaTarget.value, schema, name, object))
-  } catch (e) {
-    toast.add({
-      title: t('schema.ddlUnavailable'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
-  }
-}
-
-const copy = (text: string) => navigator.clipboard.writeText(text)
-
-// Files connections: their tables and views, saved as tables of a DuckDB file.
-const saving = ref(false)
-async function saveToDuckdb() {
-  try {
-    const name = `${connectionOf(props.connectionId)?.name ?? 'files'}.duckdb`
-    const path = await fileDialog('save', t('files.saveToDuckdb'), name)
-    if (!path) return
-    saving.value = true
-    const { tables } = await api<{ tables: number }>(`/api/connections/${props.connectionId}/save-duckdb`, {
-      method: 'POST',
-      body: { path },
-    })
-    toast.add({
-      title: t('files.saved', { n: tables }),
-      description: path,
-      icon: 'i-lucide-check',
-      actions: [{ label: t('files.openSaved'), onClick: () => void openDatabaseFile(path, 'duckdb') }],
-    })
-  } catch (e) {
-    toast.add({
-      title: t('files.saveFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
-  } finally {
-    saving.value = false
-  }
-}
 
 // One context menu for the whole tree; the row right-clicked sets its target.
 const menuTarget = shallowRef<
@@ -265,7 +145,7 @@ const menuItems = computed((): ContextMenuItem[][] => {
     ]
   }
   const { name, kind } = target.table
-  const statements: Statement[] =
+  const statements: TableStatement[] =
     kind !== 'table' || readOnly.value ? ['select'] : ['select', 'insert', 'update', 'delete']
   return [
     [
@@ -337,10 +217,7 @@ function refresh() {
 
 // ⌘F with focus in the tree opens the search. It only covers what is loaded: the tables of opened
 // schemas and the columns of opened tables. Nodes with hits below them show open while searching.
-const search = ref<string>()
 const searchInput = useTemplateRef<{ inputRef?: HTMLInputElement }>('searchInput')
-const query = computed(() => search.value?.trim().toLowerCase() ?? '')
-const hit = (name: string) => name.toLowerCase().includes(query.value)
 
 const { macOS } = useKbd()
 async function onKeydown(e: KeyboardEvent) {
@@ -350,54 +227,6 @@ async function onKeydown(e: KeyboardEvent) {
   await nextTick()
   searchInput.value?.inputRef?.focus()
   searchInput.value?.inputRef?.select()
-}
-
-const columnHits = (schema: string, table: string) =>
-  s.value.columns[keyOf(schema, table)]?.filter((c) => hit(c.name)) ?? []
-const tableHits = (schema: string) =>
-  s.value.tables[schema]?.filter((t) => hit(t.name) || columnHits(schema, t.name).length) ?? []
-const routineHits = (schema: string) => s.value.routines[schema]?.filter((r) => hit(r.name)) ?? []
-const objectHits = (schema: string, kind: SchemaObjectKind) =>
-  s.value.objects[keyOf(schema, undefined, kind)]?.filter((o) => hit(o.name)) ?? []
-
-// A hit on a node itself shows all of its children.
-const shownColumns = (schema: string, table: string) =>
-  query.value && !hit(schema) && !hit(table) ? columnHits(schema, table) : s.value.columns[keyOf(schema, table)]
-const shownTables = (schema: string) => (query.value && !hit(schema) ? tableHits(schema) : s.value.tables[schema])
-const shownRoutines = (schema: string) => (query.value && !hit(schema) ? routineHits(schema) : s.value.routines[schema])
-const shownObjects = (schema: string, kind: SchemaObjectKind) =>
-  query.value && !hit(schema) ? objectHits(schema, kind) : s.value.objects[keyOf(schema, undefined, kind)]
-
-const schemaHasHits = (schema: string) =>
-  !!tableHits(schema).length ||
-  !!routineHits(schema).length ||
-  schemaObjects.value.some((k) => objectHits(schema, k).length)
-const shownSchemas = computed(() =>
-  query.value ? s.value.schemas?.filter((x) => hit(x.name) || schemaHasHits(x.name)) : s.value.schemas,
-)
-const schemaOpen = (schema: string) => expanded.has(keyOf(schema)) || (!!query.value && schemaHasHits(schema))
-const tableOpen = (schema: string, table: string) =>
-  expanded.has(keyOf(schema, table)) || (!!query.value && !!columnHits(schema, table).length)
-const routinesOpen = (schema: string) =>
-  expanded.has(keyOf(schema, undefined, 'routines')) || (!!query.value && !!routineHits(schema).length)
-const objectsOpen = (schema: string, kind: SchemaObjectKind) =>
-  expanded.has(keyOf(schema, undefined, kind)) || (!!query.value && !!objectHits(schema, kind).length)
-
-const OBJECT_ICONS: Record<SchemaObjectKind, string> = {
-  sequences: 'i-lucide-arrow-down-0-1',
-  triggers: 'i-lucide-zap',
-  types: 'i-lucide-shapes',
-  checks: 'i-lucide-shield-check',
-}
-const tableIcon = (table: TableInfo) =>
-  ({ table: 'i-lucide-table-2', view: 'i-lucide-eye', 'materialized view': 'i-lucide-scan-eye' })[table.kind]
-
-/** Second column of a sequence, trigger, type or check: what it does or holds. */
-function objectDetail(o: SequenceInfo | TriggerInfo | TypeInfo | CheckInfo) {
-  if ('expression' in o) return o.expression
-  if ('event' in o) return `${o.table} · ${o.event}`
-  if ('labels' in o) return o.labels?.join(', ') ?? o.definition ?? ''
-  return ''
 }
 
 const rowCount = computed(() => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }))
@@ -413,10 +242,6 @@ function tableTitle(table: TableInfo) {
   ]
     .filter(Boolean)
     .join('\n')
-}
-
-function fkTitle(c: ColumnInfo) {
-  return c.references ? `${c.references.schema}.${c.references.table}.${c.references.column}` : ''
 }
 </script>
 
@@ -544,120 +369,18 @@ function fkTitle(c: ColumnInfo) {
                 </span>
               </button>
 
-              <div
+              <SchemaTableDetails
                 v-if="tableOpen(schema.name, table.name)"
-                class="motion-expand pl-9 pr-2"
-                :data-tour="`columns-${table.name}`"
-              >
-                <p v-if="s.errors[keyOf(schema.name, table.name)]" class="py-1 text-xs text-error">
-                  {{ s.errors[keyOf(schema.name, table.name)] }}
-                </p>
-                <p v-if="table.comment" class="py-0.5 text-xs italic text-muted">{{ table.comment }}</p>
-                <div
-                  v-for="col in shownColumns(schema.name, table.name)"
-                  :key="col.name"
-                  class="flex items-center gap-1.5 py-0.5 text-xs"
-                >
-                  <UIcon name="i-lucide-columns-3" class="size-3.5 shrink-0 text-dimmed" />
-                  <span
-                    class="max-w-[60%] shrink-0 truncate"
-                    :class="col.primaryKey ? 'font-semibold' : ''"
-                    :title="[col.name, col.comment].filter(Boolean).join('\n')"
-                    >{{ col.name }}</span
-                  >
-                  <UIcon
-                    v-if="col.comment"
-                    name="i-lucide-message-square-text"
-                    class="size-3 shrink-0 text-dimmed"
-                    :title="col.comment"
-                  />
-                  <span class="min-w-0 truncate text-dimmed" :title="col.type"
-                    >{{ col.type }}{{ col.nullable ? '' : ' not null' }}</span
-                  >
-                  <span class="ml-auto flex shrink-0 gap-1">
-                    <UBadge v-if="col.primaryKey" label="PK" size="sm" color="warning" variant="subtle" />
-                    <UBadge
-                      v-if="col.references"
-                      size="sm"
-                      color="info"
-                      variant="subtle"
-                      :title="t('schema.foreignKey', { target: fkTitle(col) })"
-                    >
-                      FK → {{ col.references.table }}
-                    </UBadge>
-                    <UBadge
-                      v-if="col.indexes.length"
-                      label="IDX"
-                      size="sm"
-                      color="neutral"
-                      variant="subtle"
-                      :title="col.indexes.join(', ')"
-                    />
-                  </span>
-                </div>
-                <p v-if="s.errors[keyOf(schema.name, table.name, 'indexes')]" class="py-1 text-xs text-error">
-                  {{ s.errors[keyOf(schema.name, table.name, 'indexes')] }}
-                </p>
-                <template v-if="s.indexes[keyOf(schema.name, table.name)]?.length">
-                  <button
-                    class="flex w-full items-center gap-1.5 py-0.5 text-left text-xs text-muted hover:bg-elevated"
-                    @click="toggleGroup(keyOf(schema.name, table.name, 'indexes'))"
-                  >
-                    <UIcon
-                      name="i-lucide-chevron-right"
-                      class="motion-chevron size-3.5 shrink-0 text-dimmed"
-                      :class="expanded.has(keyOf(schema.name, table.name, 'indexes')) ? 'rotate-90' : ''"
-                    />
-                    {{ t('schema.indexes', { n: s.indexes[keyOf(schema.name, table.name)]!.length }) }}
-                  </button>
-                  <div v-if="expanded.has(keyOf(schema.name, table.name, 'indexes'))" class="motion-expand pl-5">
-                    <div
-                      v-for="index in s.indexes[keyOf(schema.name, table.name)]"
-                      :key="index.name"
-                      class="flex items-center gap-1.5 py-0.5 text-xs"
-                    >
-                      <UIcon name="i-lucide-list-ordered" class="size-3.5 shrink-0 text-dimmed" />
-                      <span class="max-w-[60%] shrink-0 truncate" :title="index.name">{{ index.name }}</span>
-                      <span class="min-w-0 truncate text-dimmed" :title="index.columns.join(', ')">{{
-                        index.columns.join(', ')
-                      }}</span>
-                      <span class="ml-auto flex shrink-0 gap-1">
-                        <UBadge v-if="index.primary" label="PK" size="sm" color="warning" variant="subtle" />
-                        <UBadge v-else-if="index.unique" label="UNIQUE" size="sm" color="neutral" variant="subtle" />
-                      </span>
-                    </div>
-                  </div>
-                </template>
-                <p v-if="s.errors[keyOf(schema.name, table.name, 'checks')]" class="py-1 text-xs text-error">
-                  {{ s.errors[keyOf(schema.name, table.name, 'checks')] }}
-                </p>
-                <template v-if="s.objects[keyOf(schema.name, table.name, 'checks')]?.length">
-                  <button
-                    class="flex w-full items-center gap-1.5 py-0.5 text-left text-xs text-muted hover:bg-elevated"
-                    @click="toggleGroup(keyOf(schema.name, table.name, 'checks'))"
-                  >
-                    <UIcon
-                      name="i-lucide-chevron-right"
-                      class="motion-chevron size-3.5 shrink-0 text-dimmed"
-                      :class="expanded.has(keyOf(schema.name, table.name, 'checks')) ? 'rotate-90' : ''"
-                    />
-                    {{ t('schema.checks', { n: s.objects[keyOf(schema.name, table.name, 'checks')]!.length }) }}
-                  </button>
-                  <div v-if="expanded.has(keyOf(schema.name, table.name, 'checks'))" class="motion-expand pl-5">
-                    <div
-                      v-for="check in s.objects[keyOf(schema.name, table.name, 'checks')]"
-                      :key="check.name"
-                      class="flex items-center gap-1.5 py-0.5 text-xs"
-                    >
-                      <UIcon :name="OBJECT_ICONS.checks" class="size-3.5 shrink-0 text-dimmed" />
-                      <span class="max-w-[60%] shrink-0 truncate" :title="check.name">{{ check.name }}</span>
-                      <span class="min-w-0 truncate text-dimmed" :title="objectDetail(check)">{{
-                        objectDetail(check)
-                      }}</span>
-                    </div>
-                  </div>
-                </template>
-              </div>
+                :table="table"
+                :columns="shownColumns(schema.name, table.name)"
+                :indexes="s.indexes[keyOf(schema.name, table.name)]"
+                :checks="s.objects[keyOf(schema.name, table.name, 'checks')] as CheckInfo[] | undefined"
+                :errors="{
+                  columns: s.errors[keyOf(schema.name, table.name)],
+                  indexes: s.errors[keyOf(schema.name, table.name, 'indexes')],
+                  checks: s.errors[keyOf(schema.name, table.name, 'checks')],
+                }"
+              />
             </template>
 
             <p v-if="s.errors[keyOf(schema.name, undefined, 'routines')]" class="px-3 py-1 text-xs text-error">

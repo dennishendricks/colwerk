@@ -1,3 +1,4 @@
+// Native application menu of the desktop app and the actions behind its items
 import { exit } from '@tauri-apps/plugin-process'
 import type { ApplicationMenuItem } from '~/utils/application-menu'
 import { urlPromptOpen } from './data-files'

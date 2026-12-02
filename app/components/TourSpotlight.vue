@@ -1,3 +1,4 @@
+<!-- Dims the window around the element a tour step points to -->
 <script setup lang="ts">
 // Dims the window around the element a tour step points to; without an element (centered step) all of it. While a
 // dialog is open, its own overlay dims the window and only the ring is drawn, above the dialog.

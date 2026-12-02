@@ -1,3 +1,4 @@
+// Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
 import { engines } from '../engines/index.ts'
 import { type ConnectionConfig, mcpLoginAuths } from './types.ts'
 

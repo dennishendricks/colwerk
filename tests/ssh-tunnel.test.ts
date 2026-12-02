@@ -59,7 +59,7 @@ test.skipIf(!up)('queries run through the tunnel, which is shared and closed wit
   assertEquals((await select(wb, 'b', base.id)).resultSets[0]!.rows, [[42]])
   assertEquals(hostKeys.length, 1, 'trust on first use records the host key once')
   assert(hostKeys[0]!.startsWith('SHA256:'))
-  const tunnels = (wb as unknown as { tunnels: Map<string, unknown> }).tunnels
+  const tunnels = (wb as unknown as { connector: { tunnels: Map<string, unknown> } }).connector.tunnels
   assertEquals(tunnels.size, 1)
   await wb.closeAll()
   assertEquals(tunnels.size, 0)

@@ -1,3 +1,4 @@
+<!-- ER diagram dialog for a schema or one table and its neighbors, with Mermaid and DBML export -->
 <script setup lang="ts">
 import type { ForeignKeyInfo } from '#core'
 import { buildErModel, type ErModel, layoutEr, tableKey, toDbml, toMermaid } from '~/utils/er-model'

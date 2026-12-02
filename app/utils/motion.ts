@@ -1,3 +1,4 @@
+// Where a modal grows from: the pointer press that opened it
 /** Where the pointer was last pressed, in viewport coordinates; `at` from `performance.now()`. */
 export interface PointerMark {
   x: number

@@ -9,7 +9,7 @@
 - `drivers.ts`: Server only: how the driver of each engine is loaded and, where it needs a download first, installed
 - `duckdb/bindings.ts`: Loads the Node-API addon `@duckdb/node-bindings`
 - `duckdb/dialect.ts`: DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse)
-- `duckdb/driver.ts`: exports DuckDBSession, duckdbDriver
+- `duckdb/driver.ts`: DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
 - `duckdb/editor.ts`: DuckDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `duckdb/index.ts`: DuckDB database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `duckdb/install.ts`: Server only: DuckDB's native library
@@ -37,7 +37,7 @@
 - `oracle/editor.ts`: Oracle in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans
-- `postgres/driver.ts`: exports postgresDriver; **23 KB: grep, then read in parts**
+- `postgres/driver.ts`: PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values; **24 KB: grep, then read in parts**
 - `postgres/editor.ts`: PostgreSQL in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `postgres/index.ts`: PostgreSQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `sqlite/dialect.ts`: SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns

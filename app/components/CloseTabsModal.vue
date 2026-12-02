@@ -1,3 +1,4 @@
+<!-- Confirms closing tabs that would lose an unsaved query or roll back an open transaction -->
 <script setup lang="ts">
 // Confirms closing tabs that would lose an unsaved query or roll back an open transaction
 const { closing, closingTabs, confirmClose } = useTabs()

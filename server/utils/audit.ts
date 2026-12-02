@@ -1,3 +1,4 @@
+// Audit log of MCP tool calls in mcp-audit.jsonl: appending, reading, clearing and the retention setting
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {

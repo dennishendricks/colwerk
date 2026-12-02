@@ -1,3 +1,4 @@
+// Connection import from a PostgreSQL `.pgpass` file, one connection per line
 import type { ImportCandidate, ImportNote, ImportResult } from './index.ts'
 
 // Splits at colons that are not escaped; `\:` and `\\` stand for the character itself.

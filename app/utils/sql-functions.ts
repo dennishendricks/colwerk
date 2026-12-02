@@ -1,3 +1,4 @@
+// Function names and signatures for the editor's completion, common and per dialect
 import { editorDialects, type SqlFunction } from '../../engines/editor.ts'
 import type { SplitDialect } from './sql-split.ts'
 

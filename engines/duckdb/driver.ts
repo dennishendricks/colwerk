@@ -1,3 +1,4 @@
+// DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
 import { lineStart, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,

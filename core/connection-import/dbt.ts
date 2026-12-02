@@ -1,3 +1,4 @@
+// Connection import from dbt: each output of each profile in `profiles.yml`; `env_var` templates are left unresolved
 import path from 'node:path'
 import type { ConnectionAuth, ConnectionConfig } from '../types.ts'
 import type { ImportNote, ImportResult } from './index.ts'

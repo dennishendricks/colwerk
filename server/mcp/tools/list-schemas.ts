@@ -1,3 +1,4 @@
+// MCP tool list-schemas: the schemas of a connection with their numbers of tables and views
 import { engines } from '#core'
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'

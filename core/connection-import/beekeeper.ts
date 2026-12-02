@@ -1,3 +1,5 @@
+// Connection import from Beekeeper Studio: the connections in its `app.db`, passwords decrypted with the key of its
+// `.key` file
 import { Buffer } from 'node:buffer'
 import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

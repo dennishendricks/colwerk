@@ -1,3 +1,4 @@
+<!-- The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs -->
 <script setup lang="ts">
 // The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs
 import type { QueryTab } from '~/composables/tabs'

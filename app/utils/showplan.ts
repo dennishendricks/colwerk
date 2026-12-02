@@ -1,3 +1,4 @@
+// Parses SQL Server's XML execution plans (showplan) into operator trees for the plan view
 /** One operator of an execution plan (SQL Server: `RelOp`; PostgreSQL and MySQL: app/utils/plan-json.ts). */
 export interface PlanOperator {
   nodeId: number

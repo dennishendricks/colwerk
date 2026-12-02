@@ -1,3 +1,4 @@
+<!-- Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare -->
 <script setup lang="ts">
 // Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */

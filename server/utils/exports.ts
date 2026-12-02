@@ -1,3 +1,4 @@
+// Writes exports to the path chosen in the save dialog, through a temporary file; cancelling and option parsing
 import { open, rename, rm } from 'node:fs/promises'
 import {
   AppError,

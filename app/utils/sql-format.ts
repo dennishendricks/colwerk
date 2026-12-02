@@ -1,3 +1,4 @@
+// Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
 import { format } from 'sql-formatter'
 import { editorDialects } from '../../engines/editor.ts'
 import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/settings.ts'

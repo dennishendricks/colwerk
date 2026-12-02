@@ -1,3 +1,4 @@
+// Formats durations and wall-clock times
 /** "182 ms", "2.4 s", "1 min 05 s", "1 h 02 min". */
 export function formatDuration(ms: number): string {
   if (Math.round(ms) < 1000) return `${Math.round(ms)} ms`

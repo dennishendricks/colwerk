@@ -1,3 +1,5 @@
+<!-- More options of the connection dialog: login details, the engine's optional fields, SSH tunnel, TLS and MCP
+     login -->
 <script setup lang="ts">
 // Engine options under "More options" in the connection dialog: login details, the engine's optional fields (its
 // manifest's `form.options`), SSH tunnel, TLS and MCP login

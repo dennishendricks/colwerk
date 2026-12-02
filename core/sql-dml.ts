@@ -1,3 +1,4 @@
+// Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
 import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
 
 export type DmlKind = 'insert' | 'update' | 'delete' | 'merge'

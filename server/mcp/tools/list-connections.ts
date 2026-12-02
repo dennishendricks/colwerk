@@ -1,3 +1,4 @@
+// MCP tool list-connections: the configured connections with engine, databases and whether they are reachable
 import { type ConnectionSummary, drivers } from '#core'
 import { z } from 'zod'
 import { dialectList } from '../../utils/mcp-inputs.ts'

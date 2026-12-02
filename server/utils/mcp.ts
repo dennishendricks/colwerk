@@ -1,3 +1,4 @@
+// Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read-only query guard
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
   AppError,

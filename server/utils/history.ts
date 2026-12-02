@@ -1,3 +1,4 @@
+// Query history in history.json: reading, recording and clearing, one write at a time
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { addToHistory, defaultDataDir, type HistoryEntry } from '#core'

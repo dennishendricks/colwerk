@@ -1,3 +1,4 @@
+// MCP tool run-query: runs one read-only SELECT in a rolled-back transaction, with timeout, row limit and masking
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 

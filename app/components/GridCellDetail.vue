@@ -1,3 +1,4 @@
+<!-- Modal with the full value of one grid cell and a button to copy it -->
 <script setup lang="ts">
 // Modal with the full value of one grid cell and a button to copy it.
 import type { CellValue, ResultColumn } from '#core'

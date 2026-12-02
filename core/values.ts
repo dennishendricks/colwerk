@@ -1,3 +1,5 @@
+// Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of
+// cells
 import type { CellValue } from './types.ts'
 
 /** Rows per `RowSink.rows` call when streaming. */

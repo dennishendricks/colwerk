@@ -1,3 +1,4 @@
+<!-- Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate -->
 <script setup lang="ts">
 import type { ServerSession, SessionAction } from '#core'
 import { blockers, blockingChains, type BlockingNode } from '~/utils/blocking'

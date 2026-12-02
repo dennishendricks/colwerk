@@ -1,3 +1,4 @@
+<!-- Schema compare of two schemas: choice of sides, the differences and the deploy script -->
 <script setup lang="ts">
 import type { DiffStatus, ObjectDiff, SchemaCompareResult } from '#core'
 import type { CompareSideValue } from './CompareSide.vue'

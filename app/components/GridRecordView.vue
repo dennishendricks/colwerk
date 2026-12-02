@@ -1,3 +1,4 @@
+<!-- Slideover with one row of the result grid as a form, with previous and next row -->
 <script setup lang="ts">
 // Slideover with one row of the result grid as a form (column | value), previous/next row; editable values open the
 // grid's cell editor through `edit`.

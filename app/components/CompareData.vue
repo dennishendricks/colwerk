@@ -1,3 +1,4 @@
+<!-- Data compare of two tables: choice of sides and key columns, the differing rows and the sync script -->
 <script setup lang="ts">
 import type { CellValue, DataCompareResult } from '#core'
 import type { CompareSideValue } from './CompareSide.vue'

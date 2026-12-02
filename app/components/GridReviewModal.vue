@@ -1,3 +1,4 @@
+<!-- Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save -->
 <script setup lang="ts">
 // Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save.
 import type { CellValue } from '#core'

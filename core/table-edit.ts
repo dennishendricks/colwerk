@@ -1,3 +1,5 @@
+// Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of
+// the changes
 import { editDialects, sqlDialects } from '../engines/index.ts'
 import { quoteIdent } from './sql-literals.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'

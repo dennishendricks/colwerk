@@ -1,3 +1,4 @@
+// Query history entries: newest first, a repeated query replaces its previous entry, at most HISTORY_LIMIT
 export interface HistoryEntry {
   id: string
   connectionId: string

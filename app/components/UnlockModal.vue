@@ -1,3 +1,4 @@
+<!-- Asks for the master password (or access token) of a locked password manager -->
 <script setup lang="ts">
 // Asks for the master password (or access token) of a locked password manager; the server keeps it in memory.
 const { t } = useI18n()

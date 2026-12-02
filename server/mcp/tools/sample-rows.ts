@@ -1,3 +1,4 @@
+// MCP tool sample-rows: a few rows of a table or view as JSON objects, masked where the connection masks PII
 import { z } from 'zod'
 import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'
 

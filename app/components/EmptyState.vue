@@ -1,3 +1,4 @@
+<!-- Shown without an open tab: start actions and the recent queries of the connection -->
 <script setup lang="ts">
 import type { HistoryEntry } from '#core'
 import { urlPromptOpen } from '~/composables/data-files'

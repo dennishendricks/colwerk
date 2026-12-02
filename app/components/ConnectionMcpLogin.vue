@@ -1,3 +1,4 @@
+<!-- MCP login of the connection dialog: the database login the MCP tools use instead of the connection's own -->
 <script setup lang="ts">
 // MCP login of the connection dialog: the database login the MCP tools use instead of the connection's own
 import type { ConnectionInput } from '#core'

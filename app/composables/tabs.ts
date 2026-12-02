@@ -1,3 +1,4 @@
+// Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 import type { Ref } from 'vue'
 import type { PlanFormat, QueryResult, ResultSet } from '#core'
 import { invoke } from '@tauri-apps/api/core'

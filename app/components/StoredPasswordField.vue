@@ -1,3 +1,4 @@
+<!-- A password field that keeps the stored password when left empty, with a switch to remove it -->
 <script setup lang="ts">
 // A password field that keeps the stored password when left empty, with a switch to remove it
 defineProps<{ label: string; help?: string; wide?: boolean; stored: boolean; clearLabel: string }>()

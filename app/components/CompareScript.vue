@@ -1,3 +1,4 @@
+<!-- The generated script of a compare, to copy or open in a tab of the target -->
 <script setup lang="ts">
 import type { CompareSideValue } from './CompareSide.vue'
 

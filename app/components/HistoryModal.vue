@@ -1,3 +1,4 @@
+<!-- Query history dialog: past queries of a connection, to open again in the editor -->
 <script setup lang="ts">
 import type { HistoryEntry } from '#core'
 

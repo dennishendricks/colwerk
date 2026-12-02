@@ -1,3 +1,4 @@
+<!-- Sidebar select of the active connection's database, for engines that can switch databases -->
 <script setup lang="ts">
 const { activeConnectionId, activeDatabase, activeConnection: connection, driverOf } = useConnections()
 const { state, loadDatabases } = useSchema()

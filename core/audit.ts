@@ -1,3 +1,4 @@
+// Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 /** One tool call of an MCP client. Never holds result rows. */
 export interface AuditEntry {
   id: string

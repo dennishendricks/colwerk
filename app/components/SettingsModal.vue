@@ -1,3 +1,4 @@
+<!-- Settings dialog: options kept in the data directory, each change saved at once -->
 <script setup lang="ts">
 // Settings chosen once and kept in the data directory; each change is saved at once
 import type { CsvOptions } from '#core'
