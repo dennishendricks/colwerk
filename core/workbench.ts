@@ -1,7 +1,7 @@
-import { loadDriver } from './registry.ts'
-import { secrets } from './secrets.ts'
+// The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection
+import { Connector } from './connector.ts'
+import { IntrospectionCache } from './introspection-cache.ts'
 import { writingStatement } from './sql-guard.ts'
-import { openTunnel, type Tunnel } from './ssh-tunnel.ts'
 import { isReadOnlyStatement, isSelectStatement, splitStatements } from './sql-split.ts'
 import { dmlKind, dryRunDialects } from './sql-dml.ts'
 import { DEFAULT_SCAN_ROWS, type PlanWarning, planCheckDialects } from './plan-check.ts'
@@ -18,13 +18,12 @@ import {
   type Session,
   type SessionAction,
   type TransactionState,
-  isSchemaObjectRequest,
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
 import type { PlanFormat } from './dialect.ts'
 import { explainPlan, planScans } from './plans.ts'
-import { CONNECTION_LOST, releasing, withTimeout } from './session-utils.ts'
-import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
+import { CONNECTION_LOST, withTimeout } from './session-utils.ts'
+import { sqlDialect, sqlDialects } from '../engines/index.ts'
 
 const MONITOR_TIMEOUT = 15
 const monitorTab = (connectionId: string) => `monitor:${connectionId}`
@@ -61,21 +60,21 @@ export class Workbench {
   private tabs = new Map<string, TabSession>()
   // Keyed by connection and database (metaKey).
   private meta = new Map<string, { connectionId: string; session: Promise<Session>; queue: Promise<unknown> }>()
-  private cache = new Map<string, Promise<unknown>>()
+  private cache = new IntrospectionCache()
   // Connections the user disconnected: no sessions are opened until `connect` (frees DuckDB's file lock for other tools).
   private disconnected = new Set<string>()
-
-  // SSH tunnels by connection, shared by its sessions and closed with the last one.
-  private tunnels = new Map<string, { refs: number; tunnel: Promise<Tunnel> }>()
+  private connector: Connector
 
   /** `saveHostKey` records the host key of an SSH server on the first connect. */
   constructor(
     private resolveConfig: (connectionId: string) => Promise<ConnectionConfig>,
-    private saveHostKey: (connectionId: string, fingerprint: string) => Promise<void> = async () => {},
-  ) {}
+    saveHostKey: (connectionId: string, fingerprint: string) => Promise<void> = async () => {},
+  ) {
+    this.connector = new Connector(saveHostKey)
+  }
 
   async test(config: ConnectionConfig): Promise<void> {
-    const session = await this.connectSession(config, `test:${crypto.randomUUID()}`, false)
+    const session = await this.connector.connect(config, `test:${crypto.randomUUID()}`, false)
     await session.close()
   }
 
@@ -465,21 +464,10 @@ export class Workbench {
   ): Promise<IntrospectResult<R>> {
     // DDL is fetched on demand and must reflect the current definition.
     if (request.kind === 'ddl') return this.runMeta(connectionId, database, (s) => s.introspect(request))
-    const key = JSON.stringify([
-      connectionId,
-      database ?? null,
-      request.kind,
-      'schema' in request ? request.schema : '',
-      'table' in request ? request.table : '',
-    ])
-    if (refresh) this.invalidate(connectionId, request, database)
-    let result = this.cache.get(key) as Promise<IntrospectResult<R>> | undefined
-    if (!result) {
-      result = this.runMeta(connectionId, database, (s) => s.introspect(request))
-      result.catch(() => this.cache.delete(key))
-      this.cache.set(key, result)
-    }
-    return result
+    if (refresh) this.cache.invalidate(connectionId, request, database)
+    return this.cache.get(connectionId, database, request, () =>
+      this.runMeta(connectionId, database, (s) => s.introspect(request)),
+    )
   }
 
   /** Runs `fn` on the metadata session of the connection (serially with introspection), e.g. for catalog queries. */
@@ -489,7 +477,7 @@ export class Workbench {
 
   /** Closes every session of a connection and drops its cache (after edit/delete). */
   async closeConnection(connectionId: string): Promise<void> {
-    this.invalidate(connectionId)
+    this.cache.invalidate(connectionId)
     const closing: Promise<void>[] = []
     for (const [key, meta] of this.meta) {
       if (meta.connectionId !== connectionId) continue
@@ -529,103 +517,12 @@ export class Workbench {
     )
   }
 
-  /** Drops cached entries of a connection; with a request only that entry and everything below it, in the request's database. */
-  private invalidate(connectionId: string, request?: IntrospectRequest, database?: string) {
-    const prefix = JSON.stringify([connectionId]).slice(0, -1)
-    for (const key of this.cache.keys()) {
-      if (!key.startsWith(prefix)) continue
-      const [, db, kind, schema, table] = JSON.parse(key) as [string, string | null, string, string, string]
-      if (request && db !== (database ?? null)) continue
-      const below =
-        !request ||
-        request.kind === 'schemas' ||
-        (request.kind === 'databases' && kind === 'databases') ||
-        (request.kind === 'tables' && schema === request.schema) ||
-        // Refreshing a table (its columns) also drops its indexes and foreign keys.
-        (request.kind === 'columns' &&
-          (kind === 'columns' || kind === 'indexes' || kind === 'foreignKeys') &&
-          schema === request.schema &&
-          table === request.table) ||
-        (request.kind === 'indexes' && kind === 'indexes' && schema === request.schema && table === request.table) ||
-        (request.kind === 'routines' && kind === 'routines' && schema === request.schema) ||
-        (request.kind === 'foreignKeys' && kind === 'foreignKeys' && schema === request.schema) ||
-        (isSchemaObjectRequest(request) && kind === request.kind && schema === request.schema)
-      if (below) this.cache.delete(key)
-    }
-  }
-
   private async open(connectionId: string, database?: string): Promise<Session> {
     if (this.disconnected.has(connectionId)) {
       throw new AppError('disconnected', 'The connection is disconnected.', { code: 'EDISCONNECTED' })
     }
     const config = await this.resolveConfig(connectionId)
-    return this.connectSession({ ...config, database: database ?? config.database }, connectionId, true)
-  }
-
-  /** Opens the session, through the connection's SSH tunnel if it has one. */
-  private async connectSession(config: ConnectionConfig, tunnelKey: string, saveHostKey: boolean): Promise<Session> {
-    // Secrets from password managers are read on every connect and only kept in this copy (core/secrets.ts).
-    config = await secrets.resolveConfig(config)
-    const driver = await loadDriver(config.dialect)
-    if (!config.ssh) return driver.connect(config)
-    const { tunnel, release } = await this.acquireTunnel(tunnelKey, config, saveHostKey)
-    try {
-      const session = await driver.connect({
-        ...config,
-        host: '127.0.0.1',
-        port: tunnel.port,
-        // The server certificate is still issued for the original host name.
-        sslServerName: config.sslServerName ?? config.host,
-      })
-      return releasing(session, release)
-    } catch (e) {
-      release()
-      // A refused forward only shows up in the driver as a reset connection.
-      throw tunnel.forwardError ?? e
-    }
-  }
-
-  private async acquireTunnel(key: string, config: ConnectionConfig, saveHostKey: boolean) {
-    let entry = this.tunnels.get(key)
-    if (!entry) {
-      const target = {
-        host: config.host ?? 'localhost',
-        port:
-          config.port ??
-          ((config.ssl && engines[config.dialect].defaultTlsPort) || engines[config.dialect].defaultPort!),
-      }
-      const created: { refs: number; tunnel: Promise<Tunnel> } = {
-        refs: 0,
-        tunnel: openTunnel(
-          config,
-          target,
-          (fingerprint) => saveHostKey && void this.saveHostKey(key, fingerprint).catch(() => {}),
-          () => this.tunnels.get(key) === created && this.tunnels.delete(key),
-        ),
-      }
-      entry = created
-      this.tunnels.set(key, created)
-      created.tunnel.catch(() => this.tunnels.get(key) === created && this.tunnels.delete(key))
-    }
-    const used = entry
-    used.refs++
-    let released = false
-    const release = () => {
-      if (released) return
-      released = true
-      if (--used.refs > 0) return
-      if (this.tunnels.get(key) === used) this.tunnels.delete(key)
-      used.tunnel.then(
-        (t) => t.close(),
-        () => {},
-      )
-    }
-    try {
-      return { tunnel: await used.tunnel, release }
-    } catch (e) {
-      release()
-      throw e
-    }
+    return this.connector.connect({ ...config, database: database ?? config.database }, connectionId, true)
   }
 
   private runMeta<T>(connectionId: string, database: string | undefined, fn: (s: Session) => Promise<T>): Promise<T> {
