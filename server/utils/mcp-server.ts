@@ -150,16 +150,22 @@ async function dispatch(server: McpServer, method: string, params: Record<string
       return callTool(server, params)
     case 'prompts/list':
       return {
-        prompts: server.prompts.map((p) => ({
-          name: p.name,
-          title: p.title,
-          description: p.description,
-          arguments: Object.entries(p.inputSchema ?? {}).map(([name, schema]) => ({
-            name,
-            description: schema.description,
-            required: !schema.safeParse(undefined).success,
-          })),
-        })),
+        prompts: server.prompts.map((p) => {
+          const schema = jsonSchema(p.inputSchema, 'input') as {
+            properties?: Record<string, { description?: string }>
+            required?: string[]
+          }
+          return {
+            name: p.name,
+            title: p.title,
+            description: p.description,
+            arguments: Object.entries(schema.properties ?? {}).map(([name, property]) => ({
+              name,
+              description: property.description,
+              required: schema.required?.includes(name) ?? false,
+            })),
+          }
+        }),
       }
     case 'prompts/get': {
       const prompt = find(server.prompts, params.name)

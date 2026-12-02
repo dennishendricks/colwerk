@@ -163,7 +163,8 @@ export async function tableOf(
   return info
 }
 
-export const quoteIdent = (name: string, dialect: Dialect) => sqlDialects[sqlDialect(dialect)].quoteIdent(name)
+// Not `quoteIdent`: the app's auto-import of that name also reaches the MCP tools, through the types of the /mcp route.
+export const quoteName = (name: string, dialect: Dialect) => sqlDialects[sqlDialect(dialect)].quoteIdent(name)
 
 /**
  * Checks that `sql` is one SELECT/WITH statement and, with masking on (connection option `maskMcp`), names no masked

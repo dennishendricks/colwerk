@@ -23,7 +23,7 @@ WHEN NOT TO USE: For analyses, counts or anything that needs all rows; use run-q
       const db = await databaseOf(connection, database)
       await tableOf(connection, schema, table, db)
       const { dialect } = connection
-      const sql = `select * from ${quoteIdent(schema, dialect)}.${quoteIdent(table, dialect)}`
+      const sql = `select * from ${quoteName(schema, dialect)}.${quoteName(table, dialect)}`
       const set = (await readQuery(connection, sql, limit, { source: { schema, table }, database: db })).resultSets[0]
       return structured({
         rows: set?.rows.map((row) => Object.fromEntries(set.columns.map((c, i) => [c.name, row[i]]))) ?? [],

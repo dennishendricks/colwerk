@@ -82,7 +82,9 @@ test('mcp contract: prompts take string arguments and name existing tools', asyn
 })
 
 test('mcp contract: the server lists every definition', async () => {
-  const { mcpServer } = await import('../server/mcp/index.ts')
+  // Through a variable, so that type checking (tsconfig.bun.json) does not follow it into the Nitro sources.
+  const index = '../server/mcp/index.ts'
+  const { mcpServer } = (await import(index)) as { mcpServer: Record<'tools' | 'prompts' | 'resources', Definition[]> }
   for (const [list, files] of [
     [mcpServer.tools, tools],
     [mcpServer.prompts, prompts],
