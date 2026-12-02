@@ -85,8 +85,18 @@ test('geometry: SpatiaLite BLOBs', () => {
     spatialiteToText(spatialite(4326, `040000000200000069010000000${p12.slice(1)}6901000000${p34}`)),
     'SRID=4326;MULTIPOINT ((1 2), (3 4))',
   )
-  // Compressed geometries, trailing bytes and other BLOBs are not decoded.
-  assertEquals(spatialiteToText(spatialite(0, `42420F0002000000${p12}${p34}`)), undefined)
+  // Compressed (class type + 1,000,000): vertices between the first and the last are float32 deltas.
+  assertEquals(spatialiteToText(spatialite(0, `42420F0002000000${p12}${p34}`)), 'LINESTRING (1 2, 3 4)')
+  assertEquals(
+    spatialiteToText(spatialite(0, `42420F0003000000${p12}0000803F0000003F${p34}`)),
+    'LINESTRING (1 2, 2 2.5, 3 4)',
+  )
+  const p00 = '00000000000000000000000000000000'
+  assertEquals(
+    spatialiteToText(spatialite(0, `43420F000100000004000000${p00}0000803F00000000000000000000803F${p00}`)),
+    'POLYGON ((0 0, 1 0, 1 1, 0 0))',
+  )
+  // Trailing bytes and other BLOBs are not decoded.
   assertEquals(spatialiteToText(spatialite(0, `01000000${p12}00`)), undefined)
   assertEquals(spatialiteToText(bytes('DEADBEEF')), undefined)
 })
@@ -157,9 +167,52 @@ test('geometry: SQL Server geometry and geography', () => {
     ),
     'LINESTRING EMPTY',
   )
-  // Curves (circular strings and the like) are not decoded.
+})
+
+test('geometry: SQL Server curves', () => {
+  const arc: ClrGeometry = {
+    srid: 0,
+    points: [pt(0, 0), pt(1, 1), pt(2, 0)],
+    figures: [{ attribute: 2, pointOffset: 0 }],
+    shapes: [{ parentOffset: -1, figureOffset: 0, type: 8 }],
+  }
+  assertEquals(clrGeometryToText(arc, false), 'CIRCULARSTRING (0 0, 1 1, 2 0)')
+  // Segments: first line, line, arc, line; each shares its first point with the one before.
+  const compound: ClrGeometry = {
+    srid: 0,
+    points: [pt(0, 0), pt(1, 1), pt(2, 0), pt(3, 1), pt(4, 0), pt(5, 0)],
+    figures: [{ attribute: 3, pointOffset: 0 }],
+    shapes: [{ parentOffset: -1, figureOffset: 0, type: 9 }],
+    segments: [{ type: 2 }, { type: 0 }, { type: 1 }, { type: 0 }],
+  }
   assertEquals(
-    clrGeometryToText({ ...polygon, shapes: [{ parentOffset: -1, figureOffset: 0, type: 8 }] }, false),
-    undefined,
+    clrGeometryToText(compound, false),
+    'COMPOUNDCURVE ((0 0, 1 1, 2 0), CIRCULARSTRING (2 0, 3 1, 4 0), (4 0, 5 0))',
   )
+  assertEquals(
+    clrGeometryToText({ ...arc, shapes: [{ parentOffset: -1, figureOffset: 0, type: 9 }] }, false),
+    'COMPOUNDCURVE (CIRCULARSTRING (0 0, 1 1, 2 0))',
+  )
+  const curvePolygon: ClrGeometry = {
+    srid: 0,
+    points: [pt(0, 0), pt(2, 2), pt(4, 0), pt(2, -2), pt(0, 0), pt(1, 0), pt(2, 1), pt(3, 0), pt(1, 0)],
+    figures: [
+      { attribute: 2, pointOffset: 0 },
+      { attribute: 1, pointOffset: 5 },
+    ],
+    shapes: [{ parentOffset: -1, figureOffset: 0, type: 10 }],
+  }
+  assertEquals(
+    clrGeometryToText(curvePolygon, false),
+    'CURVEPOLYGON (CIRCULARSTRING (0 0, 2 2, 4 0, 2 -2, 0 0), (1 0, 2 1, 3 0, 1 0))',
+  )
+  assertEquals(
+    clrGeometryToText(
+      { srid: 4326, points: [], figures: [], shapes: [{ parentOffset: -1, figureOffset: -1, type: 11 }] },
+      true,
+    ),
+    'SRID=4326;FULLGLOBE',
+  )
+  // Segments that do not fit the points: not decoded.
+  assertEquals(clrGeometryToText({ ...compound, segments: [{ type: 3 }] }, false), undefined)
 })
