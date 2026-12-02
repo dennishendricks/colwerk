@@ -31,7 +31,7 @@
 - `engine.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
 - `export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
-- `export/parquet.ts`: Parquet export through hyparquet-writer
+- `export/parquet.ts`: Parquet export through DuckDB's `COPY … (FORMAT parquet)`
 - `export/text.ts`: Text formats that write every batch as it arrives: CSV, JSON, NDJSON, Markdown and INSERT statements
 - `export/timestamp.ts`: Parsing of ISO dates and timestamps for the typed export formats (Parquet, XLSX)
 - `export/xlsx.ts`: XLSX: one sheet with inline strings (no shared-strings table, so a single pass is enough), written through a streaming deflate into a minimal ZIP container

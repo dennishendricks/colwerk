@@ -55,7 +55,7 @@
 - `api/vaults/unlock.post.ts`: POST /api/vaults/unlock
 - `api/workspace.get.ts`: GET /api/workspace; Open editor tabs per window, restored on the next start (see server/utils/workspace.ts)
 - `api/workspace.post.ts`: POST /api/workspace; Saves the open tabs of one window (see server/utils/workspace.ts)
-- `mcp/index.ts`
+- `mcp/index.ts`: The MCP server at /mcp (server/routes/mcp.ts): its tools, prompts and resources; every file below is listed here
 - `mcp/prompts/answer-question.ts`: MCP prompt answer-question: answer from the data with read-only queries, final query opened in the editor
 - `mcp/prompts/explain-relations.ts`: MCP prompt explain-relations: join paths of a schema
 - `mcp/prompts/explore-database.ts`: MCP prompt explore-database: overview of a database through the MCP tools
@@ -78,6 +78,7 @@
 - `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
 - `middleware/security.ts`
 - `plugins/csp.ts`
+- `routes/mcp.ts`: The MCP endpoint (definitions in server/mcp): one JSON-RPC message per POST, answered as JSON; no SSE stream, so GET and DELETE are refused
 - `utils/audit.ts`: exports recordAudit, getAudit, clearAudit, setAuditRetention
 - `utils/colwerk.ts`: exports store, workbench, closeSessions, dbCall, parseDatabase, parseSources, parseConnection, importSource
 - `utils/compare.ts`: exports runningCompares, compareDialect, parseSchemaRef, parseTableRef, parseKeys, parsePath
@@ -87,6 +88,7 @@
 - `utils/imports.ts`: exports startJob, progressOf, cancelJob, finishJob, parseSource, sourceDialect
 - `utils/masking.ts`: Masking options (core/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
 - `utils/mcp-inputs.ts`: Input fields and texts shared by the MCP tools; imported explicitly, since scripts/docs-data.ts loads the tools outside Nitro
+- `utils/mcp-server.ts`: MCP server (JSON-RPC over Streamable HTTP, stateless, JSON answers only): the definitions of server/mcp and the dispatch of one request to them
 - `utils/mcp.ts`: exports mcpRequest, QUERY_TIMEOUT_SECONDS, connectionOf, sessionId, audited, databasesOf, databaseOf, schemaOf, tablesOf, tableOf, +6 more
 - `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/settings.ts)
 - `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/tours.ts)
