@@ -7,9 +7,13 @@ export { quoteIdent }
 export const qualified = (dialect: SplitDialect, schema: string, name: string) =>
   `${quoteIdent(dialect, schema)}.${quoteIdent(dialect, name)}`
 
-/** String literal; MySQL assumes NO_BACKSLASH_ESCAPES is off (the default). */
+/**
+ * String literal. In MySQL a backslash means something else under NO_BACKSLASH_ESCAPES, so a string with one is
+ * written as hex with a character set introducer, which reads the same in both modes.
+ */
 export function stringLiteral(dialect: SplitDialect, s: string): string {
-  const quoted = `'${(dialect === 'mysql' ? s.replaceAll('\\', '\\\\') : s).replaceAll("'", "''")}'`
+  if (dialect === 'mysql' && s.includes('\\')) return `_utf8mb4 X'${Buffer.from(s).toString('hex')}'`
+  const quoted = `'${s.replaceAll("'", "''")}'`
   return dialect === 'mssql' ? `N${quoted}` : quoted
 }
 

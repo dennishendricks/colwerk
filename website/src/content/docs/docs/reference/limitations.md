@@ -47,7 +47,6 @@ SpatiaLite geometries are not decoded: they are shown as JSON and hex.
   [Schema compare](/docs/data/compare/#schema-compare)). Dropping a PostgreSQL view that other views depend on fails.
 - Data compare covers PostgreSQL, MySQL/MariaDB, SQL Server, SQLite and DuckDB and rejects array, spatial and nested
   columns.
-- MySQL sync scripts assume `NO_BACKSLASH_ESCAPES` is off.
 
 ## Import
 

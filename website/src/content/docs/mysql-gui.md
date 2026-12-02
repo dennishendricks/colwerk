@@ -66,7 +66,6 @@ engines, the same window also connects to PostgreSQL, SQL Server, ClickHouse, Du
 - A read-only connection runs `SET SESSION TRANSACTION READ ONLY`; temporary tables stay writable and a session can
   switch it off. For real protection, use a login with read permissions only.
 - A schema deploy script cannot be rolled back on MySQL, because MySQL cannot roll back structure changes.
-- Sync scripts assume that `NO_BACKSLASH_ESCAPES` is off.
 - Without the `PROCESS` privilege, the session monitor shows only your own sessions and no lock relations.
 - Windows needs the WebView2 Runtime and runs on x64. macOS builds are for Apple Silicon only; Linux is available as
   `.deb` packages.

@@ -53,5 +53,3 @@ The **Sync script** makes the target's rows equal to the source's: `DELETE` for 
 changed columns, `INSERT` for rows only in the source, in a transaction. Identity columns are handled (PostgreSQL
 `OVERRIDING SYSTEM VALUE`, SQL Server `IDENTITY_INSERT`). A script with more than 10,000 statements is not shown but
 saved to a file with **Save script …**.
-
-MySQL sync scripts assume that `NO_BACKSLASH_ESCAPES` is off (the default).
