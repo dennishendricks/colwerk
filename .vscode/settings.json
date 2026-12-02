@@ -1,4 +1,4 @@
 {
   // Formatting is done by `bun fmt` (pre-commit hook), which has no editor integration.
-  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" }
 }

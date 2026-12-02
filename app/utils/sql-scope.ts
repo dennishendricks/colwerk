@@ -111,7 +111,7 @@ export function tokenize(sql: string, dialect: SplitDialect): Token[] {
     }
     const kind = m && m[0].match(/^[#@$]*[\p{L}_]/u) ? 'word' : m ? 'literal' : 'punct'
     const text = m ? m[0] : sql.startsWith('::', i) ? '::' : ch
-    tokens.push({ kind: m && /^\$\{/.test(text) ? 'literal' : kind, text, from: i, to: i + text.length })
+    tokens.push({ kind: m && text.startsWith('${') ? 'literal' : kind, text, from: i, to: i + text.length })
     i += text.length
   }
   return tokens

@@ -39,7 +39,7 @@ const ssh2WithoutNative = {
 }
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/ui', '@nuxt/eslint'],
+  modules: ['@nuxt/ui'],
   $production: {
     nitro: {
       // Bundles the server dependencies instead of copying them to `.output/server/node_modules`, so the
@@ -118,8 +118,6 @@ export default defineNuxtConfig({
   },
   typescript: { strict: true },
   telemetry: false,
-  // Formatting is done by `bun fmt`.
-  eslint: { config: { stylistic: false } },
   // The app must work offline: bundle used icons into the client instead of fetching them.
   icon: { provider: 'none', clientBundle: { scan: true } },
 })
