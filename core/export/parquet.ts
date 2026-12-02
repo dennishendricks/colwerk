@@ -1,31 +1,31 @@
-// Parquet export through hyparquet-writer.
+// Parquet export through DuckDB's `COPY … (FORMAT parquet)`.
 import { createReadStream } from 'node:fs'
 import { type FileHandle, mkdtemp, open, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { ByteWriter, ParquetWriter } from 'hyparquet-writer'
+import { sqlDialects } from '../../engines/index.ts'
 import { cellText, uniqueNames } from '../values.ts'
 import { AppError, type CellValue, type ResultColumn } from '../types.ts'
 import type { Exporter, Write } from './common.ts'
 import { parseTimestamp } from './timestamp.ts'
 
-// Parquet needs its footer at the end and one type per column for the whole file, so rows are staged as
-// JSON lines in a temporary file (bounded memory) while each column is checked against its target type.
-// `finish` reads them back in row groups and encodes them with hyparquet-writer.
+// Parquet needs one type per column for the whole file, so rows are staged as JSON lines in a temporary file
+// (bounded memory) while each column is checked against its target type. `finish` converts them into a second file
+// of JSON lines with one text per value, which an in-memory DuckDB reads, casts and writes as Parquet.
 
-type SchemaElement = ConstructorParameters<typeof ParquetWriter>[0]['schema'][number]
+const { quoteIdent, stringLiteral } = sqlDialects.duckdb
 
-/** A Parquet column type and the conversion of a value into it; `undefined` = the value does not fit. */
+/** A DuckDB column type and the conversion of a value into text for it; `undefined` = the value does not fit. */
 interface Target {
-  element: Omit<SchemaElement, 'name'>
-  convert: (v: CellValue) => unknown
+  /** SQL of the typed value from the text column `c`. */
+  sql: (c: string) => string
+  convert: (v: CellValue) => string | undefined
 }
 
-const STRING: Target = {
-  element: { type: 'BYTE_ARRAY', converted_type: 'UTF8', logical_type: { type: 'STRING' } },
-  convert: cellText,
-}
+const cast = (type: string) => (c: string) => `${c}::${type}`
+
+const STRING: Target = { sql: (c) => c, convert: cellText }
 
 const BOOLEANS = new Map([
   ['true', true],
@@ -39,42 +39,32 @@ const BOOLEANS = new Map([
 function integer(bits: 16 | 32 | 64): Target {
   const limit = 2n ** BigInt(bits - 1)
   return {
-    element:
-      bits === 64 ? { type: 'INT64' } : bits === 32 ? { type: 'INT32' } : { type: 'INT32', converted_type: 'INT_16' },
+    sql: cast(bits === 64 ? 'BIGINT' : bits === 32 ? 'INTEGER' : 'SMALLINT'),
     convert: (v) => {
       const text = typeof v === 'number' || typeof v === 'string' ? String(v).trim() : ''
       if (!/^[+-]?\d+$/.test(text)) return undefined
       const n = BigInt(text)
-      if (n < -limit || n >= limit) return undefined
-      return bits === 64 ? n : Number(n)
+      return n < -limit || n >= limit ? undefined : String(n)
     },
   }
 }
 
 function float(type: 'FLOAT' | 'DOUBLE'): Target {
   return {
-    element: { type },
+    sql: cast(type),
     convert: (v) => {
-      if (typeof v === 'number') return v
+      if (typeof v === 'number') return String(v)
       if (typeof v !== 'string' || v.trim() === '') return undefined
-      return v === 'NaN' ? NaN : Number.isNaN(Number(v)) ? undefined : Number(v)
+      return v === 'NaN' ? 'NaN' : Number.isNaN(Number(v)) ? undefined : String(Number(v))
     },
   }
 }
 
-/** Converts to the unscaled integer; digits beyond the scale are rounded half away from zero. */
+/** Digits beyond the scale are rounded half away from zero. */
 function decimal(precision: number, scale: number): Target {
-  const type = precision <= 9 ? 'INT32' : precision <= 18 ? 'INT64' : 'FIXED_LEN_BYTE_ARRAY'
   const limit = 10n ** BigInt(precision)
   return {
-    element: {
-      type,
-      type_length: type === 'FIXED_LEN_BYTE_ARRAY' ? 16 : undefined,
-      converted_type: 'DECIMAL',
-      precision,
-      scale,
-      logical_type: { type: 'DECIMAL', precision, scale },
-    },
+    sql: cast(`DECIMAL(${precision},${scale})`),
     convert: (v) => {
       const m = (typeof v === 'number' ? v.toFixed(scale) : typeof v === 'string' ? v.trim() : '').match(
         /^([+-]?)(\d*)(?:\.(\d*))?$/,
@@ -84,7 +74,8 @@ function decimal(precision: number, scale: number): Target {
       let n = BigInt(int + frac.slice(0, scale).padEnd(scale, '0'))
       if (frac.length > scale && frac[scale]! >= '5') n++
       if (n >= limit) return undefined
-      return sign === '-' ? -n : n
+      const digits = String(n).padStart(scale + 1, '0')
+      return `${sign === '-' ? '-' : ''}${digits.slice(0, digits.length - scale)}${scale ? `.${digits.slice(-scale)}` : ''}`
     },
   }
 }
@@ -92,37 +83,37 @@ function decimal(precision: number, scale: number): Target {
 const MICROS_PER_DAY = 86_400_000_000n
 
 const DATE: Target = {
-  element: { type: 'INT32', converted_type: 'DATE', logical_type: { type: 'DATE' } },
+  sql: (c) => `(date '1970-01-01' + ${c}::INTEGER)`,
   convert: (v) => {
     const t = parseTimestamp(v)
-    return t && !t.time && !t.zone ? Number(t.micros / MICROS_PER_DAY) : undefined
+    return t && !t.time && !t.zone ? String(t.micros / MICROS_PER_DAY) : undefined
   },
 }
 
 const TIME: Target = {
-  element: { type: 'INT64', logical_type: { type: 'TIME', isAdjustedToUTC: false, unit: 'MICROS' } },
+  sql: (c) => `(time '00:00:00' + to_microseconds(${c}::BIGINT))`,
   convert: (v) => {
     const m = typeof v === 'string' ? v.match(/^(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?$/) : null
     if (!m || Number(m[1]) > 23 || Number(m[2]) > 59 || Number(m[3]) > 59) return undefined
-    return (
+    return String(
       BigInt((Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1_000_000n +
-      BigInt((m[4] ?? '').padEnd(6, '0').slice(0, 6))
+        BigInt((m[4] ?? '').padEnd(6, '0').slice(0, 6)),
     )
   },
 }
 
 function timestamp(utc: boolean): Target {
   return {
-    element: { type: 'INT64', logical_type: { type: 'TIMESTAMP', isAdjustedToUTC: utc, unit: 'MICROS' } },
+    sql: (c) => (utc ? `make_timestamp(${c}::BIGINT)::TIMESTAMPTZ` : `make_timestamp(${c}::BIGINT)`),
     convert: (v) => {
       const t = parseTimestamp(v)
-      return t && (utc || !t.zone) ? t.micros : undefined
+      return t && (utc || !t.zone) ? String(t.micros) : undefined
     },
   }
 }
 
 const UUID: Target = {
-  element: { type: 'FIXED_LEN_BYTE_ARRAY', type_length: 16, logical_type: { type: 'UUID' } },
+  sql: cast('UUID'),
   convert: (v) =>
     typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : undefined,
 }
@@ -134,8 +125,11 @@ function parquetTarget(type: string): Target | undefined {
   if (dec) return Number(dec[1]) <= 38 ? decimal(Number(dec[1]), Number(dec[2])) : undefined
   if (/^(bool|boolean|bit)$/.test(t)) {
     return {
-      element: { type: 'BOOLEAN' },
-      convert: (v) => (typeof v === 'boolean' ? v : BOOLEANS.get(String(v).toLowerCase())),
+      sql: cast('BOOLEAN'),
+      convert: (v) => {
+        const b = typeof v === 'boolean' ? v : BOOLEANS.get(String(v).toLowerCase())
+        return b === undefined ? undefined : String(b)
+      },
     }
   }
   if (/^(tinyint|smallint|int2|tiny|short|utinyint)$/.test(t)) return integer(16)
@@ -151,22 +145,6 @@ function parquetTarget(type: string): Target | undefined {
   }
   if (/^(uuid|uniqueidentifier)$/.test(t)) return UUID
   return undefined
-}
-
-/** Hands the buffered bytes to `write` after every row group and at the end. */
-class ChunkWriter extends ByteWriter {
-  constructor(private out: Write) {
-    super()
-  }
-
-  async flush() {
-    await this.out(this.getBytes().slice())
-    this.index = 0
-  }
-
-  override finish() {
-    return this.flush()
-  }
 }
 
 const ROW_GROUP = 100_000
@@ -201,33 +179,48 @@ export function parquetExporter(write: Write): Exporter {
       await file.close()
       const names = uniqueNames(columns.map((c) => c.name))
       const types = targets.map((t) => t ?? STRING)
-      const writer = new ParquetWriter({
-        writer: new ChunkWriter(write),
-        schema: [
-          { name: 'root', num_children: names.length },
-          ...names.map((name, i) => ({ name, repetition_type: 'OPTIONAL' as const, ...types[i]!.element })),
-        ],
-      })
-      let batch: CellValue[][] = []
-      const writeGroup = async () => {
-        await writer.write({
-          columnData: names.map((name, i) => ({
-            name,
-            data: batch.map((row) => (row[i] === null ? null : types[i]!.convert(row[i]!))),
-          })),
-          rowGroupSize: ROW_GROUP,
-        })
-        batch = []
+
+      // Values as texts in objects { c0, c1, … }, read by DuckDB as VARCHAR columns.
+      const texts = await open(join(dir, 'texts.jsonl'), 'w')
+      try {
+        let lines: string[] = []
+        for await (const line of createInterface({
+          input: createReadStream(join(dir, 'rows.jsonl')),
+          crlfDelay: Infinity,
+        })) {
+          const row = JSON.parse(line) as CellValue[]
+          lines.push(
+            JSON.stringify(Object.fromEntries(row.map((v, i) => [`c${i}`, v === null ? null : types[i]!.convert(v)]))),
+          )
+          if (lines.length === 10_000) {
+            await texts.write(`${lines.join('\n')}\n`)
+            lines = []
+          }
+        }
+        if (lines.length) await texts.write(`${lines.join('\n')}\n`)
+      } finally {
+        await texts.close()
       }
-      for await (const line of createInterface({
-        input: createReadStream(join(dir, 'rows.jsonl')),
-        crlfDelay: Infinity,
-      })) {
-        batch.push(JSON.parse(line))
-        if (batch.length === ROW_GROUP) await writeGroup()
+
+      const out = join(dir, 'out.parquet')
+      const source = `read_json(${stringLiteral(join(dir, 'texts.jsonl'))}, format = 'newline_delimited',
+        columns = {${names.map((_, i) => `c${i}: 'VARCHAR'`).join(', ')}}, maximum_object_size = 1073741824)`
+      const select = names.map((name, i) => `${types[i]!.sql(`c${i}`)} as ${quoteIdent(name)}`).join(', ')
+      const { loadDriver } = await import('../registry.ts')
+      const session = await (
+        await loadDriver('duckdb')
+      ).connect({ id: 'parquet-export', name: 'parquet-export', dialect: 'duckdb', file: ':memory:' })
+      try {
+        // TIMESTAMPTZ casts from TIMESTAMP in the session's time zone; the values are UTC.
+        await session.execute(`set timezone = 'UTC'`, { rowLimit: 1 })
+        await session.execute(
+          `copy (select ${select} from ${source}) to ${stringLiteral(out)} (format parquet, row_group_size ${ROW_GROUP})`,
+          { rowLimit: 1 },
+        )
+      } finally {
+        await session.close()
       }
-      if (batch.length) await writeGroup()
-      await writer.finish()
+      for await (const chunk of createReadStream(out)) await write(chunk as Uint8Array)
     },
     dispose: async () => {
       await staging?.then(
