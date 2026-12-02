@@ -59,7 +59,7 @@ function typeName(col: ColumnMeta): string {
 }
 
 // tedious delivers temporal values as Date in UTC (useUTC). Types without zone drop the trailing `Z`. Geometries
-// arrive parsed by mssql and are shown as WKT; curves keep the parsed form.
+// arrive parsed by mssql and are shown as WKT.
 function cell(value: unknown, type: string): CellValue {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const iso = value.toISOString()

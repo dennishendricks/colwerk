@@ -153,6 +153,41 @@ commit;
   )
 })
 
+test('PostgreSQL drops the views that depend on a changed one and creates them again, in dependency order', () => {
+  const v = (name: string, definition: string, dependsOn: string[] = []) => ({ name, definition, dependsOn })
+  const source = snapshot(
+    'tgt',
+    [],
+    [
+      v('top', 'select * from tgt.mid', ['mid']),
+      v('mid', 'select * from tgt.base', ['base']),
+      v('base', 'select 2 as x'),
+      v('fresh', 'select * from tgt.base', ['base']),
+    ],
+  )
+  const target = snapshot(
+    'tgt',
+    [],
+    [
+      v('top', 'select * from tgt.mid', ['mid']),
+      v('mid', 'select * from tgt.base', ['base']),
+      v('base', 'select 1 as x'),
+    ],
+  )
+  const statements = deploy('postgres', source, target)
+    .script.split('\n')
+    .filter((l) => l.startsWith('drop') || l.startsWith('create'))
+  assertEquals(statements, [
+    'drop view "tgt"."top";',
+    'drop view "tgt"."mid";',
+    'drop view "tgt"."base";',
+    'create view "tgt"."base" as',
+    'create view "tgt"."mid" as',
+    'create view "tgt"."top" as',
+    'create view "tgt"."fresh" as',
+  ])
+})
+
 const mysqlSource = snapshot('app', [
   table(
     'users',

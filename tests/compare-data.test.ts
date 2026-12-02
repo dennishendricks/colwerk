@@ -75,7 +75,9 @@ test('literals per dialect', () => {
   assertEquals(literal('postgres', '12345678901234567890', 'numeric(30,0)'), '12345678901234567890')
   assertEquals(literal('postgres', 'NaN', 'double precision'), `'NaN'::float8`)
   assertEquals(literal('postgres', "it's", 'text'), `'it''s'`)
-  assertEquals(literal('mysql', "a\\b'c", 'varchar(10)'), `'a\\\\b''c'`)
+  // Hex, so the script reads the same with and without NO_BACKSLASH_ESCAPES.
+  assertEquals(literal('mysql', "a\\b'c", 'varchar(10)'), `_utf8mb4 X'615c622763'`)
+  assertEquals(literal('mysql', "it's", 'varchar(10)'), `'it''s'`)
   assertEquals(literal('mssql', 'ä', 'nvarchar(10)'), `N'ä'`)
   assertEquals(literal('postgres', '0xdeadbeef', 'bytea'), `'\\xdeadbeef'::bytea`)
   assertEquals(literal('duckdb', '0xdeadbeef', 'BLOB'), `from_hex('deadbeef')`)

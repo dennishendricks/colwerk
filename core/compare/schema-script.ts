@@ -153,6 +153,51 @@ class Renderer {
   }
 }
 
+/** Views before those that depend on them (`dependsOn`); views without dependencies keep their order. */
+function dependencyOrder(views: SnapshotView[]): SnapshotView[] {
+  const byName = new Map(views.map((v) => [v.name, v]))
+  const ordered: SnapshotView[] = []
+  const seen = new Set<string>()
+  const visit = (v: SnapshotView) => {
+    if (seen.has(v.name)) return
+    seen.add(v.name)
+    for (const d of v.dependsOn ?? []) {
+      const dependency = byName.get(d)
+      if (dependency) visit(dependency)
+    }
+    ordered.push(v)
+  }
+  for (const v of views) visit(v)
+  return ordered
+}
+
+/**
+ * The views to drop and to create. PostgreSQL also drops changed views (CREATE OR REPLACE cannot change columns),
+ * and with a dropped view every view of the target that depends on it; those are created again from the source.
+ */
+function viewChanges(dialect: SplitDialect, views: Change<SnapshotView>[]) {
+  const dropped = new Set(
+    views
+      .filter((v) => v.status === 'removed' || (dialect === 'postgres' && v.status === 'changed'))
+      .map((v) => v.name),
+  )
+  for (let grown = true; grown;) {
+    grown = false
+    for (const v of views) {
+      if (v.target && !dropped.has(v.name) && v.target.dependsOn?.some((d) => dropped.has(d))) {
+        dropped.add(v.name)
+        grown = true
+      }
+    }
+  }
+  const drop = dependencyOrder(views.filter((v) => dropped.has(v.name)).map((v) => v.target!)).reverse()
+  const created = views.filter(
+    (v) => v.source && (v.status === 'added' || v.status === 'changed' || dropped.has(v.name)),
+  )
+  const replaced = new Set(created.filter((v) => v.status === 'changed' && !dropped.has(v.name)).map((v) => v.name))
+  return { drop, create: dependencyOrder(created.map((v) => v.source!)), replaced }
+}
+
 const parts = (part: PartDiff['part'], changes: Change<unknown>[]): PartDiff[] =>
   changes.filter((c) => c.status !== 'same').map((c) => ({ part, name: c.name, status: c.status }))
 
@@ -210,10 +255,9 @@ export function deployScript(
       statements.push(r.dropConstraint(t.name, c.target!))
     }
   }
-  // 2. Views that go away; PostgreSQL also drops changed ones (CREATE OR REPLACE cannot change columns).
-  for (const v of diff.views.filter(is(...(dialect === 'postgres' ? ['removed', 'changed'] : ['removed'])))) {
-    statements.push(r.dropView(v.name))
-  }
+  // 2. Views that go away (see viewChanges), dependents first.
+  const views = viewChanges(dialect, diff.views)
+  for (const v of views.drop) statements.push(r.dropView(v.name))
   // 3. Indexes and other constraints that go away or change.
   for (const t of existing) {
     for (const i of t.indexes.filter(is('removed', 'changed'))) statements.push(r.dropIndex(t.name, i.name))
@@ -251,10 +295,8 @@ export function deployScript(
       statements.push(r.addConstraint(t.name, c.source!))
     }
   }
-  // 9. Views that are new or changed.
-  for (const v of diff.views.filter(is('added', 'changed'))) {
-    statements.push(r.createView(v.source!, v.status === 'changed' && dialect !== 'postgres'))
-  }
+  // 9. Views that are new, changed or were dropped with a view they depend on; dependencies first.
+  for (const v of views.create) statements.push(r.createView(v, views.replaced.has(v.name)))
 
   const header = `-- Deploy ${source.schema} → ${target.schema} (Colwerk)`
   if (!statements.length) return { objects, script: `${header}\n-- No differences\n` }

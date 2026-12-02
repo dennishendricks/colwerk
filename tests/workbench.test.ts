@@ -69,6 +69,23 @@ test('load more appends the next page of a truncated result', async () => {
   await wb.closeAll()
 })
 
+test('load more reads on in the stream of the previous page instead of running the statement again', async () => {
+  const wb = workbench({ id: 'wb-cursor', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  await wb.execute('tab', 'wb-cursor', 'create sequence s', 10, 10)
+  // Each run of the statement draws new numbers from the sequence.
+  const sql = `select nextval('s') as v from range(30)`
+  const first = await wb.loadMore('tab', 'wb-cursor', sql, 0, 10, 10)
+  const second = await wb.loadMore('tab', 'wb-cursor', sql, 10, 10, 10)
+  assertEquals(Number(second.rows[0]![0]), Number(first.rows.at(-1)![0]) + 1)
+  assert(second.truncated)
+  // Another statement closes the cursor; the next page runs the statement again.
+  await wb.execute('tab', 'wb-cursor', 'select 1', 10, 10)
+  const third = await wb.loadMore('tab', 'wb-cursor', sql, 20, 10, 10)
+  assert(Number(third.rows[0]![0]) > Number(second.rows.at(-1)![0]) + 1)
+  assert(!third.truncated)
+  await wb.closeAll()
+})
+
 test('load more refuses statements that are not read-only', async () => {
   const wb = workbench({ id: 'wb-more-write', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   await wb.execute('tab', 'wb-more-write', 'create table t (id int)', 10, 10)

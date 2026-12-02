@@ -37,6 +37,8 @@ const cases: Case[] = [
             `create table ${s}.only_src (id integer primary key)`,
             `create view ${s}.v as select id, name from ${s}.parent`,
           ]),
+      // Unchanged, but depends on the changed view: dropped with it and created again.
+      `create view ${s}.w as select id from ${s}.v`,
     ],
     cleanup: (s) => [`drop schema if exists ${s} cascade`],
   },
@@ -116,6 +118,7 @@ for (const c of cases) {
         'table:only_src': 'added',
         'table:only_tgt': 'removed',
         'view:v': 'changed',
+        ...(c.dialect === 'postgres' && { 'view:w': 'same' }),
       })
       assert(result.script.includes('only_tgt'), result.script)
       await apply(result.script)
@@ -129,7 +132,8 @@ for (const c of cases) {
       assert(again.script.includes('No differences'), again.script)
 
       // Data: the tables have equal structure now.
-      await run(`insert into cmp_src.parent (name) values ('a'), ('b'), ('c'), ('d''e')`)
+      // A backslash: MySQL sync scripts must not depend on NO_BACKSLASH_ESCAPES.
+      await run(`insert into cmp_src.parent (name) values ('a'), ('b'), ('c'), ('d''e\\\\f')`)
       await run(`insert into cmp_tgt.parent (name) values ('a'), ('b'), ('x'), ('y'), ('z')`)
       await run(`delete from cmp_tgt.parent where id = 2`)
       const data = await compareData(

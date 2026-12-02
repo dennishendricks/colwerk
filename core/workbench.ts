@@ -7,7 +7,6 @@ import { dmlKind, dryRunDialects } from './sql-dml.ts'
 import { DEFAULT_SCAN_ROWS, type PlanWarning, planCheckDialects } from './plan-check.ts'
 import {
   AppError,
-  type CellValue,
   type ConnectionConfig,
   DbError,
   type IntrospectRequest,
@@ -21,6 +20,7 @@ import {
 } from './types.ts'
 import { editDialects } from './table-edit.ts'
 import type { PlanFormat } from './dialect.ts'
+import { type Page, PageCursor } from './page-cursor.ts'
 import { explainPlan, planScans } from './plans.ts'
 import { CONNECTION_LOST, withTimeout } from './session-utils.ts'
 import { sqlDialect, sqlDialects } from '../engines/index.ts'
@@ -35,6 +35,10 @@ const PLAN_CHECK_STATEMENTS = 10
 const PING_AFTER_MS = 30_000
 const PING_TIMEOUT_MS = 5_000
 
+// A result's stream held open for its next page (`loadMore`) is closed after this long without one. Below
+// PING_AFTER_MS, and below MySQL's default `net_write_timeout` (60 s), after which the server drops the statement.
+const CURSOR_IDLE_MS = 20_000
+
 interface TabSession {
   connectionId: string
   database?: string
@@ -46,6 +50,8 @@ interface TabSession {
   transaction?: TransactionState
   /** Opened in place of a session found lost; reported once by `execute`. */
   reconnected?: boolean
+  /** The stream of the result `loadMore` read last, held open for its next page; closed by any other use. */
+  cursor?: PageCursor
 }
 
 /**
@@ -240,8 +246,9 @@ export class Workbench {
   }
 
   /**
-   * The `rowLimit` rows after the first `offset` ones of a single read-only statement: it runs again in the tab's
-   * session (`stream`), which is aborted once they are read. Without ORDER BY the order may differ from the first run.
+   * The `rowLimit` rows after the first `offset` ones of a single read-only statement. The stream of the previous page
+   * is read on if it ended at `offset` and nothing else ran in the tab since; otherwise the statement runs again in the
+   * tab's session and its first `offset` rows are skipped (without ORDER BY the order may differ from the first run).
    */
   async loadMore(
     tabId: string,
@@ -251,38 +258,31 @@ export class Workbench {
     rowLimit: number,
     timeoutSeconds: number,
     database?: string,
-  ): Promise<{ rows: CellValue[][]; truncated: boolean }> {
+  ): Promise<Page> {
     // Running the statement again must not repeat side effects.
     if (!isReadOnlyStatement(sql, sqlDialect((await this.resolveConfig(connectionId)).dialect))) {
       throw new AppError('loadMoreReadOnly', 'More rows can only be loaded for a single read-only statement.')
     }
-    const rows: CellValue[][] = []
-    let skip = offset
-    let truncated = false
-    await this.runTab(tabId, connectionId, database, (s) =>
-      withTimeout(s, timeoutSeconds, () =>
-        s
-          .stream(sql, {
-            columns() {},
-            async rows(chunk) {
-              const start = Math.min(skip, chunk.length)
-              skip -= start
-              for (const row of chunk.slice(start)) {
-                if (rows.length === rowLimit) {
-                  truncated = true
-                  // Rejecting aborts the statement: the rows after this page are not needed.
-                  throw new Error('page complete')
-                }
-                rows.push(row)
-              }
-            },
-          })
-          .catch((e) => {
-            if (!truncated) throw e
-          }),
-      ),
+    return this.runTab(
+      tabId,
+      connectionId,
+      database,
+      async (s, tab, kept) => {
+        const cursor = kept ?? new PageCursor(s, sql, offset, rowLimit)
+        try {
+          const page = await withTimeout(s, timeoutSeconds, () => cursor.next(rowLimit))
+          if (page.truncated) {
+            tab.cursor = cursor
+            cursor.closeWhenIdle(CURSOR_IDLE_MS)
+          } else await cursor.close()
+          return page
+        } catch (e) {
+          await cursor.close()
+          throw e
+        }
+      },
+      (c) => !c.closed && c.sql === sql && c.offset === offset,
     )
-    return { rows, truncated }
   }
 
   /**
@@ -333,12 +333,14 @@ export class Workbench {
   /**
    * Runs `fn` in the tab's session, opened on first use. A session idle for a while is pinged first: if it is lost,
    * a new one takes its place, unless a transaction was open; then the error says the transaction is gone.
+   * The tab's open cursor is closed first, unless `reuse` accepts it; then `fn` gets it.
    */
   private async runTab<T>(
     tabId: string,
     connectionId: string,
     database: string | undefined,
-    fn: (s: Session, tab: TabSession) => Promise<T>,
+    fn: (s: Session, tab: TabSession, cursor?: PageCursor) => Promise<T>,
+    reuse?: (cursor: PageCursor) => boolean,
   ): Promise<T> {
     let tab = this.tabs.get(tabId)
     if (tab && (tab.connectionId !== connectionId || tab.database !== database)) {
@@ -349,9 +351,14 @@ export class Workbench {
     if (tab.busy) throw new AppError('busy', 'A statement is already running in this tab.')
     tab.busy = true
     try {
+      const cursor = tab.cursor
+      tab.cursor = undefined
+      const kept = cursor && reuse?.(cursor) ? cursor : undefined
+      if (cursor && !kept) await cursor.close()
       let session = await tab.session
       // A failed transaction refuses the ping on Postgres and DuckDB; it is rolled back first anyway.
       if (
+        !kept &&
         Date.now() - tab.usedAt > PING_AFTER_MS &&
         tab.transaction !== 'failed' &&
         !(await this.alive(session, connectionId))
@@ -370,7 +377,7 @@ export class Workbench {
         tab.reconnected = true
         session = await tab.session
       }
-      return await fn(session, tab)
+      return await fn(session, tab, kept)
     } catch (e) {
       if (CONNECTION_LOST.has((e as DbError).code ?? '')) await this.closeTab(tabId)
       throw e
@@ -450,6 +457,7 @@ export class Workbench {
     const tab = this.tabs.get(tabId)
     if (!tab) return
     this.tabs.delete(tabId)
+    await tab.cursor?.close()
     await tab.session.then(
       (s) => s.close(),
       () => {},

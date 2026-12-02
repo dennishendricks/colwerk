@@ -48,7 +48,7 @@
 - `api/tabs/[id]/execute.post.ts`: POST /api/tabs/:id/execute
 - `api/tabs/[id]/explain.post.ts`: POST /api/tabs/:id/explain
 - `api/tabs/[id]/export.post.ts`: POST /api/tabs/:id/export
-- `api/tabs/[id]/load-more.post.ts`: POST /api/tabs/:id/load-more; The next rows of a truncated result: the statement runs again in the tab's session (see Workbench.loadMore)
+- `api/tabs/[id]/load-more.post.ts`: POST /api/tabs/:id/load-more; The next rows of a truncated result, read on from the previous page or by running it again (Workbench.loadMore)
 - `api/tabs/[id]/plan-check.post.ts`: POST /api/tabs/:id/plan-check
 - `api/tours.get.ts`: GET /api/tours; Status of the guided tours (see server/utils/tours.ts)
 - `api/tours.post.ts`: POST /api/tours; Sets the status of one guided tour; answers with the states of all tours
