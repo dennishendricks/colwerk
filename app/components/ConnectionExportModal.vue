@@ -1,3 +1,4 @@
+<!-- Saves the selected connections without secrets as a file to share -->
 <script setup lang="ts">
 // Saves the selected connections without secrets as a file to share; ConnectionImportModal reads it again.
 const open = defineModel<boolean>('open', { default: false })

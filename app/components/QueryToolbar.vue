@@ -1,3 +1,4 @@
+<!-- Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout -->
 <script setup lang="ts">
 // Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */

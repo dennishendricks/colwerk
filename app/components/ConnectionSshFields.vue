@@ -1,3 +1,4 @@
+<!-- SSH tunnel settings of the connection dialog, for the dialects that can connect through one -->
 <script setup lang="ts">
 // SSH tunnel settings of the connection dialog, for the dialects that can connect through one
 import type { ConnectionInput } from '#core'

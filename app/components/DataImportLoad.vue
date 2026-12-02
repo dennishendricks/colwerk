@@ -1,3 +1,4 @@
+<!-- Step 3 of the data import wizard: load options, then the progress and the summary of the import -->
 <script setup lang="ts">
 // Step 3 of the data import wizard: load options, then the progress and the summary of the import
 import type { DataImport } from '~/composables/data-import'

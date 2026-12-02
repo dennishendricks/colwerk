@@ -1,3 +1,4 @@
+<!-- Popover editor of one grid cell at a time, anchored at the cell -->
 <script setup lang="ts">
 // Popover editor of one grid cell at a time, anchored at the cell; the grid calls `open` and receives `apply`.
 import type { EditTarget, EditValue } from '~/utils/table-edit'

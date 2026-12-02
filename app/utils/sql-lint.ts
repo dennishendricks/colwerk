@@ -1,3 +1,4 @@
+// Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE
 import { analyse, columnsOf, findTable, scopeOf, blockAt, visibleName, type SchemaModel } from './sql-scope.ts'
 import type { SplitDialect } from './sql-split.ts'
 import { sqlDialects } from '../../engines/index.ts'

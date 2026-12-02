@@ -1,3 +1,4 @@
+// Nuxt UI theme: brand colors, the primary button and modals that grow from their trigger
 export default defineAppConfig({
   ui: {
     colors: { primary: 'brand', neutral: 'stone' },

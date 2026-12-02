@@ -1,3 +1,4 @@
+<!-- A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations -->
 <script setup lang="ts">
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'

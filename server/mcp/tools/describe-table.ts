@@ -1,3 +1,4 @@
+// MCP tool describe-table: columns, keys, indexes and comments of up to 20 tables, with masked columns flagged
 import { maskMethodOf } from '#core'
 import { z } from 'zod'
 import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'

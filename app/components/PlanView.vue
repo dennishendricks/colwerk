@@ -1,3 +1,4 @@
+<!-- Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints -->
 <script setup lang="ts">
 import type { PlanFormat } from '#core'
 

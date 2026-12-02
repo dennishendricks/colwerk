@@ -1,3 +1,4 @@
+// Colwerk's web pages and opening a URL in the browser, also from the desktop app
 import { openUrl as openExternal } from '@tauri-apps/plugin-opener'
 import { isDesktop } from './desktop'
 

@@ -1,3 +1,4 @@
+// Schema tree state, loaded lazily per level and per connection and database
 /* eslint-disable @typescript-eslint/no-dynamic-delete -- the reactive records below are keyed maps; deleting entries is intended. */
 import type {
   CheckInfo,

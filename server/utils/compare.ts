@@ -1,3 +1,4 @@
+// Shared by the compare routes: running data compares to cancel and validation of their request bodies
 import { isAbsolute } from 'node:path'
 import type { SchemaRef, SplitDialect, TableRef } from '#core'
 

@@ -1,3 +1,5 @@
+// Microsoft Entra ID login for Azure databases: credentials (secret, default chain, browser) cached per login, and
+// their access tokens
 import type { TokenCredential } from '@azure/identity'
 import { isLoginForbidden } from '../login.ts'
 import { AppError, type ConnectionConfig } from '../types.ts'

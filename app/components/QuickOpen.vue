@@ -1,3 +1,4 @@
+<!-- Command palette to find a table or view of the connection and open it -->
 <script setup lang="ts">
 import type { CommandPaletteGroup } from '@nuxt/ui'
 

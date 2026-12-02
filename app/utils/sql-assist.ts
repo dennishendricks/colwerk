@@ -1,3 +1,4 @@
+// CodeMirror completion and linting for the editor, from the analysis in sql-scope.ts
 import { type CompletionSource, snippetCompletion } from '@codemirror/autocomplete'
 import { syntaxTree } from '@codemirror/language'
 import { type Diagnostic, linter } from '@codemirror/lint'

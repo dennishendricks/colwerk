@@ -1,3 +1,4 @@
+// Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
 import type { ConnectionInput, ConnectionSummary, Dialect, DriverStatus } from '#core'
 import { forgetSchemas } from './schema'
 import { forgetTransactions, hasOpenTransaction } from './tabs'

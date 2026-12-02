@@ -1,3 +1,4 @@
+<!-- Step 1 of the data import wizard: a file or a table or query of a connection as source -->
 <script setup lang="ts">
 // Step 1 of the data import wizard: a file or a table or query of a connection as source
 import type { DataImport } from '~/composables/data-import'

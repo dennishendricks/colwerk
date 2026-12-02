@@ -1,3 +1,4 @@
+// The UI languages and the chosen one, kept in a cookie
 /** The languages of the UI strings (i18n/locales). */
 export type Locale = 'de' | 'en'
 

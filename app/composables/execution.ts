@@ -1,3 +1,4 @@
+// Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
 import type { CellValue, ExportFormat, PlanFormat, QueryResult, TransactionState } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'

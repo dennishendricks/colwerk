@@ -1,3 +1,4 @@
+<!-- Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing -->
 <script setup lang="ts">
 import type { TableRow } from '@nuxt/ui'
 import type { CellValue, ResultColumn, ResultSet } from '#core'

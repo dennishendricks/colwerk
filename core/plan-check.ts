@@ -1,3 +1,4 @@
+// Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
 import type { CellValue, ResultSet } from './types.ts'
 
 /** Default `scanRowThreshold`. */

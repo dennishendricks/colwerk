@@ -1,3 +1,4 @@
+<!-- SVG entity-relationship diagram of a laid-out model, with pan, zoom and double-click to open a table -->
 <script setup lang="ts">
 import { ER_BOX, type ErEdge, type ErLayout, type ErNode } from '~/utils/er-model'
 

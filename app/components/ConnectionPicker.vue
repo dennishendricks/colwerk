@@ -1,3 +1,4 @@
+<!-- Sidebar popover to pick the active connection, grouped, with actions to add, edit, import and export -->
 <script setup lang="ts">
 import type { ConnectionSummary } from '#core'
 

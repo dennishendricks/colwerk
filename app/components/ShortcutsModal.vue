@@ -1,3 +1,4 @@
+<!-- Lists the keyboard shortcuts of app/utils/shortcuts.ts -->
 <script setup lang="ts">
 const open = defineModel<boolean>('open', { default: false })
 

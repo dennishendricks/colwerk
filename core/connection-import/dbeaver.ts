@@ -1,3 +1,5 @@
+// Connection import from DBeaver: its data-sources*.json files, user and password decrypted from
+// credentials-config.json
 import { Buffer } from 'node:buffer'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'

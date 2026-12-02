@@ -1,3 +1,5 @@
+<!-- The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and
+     about -->
 <script setup lang="ts">
 // The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
 const emit = defineEmits<{ compare: []; history: []; mcp: []; shortcuts: []; settings: []; about: [] }>()

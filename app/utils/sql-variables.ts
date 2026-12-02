@@ -1,3 +1,4 @@
+// Query variables `${name}`: finding and substituting them before a query runs
 import { literalEnd, type SplitDialect } from '../../core/sql-split.ts'
 
 // Query variables `${name}`, replaced by text the user enters before a query runs.

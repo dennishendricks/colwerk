@@ -1,3 +1,4 @@
+// Calls to /api with the session token, error messages in the UI's language and server-sent events
 const TOKEN_KEY = 'colwerk-token'
 
 /** Reads the session token from `#token=…` (also in the desktop app, see src-tauri) and keeps it for reloads. */

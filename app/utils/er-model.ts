@@ -1,3 +1,4 @@
+// Entity-relationship model of tables and foreign keys: Mermaid and DBML text, and a layered layout for the SVG
 import type { ColumnInfo, ForeignKeyInfo } from '../../core/types.ts'
 
 // Entity-relationship model of tables and foreign keys: Mermaid and DBML text, and a layered layout for the SVG.

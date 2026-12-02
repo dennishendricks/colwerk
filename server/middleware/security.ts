@@ -1,3 +1,4 @@
+// Request checks: local Host and same Origin, the session token for /api and the MCP token for /mcp
 import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 import process from 'node:process'

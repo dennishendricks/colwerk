@@ -1,3 +1,4 @@
+// Node TLS options of a connection (CA file, certificate check, server name), shared by the drivers
 import { readFile } from 'node:fs/promises'
 import { AppError, type ConnectionConfig } from '../types.ts'
 

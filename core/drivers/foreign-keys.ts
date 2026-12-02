@@ -1,3 +1,4 @@
+// Groups the per-column foreign key rows of catalog queries into one entry per foreign key, for the drivers
 import type { ForeignKeyInfo } from '../types.ts'
 
 /** One row per FK column, in column order. */

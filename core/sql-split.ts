@@ -1,3 +1,5 @@
+// Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or
+// SELECT
 import { type SplitDialect, sqlDialects } from '../engines/index.ts'
 
 export type { SplitDialect }

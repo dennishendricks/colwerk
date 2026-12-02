@@ -1,3 +1,4 @@
+// Update check: installs a newer release in the desktop app, otherwise offers the release page
 import { invoke } from '@tauri-apps/api/core'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'

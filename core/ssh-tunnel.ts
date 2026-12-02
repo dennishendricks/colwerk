@@ -1,3 +1,4 @@
+// SSH tunnel to a database: forwards a local port through the SSH server, trusting host keys on first use
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'

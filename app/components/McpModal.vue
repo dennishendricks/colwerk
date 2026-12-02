@@ -1,3 +1,4 @@
+<!-- MCP setup dialog: how to configure MCP clients with the bridge command, and a link to the audit log -->
 <script setup lang="ts">
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ audit: [] }>()

@@ -1,3 +1,4 @@
+// Exports diagnostics of the desktop app (version, system, logs) to a file for a bug report
 import { invoke } from '@tauri-apps/api/core'
 
 /**

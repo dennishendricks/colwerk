@@ -1,3 +1,4 @@
+// Finds the tables a query names after FROM, JOIN, UPDATE and INTO
 import { maskLiterals, type SplitDialect } from './sql-split.ts'
 
 export interface TableRef {

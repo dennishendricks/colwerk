@@ -1,3 +1,4 @@
+<!-- One side of a compare: connection, database, schema and optionally table -->
 <script setup lang="ts">
 import type { Dialect } from '#core'
 

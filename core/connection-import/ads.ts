@@ -1,3 +1,4 @@
+// Connection import from Azure Data Studio: its settings.json (JSON with comments), connections and their groups
 import type { ConnectionConfig } from '../types.ts'
 import type { ImportNote, ImportResult } from './index.ts'
 import { sslModes } from './dbt.ts'

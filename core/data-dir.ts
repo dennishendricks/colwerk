@@ -1,3 +1,4 @@
+// Default data directory per platform (connections, settings, history), overridable with COLWERK_DATA_DIR
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'

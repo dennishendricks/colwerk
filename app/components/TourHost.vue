@@ -1,3 +1,4 @@
+<!-- Runs a guided tour: the popover of the current step over the spotlight -->
 <script setup lang="ts">
 // Runs a guided tour: the popover of the current step (useTour) over the spotlight. Mounted (and loaded) only while
 // the tour runs, one instance per tour (app.vue).

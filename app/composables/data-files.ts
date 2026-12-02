@@ -1,3 +1,4 @@
+// Data files and URLs queried through a files connection (DuckDB), each opened in a new tab
 import { fileFormat, isRemote } from '~~/core/file-formats.ts'
 import { forgetSchemas } from './schema'
 

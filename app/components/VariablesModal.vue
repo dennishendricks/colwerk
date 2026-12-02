@@ -1,3 +1,4 @@
+<!-- Dialog for the values of a query's `${name}` variables before it runs -->
 <script setup lang="ts">
 // Dialog for the values of a query's `${name}` variables, open while `variablePrompt` belongs to the tab
 defineProps<{ tabId: string }>()

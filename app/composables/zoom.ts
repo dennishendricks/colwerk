@@ -1,3 +1,4 @@
+// Font size of the editor and the result grid, kept in a cookie
 const DEFAULT_SIZE = 13
 const MIN_SIZE = 10
 const MAX_SIZE = 24

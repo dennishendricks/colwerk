@@ -1,3 +1,4 @@
+// MCP tool open-query: opens a query in a new editor tab without running it
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 

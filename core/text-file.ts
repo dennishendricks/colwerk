@@ -1,3 +1,4 @@
+// Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
 /** Decodes the bytes of a text file by its byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8; drops the mark. */
 export function decodeText(bytes: Uint8Array): string {
   const [a, b, c] = bytes

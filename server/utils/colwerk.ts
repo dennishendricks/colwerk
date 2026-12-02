@@ -1,3 +1,4 @@
+// Server singletons (connection store, workbench), dbCall error mapping and validation of connection request bodies
 import {
   AppError,
   type ConnectionAuth,

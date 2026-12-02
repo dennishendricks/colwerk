@@ -2,77 +2,77 @@
 
 # app/ file index
 
-- `app.config.ts`
-- `app.vue`
-- `components/AboutModal.vue`
-- `components/AuditModal.vue`
-- `components/CloseTabsModal.vue`
-- `components/CompareData.vue`
-- `components/CompareModal.vue`
-- `components/CompareSchema.vue`
-- `components/CompareScript.vue`
-- `components/CompareSide.vue`
-- `components/ConnectionAdvancedFields.vue`
-- `components/ConnectionColorPicker.vue`
-- `components/ConnectionExportModal.vue`
-- `components/ConnectionFileFields.vue`
-- `components/ConnectionImportModal.vue`
-- `components/ConnectionMcpLogin.vue`
-- `components/ConnectionModal.vue`
-- `components/ConnectionPicker.vue`
-- `components/ConnectionSshFields.vue`
-- `components/DataImportLoad.vue`
-- `components/DataImportModal.vue`
-- `components/DataImportSource.vue`
-- `components/DataImportTarget.vue`
-- `components/DatabasePicker.vue`
-- `components/EditorTabs.vue`
-- `components/EmptyState.vue`
-- `components/ErDiagram.vue`
-- `components/ErDiagramModal.vue`
-- `components/FileQueryModals.vue`
-- `components/GridCellDetail.vue`
-- `components/GridCellEditor.vue`
-- `components/GridColumnFilter.vue`
-- `components/GridRecordView.vue`
-- `components/GridReviewModal.vue`
-- `components/HistoryModal.vue`
-- `components/McpModal.vue`
-- `components/PlanView.vue`
-- `components/QueryPanel.vue`
-- `components/QueryRunModals.vue`
-- `components/QueryToolbar.vue`
-- `components/QuickOpen.vue`
-- `components/ResultExportBar.vue`
-- `components/ResultGrid.vue`
-- `components/ResultSwitcher.vue`
+- `app.config.ts`: Nuxt UI theme: brand colors, the primary button and modals that grow from their trigger
+- `app.vue`: The main window: sidebar with connection and schema tree, editor tabs, and the modals and menu actions around them
+- `components/AboutModal.vue`: About dialog: version and links to the website and the repository
+- `components/AuditModal.vue`: Audit log of MCP tool calls: filters, entries with their SQL, retention and clearing
+- `components/CloseTabsModal.vue`: Confirms closing tabs that would lose an unsaved query or roll back an open transaction
+- `components/CompareData.vue`: Data compare of two tables: choice of sides and key columns, the differing rows and the sync script
+- `components/CompareModal.vue`: Compare dialog with the tabs schema compare and data compare
+- `components/CompareSchema.vue`: Schema compare of two schemas: choice of sides, the differences and the deploy script
+- `components/CompareScript.vue`: The generated script of a compare, to copy or open in a tab of the target
+- `components/CompareSide.vue`: One side of a compare: connection, database, schema and optionally table
+- `components/ConnectionAdvancedFields.vue`: More options of the connection dialog: login details, the engine's optional fields, SSH tunnel, TLS and MCP login
+- `components/ConnectionColorPicker.vue`: Picks the color that marks a connection, or none
+- `components/ConnectionExportModal.vue`: Saves the selected connections without secrets as a file to share
+- `components/ConnectionFileFields.vue`: Source fields of the connection dialog for engines without a server: data files and URLs, a folder or a database file
+- `components/ConnectionImportModal.vue`: Connection import from other tools or a file: source selection, preview with notes, and the import
+- `components/ConnectionMcpLogin.vue`: MCP login of the connection dialog: the database login the MCP tools use instead of the connection's own
+- `components/ConnectionModal.vue`: Connection dialog: create, edit, test and delete a connection, and install a missing driver
+- `components/ConnectionPicker.vue`: Sidebar popover to pick the active connection, grouped, with actions to add, edit, import and export
+- `components/ConnectionSshFields.vue`: SSH tunnel settings of the connection dialog, for the dialects that can connect through one
+- `components/DataImportLoad.vue`: Step 3 of the data import wizard: load options, then the progress and the summary of the import
+- `components/DataImportModal.vue`: Data import wizard: source, then target and column mapping, then load
+- `components/DataImportSource.vue`: Step 1 of the data import wizard: a file or a table or query of a connection as source
+- `components/DataImportTarget.vue`: Step 2 of the data import wizard: preview, target table (existing or new) and column mapping
+- `components/DatabasePicker.vue`: Sidebar select of the active connection's database, for engines that can switch databases
+- `components/EditorTabs.vue`: The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs
+- `components/EmptyState.vue`: Shown without an open tab: start actions and the recent queries of the connection
+- `components/ErDiagram.vue`: SVG entity-relationship diagram of a laid-out model, with pan, zoom and double-click to open a table
+- `components/ErDiagramModal.vue`: ER diagram dialog for a schema or one table and its neighbors, with Mermaid and DBML export
+- `components/FileQueryModals.vue`: Dialog for the URL of a remote data file to query (opened through `urlPromptOpen` of composables/data-files.ts)
+- `components/GridCellDetail.vue`: Modal with the full value of one grid cell and a button to copy it
+- `components/GridCellEditor.vue`: Popover editor of one grid cell at a time, anchored at the cell
+- `components/GridColumnFilter.vue`: Popover with the text filter of one grid column, anchored at the column's header button
+- `components/GridRecordView.vue`: Slideover with one row of the result grid as a form, with previous and next row
+- `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
+- `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
+- `components/McpModal.vue`: MCP setup dialog: how to configure MCP clients with the bridge command, and a link to the audit log
+- `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
+- `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
+- `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
+- `components/QueryToolbar.vue`: Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
+- `components/QuickOpen.vue`: Command palette to find a table or view of the connection and open it
+- `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
+- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing
+- `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
 - `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
-- `components/SecretInput.vue`
-- `components/SessionMonitorModal.vue`
-- `components/SettingsModal.vue`
-- `components/ShortcutsModal.vue`
-- `components/SqlEditor.vue`
-- `components/StoredPasswordField.vue`
-- `components/TabBarActions.vue`
-- `components/TourHost.vue`
-- `components/TourSpotlight.vue`
-- `components/UnlockModal.vue`
-- `components/VariablesModal.vue`
+- `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
+- `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
+- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once
+- `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
+- `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
+- `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
+- `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
+- `components/TourHost.vue`: Runs a guided tour: the popover of the current step over the spotlight
+- `components/TourSpotlight.vue`: Dims the window around the element a tour step points to
+- `components/UnlockModal.vue`: Asks for the master password (or access token) of a locked password manager
+- `components/VariablesModal.vue`: Dialog for the values of a query's `${name}` variables before it runs
 - `composables/connection-form.ts`: State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the payload to save
-- `composables/connections.ts`: exports useConnections, useConnectionToggle
-- `composables/data-files.ts`: exports urlPromptOpen, dropActive, useDataFiles
+- `composables/connections.ts`: Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
+- `composables/data-files.ts`: Data files and URLs queried through a files connection (DuckDB), each opened in a new tab
 - `composables/data-import.ts`: State and actions of the data import wizard (DataImportModal and its step components), one instance per modal
 - `composables/demo.ts`: Demo database of the guided tours (core/demo.ts): prepared by the server on every tour start, so a deleted demo connection comes back; each tour gets one tab on it
 - `composables/editor-schema.ts`: Schema of a query tab's connection for the editor's autocomplete, preloaded for the tables the SQL refers to
-- `composables/execution.ts`: exports variablePrompt, useExecution
+- `composables/execution.ts`: Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
 - `composables/grid-columns.ts`: Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter
 - `composables/grid-edits.ts`: Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save"
 - `composables/i18n.ts`: UI strings of i18n/locales and engines/<name>/locales: lookup, `{name}` interpolation, `{'…'}` literals and plurals
-- `composables/import.ts`: exports ImportRequest, importRequest, useImport
-- `composables/lint.ts`: exports useLintSettings
+- `composables/import.ts`: Opens the data import wizard with a preset source or target
+- `composables/lint.ts`: Switches for the editor's checks (names, writes without WHERE), kept in cookies
 - `composables/masking.ts`: PII masking in the UI: which result columns a connection masks (patterns of the settings, its column lists) and changing its column lists from the grid's column menu
-- `composables/menu.ts`: exports useApplicationMenu
+- `composables/menu.ts`: Native application menu of the desktop app and the actions behind its items
 - `composables/pinned-results.ts`: Result sets of a query tab: the current one, pinned ones, and which of them is shown
 - `composables/query-run.ts`: Running a query tab's SQL: variables, write confirmation, unfiltered writes, plan check and dry run
 - `composables/result-editability.ts`: Whether a query tab's current result can be edited in the grid, resolved from the schema (#60)
@@ -80,12 +80,12 @@
 - `composables/schema-levels.ts`: Select items and loading of cascading schema and table pickers for a connection (and database)
 - `composables/schema-tree-actions.ts`: Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, copying names, saving a files connection as a DuckDB file
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
-- `composables/schema.ts`: exports SchemaTarget, SchemaState, forgetSchemas, useSchema
+- `composables/schema.ts`: Schema tree state, loaded lazily per level and per connection and database
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
-- `composables/tabs.ts`: exports PinnedResult, QueryTab, ReturnedTab, hasOpenTransaction, forgetTransactions, useTabs
+- `composables/tabs.ts`: Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
 - `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);
-- `composables/zoom.ts`: exports useZoom
+- `composables/zoom.ts`: Font size of the editor and the result grid, kept in a cookie
 - `plugins/i18n.ts`: UI strings (app/composables/i18n.ts) as `$i18n`, `$t` and `<i18n-t>`; applies the language chosen in the application menu, without one the detected system language stays
 - `plugins/motion.client.ts`: Lets modals grow from the element that opened them (`.modal-motion` in main.css): the last pointer press is recorded and forgotten on any key, so modals opened by shortcut scale in place
 - `tours/data-compare.ts`: Tour: compare schemas and data of two connections (docs: data/compare)
@@ -106,38 +106,38 @@
 - `tours/transactions.ts`: Tour: one session per tab and its transactions, on the demo database (docs: editor/transactions)
 - `tours/variables.ts`: Tour: queries with `${variables}`, on the demo tables (docs: editor/running-queries#variables)
 - `tours/window.ts`: Tour: the parts of the window (docs: start/first-steps, "The window")
-- `utils/api.ts`: exports sessionToken, vaultToUnlock, api, errorMessage, subscribe
+- `utils/api.ts`: Calls to /api with the session token, error messages in the UI's language and server-sent events
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
-- `utils/blocking.ts`: exports BlockingNode, blockers, blockingChains
+- `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
 - `utils/compare.ts`: Constants of the compare from core, re-exported for the app's auto-imports
-- `utils/connection-color.ts`: exports connectionColorClasses
+- `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
 - `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs
-- `utils/diagnostics.ts`: exports exportDiagnostics
+- `utils/diagnostics.ts`: Exports diagnostics of the desktop app (version, system, logs) to a file for a bug report
 - `utils/dialect.ts`: Helpers from core/types.ts and the SQL dialects of engines/, re-exported for the app's auto-imports
-- `utils/duration.ts`: exports formatDuration, formatClock
-- `utils/er-model.ts`: exports ErColumn, ErTable, ErRelation, ErModel, tableKey, buildErModel, toMermaid, toDbml, ErNode, ErEdge, +3 more
+- `utils/duration.ts`: Formats durations and wall-clock times
+- `utils/er-model.ts`: Entity-relationship model of tables and foreign keys: Mermaid and DBML text, and a layered layout for the SVG
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
 - `utils/grid-selection.ts`: Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average
-- `utils/locale.ts`: exports Locale, useChosenLocale
-- `utils/motion.ts`: exports PointerMark, modalOrigin
-- `utils/open-url.ts`: exports websiteUrl, privacyUrl, changelogUrl, docsUrl, openUrl
+- `utils/locale.ts`: The UI languages and the chosen one, kept in a cookie
+- `utils/motion.ts`: Where a modal grows from: the pointer press that opened it
+- `utils/open-url.ts`: Colwerk's web pages and opening a URL in the browser, also from the desktop app
 - `utils/plan-json.ts`: Execution plans of PostgreSQL (EXPLAIN (FORMAT JSON)) and MySQL/MariaDB (EXPLAIN FORMAT=JSON) as operator trees
 - `utils/pre-execution.ts`: Dry run and plan check helpers from core, re-exported for the app's auto-imports
 - `utils/schema-objects.ts`: Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
-- `utils/showplan.ts`: exports PlanOperator, MissingIndex, PlanStatement, isShowplan, parseShowplan
-- `utils/sql-assist.ts`: exports assistCompletion, assistLinter
-- `utils/sql-format.ts`: exports formatSql
-- `utils/sql-functions.ts`: exports SQL_FUNCTIONS
+- `utils/showplan.ts`: Parses SQL Server's XML execution plans (showplan) into operator trees for the plan view
+- `utils/sql-assist.ts`: CodeMirror completion and linting for the editor, from the analysis in sql-scope.ts
+- `utils/sql-format.ts`: Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
+- `utils/sql-functions.ts`: Function names and signatures for the editor's completion, common and per dialect
 - `utils/sql-guard.ts`: The checks live in core; re-exported for the app's auto-imports
-- `utils/sql-ident.ts`: exports identifier
-- `utils/sql-lint.ts`: exports LintOptions, SqlDiagnostic, lintSql
-- `utils/sql-scope.ts`: exports SchemaModel, TableSource, DerivedSource, Source, QueryBlock, Token, Analysis, tokenize, visibleName, findTable, +9 more; **21 KB: grep, then read in parts**
+- `utils/sql-ident.ts`: Identifiers as written in SQL: plain where possible, otherwise quoted by the dialect
+- `utils/sql-lint.ts`: Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE
+- `utils/sql-scope.ts`: Name resolution for the editor: which tables, CTEs and derived tables a query names, and with which columns; **21 KB: grep, then read in parts**
 - `utils/sql-split.ts`: The splitter lives in core (the drivers split scripts too); re-exported for the app's auto-imports
 - `utils/sql-tables.ts`: Lives in core (the dry run checks the tables of a statement); re-exported for the app's auto-imports
-- `utils/sql-variables.ts`: exports VariableUse, findVariables, variableNames, substituteVariables, originalOffset
+- `utils/sql-variables.ts`: Query variables `${name}`: finding and substituting them before a query runs
 - `utils/table-edit.ts`: The editing logic lives in core (the server checks the dialect too); re-exported for the app's auto-imports
 - `utils/tour.ts`: Definition of a guided tour; each tour is one file in app/tours, collected by composables/tours.ts
-- `utils/update.ts`: exports checkForUpdate
+- `utils/update.ts`: Update check: installs a newer release in the desktop app, otherwise offers the release page

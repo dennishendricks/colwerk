@@ -1,3 +1,5 @@
+<!-- The main window: sidebar with connection and schema tree, editor tabs, and the modals and menu actions around
+     them -->
 <script setup lang="ts">
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import type { ConnectionSummary } from '#core'

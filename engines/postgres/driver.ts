@@ -1,3 +1,4 @@
+// PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values
 import pg from 'pg'
 import Cursor from 'pg-cursor'
 import { hexEwkbToText } from '../../core/geometry.ts'

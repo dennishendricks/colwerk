@@ -1,3 +1,4 @@
+<!-- Data import wizard: source, then target and column mapping, then load -->
 <script setup lang="ts">
 // Wizard: source → target and mapping → load. State and actions live in useDataImport (composables/data-import.ts),
 // one instance per modal, passed to the step components.

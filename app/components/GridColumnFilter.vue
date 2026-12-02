@@ -1,3 +1,4 @@
+<!-- Popover with the text filter of one grid column, anchored at the column's header button -->
 <script setup lang="ts">
 // Popover with the text filter of one grid column, anchored at the column's header button.
 import type { GridColumn } from '~/utils/grid-cells'

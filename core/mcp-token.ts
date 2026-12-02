@@ -1,3 +1,4 @@
+// The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'

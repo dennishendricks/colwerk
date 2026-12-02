@@ -1,3 +1,4 @@
+<!-- Compare dialog with the tabs schema compare and data compare -->
 <script setup lang="ts">
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()

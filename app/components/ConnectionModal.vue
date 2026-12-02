@@ -1,3 +1,4 @@
+<!-- Connection dialog: create, edit, test and delete a connection, and install a missing driver -->
 <script setup lang="ts">
 import type { ConnectionSummary } from '#core'
 

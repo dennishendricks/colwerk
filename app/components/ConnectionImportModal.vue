@@ -1,3 +1,4 @@
+<!-- Connection import from other tools or a file: source selection, preview with notes, and the import -->
 <script setup lang="ts">
 import type { ImportPreview, ImportPreviewItem, ConnectionImportSource } from '#core'
 

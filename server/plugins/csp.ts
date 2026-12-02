@@ -1,3 +1,4 @@
+// Sets the Content Security Policy of the app page
 import { createHash } from 'node:crypto'
 
 // Content Security Policy of the app page; the desktop window loads it from this server too, so the CSP of
