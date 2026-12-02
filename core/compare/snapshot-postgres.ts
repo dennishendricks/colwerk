@@ -67,6 +67,18 @@ export async function snapshotPostgres(session: Session, schema: string): Promis
     `select c.relname as name, pg_get_viewdef(c.oid, true) as definition from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = ${S} and c.relkind = 'v' order by 1`,
   )
+  // A view depends on the relations its rewrite rule references.
+  const viewDependencies = await query<{ table_name: string; dependency: string }>(
+    session,
+    `select distinct v.relname as table_name, d.relname as dependency
+     from pg_depend dep join pg_rewrite r on r.oid = dep.objid
+     join pg_class v on v.oid = r.ev_class join pg_namespace n on n.oid = v.relnamespace
+     join pg_class d on d.oid = dep.refobjid join pg_namespace dn on dn.oid = d.relnamespace
+     where dep.classid = 'pg_rewrite'::regclass and dep.refclassid = 'pg_class'::regclass
+       and n.nspname = ${S} and dn.nspname = ${S} and v.relkind = 'v' and d.relkind = 'v' and v.oid <> d.oid
+     order by 1, 2`,
+  )
+  const dependsOn = groupByTable(viewDependencies, (d) => d.dependency)
   return {
     tables: buildTables(
       tables.map((t) => t.name),
@@ -86,7 +98,10 @@ export async function snapshotPostgres(session: Session, schema: string): Promis
       groupByTable(constraints, (k): SnapshotConstraint => ({ ...k, type: CONSTRAINT_TYPES[k.type] })),
       groupByTable(indexes, (i) => ({ name: i.name, definition: i.definition })),
     ),
-    views: toViews(views.map((v) => ({ ...v, definition: v.definition.replace(/;\s*$/, '') }))),
+    views: toViews(views.map((v) => ({ ...v, definition: v.definition.replace(/;\s*$/, '') }))).map((v) => ({
+      ...v,
+      dependsOn: dependsOn.get(v.name) ?? [],
+    })),
     skipped: [],
   }
 }

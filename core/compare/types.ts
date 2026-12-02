@@ -53,6 +53,8 @@ export interface SnapshotTable {
 export interface SnapshotView {
   name: string
   definition: string
+  /** Views of the same schema it reads (PostgreSQL), to drop and create views in dependency order. */
+  dependsOn?: string[]
 }
 
 export interface SchemaSnapshot {

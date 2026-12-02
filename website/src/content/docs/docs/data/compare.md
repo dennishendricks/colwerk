@@ -29,7 +29,8 @@ see which columns, constraints and indexes differ, and the `CREATE` statements o
 The **Deploy script** brings the target to the state of the source. It drops what is only in the target (including
 tables!), creates what is only in the source and changes what differs, in an order that respects foreign keys and views.
 On PostgreSQL it runs in a transaction, on SQL Server in a transaction with `GO` batches; MySQL cannot roll back
-structure changes. **Open in new tab** opens it on the target connection.
+structure changes. A PostgreSQL view that is dropped takes the views depending on it along; the script creates them
+again afterwards. **Open in new tab** opens it on the target connection.
 
 :::caution
 Read the deploy script before running it: tables that only exist in the target are dropped.

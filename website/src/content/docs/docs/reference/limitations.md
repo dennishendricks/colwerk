@@ -39,7 +39,7 @@ SQL Server can only terminate sessions, ClickHouse can only cancel queries. Orac
 ## Compare
 
 - Schema compare covers PostgreSQL 12+, MySQL/MariaDB and SQL Server, and not every kind of object (see
-  [Schema compare](/docs/data/compare/#schema-compare)). Dropping a PostgreSQL view that other views depend on fails.
+  [Schema compare](/docs/data/compare/#schema-compare)).
 - Data compare covers PostgreSQL, MySQL/MariaDB, SQL Server, SQLite and DuckDB and rejects array, spatial and nested
   columns.
 
