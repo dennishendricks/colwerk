@@ -4,7 +4,7 @@
 import type { GetStaticPaths } from 'astro'
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
 import { Badge } from '@astrojs/starlight/components'
-import { byMinor, changelogSidebar, formatDate, getReleases, versionOf } from '../../github'
+import { byMinor, formatDate, getReleases, versionOf } from '../../github'
 
 export const getStaticPaths = (async () => {
   const { releases } = await getReleases()
@@ -17,7 +17,6 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths
 
 const { minor, list, newer, older } = Astro.props
-const { releases } = await getReleases()
 const link = (other?: string) => other && { label: other, link: `/changelog/${other}/` }
 
 function slug(text: string) {
@@ -53,7 +52,6 @@ const range = versions.length > 1 ? `${versions.at(-1)} to ${versions[0]}` : ver
     next: link(newer) || false,
   }}
   headings={headings}
-  sidebar={changelogSidebar(releases)}
 >
   {
     sections.map(({ r, id, body }) => (

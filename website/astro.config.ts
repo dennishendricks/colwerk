@@ -125,9 +125,21 @@ export default defineConfig({
           },
         },
       ],
-      // Fails the build on dead links between the Markdown pages; the pages in src/pages/ are not checked.
       plugins: [starlightLinksValidator({ exclude: ['/', '/#download', '/changelog/', '/changelog/**'] })],
-      sidebar: [...docsSidebar, { label: 'Changelog', link: '/changelog/' }],
+      sidebar: [
+        ...docsSidebar,
+        {
+          label: 'Changelog',
+          collapsed: true,
+          items: [
+            { label: 'All releases', link: '/changelog/' },
+            ...[...new Set((await getReleases()).map(minorOf))].map((minor) => ({
+              label: minor,
+              link: `/changelog/${minor}/`,
+            })),
+          ],
+        },
+      ],
     }),
   ],
 })

@@ -1,6 +1,5 @@
-// Published Colwerk releases at build time (changelog, version, download section), and the changelog's sidebar.
+// Published Colwerk releases at build time (changelog, version, download section).
 import { GITHUB_TOKEN } from 'astro:env/server'
-import { docsSidebar } from './config'
 import { fetchReleases, minorOf, type Release } from './releases'
 
 export { minorOf, versionOf, type Release } from './releases'
@@ -20,15 +19,3 @@ export const formatDate = (iso: string, lang = 'en') =>
 
 /** Releases grouped by minor version (0.9 → [0.9.2, 0.9.1, 0.9.0]), newest first like the releases. */
 export const byMinor = (releases: Release[]) => Map.groupBy(releases, minorOf)
-
-// Sidebar of the changelog pages: the docs, then one page per minor version.
-export const changelogSidebar = (releases: Release[]) => [
-  ...docsSidebar,
-  {
-    label: 'Changelog',
-    items: [
-      { label: 'All releases', link: '/changelog/' },
-      ...[...byMinor(releases).keys()].map((minor) => ({ label: minor, link: `/changelog/${minor}/` })),
-    ],
-  },
-]
