@@ -1141,7 +1141,7 @@
       "description": "Die eigene Datenbank verbinden",
       "list": {
         "title": "Deine Verbindungen",
-        "body": "Öffne die Verbindungsliste und klicke auf Neu, oder nutze Datei → Neue Verbindung …. Auch die Demo-Verbindungen der Tutorials stehen hier; lösche sie, wenn du sie nicht mehr brauchst."
+        "body": "Öffne die Verbindungsliste und klicke auf Neu, oder nutze Ablage → Neue Verbindung …. Auch die Demo-Verbindungen der Tutorials stehen hier; lösche sie, wenn du sie nicht mehr brauchst."
       },
       "engine": {
         "title": "Datenbanksystem",
@@ -1161,7 +1161,7 @@
       },
       "import": {
         "title": "Oder importieren",
-        "body": "Du nutzt schon DBeaver, Beekeeper Studio, Azure Data Studio, eine .pgpass-Datei oder dbt? Datei → Verbindungen importieren … übernimmt deine Verbindungen."
+        "body": "Du nutzt schon DBeaver, Beekeeper Studio, Azure Data Studio, eine .pgpass-Datei oder dbt? Ablage → Verbindungen importieren … übernimmt deine Verbindungen."
       }
     },
     "schema-tree": {
@@ -1409,7 +1409,7 @@
       "description": "Daten mit dem Import-Assistenten in eine Tabelle laden",
       "open": {
         "title": "Import starten",
-        "body": "Dieser Button, Datei → Daten importieren … oder das Kontextmenü einer Tabelle öffnen den Import-Assistenten."
+        "body": "Dieser Button, Ablage → Daten importieren … oder das Kontextmenü einer Tabelle öffnen den Import-Assistenten."
       },
       "source": {
         "title": "Quelle",
