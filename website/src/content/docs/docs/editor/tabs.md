@@ -34,7 +34,7 @@ schema name too, e.g. `sales.ord`. Enter queries all columns of the selection, l
 
 ## Query history
 
-The history icon in the tab bar (or **Query → History …**) lists the last 50 queries you ran, newest first, with
+The history icon in the tab bar (or **Query → History …**) lists the last queries you ran (50 by default, **Settings → Query history** keeps 10 to 1000), newest first, with
 connection, time, duration, row count and error. Search the SQL, or turn off **Current connection only** to see all.
 Click an entry to open it in a new tab; it is not run. **Clear history** deletes all entries. An empty tab shows the
 recent queries of its connection.

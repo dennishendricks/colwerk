@@ -9,10 +9,17 @@ test('settings: keeps valid values and replaces missing or invalid ones by the d
     csv: { delimiter: '\t', quote: "'", escape: 'double', encoding: 'utf-8-bom' },
     sqlFormat: defaultSqlFormatOptions,
     masking: defaultSettings.masking,
+    history: defaultSettings.history,
   })
   assertEquals(
     parseSettings({ sqlFormat: { keywordCase: 'upper', indent: 'tab', expressionWidth: 5, bangNotEqual: 'no' } })
       .sqlFormat,
     { ...defaultSqlFormatOptions, keywordCase: 'upper', indent: 'tab' },
   )
+})
+
+test('settings: history limit within its bounds', () => {
+  assertEquals(parseSettings({ history: { limit: 200 } }).history.limit, 200)
+  assertEquals(parseSettings({ history: { limit: 5 } }).history.limit, defaultSettings.history.limit)
+  assertEquals(parseSettings({ history: { limit: 12.5 } }).history.limit, defaultSettings.history.limit)
 })

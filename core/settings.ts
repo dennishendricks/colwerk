@@ -1,4 +1,5 @@
 // Settings the user chooses once (settings dialog), stored in `settings.json` in the data directory
+import { HISTORY_LIMIT, HISTORY_LIMITS } from './history.ts'
 import { type MaskRule, parseMaskRules } from './masking.ts'
 import { csvDelimiters, csvEncodings, csvEscapes, type CsvOptions, csvQuotes, defaultCsvOptions } from './values.ts'
 
@@ -40,12 +41,15 @@ export interface Settings {
   sqlFormat: SqlFormatOptions
   /** PII masking of exports and MCP answers (core/masking.ts). */
   masking: { rules: readonly MaskRule[] }
+  /** Number of queries the history keeps. */
+  history: { limit: number }
 }
 
 export const defaultSettings: Settings = {
   csv: defaultCsvOptions,
   sqlFormat: defaultSqlFormatOptions,
   masking: { rules: parseMaskRules(undefined) },
+  history: { limit: HISTORY_LIMIT },
 }
 
 const pick = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
@@ -61,6 +65,7 @@ export function parseSettings(value: unknown): Settings {
   const sql = section(value, 'sqlFormat')
   const s = defaultSqlFormatOptions
   const width = sql.expressionWidth
+  const limit = section(value, 'history').limit
   return {
     csv: {
       delimiter: pick(csvDelimiters, csv.delimiter, d.delimiter),
@@ -85,5 +90,11 @@ export function parseSettings(value: unknown): Settings {
       bangNotEqual: typeof sql.bangNotEqual === 'boolean' ? sql.bangNotEqual : s.bangNotEqual,
     },
     masking: { rules: parseMaskRules(section(value, 'masking').rules) },
+    history: {
+      limit:
+        Number.isInteger(limit) && (limit as number) >= HISTORY_LIMITS.min && (limit as number) <= HISTORY_LIMITS.max
+          ? (limit as number)
+          : HISTORY_LIMIT,
+    },
   }
 }

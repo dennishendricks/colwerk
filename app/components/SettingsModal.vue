@@ -3,6 +3,7 @@
 // Settings chosen once and kept in the data directory; each change is saved at once
 import type { CsvOptions } from '#core'
 import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/masking.ts'
+import { HISTORY_LIMITS } from '~~/core/history.ts'
 import { type Settings, sqlExpressionWidths, type SqlFormatOptions } from '~~/core/settings.ts'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -12,7 +13,7 @@ const toast = useToast()
 const { settings, save } = useSettings()
 
 // Sections of the sidebar; only the chosen one is shown, so the dialog stays short as settings grow
-type Section = 'csv' | 'sqlFormat' | 'masking'
+type Section = 'csv' | 'sqlFormat' | 'masking' | 'history'
 const section = ref<Section>('csv')
 const sections = computed(() =>
   (
@@ -20,6 +21,7 @@ const sections = computed(() =>
       { id: 'csv', label: t('settings.csv'), icon: 'i-lucide-file-spreadsheet' },
       { id: 'sqlFormat', label: t('settings.sqlFormat'), icon: 'i-lucide-wand-sparkles' },
       { id: 'masking', label: t('settings.masking'), icon: 'i-lucide-shield' },
+      { id: 'history', label: t('settings.history'), icon: 'i-lucide-history' },
     ] as const
   ).map((s) => ({
     label: s.label,
@@ -83,6 +85,8 @@ const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) =>
 
 const setSqlFormat = <K extends keyof SqlFormatOptions>(key: K, value: SqlFormatOptions[K]) =>
   update({ ...settings.value, sqlFormat: { ...settings.value.sqlFormat, [key]: value } })
+
+const setHistoryLimit = (limit: number) => update({ ...settings.value, history: { limit } })
 
 const methodItems = computed(() => maskMethods.map((m) => ({ label: t(`settings.maskMethods.${m}`), value: m })))
 
@@ -267,6 +271,19 @@ async function update(next: Settings) {
                 :disabled="!newPattern.trim() || newPatternInvalid"
               />
             </form>
+          </section>
+          <section v-else-if="section === 'history'" class="space-y-3">
+            <h3 class="font-semibold">{{ t('settings.history') }}</h3>
+            <p class="text-sm text-muted">{{ t('settings.historyHint') }}</p>
+            <UFormField :label="t('settings.historyLimit')" :hint="t('settings.historyLimitHint')">
+              <UInputNumber
+                :model-value="settings.history.limit"
+                :min="HISTORY_LIMITS.min"
+                :max="HISTORY_LIMITS.max"
+                class="w-full"
+                @update:model-value="(v) => v != null && setHistoryLimit(v)"
+              />
+            </UFormField>
           </section>
         </div>
       </div>

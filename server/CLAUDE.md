@@ -30,7 +30,7 @@
 - `api/files/read.post.ts`: POST /api/files/read
 - `api/files/write.post.ts`: POST /api/files/write
 - `api/history.delete.ts`: DELETE /api/history
-- `api/history.get.ts`: GET /api/history
+- `api/history.get.ts`: GET /api/history; The query history, cut to the limit of the settings: a lowered limit applies before the next query is recorded
 - `api/imports/[id].get.ts`: GET /api/imports/:id
 - `api/imports/[id]/cancel.post.ts`: POST /api/imports/:id/cancel
 - `api/imports/[id]/start.post.ts`: POST /api/imports/:id/start
