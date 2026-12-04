@@ -13,6 +13,12 @@ import { fetchReleases, minorOf, versionOf } from './src/releases'
 
 const site = 'https://colwerk.app'
 
+// Languages: English at the root, the others under /<key>/ with their pages in src/content/docs/<key>/, their UI
+// strings in src/content/i18n/<lang>.json, their landing page in src/pages/<key>/index.astro and their sidebar group
+// labels in src/config.ts. The changelog stays English.
+const locales = { root: { label: 'English', lang: 'en' }, de: { label: 'Deutsch', lang: 'de' } }
+const prefixes = Object.keys(locales).filter((k) => k !== 'root')
+
 // Dates of the last change come from Git, which a shallow clone does not have: then pages go without them.
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const fullHistory = git('rev-parse', '--is-shallow-repository') === 'false'
@@ -33,9 +39,9 @@ const getLastmods = () =>
         changed(`${dir}/${file}`),
       )
     }
-    const home = changed('src/pages/index.astro', 'src/pages/de/index.astro', 'src/components', 'src/content/i18n')
-    map.set('/', home)
-    map.set('/de/', home)
+    const homes = prefixes.map((p) => `src/pages/${p}/index.astro`)
+    const home = changed('src/pages/index.astro', ...homes, 'src/components', 'src/content/i18n')
+    for (const path of ['/', ...prefixes.map((p) => `/${p}/`)]) map.set(path, home)
     const list = await getReleases()
     map.set('/changelog/', list[0]?.published_at)
     for (const r of list)
@@ -72,9 +78,11 @@ export default defineConfig({
   integrations: [
     // Starlight adds no sitemap of its own when there is one
     sitemap({
-      // under /de/ only the landing page is translated; the rest are Starlight's fallback pages (src/routeData.ts)
-      filter: (page) => !new URL(page).pathname.startsWith('/de/') || new URL(page).pathname === '/de/',
-      i18n: { defaultLocale: 'en', locales: { en: 'en', de: 'de' } },
+      // the pages under /<key>/ are listed as the translations of the English ones
+      i18n: {
+        defaultLocale: 'en',
+        locales: Object.fromEntries(Object.entries(locales).map(([k, l]) => [k === 'root' ? 'en' : k, l.lang])),
+      },
       serialize: async (item) => {
         const lastmod = (await getLastmods()).get(new URL(item.url).pathname)
         return lastmod ? { ...item, lastmod } : item
@@ -96,9 +104,8 @@ export default defineConfig({
     starlight({
       title: 'Colwerk',
       titleDelimiter: '·',
-      // Only the landing page is translated (src/pages/de/index.astro); the docs stay English.
       defaultLocale: 'root',
-      locales: { root: { label: 'English', lang: 'en' }, de: { label: 'Deutsch', lang: 'de' } },
+      locales,
       description:
         'Free, open-source SQL editor and database client for macOS, Windows and Linux. PostgreSQL, MySQL, SQLite, SQL Server, ClickHouse, DuckDB and lakehouses.',
       logo: { src: './src/assets/favicon.svg' },
@@ -125,14 +132,22 @@ export default defineConfig({
           },
         },
       ],
-      plugins: [starlightLinksValidator({ exclude: ['/', '/#download', '/changelog/', '/changelog/**'] })],
+      plugins: [
+        starlightLinksValidator({
+          exclude: [
+            ...['', ...prefixes.map((p) => `${p}/`)].flatMap((home) => [`/${home}`, `/${home}#download`]),
+            '/changelog/',
+            '/changelog/**',
+          ],
+        }),
+      ],
       sidebar: [
         ...docsSidebar,
         {
           label: 'Changelog',
           collapsed: true,
           items: [
-            { label: 'All releases', link: '/changelog/' },
+            { label: 'All releases', translations: { de: 'Alle Releases' }, link: '/changelog/' },
             ...[...new Set((await getReleases()).map(minorOf))].map((minor) => ({
               label: minor,
               link: `/changelog/${minor}/`,

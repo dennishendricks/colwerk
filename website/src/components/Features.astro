@@ -1,6 +1,8 @@
 ---
 // Feature section of the landing page: numbered spec list "Under the hood" and the "Every day" grid, each item linked to
 // its docs page (texts in src/content/i18n).
+import { getRelativeLocaleUrl } from 'astro:i18n'
+
 const { t } = Astro.locals
 
 const specLinks = [
@@ -23,12 +25,12 @@ const cardLinks = [
   '/docs/editor/tabs/',
 ]
 const specs = ([1, 2, 3, 4, 5, 6] as const).map((i) => ({
-  href: specLinks[i - 1],
+  href: getRelativeLocaleUrl(Astro.currentLocale ?? 'en', specLinks[i - 1]!),
   title: t(`landing.features.spec${i}.title`),
   text: t(`landing.features.spec${i}.text`),
 }))
 const cards = ([1, 2, 3, 4, 5, 6, 7, 8] as const).map((i) => ({
-  href: cardLinks[i - 1],
+  href: getRelativeLocaleUrl(Astro.currentLocale ?? 'en', cardLinks[i - 1]!),
   title: t(`landing.features.card${i}.title`),
   text: t(`landing.features.card${i}.text`),
 }))

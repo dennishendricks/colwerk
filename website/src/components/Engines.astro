@@ -1,5 +1,7 @@
 ---
 // Supported databases, lakehouses and files as pills below the hero, each linking to its page.
+import { getRelativeLocaleUrl } from 'astro:i18n'
+
 const { t } = Astro.locals
 const engines = [
   { label: 'PostgreSQL', href: '/postgresql-gui/' },
@@ -12,17 +14,22 @@ const engines = [
   { label: 'DuckDB', href: '/duckdb-gui/' },
 ]
 const more = [
-  { label: 'Apache Iceberg', href: '/docs/connections/lakehouses/#apache-iceberg-rest-catalog' },
-  { label: 'Delta Lake', href: '/docs/connections/lakehouses/#delta-lake-folder' },
+  { label: 'Apache Iceberg', href: `/docs/connections/lakehouses/#${t('landing.engines.icebergAnchor')}` },
+  { label: 'Delta Lake', href: `/docs/connections/lakehouses/#${t('landing.engines.deltaAnchor')}` },
   { label: 'Databricks Unity Catalog', href: '/docs/connections/lakehouses/#databricks-unity-catalog' },
   { label: 'Microsoft Fabric OneLake', href: '/docs/connections/lakehouses/#microsoft-fabric-onelake' },
   { label: t('landing.engines.files'), href: '/parquet-viewer/' },
 ]
+// In the page's language; the anchor goes after the path, where getRelativeLocaleUrl would add a slash to it
+const link = (href: string) => {
+  const [path, hash] = href.split('#')
+  return getRelativeLocaleUrl(Astro.currentLocale ?? 'en', path) + (hash ? `#${hash}` : '')
+}
 ---
 
 <div class="engines not-content">
-  <div class="row" aria-label={t('landing.engines.databases')}>{engines.map((e) => <a href={e.href}>{e.label}</a>)}</div>
-  <div class="row more" aria-label={t('landing.engines.more')}>{more.map((e) => <a href={e.href}>{e.label}</a>)}</div>
+  <div class="row" aria-label={t('landing.engines.databases')}>{engines.map((e) => <a href={link(e.href)}>{e.label}</a>)}</div>
+  <div class="row more" aria-label={t('landing.engines.more')}>{more.map((e) => <a href={link(e.href)}>{e.label}</a>)}</div>
 </div>
 
 <style>

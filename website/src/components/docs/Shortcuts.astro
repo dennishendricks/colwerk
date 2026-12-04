@@ -2,18 +2,22 @@
 // The app's shortcut overview, generated from app/utils/shortcuts.ts (src/data/reference.json, scripts/docs-data.ts).
 import reference from '../../data/reference.json'
 import { formatKeys } from '../../keys'
+
+const { t } = Astro.locals
+// in the page's language, English where the app has no such language
+const shortcuts = reference.shortcuts[Astro.currentLocale as keyof typeof reference.shortcuts] ?? reference.shortcuts.en
 ---
 
 <table>
   <thead>
     <tr>
-      <th>Keys</th>
-      <th>Action</th>
+      <th>{t('docs.shortcuts.keys')}</th>
+      <th>{t('docs.shortcuts.action')}</th>
     </tr>
   </thead>
   <tbody>
     {
-      reference.shortcuts.map((s) => {
+      shortcuts.map((s) => {
         const { mac, other } = formatKeys(s.keys)
         return (
           <tr>

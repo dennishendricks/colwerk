@@ -4,44 +4,45 @@ import reference from '../../data/reference.json'
 
 // The descriptions are written for the model; the first paragraph says what a tool does.
 const summary = (description: string) => description.split(/\n\s*\n/)[0]!.replace(/\s+/g, ' ')
+const { t } = Astro.locals
 ---
 
 {
-  reference.mcpTools.map((t) => (
+  reference.mcpTools.map((tool) => (
     <section>
-      <h2 id={t.name}>
-        <code>{t.name}</code>
+      <h2 id={tool.name}>
+        <code>{tool.name}</code>
       </h2>
       <p>
-        {summary(t.description)} {t.readOnly && 'Read-only.'}
+        {summary(tool.description)} {tool.readOnly && t('docs.mcpTools.readOnly')}
       </p>
-      {t.parameters.length ? (
+      {tool.parameters.length ? (
         <table>
           <thead>
             <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Description</th>
+              <th>{t('docs.mcpTools.parameter')}</th>
+              <th>{t('docs.mcpTools.type')}</th>
+              <th>{t('docs.mcpTools.description')}</th>
             </tr>
           </thead>
           <tbody>
-            {t.parameters.map((p) => (
+            {tool.parameters.map((p) => (
               <tr>
                 <td>
                   <code>{p.name}</code>
-                  {!p.required && ' (optional)'}
+                  {!p.required && ` ${t('docs.mcpTools.optional')}`}
                 </td>
                 <td>{p.type}</td>
                 <td>
                   {p.description}
-                  {p.default !== null && ` Default: ${p.default}.`}
+                  {p.default !== null && ` ${t('docs.mcpTools.default')} ${p.default}.`}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
-        <p>No parameters.</p>
+        <p>{t('docs.mcpTools.none')}</p>
       )}
     </section>
   ))

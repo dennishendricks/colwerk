@@ -16,8 +16,10 @@ const links = (e: SidebarEntry): Extract<SidebarEntry, { type: 'link' }>[] =>
 export const onRequest = defineRouteMiddleware(async (context) => {
   const route = context.locals.starlightRoute
   const { pathname } = context.url
+  // the start of every path in the page's language: '/' or '/de/'
+  const home = route.locale ? `/${route.locale}/` : '/'
 
-  if (pathname === '/' || pathname === '/de/') {
+  if (pathname === home) {
     const ogType = route.head.find((h) => h.attrs?.property === 'og:type')
     if (ogType?.attrs) ogType.attrs.content = 'website'
     route.head.push({
@@ -35,12 +37,13 @@ export const onRequest = defineRouteMiddleware(async (context) => {
     return
   }
 
-  // Only the landing page is translated. Starlight shows the other pages under /de/ with the English content (fallback
-  // pages): they point to the English original, and no English page announces them as its German version.
-  route.head = route.head.filter((h) => !h.attrs?.hreflang)
+  // Pages not translated yet (src/content/docs/<locale>/) and the changelog, which exists in English only, have no
+  // hreflang links. Starlight shows an untranslated page in other languages with the English content (fallback pages):
+  // they point to the English original.
+  if (route.isFallback || pathname.startsWith('/changelog/')) route.head = route.head.filter((h) => !h.attrs?.hreflang)
   if (route.isFallback) {
     const canonical = route.head.find((h) => h.attrs?.rel === 'canonical')
-    if (canonical?.attrs) canonical.attrs.href = new URL(pathname.replace(/^\/de\//, '/'), site).href
+    if (canonical?.attrs) canonical.attrs.href = new URL(pathname.slice(home.length - 1), site).href
     return
   }
 
@@ -54,9 +57,9 @@ export const onRequest = defineRouteMiddleware(async (context) => {
 
   // Colwerk › section of the sidebar › page
   const group = route.sidebar.find((e) => e.type === 'group' && links(e).some((l) => l.isCurrent))
-  if (pathname.startsWith('/docs/') && group?.type === 'group') {
+  if (pathname.startsWith(`${home}docs/`) && group?.type === 'group') {
     const items = [
-      { name: 'Colwerk', item: `${site}/` },
+      { name: 'Colwerk', item: new URL(home, site).href },
       { name: group.label, item: new URL(links(group)[0]!.href, site).href },
       { name: route.entry.data.title, item: new URL(pathname, site).href },
     ]

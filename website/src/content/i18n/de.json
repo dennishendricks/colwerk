@@ -8,7 +8,7 @@
   "landing.hero.accent": "Datenbank-Tool.",
   "landing.hero.lead": "SQL schreiben, Ergebnisse sehen. Ein schlanker Datenbank-Editor für PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA, SQLite, ClickHouse und DuckDB auf macOS, Windows und Linux.",
   "landing.hero.download": "Colwerk herunterladen",
-  "landing.hero.docs": "Dokumentation (englisch)",
+  "landing.hero.docs": "Dokumentation",
 
   "landing.video.label": "Vorstellungsvideo von Colwerk",
   "landing.video.description": "Eine kurze Vorstellung von Colwerk, einem schlanken SQL-Editor und Datenbank-Client für den Desktop.",
@@ -16,6 +16,8 @@
   "landing.engines.databases": "Unterstützte Datenbanken",
   "landing.engines.more": "Lakehouses und Dateien",
   "landing.engines.files": "Parquet-, CSV-, JSON- & Excel-Dateien",
+  "landing.engines.icebergAnchor": "apache-iceberg-rest-katalog",
+  "landing.engines.deltaAnchor": "delta-lake-ordner",
 
   "landing.glance.eyebrow": "Auf einen Blick",
   "landing.glance.title": "Was ist",
@@ -47,7 +49,7 @@
   "landing.glance.notFitsTitle": "Nicht das richtige Tool, wenn du brauchst",
   "landing.glance.notFit1": "Intel-Macs (Colwerk braucht Apple Silicon) oder Linux-Distributionen ohne .deb-Pakete",
   "landing.glance.notFit2": "Einen grafischen Abfrage-Designer: In Colwerk schreibst du SQL",
-  "landing.glance.limits": "Siehe <a href=\"/docs/reference/limitations/\">bekannte Einschränkungen</a> (englisch).",
+  "landing.glance.limits": "Siehe <a href=\"/de/docs/reference/limitations/\">bekannte Einschränkungen</a>.",
 
   "landing.features.title": "Ein SQL-Editor für alle, die",
   "landing.features.accent": "in SQL zu Hause sind.",
@@ -98,7 +100,7 @@
   "landing.ai.eyebrow": "Deine eigene KI. Du führst aus.",
   "landing.ai.title": "Ein Datenbank-Client mit eingebautem",
   "landing.ai.accent": "MCP-Server.",
-  "landing.ai.lead": "In Colwerk steckt keine KI. Colwerk spricht MCP, das offene Model Context Protocol. So verbindest du den Cloud- oder lokalen Assistenten, den du schon nutzt, und entscheidest, was er sieht. <a href=\"/docs/mcp/\">Einrichten</a> geht in einem Schritt, oder starte mit <a href=\"/docs/mcp/prompts/\">Beispiel-Prompts</a> (englisch).",
+  "landing.ai.lead": "In Colwerk steckt keine KI. Colwerk spricht MCP, das offene Model Context Protocol. So verbindest du den Cloud- oder lokalen Assistenten, den du schon nutzt, und entscheidest, was er sieht. <a href=\"/de/docs/mcp/\">Einrichten</a> geht in einem Schritt, oder starte mit <a href=\"/de/docs/mcp/prompts/\">Beispiel-Prompts</a>.",
   "landing.ai.step1.title": "Fragen",
   "landing.ai.step1.text": "„Welche Stadt kauft den meisten Kaffee?“ in Claude, Codex, Cursor oder einem anderen MCP-Client.",
   "landing.ai.step2.title": "Erkunden",
@@ -119,12 +121,12 @@
   "landing.ai.cannot4": "Sich ohne eigenes Zugriffstoken verbinden",
   "landing.ai.comment": "-- Welche Stadt kauft den meisten Kaffee?\n-- Summiert Kaffeebestellungen pro Kundenstadt\n-- und liefert die Stadt mit den meisten Tassen.",
   "landing.ai.caption": "Von deiner KI übergeben, wartet in einem neuen Tab darauf, dass du sie ausführst.",
-  "landing.ai.note": "Abfragen deiner KI laufen in einer eigenen Session in einer lesenden Transaktion, die immer zurückgerollt wird, mit 30 s Timeout und Zeilenlimit. Die Einrichtung ist ein einziger Eintrag in deinem MCP-Client, Colwerk zeigt ihn dir an. Jeder Aufruf landet im <a href=\"/docs/mcp/audit-log/\">Audit-Log</a>, und personenbezogene Daten werden <a href=\"/docs/data/masking/\">maskiert</a>.",
+  "landing.ai.note": "Abfragen deiner KI laufen in einer eigenen Session in einer lesenden Transaktion, die immer zurückgerollt wird, mit 30 s Timeout und Zeilenlimit. Die Einrichtung ist ein einziger Eintrag in deinem MCP-Client, Colwerk zeigt ihn dir an. Jeder Aufruf landet im <a href=\"/de/docs/mcp/audit-log/\">Audit-Log</a>, und personenbezogene Daten werden <a href=\"/de/docs/data/masking/\">maskiert</a>.",
 
   "landing.faq.title": "Fragen,",
   "landing.faq.accent": "beantwortet.",
   "landing.faq.missing": "Etwas fehlt? <a href=\"{{issues}}\">Frag auf GitHub</a>.",
-  "landing.faq.more": "Mehr dazu (englisch)",
+  "landing.faq.more": "Mehr dazu",
   "landing.faq.q1": "Ist Colwerk wirklich kostenlos?",
   "landing.faq.a1": "Ja. Colwerk ist Open Source unter der MIT-Lizenz. Es gibt keine Bezahlversion, kein Konto und keine Testphase. Der Quellcode liegt auf GitHub, jeder kann ihn lesen und prüfen.",
   "landing.faq.q2": "Welche Datenbanken unterstützt Colwerk?",
@@ -160,5 +162,37 @@
 
   "footer.imprint": "Impressum",
 
-  "footer.privacy": "Datenschutz"
+  "footer.privacy": "Datenschutz",
+
+  "footer.guide.postgresql-gui": "PostgreSQL GUI",
+  "footer.guide.mysql-gui": "MySQL GUI",
+  "footer.guide.sql-server-gui": "SQL-Server-Client",
+  "footer.guide.sqlite-viewer": "SQLite-Viewer",
+  "footer.guide.duckdb-gui": "DuckDB GUI",
+  "footer.guide.parquet-viewer": "Parquet-Viewer",
+  "footer.guide.dbeaver-alternative": "DBeaver-Alternative",
+
+  "docs.features.feature": "Funktion",
+  "docs.features.schemas": "Schemas",
+  "docs.features.databases": "Datenbankauswahl",
+  "docs.features.cancel": "Laufende Abfrage abbrechen",
+  "docs.features.editRows": "Zeilen im Ergebnis bearbeiten",
+  "docs.features.dryRun": "Probelauf",
+  "docs.features.planCheck": "Planprüfung vor vollständigem Lesen",
+  "docs.features.schemaCompare": "Schemavergleich",
+  "docs.features.dataCompare": "Datenvergleich",
+  "docs.features.sessions": "Sitzungsübersicht",
+  "docs.features.yes": "ja",
+  "docs.features.no": "nein",
+
+  "docs.shortcuts.keys": "Tasten",
+  "docs.shortcuts.action": "Aktion",
+
+  "docs.mcpTools.parameter": "Parameter",
+  "docs.mcpTools.type": "Typ",
+  "docs.mcpTools.description": "Beschreibung",
+  "docs.mcpTools.optional": "(optional)",
+  "docs.mcpTools.default": "Standard:",
+  "docs.mcpTools.readOnly": "Nur lesend.",
+  "docs.mcpTools.none": "Keine Parameter."
 }

@@ -1,0 +1,23 @@
+---
+title: Funktionsübersicht
+description: Welche Datenbank welche Funktion von Colwerk unterstützt, von Schemas und Abbrechen bis zu Bearbeiten, Probelauf, Vergleich und Sitzungsmonitor.
+sidebar:
+  order: 2
+---
+
+import FeatureMatrix from '../../../../../components/docs/FeatureMatrix.astro'
+
+Was jede Datenbank unterstützt. Lakehouse- und Datei-Verbindungen laufen auf DuckDB.
+
+{/* Generated from core/ by scripts/docs-data.ts */}
+
+<FeatureMatrix />
+
+- **Datenbankauswahl**: Wechsel zwischen den Datenbanken (oder Katalogen, Lakehouses) einer Verbindung.
+- **Zeilen bearbeiten**: siehe [Zeilen bearbeiten](/de/docs/data/editing/).
+- **Probelauf** und **Planprüfung**: siehe [Schutzfunktionen](/de/docs/editor/safety/).
+- **Schema- und Datenvergleich**: siehe [Schema- und Datenvergleich](/de/docs/data/compare/).
+- **Sitzungsmonitor**: die verfügbaren Aktionen, siehe [Sitzungsmonitor](/de/docs/data/session-monitor/).
+
+[Export](/de/docs/data/export/), der [Schemabaum](/de/docs/data/schema-tree/),
+[Ausführungspläne](/de/docs/editor/plans/) und [MCP](/de/docs/mcp/) funktionieren mit jeder Datenbank.

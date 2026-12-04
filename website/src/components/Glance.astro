@@ -1,9 +1,10 @@
 ---
 // "Colwerk at a glance" on the landing page: a quotable summary, key facts and who it is for (texts in src/content/i18n).
+import { getRelativeLocaleUrl } from 'astro:i18n'
 const { t } = Astro.locals
 const facts = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map((i) => [t(`landing.glance.fact${i}.label`), t(`landing.glance.fact${i}.value`)])
 const fitLinks = ['/postgresql-gui/', '/sql-server-gui/', '/duckdb-gui/', '/docs/reference/security/', '/docs/mcp/']
-const fits = ([1, 2, 3, 4, 5] as const).map((i) => ({ href: fitLinks[i - 1], text: t(`landing.glance.fit${i}`) }))
+const fits = ([1, 2, 3, 4, 5] as const).map((i) => ({ href: getRelativeLocaleUrl(Astro.currentLocale ?? 'en', fitLinks[i - 1]!), text: t(`landing.glance.fit${i}`) }))
 const notFits = ([1, 2] as const).map((i) => t(`landing.glance.notFit${i}`))
 ---
 

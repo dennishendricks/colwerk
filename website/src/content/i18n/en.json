@@ -16,6 +16,8 @@
   "landing.engines.databases": "Supported databases",
   "landing.engines.more": "Lakehouses and files",
   "landing.engines.files": "Parquet, CSV, JSON & Excel",
+  "landing.engines.icebergAnchor": "apache-iceberg-rest-catalog",
+  "landing.engines.deltaAnchor": "delta-lake-folder",
 
   "landing.glance.eyebrow": "At a glance",
   "landing.glance.title": "What is",
@@ -160,5 +162,37 @@
 
   "footer.imprint": "Imprint",
 
-  "footer.privacy": "Privacy policy"
+  "footer.privacy": "Privacy policy",
+
+  "footer.guide.postgresql-gui": "PostgreSQL GUI",
+  "footer.guide.mysql-gui": "MySQL GUI",
+  "footer.guide.sql-server-gui": "SQL Server client",
+  "footer.guide.sqlite-viewer": "SQLite viewer",
+  "footer.guide.duckdb-gui": "DuckDB GUI",
+  "footer.guide.parquet-viewer": "Parquet viewer",
+  "footer.guide.dbeaver-alternative": "DBeaver alternative",
+
+  "docs.features.feature": "Feature",
+  "docs.features.schemas": "Schemas",
+  "docs.features.databases": "Database picker",
+  "docs.features.cancel": "Cancel a running query",
+  "docs.features.editRows": "Edit rows in the result grid",
+  "docs.features.dryRun": "Dry run",
+  "docs.features.planCheck": "Plan check before full scans",
+  "docs.features.schemaCompare": "Schema compare",
+  "docs.features.dataCompare": "Data compare",
+  "docs.features.sessions": "Session monitor",
+  "docs.features.yes": "yes",
+  "docs.features.no": "no",
+
+  "docs.shortcuts.keys": "Keys",
+  "docs.shortcuts.action": "Action",
+
+  "docs.mcpTools.parameter": "Parameter",
+  "docs.mcpTools.type": "Type",
+  "docs.mcpTools.description": "Description",
+  "docs.mcpTools.optional": "(optional)",
+  "docs.mcpTools.default": "Default:",
+  "docs.mcpTools.readOnly": "Read-only.",
+  "docs.mcpTools.none": "No parameters."
 }

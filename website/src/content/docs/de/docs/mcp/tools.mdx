@@ -1,0 +1,49 @@
+---
+title: MCP-Werkzeuge
+description: Referenz der Werkzeuge, Prompts und Ressourcen, die der MCP-Server von Colwerk KI-Assistenten anbietet, mit ihren Parametern.
+sidebar:
+  order: 3
+---
+
+import McpTools from '../../../../../components/docs/McpTools.astro'
+import reference from '../../../../../data/reference.json'
+
+Diese Werkzeuge kann ein Assistent aufrufen. Jede Abfrage läuft in einer lesenden Transaktion, die zurückgerollt wird,
+mit einem Timeout von 30 Sekunden (siehe [KI-Assistenten verbinden](/de/docs/mcp/)). Assistenten beginnen meist mit
+`list-connections`.
+
+Jedes Werkzeug, das eine `connectionId` nimmt, nimmt auch `database`, um in einer anderen Datenbank der Verbindung zu
+arbeiten; `list-connections` listet sie auf. Lesende Werkzeuge antworten mit strukturiertem Inhalt (JSON) und mit Text.
+
+{/* Generated from server/mcp/tools/ by scripts/docs-data.ts */}
+
+<McpTools />
+
+## Prompts
+
+Fertige Aufgaben, die Clients als Befehle anzeigen. Sie sagen dem Assistenten nur, welche Werkzeuge er nutzen soll; die
+Arbeit erledigen die Werkzeuge.
+
+{/* Generated from server/mcp/prompts/ by scripts/docs-data.ts */}
+
+<ul>
+  {reference.mcpPrompts.map((p) => (
+    <li>
+      <code>{p.name}</code> ({p.arguments.join(', ')}): {p.description}
+    </li>
+  ))}
+</ul>
+
+## Ressourcen
+
+Inhalte, die ein Client ohne Werkzeugaufruf in den Kontext des Assistenten geben kann.
+
+{/* Generated from server/mcp/resources/ by scripts/docs-data.ts */}
+
+<ul>
+  {reference.mcpResources.map((r) => (
+    <li>
+      <code>{r.uri}</code>: {r.description}
+    </li>
+  ))}
+</ul>

@@ -89,12 +89,15 @@ const mcpResources = (
   await definitions<{ name: string; description: string; uri: string }>('server/mcp/resources')
 ).map((r) => ({ name: r.name, uri: r.uri, description: r.description }))
 
-// labels in English, as the documentation is
-const strings = JSON.parse(await readFile('i18n/locales/en.json', 'utf8')).shortcuts as Record<string, string>
-const shortcutList = shortcuts.map((s) => ({
-  keys: s.keys.map((k) => (k === 'drag' ? strings.drag! : k)),
-  label: strings[s.label]!,
-}))
+// per language of the app (i18n/locales/<lang>.json), for the documentation in that language
+const shortcutList: Record<string, { keys: string[]; label: string }[]> = {}
+for (const file of (await readdir('i18n/locales')).filter((f) => f.endsWith('.json')).sort()) {
+  const strings = JSON.parse(await readFile(`i18n/locales/${file}`, 'utf8')).shortcuts as Record<string, string>
+  shortcutList[file.replace(/\.json$/, '')] = shortcuts.map((s) => ({
+    keys: s.keys.map((k) => (k === 'drag' ? strings.drag! : k)),
+    label: strings[s.label]!,
+  }))
+}
 
 const data = {
   engines,
