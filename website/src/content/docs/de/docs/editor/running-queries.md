@@ -1,0 +1,76 @@
+---
+title: Abfragen ausführen
+description: Anweisungen und Skripte ausführen, Zeilenlimit und Timeout festlegen, Abfragen abbrechen und Variablen in Colwerk nutzen.
+sidebar:
+  order: 2
+---
+
+## Was ausgeführt wird
+
+Drücke :kbd[meta+Enter] oder klicke auf **Ausführen**:
+
+- Mit einer **Auswahl** führt Colwerk die Auswahl aus.
+- Ohne Auswahl führt es die **Anweisung unter dem Cursor** aus und wählt sie aus, damit du siehst, was gelaufen ist.
+  Steht der Cursor zwischen zwei Anweisungen, nimmt es die vorherige.
+
+Um ein ganzes Skript auszuführen, wähle alles aus (:kbd[meta+A]) und führe es aus. Colwerk zerlegt es so in Anweisungen wie der Client der jeweiligen Engine:
+Es kennt Strings, Kommentare, Dollar-Quoting von PostgreSQL, `DELIMITER` von MySQL, Rümpfe von Routinen und Triggern
+sowie `GO` von SQL Server. Die Anweisungen laufen nacheinander; der erste Fehler stoppt das Skript und nennt die
+Anweisung.
+
+Jede Anweisung kann ein Ergebnis liefern. Colwerk zeigt das letzte; mit den Buttons **Ergebnis 1**, **Ergebnis 2** …
+wechselst du zwischen ihnen.
+
+:::note
+Auf PostgreSQL, DuckDB und SQLite wird jede Anweisung eines Skripts einzeln committet, außer das Skript startet mit
+`BEGIN` eine eigene Transaktion. Siehe [Sitzungen und Transaktionen](/de/docs/editor/transactions/).
+:::
+
+## Zeilenlimit und Timeout
+
+Jeder Tab hat in der Werkzeugleiste eigene Werte:
+
+- **Limit**: standardmäßig 200 Zeilen (1 bis 100.000). Colwerk liest nur so viele Zeilen und bricht den Rest ab, damit
+  eine große Tabelle den Server nicht belastet. Die Statuszeile zeigt an, wenn das Ergebnis gekürzt wurde; **Mehr
+  laden** daneben hängt die nächsten Zeilen an (so viele wie das Limit), und der [Export](/de/docs/data/export/) kann
+  trotzdem das vollständige Ergebnis schreiben. Das erste Mehr laden führt die Anweisung in der Sitzung des Tabs erneut
+  aus und überspringt die bereits angezeigten Zeilen; es wird deshalb nur für eine einzelne lesende Anweisung angeboten.
+  Ohne `ORDER BY` kann die Datenbank die Zeilen beim zweiten Mal in anderer Reihenfolge liefern, sodass Zeilen fehlen
+  oder doppelt vorkommen können; zwischenzeitliche Änderungen anderer erscheinen ebenfalls. Weitere Seiten lesen im
+  selben Durchlauf weiter, solange im Tab nichts anderes läuft und die nächste Seite innerhalb von 20 Sekunden folgt;
+  bis dahin bleibt die Anweisung auf dem Server offen. Sortierung, Filter und ausstehende Änderungen im Grid bleiben
+  erhalten.
+- **Timeout (s)**: standardmäßig 60 Sekunden (bis 86.400). Läuft er ab, bricht Colwerk die Anweisung ab.
+
+Beide Werte werden mit dem Tab gespeichert und beim Duplizieren übernommen. Neue Tabs übernehmen die Standardwerte aus
+dem Bereich **Editor** der [Einstellungen](/de/docs/reference/data-directory/#einstellungen).
+
+## Abbrechen
+
+Klicke auf **Abbrechen**, wähle **Abfrage → Abbrechen** oder drücke :kbd[ctrl+C] (unter Windows und Linux nur, wenn kein Text ausgewählt ist).
+Alle Engines unterstützen das Abbrechen. Wird ein Tab geschlossen, bricht Colwerk zuerst seine laufende Anweisung ab.
+
+## Variablen
+
+Schreibe `${name}` in eine Abfrage, um beim Ausführen einen Wert einzusetzen. Colwerk fragt alle Variablen der Abfrage
+in einem Dialog ab, vorausgefüllt mit den Werten, die du zuletzt in diesem Tab verwendet hast.
+
+```sql
+select * from orders
+where customer_id = ${customer} and status = '${status}'
+```
+
+Werte werden so eingesetzt, wie du sie eingibst, ohne Anführungszeichen: Für einen Textwert setzt du die Variable in
+Anführungszeichen. Variablen werden im Code und in Strings mit einfachen Anführungszeichen ersetzt, aber nicht in
+Kommentaren, Bezeichnern in Anführungszeichen oder Dollar-Quoting-Rümpfen. Andere Platzhalter wie `$1`, `:name` oder
+`{x:Type}` von ClickHouse bleiben unverändert. Variablen funktionieren auch bei Ausführungsplänen und Probeläufen.
+
+## Bevor eine Abfrage läuft
+
+Je nach den [Schutzfunktionen](/de/docs/connections/#schutzfunktionen) der Verbindung prüft Colwerk in dieser
+Reihenfolge: Variablen, `UPDATE`/`DELETE` ohne `WHERE`, Bestätigung schreibender Anweisungen, dann die Planprüfung.
+Siehe [Schutzfunktionen](/de/docs/editor/safety/).
+
+## Verlauf
+
+Jede Abfrage, die du ausführst, landet im [Abfrageverlauf](/de/docs/editor/tabs/#abfrageverlauf), auch fehlgeschlagene.

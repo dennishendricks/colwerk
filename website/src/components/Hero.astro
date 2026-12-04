@@ -2,6 +2,7 @@
 // Replaces Starlight's hero on the landing page: eyebrow, headline, actions and the launch video.
 import { LinkButton } from '@astrojs/starlight/components'
 import HeroVideo from './HeroVideo.astro'
+import { getRelativeLocaleUrl } from 'astro:i18n'
 const { t } = Astro.locals
 ---
 
@@ -11,7 +12,7 @@ const { t } = Astro.locals
   <p class="cw-lead">{t('landing.hero.lead')}</p>
   <div class="actions">
     <LinkButton href="#download" icon="right-arrow">{t('landing.hero.download')}</LinkButton>
-    <LinkButton href="/docs/start/" variant="secondary">{t('landing.hero.docs')}</LinkButton>
+    <LinkButton href={getRelativeLocaleUrl(Astro.currentLocale ?? 'en', '/docs/start/')} variant="secondary">{t('landing.hero.docs')}</LinkButton>
   </div>
   <HeroVideo />
 </div>

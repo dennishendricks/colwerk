@@ -24,8 +24,12 @@ Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLA
   tools reach the reference pages through `website/src/data/reference.json`, written by `bun run docs-data`.
   Write shortcuts as `:kbd[meta+shift+D]` (key names of `app/utils/shortcuts.ts`), never as `⌘⇧D`: the page shows
   macOS or Windows/Linux notation (`website/src/keys.ts`); `{other="Ctrl+Y"}` where Windows/Linux differ.
-  Only the landing page is translated (`/de/`): its texts are in `website/src/content/i18n/{en,de}.json`, read with
-  `Astro.locals.t`; add every key to both files. Other pages under `/de/` are Starlight's English fallbacks.
+  The website is English and German (Starlight i18n, `locales` in `website/astro.config.ts`): every page of
+  `website/src/content/docs/` has its German version at the same path under `website/src/content/docs/de/` (links
+  there start with `/de/`), so a docs change updates both; the changelog stays English. Texts of components (landing
+  page, footer, reference tables) are in `website/src/content/i18n/{en,de}.json`, read with `Astro.locals.t`; add every
+  key to both files. Links in components go through `getRelativeLocaleUrl` (`astro:i18n`). German UI labels in the
+  docs are the ones of `i18n/locales/de.json`.
 - `i18n/locales/{en,de}.json`: UI strings, about 45 KB each. Never read them whole: grep for the key, read around the
   line number, and add every key to both files.
 

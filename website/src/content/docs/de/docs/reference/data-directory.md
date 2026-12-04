@@ -1,0 +1,73 @@
+---
+title: Datenverzeichnis und Einstellungen
+description: Wo Colwerk Verbindungen, Tabs, Verlauf und Logs speichert, und welche Umgebungsvariablen es liest.
+sidebar:
+  order: 3
+---
+
+## Ort
+
+| System  | Datenverzeichnis                                              |
+| ------- | ------------------------------------------------------------- |
+| macOS   | `~/Library/Application Support/colwerk`                       |
+| Windows | `%APPDATA%\colwerk`                                           |
+| Linux   | `$XDG_CONFIG_HOME/colwerk`, standardmäßig `~/.config/colwerk` |
+
+## Inhalt
+
+| Datei oder Ordner         | Inhalt                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `connections.json`        | Verbindungen; Passwörter und andere Geheimnisse verschlüsselt.                                    |
+| `workspace.json`          | Offene Tabs pro Fenster, beim nächsten Start wiederhergestellt.                                   |
+| `settings.json`           | Die Optionen des [Einstellungsdialogs](#einstellungen).                                           |
+| `history.json`            | Die letzten Abfragen, [standardmäßig 50](/de/docs/editor/tabs/#abfrageverlauf).                   |
+| `tours.json`              | Welche [Tutorials](/de/docs/start/first-steps/#tutorials) du abgeschlossen oder abgebrochen hast. |
+| `mcp-audit.jsonl`         | Das [MCP-Protokoll](/de/docs/mcp/audit-log/); `mcp-audit-settings.json` seine Aufbewahrung.       |
+| `instance.json`           | Port der laufenden App, für die MCP-Brücke; wird beim Beenden entfernt.                           |
+| `drivers/`                | Die Bibliothek von DuckDB, beim ersten Start einer Version aus der App entpackt.                  |
+| `logs/`                   | Logs der Desktop-App (je 5 MB, die letzten drei bleiben erhalten).                                |
+| `secret.key`, `mcp-token` | Nur ohne nutzbaren Schlüsselbund: der Schlüssel für die Verschlüsselung und das MCP-Token.        |
+
+Dateien mit Geheimnissen sind nur für deinen Benutzer lesbar. DuckDB legt seine Erweiterungen in einem eigenen Ordner
+ab, `~/.duckdb/extensions`.
+
+Um Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
+dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Computers bleibt; gib sie neu ein.
+
+## Einstellungen
+
+**Einstellungen** (Zahnrad in der Tableiste; in der Desktop-App **Colwerk → Einstellungen …**) enthält die Optionen, die
+überall gelten. Die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnet sie über den Namen direkt bei einem
+Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
+
+| Abschnitt       | Inhalt                                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Editor          | Zeilenlimit und Timeout neuer Tabs und die [Prüfungen](/de/docs/editor/#prüfungen) des Editors.                               |
+| CSV             | Trennzeichen, Zeichenkodierung, Anführungszeichen und Maskierung bei [CSV-Exporten](/de/docs/data/export/#csv-einstellungen). |
+| SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                  |
+| PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                      |
+| Abfragehistorie | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
+| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und die Schaltfläche zum Protokoll.                                        |
+
+Andere Einstellungen liegen dort, wo sie gelten:
+
+- **Pro Verbindung**: Farbe, Schreibschutz und die [Schutzfunktionen](/de/docs/connections/#schutzfunktionen).
+- **Pro Tab**: Zeilenlimit, Timeout und Variablen.
+- **Menü Darstellung**: Sprache, Erscheinungsbild und Schriftgröße.
+
+## Umgebungsvariablen
+
+| Variable               | Wirkung                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `COLWERK_DATA_DIR`     | Ein anderes Datenverzeichnis verwenden.                                                            |
+| `COLWERK_KEYCHAIN=off` | Den Schlüssel für die Verschlüsselung und das MCP-Token in Dateien statt im Schlüsselbund ablegen. |
+| `COLWERK_MCP_TOKEN`    | Dieses MCP-Token statt des gespeicherten verwenden.                                                |
+
+Colwerk gibt außerdem Variablen weiter, die andere Werkzeuge lesen: `SSH_AUTH_SOCK` für den SSH-Agent, `AZURE_*` für
+Anmeldungen über Entra und `OP_SERVICE_ACCOUNT_TOKEN`, `BW_SESSION` und `BWS_ACCESS_TOKEN` für Passwortmanager.
+
+## Diagnose
+
+**Hilfe → Diagnose exportieren …** speichert eine Textdatei mit der Colwerk-Version, dem System, dem Zustand des
+Servers und den Logs, für einen Fehlerbericht. Die Logs enthalten keine Tokens oder Passwörter, können aber SQL und
+Fehlermeldungen deiner Datenbanken enthalten: Sieh dir die Datei an, bevor du sie weitergibst.

@@ -1,0 +1,48 @@
+---
+title: Tastenkürzel
+description: Alle Tastenkürzel von Colwerk für Tabs, den Editor, das Ausführen von Abfragen und die Navigation.
+sidebar:
+  order: 1
+---
+
+import Shortcuts from '../../../../../components/docs/Shortcuts.astro'
+
+Drücke in Colwerk **?** für diese Übersicht.
+
+## Übersicht
+
+Dieselbe Liste wie in der App.
+
+{/* Generated from app/utils/shortcuts.ts by scripts/docs-data.ts */}
+
+<Shortcuts />
+
+## Weitere Tasten im Editor
+
+Der Editor kennt außerdem diese Tasten:
+
+| Tasten                                                 | Aktion                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------ |
+| :kbd[ctrl+Space]                                       | Autovervollständigung öffnen                                 |
+| :kbd[meta+D]                                           | Nächstes Vorkommen auswählen                                 |
+| :kbd[meta+shift+L]                                     | Alle Vorkommen auswählen                                     |
+| F3 / :kbd[meta+G], :kbd[shift+F3] / :kbd[meta+shift+G] | Nächster / vorheriger Treffer                                |
+| :kbd[meta+alt+G]                                       | Gehe zu Zeile                                                |
+| :kbd[meta+/]                                           | Zeilen aus- oder einkommentieren                             |
+| :kbd[alt+↑] / :kbd[alt+↓]                              | Zeile nach oben / unten verschieben                          |
+| :kbd[shift+alt+↑] / :kbd[shift+alt+↓]                  | Zeile nach oben / unten kopieren                             |
+| :kbd[shift+meta+K]                                     | Zeile löschen                                                |
+| :kbd[meta+\[] / :kbd[meta+\]]                          | Einrückung verringern / erhöhen                              |
+| :kbd[shift+meta+\\]                                    | Zur passenden Klammer springen                               |
+| :kbd[meta+Z], :kbd[shift+meta+Z]{other="Ctrl+Y"}       | Rückgängig, Wiederholen                                      |
+| Esc                                                    | Autovervollständigung oder Suche schließen, einzelner Cursor |
+
+## Anderswo
+
+| Wo         | Tasten           | Aktion                  |
+| ---------- | ---------------- | ----------------------- |
+| Tableiste  | Pos1 / Ende      | Erster / letzter Tab    |
+| Tableiste  | Enter            | Tab umbenennen          |
+| Schemabaum | :kbd[meta+F]     | Geladene Objekte suchen |
+| Ergebnis   | :kbd[meta+F]     | Ergebnis filtern        |
+| Zelleditor | :kbd[meta+Enter] | Wert übernehmen         |

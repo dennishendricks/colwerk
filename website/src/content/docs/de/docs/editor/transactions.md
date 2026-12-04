@@ -1,0 +1,54 @@
+---
+title: Sitzungen und Transaktionen
+description: Wie Colwerk pro Tab eine Datenbanksitzung hält, offene Transaktionen erkennt und Commit und Rollback anbietet.
+sidebar:
+  order: 3
+---
+
+## Eine Sitzung pro Tab
+
+Jeder Editor-Tab hat seine eigene Datenbanksitzung. Transaktionen, temporäre Tabellen, Variablen und `SET`-Optionen
+eines Tabs bleiben bei diesem Tab, bis er geschlossen wird oder die Verbindung wechselt. Zwei Tabs auf derselben
+Verbindung sehen die nicht committeten Änderungen des anderen nicht.
+
+Der Schemabaum nutzt pro Verbindung eine eigene Metadaten-Sitzung, sodass das Durchsuchen nie auf Sperren eines Tabs
+wartet. Der [Sitzungsmonitor](/de/docs/data/session-monitor/) und das [Bearbeiten im Grid](/de/docs/data/editing/)
+verwenden ebenfalls eigene Sitzungen.
+
+## Offene Transaktionen
+
+Nach jeder Ausführung fragt Colwerk die Sitzung, ob eine Transaktion offen ist. Wenn ja, zeigt die Werkzeugleiste
+**Transaktion offen**, der Tab bekommt ein Warnsymbol, und **Commit** und **Rollback** erscheinen in der Werkzeugleiste
+und im Menü **Abfrage**. Nach einem Fehler innerhalb einer Transaktion lautet das Badge **Transaktion fehlgeschlagen**,
+und nur Rollback wird angeboten.
+
+Die Erkennung funktioniert auf PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, DuckDB und SQLite. ClickHouse
+hat keine Transaktionen.
+
+Transaktionen startest du selbst, mit `BEGIN`, `START TRANSACTION` oder `BEGIN TRANSACTION`; auf Oracle und SAP HANA,
+die kein `BEGIN` kennen, mit `SET TRANSACTION` oder `SAVEPOINT`. Ohne Transaktion wird jede Anweisung direkt beim
+Ausführen committet.
+
+## Wann eine Transaktion zurückgerollt wird
+
+Eine offene Transaktion wird zurückgerollt, wenn ihr Tab geschlossen wird, wenn der Tab zu einer anderen Verbindung
+wechselt oder wenn die Verbindung getrennt wird. Colwerk fragt jeweils vorher nach. Ein Tab mit offener Transaktion
+lässt sich nicht in ein neues Fenster verschieben.
+
+Beim Beenden von Colwerk enden alle Sitzungen; offene Transaktionen rollt die Datenbank dann ohne Rückfrage zurück.
+
+## Verlorene Verbindungen
+
+Die Sitzung eines Tabs kann verloren gehen, während er unbenutzt ist: Der Rechner geht in den Ruhezustand, eine
+Firewall trennt die ungenutzte Verbindung oder der Server startet neu. Vor der nächsten Anweisung eines Tabs, der länger
+als 30 Sekunden unbenutzt war, prüft Colwerk die Sitzung mit einer kurzen Abfrage.
+
+- **Keine offene Transaktion:** Colwerk öffnet eine neue Sitzung und führt die Anweisung dort aus. Ein Hinweis meldet,
+  dass die Verbindung neu aufgebaut wurde; temporäre Tabellen, Variablen und `SET`-Optionen der alten Sitzung sind
+  verloren.
+- **Offene Transaktion:** Die Anweisung läuft nicht. Die Fehlermeldung sagt, dass die Verbindung verloren und die
+  Transaktion zurückgerollt wurde; die nächste Ausführung öffnet eine neue Sitzung.
+
+Bricht die Verbindung ab, während eine Anweisung läuft, schlägt die Anweisung mit dem Fehler der Datenbank fehl, und die
+nächste Ausführung öffnet eine neue Sitzung. Colwerk wiederholt die Anweisung nicht, da sie teilweise gelaufen sein
+kann.

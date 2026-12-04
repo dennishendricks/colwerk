@@ -11,5 +11,7 @@ export const getStaticPaths = (async () => {
   }))
 }) satisfies GetStaticPaths
 
-export const GET: APIRoute<{ entry: CollectionEntry<'docs'> }> = ({ props }) =>
-  new Response(docsMarkdown(props.entry), { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
+export const GET: APIRoute<{ entry: CollectionEntry<'docs'> }> = ({ props, locals, currentLocale }) =>
+  new Response(docsMarkdown(props.entry, locals.t, currentLocale), {
+    headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+  })

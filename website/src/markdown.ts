@@ -20,58 +20,68 @@ const keys = (names: string[], other?: string) => {
   return mac === rest ? mac : `${mac} / ${rest}`
 }
 
-// The generated tables of the .mdx pages (src/components/docs/), as Markdown
-const components: Record<string, () => string> = {
-  FeatureMatrix: () => {
+// The generated tables of the .mdx pages (src/components/docs/), as Markdown in the page's language
+const components: Record<string, (t: App.Locals['t'], locale: string) => string> = {
+  FeatureMatrix: (t) => {
     const { engines } = reference
     type Features = (typeof engines)[number]['features']
     const rows: [string, (f: Features) => boolean | string][] = [
-      ['Schemas', (f) => f.schemas],
-      ['Database picker', (f) => f.databases],
-      ['Cancel a running query', (f) => f.cancel],
-      ['Edit rows in the result grid', (f) => f.editRows],
-      ['Dry run', (f) => f.dryRun],
-      ['Plan check before full scans', (f) => f.planCheck],
-      ['Schema compare', (f) => f.schemaCompare],
-      ['Data compare', (f) => f.dataCompare],
-      ['Session monitor', (f) => f.sessionActions.join(', ') || false],
+      [t('docs.features.schemas'), (f) => f.schemas],
+      [t('docs.features.databases'), (f) => f.databases],
+      [t('docs.features.cancel'), (f) => f.cancel],
+      [t('docs.features.editRows'), (f) => f.editRows],
+      [t('docs.features.dryRun'), (f) => f.dryRun],
+      [t('docs.features.planCheck'), (f) => f.planCheck],
+      [t('docs.features.schemaCompare'), (f) => f.schemaCompare],
+      [t('docs.features.dataCompare'), (f) => f.dataCompare],
+      [t('docs.features.sessions'), (f) => f.sessionActions.join(', ') || false],
     ]
-    const cell = (v: boolean | string) => (v === true ? 'yes' : v === false ? 'no' : v)
+    const cell = (v: boolean | string) =>
+      v === true ? t('docs.features.yes') : v === false ? t('docs.features.no') : v
     return table(
-      ['Feature', ...engines.map((e) => e.label)],
+      [t('docs.features.feature'), ...engines.map((e) => e.label)],
       rows.map(([label, value]) => [label, ...engines.map((e) => cell(value(e.features)))]),
     )
   },
-  McpTools: () =>
+  McpTools: (t) =>
     reference.mcpTools
-      .map((t) => {
-        const summary = t.description.split(/\n\s*\n/)[0]!.replace(/\s+/g, ' ')
-        const params = t.parameters.length
+      .map((tool) => {
+        const summary = tool.description.split(/\n\s*\n/)[0]!.replace(/\s+/g, ' ')
+        const params = tool.parameters.length
           ? table(
-              ['Parameter', 'Type', 'Description'],
-              t.parameters.map((p) => [
-                `\`${p.name}\`${p.required ? '' : ' (optional)'}`,
+              [t('docs.mcpTools.parameter'), t('docs.mcpTools.type'), t('docs.mcpTools.description')],
+              tool.parameters.map((p) => [
+                `\`${p.name}\`${p.required ? '' : ` ${t('docs.mcpTools.optional')}`}`,
                 p.type,
-                `${p.description}${p.default !== null ? ` Default: ${p.default}.` : ''}`.replace(/\s+/g, ' '),
+                `${p.description}${p.default !== null ? ` ${t('docs.mcpTools.default')} ${p.default}.` : ''}`.replace(
+                  /\s+/g,
+                  ' ',
+                ),
               ]),
             )
-          : 'No parameters.'
-        return `## \`${t.name}\`\n\n${summary}${t.readOnly ? ' Read-only.' : ''}\n\n${params}`
+          : t('docs.mcpTools.none')
+        return `## \`${tool.name}\`\n\n${summary}${tool.readOnly ? ` ${t('docs.mcpTools.readOnly')}` : ''}\n\n${params}`
       })
       .join('\n\n'),
-  Shortcuts: () =>
+  Shortcuts: (t, locale) =>
     table(
-      ['Keys', 'Action'],
-      reference.shortcuts.map((s) => [keys(s.keys), s.label]),
+      [t('docs.shortcuts.keys'), t('docs.shortcuts.action')],
+      (reference.shortcuts[locale as keyof typeof reference.shortcuts] ?? reference.shortcuts.en).map((s) => [
+        keys(s.keys),
+        s.label,
+      ]),
     ),
 }
 
-/** Markdown of a docs page: title, description, then the body with components, directives and links resolved. */
-export function docsMarkdown(entry: CollectionEntry<'docs'>) {
+/**
+ * Markdown of a docs page: title, description, then the body with components, directives and links resolved; `t` and
+ * `locale` of the page's language.
+ */
+export function docsMarkdown(entry: CollectionEntry<'docs'>, t: App.Locals['t'], locale = 'en') {
   const body = (entry.body ?? '')
     .replace(/^import .*$/gm, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-    .replace(/<(\w+) \/>/g, (all, name: string) => components[name]?.() ?? all)
+    .replace(/<(\w+) \/>/g, (all, name: string) => components[name]?.(t, locale) ?? all)
     // :kbd[meta+shift+D]{other="Ctrl+Y"} → ⇧⌘D / Ctrl+Y
     .replace(/:kbd\[((?:\\.|[^\]])*)\](?:\{other="([^"]*)"\})?/g, (_, k: string, other?: string) =>
       keys(k.replace(/\\(.)/g, '$1').split(/\+(?=.)/), other),

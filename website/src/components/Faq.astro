@@ -1,6 +1,7 @@
 ---
 // FAQ section of the landing page: sticky intro beside an accordion, with FAQPage structured data (texts in
 // src/content/i18n).
+import { getRelativeLocaleUrl } from 'astro:i18n'
 import { repo } from '../config'
 
 const { t } = Astro.locals
@@ -19,7 +20,7 @@ const links = [
   '/dbeaver-alternative/',
 ]
 const faqs = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const).map((i) => ({
-  href: links[i - 1],
+  href: getRelativeLocaleUrl(Astro.currentLocale ?? 'en', links[i - 1]!),
   q: t(`landing.faq.q${i}`),
   a: t(`landing.faq.a${i}`),
 }))

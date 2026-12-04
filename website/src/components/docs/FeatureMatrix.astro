@@ -5,16 +5,17 @@ import reference from '../../data/reference.json'
 const { engines } = reference
 type Features = (typeof engines)[number]['features']
 
+const { t } = Astro.locals
 const rows: [string, (f: Features) => boolean | string][] = [
-  ['Schemas', (f) => f.schemas],
-  ['Database picker', (f) => f.databases],
-  ['Cancel a running query', (f) => f.cancel],
-  ['Edit rows in the result grid', (f) => f.editRows],
-  ['Dry run', (f) => f.dryRun],
-  ['Plan check before full scans', (f) => f.planCheck],
-  ['Schema compare', (f) => f.schemaCompare],
-  ['Data compare', (f) => f.dataCompare],
-  ['Session monitor', (f) => f.sessionActions.join(', ') || false],
+  [t('docs.features.schemas'), (f) => f.schemas],
+  [t('docs.features.databases'), (f) => f.databases],
+  [t('docs.features.cancel'), (f) => f.cancel],
+  [t('docs.features.editRows'), (f) => f.editRows],
+  [t('docs.features.dryRun'), (f) => f.dryRun],
+  [t('docs.features.planCheck'), (f) => f.planCheck],
+  [t('docs.features.schemaCompare'), (f) => f.schemaCompare],
+  [t('docs.features.dataCompare'), (f) => f.dataCompare],
+  [t('docs.features.sessions'), (f) => f.sessionActions.join(', ') || false],
 ]
 const cell = (v: boolean | string) => (v === true ? '✓' : v === false ? '–' : v)
 ---
