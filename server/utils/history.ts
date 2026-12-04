@@ -42,5 +42,7 @@ export const clearHistory = () => serialized(() => save([]))
 
 /** Never fails: a history that cannot be written must not break the query. */
 export function recordHistory(entry: Omit<HistoryEntry, 'id'>): void {
-  serialized(async () => save(addToHistory(await load(), { id: crypto.randomUUID(), ...entry }))).catch(() => {})
+  serialized(async () =>
+    save(addToHistory(await load(), { id: crypto.randomUUID(), ...entry }, (await getSettings()).history.limit)),
+  ).catch(() => {})
 }

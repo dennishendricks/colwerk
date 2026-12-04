@@ -1,15 +1,17 @@
-<!-- Command palette to find a table or view of the connection and open it -->
+<!-- Command palette: tables and views of the connection, the commands of the application menu and the settings -->
 <script setup lang="ts">
-import type { CommandPaletteGroup } from '@nuxt/ui'
+import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
+import type { ApplicationMenuItem } from '~/utils/application-menu'
+import { type SettingsSection, settingsSections } from '~/composables/settings'
 
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ connectionId: string; database?: string }>()
-const emit = defineEmits<{ select: [schema: string, table: string] }>()
+const props = defineProps<{ connectionId?: string; database?: string; menu: ApplicationMenuItem[] }>()
+const emit = defineEmits<{ select: [schema: string, table: string]; settings: [section: SettingsSection] }>()
 
 const { state, loadSchemas, loadTables } = useSchema()
 const { t } = useI18n()
 
-const target = computed(() => ({ connectionId: props.connectionId, database: props.database }))
+const target = computed(() => props.connectionId && { connectionId: props.connectionId, database: props.database })
 const loading = ref(false)
 
 // Tables of all schemas, also those the tree has not opened. Results appear as each schema arrives; the loads
@@ -17,8 +19,8 @@ const loading = ref(false)
 watch(
   open,
   async (v) => {
-    if (!v) return
     const tg = target.value
+    if (!v || !tg) return
     loading.value = true
     try {
       if (!state(tg).schemas) await loadSchemas(tg)
@@ -35,21 +37,62 @@ watch(
   { immediate: true },
 )
 
+const run = (action: () => unknown) => () => {
+  open.value = false
+  action()
+}
+
+// Menu accelerators as UKbd values: CmdOrCtrl+Shift+D → meta, shift, D
+const kbds = (accelerator?: string) =>
+  accelerator?.split('+').map((k) => ({ CmdOrCtrl: 'meta', Shift: 'shift', Alt: 'alt' })[k] ?? k)
+
+// Quitting and the diagnostics need the desktop app; the palette does not list itself.
+const skipped = new Set(['quick-open', ...(isDesktop ? [] : ['quit', 'diagnostics'])])
+
+// Enabled menu items with an action, the submenus they are in as suffix (searched as well).
+function commands(entries: ApplicationMenuItem[], path: string[] = []): CommandPaletteItem[] {
+  return entries.flatMap((entry) => {
+    if (entry === 'separator' || 'role' in entry) return []
+    if ('items' in entry) return commands(entry.items, [...path, entry.label])
+    if (entry.enabled === false || skipped.has(entry.id)) return []
+    return [
+      {
+        label: entry.label.replace(/\s*…$/, ''),
+        suffix: path.join(' › '),
+        icon: entry.checked ? 'i-lucide-check' : undefined,
+        kbds: kbds(entry.accelerator),
+        onSelect: run(() => runMenuAction(entry.id)),
+      },
+    ]
+  })
+}
+
 // The schema is a search key too (`suffix`), so `sales.ord` finds sales.orders.
 const groups = computed((): CommandPaletteGroup[] => [
   {
     id: 'tables',
-    items: Object.entries(state(target.value).tables).flatMap(([schema, tables]) =>
-      tables.map((table) => ({
-        label: table.name,
-        suffix: schema,
-        icon: table.kind === 'table' ? 'i-lucide-table-2' : 'i-lucide-eye',
-        onSelect: () => {
-          open.value = false
-          emit('select', schema, table.name)
-        },
-      })),
-    ),
+    label: t('quickOpen.tables'),
+    items: target.value
+      ? Object.entries(state(target.value).tables).flatMap(([schema, tables]) =>
+          tables.map((table) => ({
+            label: table.name,
+            suffix: schema,
+            icon: table.kind === 'table' ? 'i-lucide-table-2' : 'i-lucide-eye',
+            onSelect: run(() => emit('select', schema, table.name)),
+          })),
+        )
+      : [],
+  },
+  { id: 'commands', label: t('quickOpen.commands'), items: commands(props.menu) },
+  {
+    id: 'settings',
+    label: t('settings.title'),
+    items: settingsSections.map((s) => ({
+      label: t(`settings.${s.id}`),
+      suffix: t('settings.title'),
+      icon: s.icon,
+      onSelect: run(() => emit('settings', s.id)),
+    })),
   },
 ])
 </script>

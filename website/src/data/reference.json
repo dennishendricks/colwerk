@@ -244,7 +244,7 @@
     { "keys": ["meta", "S"], "label": "Save query" },
     { "keys": ["meta", "shift", "S"], "label": "Save query as" },
     { "keys": ["meta", "B"], "label": "Toggle sidebar" },
-    { "keys": ["meta", "P"], "label": "Go to table or view (all schemas)" },
+    { "keys": ["meta", "P"], "label": "Command palette: tables and views, commands, settings" },
     { "keys": ["meta", "+/−/0"], "label": "Zoom in, zoom out, actual size" },
     { "keys": ["meta", "shift", "["], "label": "Switch to previous tab" },
     { "keys": ["meta", "shift", "]"], "label": "Switch to next tab" },

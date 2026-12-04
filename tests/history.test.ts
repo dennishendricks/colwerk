@@ -17,6 +17,13 @@ test('history: newest first, capped', () => {
   assertEquals(history.at(-1)!.id, '5')
 })
 
+test('history: capped at a given limit', () => {
+  let history: HistoryEntry[] = []
+  for (let i = 0; i < 15; i++) history = addToHistory(history, entry(String(i), `select ${i}`), 10)
+  assertEquals(history.length, 10)
+  assertEquals(history.at(-1)!.id, '5')
+})
+
 test('history: a repeat of the newest query replaces it', () => {
   let history = [entry('1', 'select 1'), entry('2', 'select 2')]
   history = addToHistory(history, entry('3', 'select 1'))

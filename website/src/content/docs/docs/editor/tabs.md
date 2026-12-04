@@ -27,14 +27,19 @@ In the desktop app, right-click a tab and choose **Move to New Window**. Each wi
 to Main Window** moves it back; closing a window moves its tabs back to the main window. Tabs with an open transaction
 or a running query cannot be moved to a new window.
 
-## Go to table
+## Command palette
 
-:kbd[meta+P] (**View → Go to Table …**) searches the tables and views of all schemas of the selected connection; type part of the
-schema name too, e.g. `sales.ord`. Enter queries all columns of the selection, like a double-click in the schema tree.
+:kbd[meta+P] (**View → Command Palette …**) searches three things at once:
+
+- **Tables and views** of all schemas of the selected connection; type part of the schema name too, e.g. `sales.ord`.
+  Enter queries all columns of the selection, like **Query** in the schema tree's context menu.
+- **Commands** of the menus, e.g. `new conn` for **New Connection …** or `dark` for the dark appearance. Their shortcut
+  is shown next to them.
+- **Settings**: opens the settings dialog at the chosen section.
 
 ## Query history
 
-The history icon in the tab bar (or **Query → History …**) lists the last 50 queries you ran, newest first, with
+The history icon in the tab bar (or **Query → History …**) lists the last queries you ran (50 by default, **Settings → Query history** keeps 10 to 1000), newest first, with
 connection, time, duration, row count and error. Search the SQL, or turn off **Current connection only** to see all.
 Click an entry to open it in a new tab; it is not run. **Clear history** deletes all entries. An empty tab shows the
 recent queries of its connection.

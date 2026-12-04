@@ -38,8 +38,8 @@ export function useApplicationMenu(view: MenuViewActions) {
   const { pickAndQuery } = useDataFiles()
   const { tours, groups: tourGroups, start: startTour } = useTours()
 
-  watchEffect(() => {
-    if (!isDesktop) return
+  // Also the commands of the command palette (QuickOpen.vue), in the browser too.
+  const menu = computed((): ApplicationMenuItem[] => {
     const tab = activeTab.value
     const busy = !!tab && (tab.running || !!tab.exporting)
     const shown = tab?.result?.resultSets[tab.resultIndex]
@@ -53,7 +53,7 @@ export function useApplicationMenu(view: MenuViewActions) {
     const submenu = (label: string, items: ApplicationMenuItem[]): ApplicationMenuItem => ({ label, items })
     const roles = (...roles: (Extract<ApplicationMenuItem, { role: string }>['role'] | 'separator')[]) =>
       macOS.value ? roles.map((role) => (role === 'separator' ? role : { role })) : []
-    setApplicationMenu([
+    return [
       // macOS replaces the label of the first menu with the app name.
       submenu('Colwerk', [
         // On Windows and Linux in the Help menu.
@@ -111,12 +111,7 @@ export function useApplicationMenu(view: MenuViewActions) {
       ]),
       submenu(t('menu.view'), [
         item(t('menu.sidebar'), 'sidebar', true, 'CmdOrCtrl+B'),
-        item(
-          t('menu.quickOpen'),
-          'quick-open',
-          !!activeConnectionId.value && !activeConnection.value?.disconnected,
-          'CmdOrCtrl+P',
-        ),
+        item(t('menu.quickOpen'), 'quick-open', true, 'CmdOrCtrl+P'),
         ...roles('Fullscreen'),
         'separator',
         item(t('menu.zoomIn'), 'zoom-in', true, 'CmdOrCtrl+='),
@@ -157,8 +152,9 @@ export function useApplicationMenu(view: MenuViewActions) {
         item(t('menu.exportDiagnostics'), 'diagnostics'),
         ...(macOS.value ? [] : ['separator' as const, item(t('menu.about'), 'about')]),
       ]),
-    ])
+    ]
   })
+  watchEffect(() => isDesktop && setApplicationMenu(menu.value))
 
   defineMenuHandlers({
     mcp: view.openMcp,
@@ -210,4 +206,5 @@ export function useApplicationMenu(view: MenuViewActions) {
   })
   // The tours are loaded after the menu is first built.
   defineMenuHandlers(() => Object.fromEntries(tours.value.map((tour) => [`tour-${tour.id}`, () => startTour(tour)])))
+  return { menu }
 }

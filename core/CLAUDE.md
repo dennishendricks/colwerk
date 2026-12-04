@@ -39,7 +39,7 @@
 - `export/zip.ts`: Minimal streaming ZIP writer (deflate, data descriptors, no ZIP64), used by the XLSX export
 - `file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it and the extensions that needs
 - `geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText, spatialiteToText, ClrGeometry, clrGeometryToText
-- `history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most HISTORY_LIMIT
+- `history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most the limit of the settings
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
 - `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts

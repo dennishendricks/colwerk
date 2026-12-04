@@ -9,6 +9,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dropActive } from '~/composables/data-files'
+import type { SettingsSection } from '~/composables/settings'
 
 const { connections, activeConnectionId, activeDatabase, activeConnection, driverOf, load } = useConnections()
 const { canToggle, togglingConnection, confirmingDisconnect, toggleConnection } = useConnectionToggle()
@@ -161,10 +162,17 @@ function openAudit() {
   mcpOpen.value = false
   auditOpen.value = true
 }
+const settingsSection = ref<SettingsSection>('csv')
 const schemaTree = useTemplateRef('schemaTree')
-// Searches the schema tree's connection, so the selected table is queried on the same one.
-const canQuickOpen = computed(() => !!activeConnectionId.value && !activeConnection.value?.disconnected)
-const openQuickOpen = () => (quickOpen.value = canQuickOpen.value)
+// Searches the schema tree's connection, so the selected table is queried on the same one; commands without it.
+const quickOpenConnectionId = computed(() =>
+  activeConnection.value?.disconnected ? undefined : activeConnectionId.value,
+)
+const openQuickOpen = () => (quickOpen.value = true)
+function openSettings(section: SettingsSection) {
+  settingsSection.value = section
+  settingsOpen.value = true
+}
 
 // `?` has no usingInput, so it stays inactive while typing in the rename input.
 defineShortcuts({
@@ -185,7 +193,7 @@ defineShortcuts({
 const { size } = useWindowKeys()
 useHead({ htmlAttrs: { lang: locale, style: computed(() => `--font-size: ${size.value}px`) } })
 
-useApplicationMenu({
+const { menu } = useApplicationMenu({
   openMcp: () => (mcpOpen.value = true),
   openMcpAudit: () => (auditOpen.value = true),
   openHistory: () => (historyOpen.value = true),
@@ -369,13 +377,14 @@ defineMenuHandlers({
     <LazyMcpModal v-model:open="mcpOpen" @audit="openAudit" />
     <UnlockModal />
     <LazyAboutModal v-model:open="aboutOpen" />
-    <LazySettingsModal v-model:open="settingsOpen" />
+    <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" />
     <LazyQuickOpen
-      v-if="activeConnectionId"
       v-model:open="quickOpen"
-      :connection-id="activeConnectionId"
+      :connection-id="quickOpenConnectionId"
       :database="activeDatabase"
+      :menu="menu"
       @select="(schema, table) => schemaTree?.selectTable(schema, table)"
+      @settings="openSettings"
     />
     <LazySessionMonitorModal
       v-if="activeConnectionId"

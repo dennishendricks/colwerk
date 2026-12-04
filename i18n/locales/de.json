@@ -86,7 +86,7 @@
     "zoomOut": "Verkleinern",
     "actualSize": "Originalgröße",
     "sidebar": "Seitenleiste ein-/ausblenden",
-    "quickOpen": "Zu Tabelle springen …",
+    "quickOpen": "Befehlspalette …",
     "designSystem": "Design wie System",
     "designLight": "Helles Design",
     "designDark": "Dunkles Design",
@@ -331,9 +331,11 @@
     "saveFailed": "Speichern in die DuckDB-Datei fehlgeschlagen"
   },
   "quickOpen": {
-    "title": "Zu Tabelle springen",
-    "description": "Durchsucht Tabellen und Views aller Schemas. Enter fragt alle Spalten der Auswahl ab.",
-    "placeholder": "Tabellen und Views suchen …"
+    "title": "Befehlspalette",
+    "description": "Durchsucht Tabellen und Views aller Schemas, Menübefehle und Einstellungen. Enter fragt alle Spalten einer Tabelle ab.",
+    "placeholder": "Tabellen, Befehle und Einstellungen suchen …",
+    "tables": "Tabellen und Views",
+    "commands": "Befehle"
   },
   "sessions": {
     "open": "Sitzungen",
@@ -371,7 +373,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "description": "Die letzten 50 ausgeführten Abfragen. Ein Klick öffnet die Abfrage in einem neuen Tab.",
+    "description": "Die zuletzt ausgeführten Abfragen. Ein Klick öffnet die Abfrage in einem neuen Tab.",
     "search": "SQL durchsuchen",
     "currentOnly": "Nur aktuelle Verbindung",
     "empty": "Keine Abfragen gefunden.",
@@ -489,7 +491,7 @@
     "save": "Abfrage speichern",
     "saveAs": "Abfrage speichern unter",
     "sidebar": "Seitenleiste ein-/ausblenden",
-    "quickOpen": "Zu Tabelle oder View springen (alle Schemas)",
+    "quickOpen": "Befehlspalette: Tabellen und Views, Befehle, Einstellungen",
     "zoom": "Vergrößern, verkleinern, Originalgröße",
     "previousTab": "Zum vorherigen Tab wechseln",
     "nextTab": "Zum nächsten Tab wechseln",
@@ -996,6 +998,10 @@
     "bangNotEqual": "<> als != schreiben",
     "masking": "PII-Maskierung",
     "maskingHint": "Spalten, deren Name auf ein Muster passt, werden in Exporten (wenn „PII maskieren“ gewählt ist) und in den Antworten an KI-Assistenten (MCP) maskiert. Muster sind reguläre Ausdrücke auf den Spaltennamen in Kleinbuchstaben, camelCase und andere Trennzeichen als snake_case (E-Mail → e_mail); eigene Muster werden zuerst geprüft.",
+    "history": "Abfragehistorie",
+    "historyHint": "Ältere Abfragen fallen weg, sobald die Historie voll ist.",
+    "historyLimit": "Gespeicherte Abfragen",
+    "historyLimitHint": "10 bis 1000",
     "maskEnabled": "Aktiv",
     "maskMethod": "Maskierung",
     "maskPattern": "Muster",
@@ -1175,8 +1181,8 @@
         "body": "Ein Rechtsklick auf eine Tabelle bietet SQL erzeugen, DDL anzeigen, Zeilen zählen, das ER-Diagramm und mehr."
       },
       "quick-open": {
-        "title": "Zur Tabelle springen",
-        "body": "⌘P findet jede Tabelle und View über den Namen und fragt sie ab, wie ein Doppelklick im Baum."
+        "title": "Befehlspalette",
+        "body": "⌘P findet jede Tabelle und View über den Namen und fragt sie im aktuellen Tab ab. Außerdem führt sie Menübefehle aus und öffnet die Einstellungen."
       }
     },
     "guard-rails": {
