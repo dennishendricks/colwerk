@@ -86,7 +86,7 @@
     "zoomOut": "Zoom Out",
     "actualSize": "Actual Size",
     "sidebar": "Toggle Sidebar",
-    "quickOpen": "Go to Table …",
+    "quickOpen": "Command Palette …",
     "designSystem": "Appearance like System",
     "designLight": "Light Appearance",
     "designDark": "Dark Appearance",
@@ -331,9 +331,11 @@
     "saveFailed": "Saving to the DuckDB file failed"
   },
   "quickOpen": {
-    "title": "Go to table",
-    "description": "Search tables and views of all schemas. Enter queries all columns of the selection.",
-    "placeholder": "Search tables and views …"
+    "title": "Command palette",
+    "description": "Search tables and views of all schemas, menu commands and settings. Enter queries all columns of a table.",
+    "placeholder": "Search tables, commands and settings …",
+    "tables": "Tables and views",
+    "commands": "Commands"
   },
   "sessions": {
     "open": "Sessions",
@@ -489,7 +491,7 @@
     "save": "Save query",
     "saveAs": "Save query as",
     "sidebar": "Toggle sidebar",
-    "quickOpen": "Go to table or view (all schemas)",
+    "quickOpen": "Command palette: tables and views, commands, settings",
     "zoom": "Zoom in, zoom out, actual size",
     "previousTab": "Switch to previous tab",
     "nextTab": "Switch to next tab",
@@ -1132,8 +1134,8 @@
         "body": "Right-click a table for Generate SQL, Show DDL, Count rows, the ER diagram and more."
       },
       "quick-open": {
-        "title": "Go to table",
-        "body": "⌘P finds any table or view by name and queries it, like a double-click in the tree."
+        "title": "Command palette",
+        "body": "⌘P finds any table or view by name and queries it in the current tab. It also runs menu commands and opens the settings."
       }
     },
     "guard-rails": {

@@ -86,7 +86,7 @@
     "zoomOut": "Verkleinern",
     "actualSize": "Originalgröße",
     "sidebar": "Seitenleiste ein-/ausblenden",
-    "quickOpen": "Zu Tabelle springen …",
+    "quickOpen": "Befehlspalette …",
     "designSystem": "Design wie System",
     "designLight": "Helles Design",
     "designDark": "Dunkles Design",
@@ -331,9 +331,11 @@
     "saveFailed": "Speichern in die DuckDB-Datei fehlgeschlagen"
   },
   "quickOpen": {
-    "title": "Zu Tabelle springen",
-    "description": "Durchsucht Tabellen und Views aller Schemas. Enter fragt alle Spalten der Auswahl ab.",
-    "placeholder": "Tabellen und Views suchen …"
+    "title": "Befehlspalette",
+    "description": "Durchsucht Tabellen und Views aller Schemas, Menübefehle und Einstellungen. Enter fragt alle Spalten einer Tabelle ab.",
+    "placeholder": "Tabellen, Befehle und Einstellungen suchen …",
+    "tables": "Tabellen und Views",
+    "commands": "Befehle"
   },
   "sessions": {
     "open": "Sitzungen",
@@ -489,7 +491,7 @@
     "save": "Abfrage speichern",
     "saveAs": "Abfrage speichern unter",
     "sidebar": "Seitenleiste ein-/ausblenden",
-    "quickOpen": "Zu Tabelle oder View springen (alle Schemas)",
+    "quickOpen": "Befehlspalette: Tabellen und Views, Befehle, Einstellungen",
     "zoom": "Vergrößern, verkleinern, Originalgröße",
     "previousTab": "Zum vorherigen Tab wechseln",
     "nextTab": "Zum nächsten Tab wechseln",
@@ -1132,8 +1134,8 @@
         "body": "Ein Rechtsklick auf eine Tabelle bietet SQL erzeugen, DDL anzeigen, Zeilen zählen, das ER-Diagramm und mehr."
       },
       "quick-open": {
-        "title": "Zur Tabelle springen",
-        "body": "⌘P findet jede Tabelle und View über den Namen und fragt sie ab, wie ein Doppelklick im Baum."
+        "title": "Befehlspalette",
+        "body": "⌘P findet jede Tabelle und View über den Namen und fragt sie im aktuellen Tab ab. Außerdem führt sie Menübefehle aus und öffnet die Einstellungen."
       }
     },
     "guard-rails": {

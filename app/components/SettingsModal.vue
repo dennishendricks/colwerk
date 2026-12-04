@@ -4,27 +4,20 @@
 import type { CsvOptions } from '#core'
 import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/masking.ts'
 import { HISTORY_LIMITS } from '~~/core/history.ts'
+import { type SettingsSection, settingsSections } from '~/composables/settings'
 import { type Settings, sqlExpressionWidths, type SqlFormatOptions } from '~~/core/settings.ts'
 
 const open = defineModel<boolean>('open', { default: false })
+const section = defineModel<SettingsSection>('section', { default: 'csv' })
 
 const { t } = useI18n()
 const toast = useToast()
 const { settings, save } = useSettings()
 
 // Sections of the sidebar; only the chosen one is shown, so the dialog stays short as settings grow
-type Section = 'csv' | 'sqlFormat' | 'masking' | 'history'
-const section = ref<Section>('csv')
 const sections = computed(() =>
-  (
-    [
-      { id: 'csv', label: t('settings.csv'), icon: 'i-lucide-file-spreadsheet' },
-      { id: 'sqlFormat', label: t('settings.sqlFormat'), icon: 'i-lucide-wand-sparkles' },
-      { id: 'masking', label: t('settings.masking'), icon: 'i-lucide-shield' },
-      { id: 'history', label: t('settings.history'), icon: 'i-lucide-history' },
-    ] as const
-  ).map((s) => ({
-    label: s.label,
+  settingsSections.map((s) => ({
+    label: t(`settings.${s.id}`),
     icon: s.icon,
     active: section.value === s.id,
     onSelect: () => (section.value = s.id),
