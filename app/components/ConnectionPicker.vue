@@ -87,7 +87,8 @@ const dialectIcon = (id: string) => (driverOf(id)?.capabilities.supportsNetwork 
               size="xs"
               variant="ghost"
               color="neutral"
-              :label="t('connection.import')"
+              :title="t('connection.import')"
+              :aria-label="t('connection.import')"
               @click="importConnections"
             />
             <UButton
