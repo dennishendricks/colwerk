@@ -83,6 +83,7 @@ export default defineConfig({
         defaultLocale: 'en',
         locales: Object.fromEntries(Object.entries(locales).map(([k, l]) => [k === 'root' ? 'en' : k, l.lang])),
       },
+      filter: (page) => !/\/(imprint|privacy)\/$/.test(page),
       serialize: async (item) => {
         const lastmod = (await getLastmods()).get(new URL(item.url).pathname)
         return lastmod ? { ...item, lastmod } : item
