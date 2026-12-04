@@ -536,8 +536,6 @@
     "exporting": "Export läuft …",
     "notRun": "Noch nicht ausgeführt",
     "noResultSet": "Die Anweisung hat keine Ergebnismenge zurückgegeben.",
-    "filter": "Ergebnis filtern …",
-    "clearFilter": "Filter leeren",
     "export": "Export",
     "exportFormat": "Exportformat",
     "exportScope": "Exportumfang",
@@ -654,6 +652,20 @@
     "maskColumn": "Spalte maskieren",
     "unmaskColumn": "Spalte nicht maskieren",
     "maskFailed": "Maskierung konnte nicht geändert werden"
+  },
+  "gridSearch": {
+    "open": "Ergebnis durchsuchen",
+    "placeholder": "Suchen …",
+    "caseSensitive": "Groß-/Kleinschreibung beachten",
+    "wholeWord": "Ganzes Wort",
+    "regexp": "Regulärer Ausdruck",
+    "onlyMatches": "Nur Zeilen mit Treffern",
+    "hits": "{n} Treffer | {n} Treffer",
+    "position": "{current} von {count}",
+    "invalid": "Ungültiger regulärer Ausdruck",
+    "previous": "Vorheriger Treffer (⇧Enter)",
+    "next": "Nächster Treffer (Enter)",
+    "close": "Schließen (Esc)"
   },
   "schema": {
     "title": "Schema",
@@ -1055,9 +1067,9 @@
         "title": "Spalten sortieren und anordnen",
         "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Das Spaltenmenü fixiert, verbirgt oder filtert eine Spalte."
       },
-      "filter": {
-        "title": "Schnellfilter",
-        "body": "Zeigt nur Zeilen, die den Text in irgendeiner Spalte enthalten. ⌘F im Grid springt hierher."
+      "search": {
+        "title": "Ergebnis durchsuchen",
+        "body": "⌘F im Grid oder die Lupe öffnet die Suche: mit Groß-/Kleinschreibung, ganzen Wörtern oder regulären Ausdrücken. Treffer werden hervorgehoben, Enter springt zum nächsten. Auf Wunsch zeigt das Grid nur Zeilen mit Treffern."
       },
       "export": {
         "title": "Exportieren und kopieren",

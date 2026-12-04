@@ -36,6 +36,7 @@
 - `components/GridColumnFilter.vue`: Popover with the text filter of one grid column, anchored at the column's header button
 - `components/GridRecordView.vue`: Slideover with one row of the result grid as a form, with previous and next row
 - `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
+- `components/GridSearchPanel.vue`: Search panel above the result grid: query, options as in the editor's search, hit count and next/previous hit
 - `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
 - `components/McpModal.vue`: MCP setup dialog: how to configure MCP clients with the bridge command, and a link to the audit log
 - `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
@@ -44,7 +45,7 @@
 - `components/QueryToolbar.vue`: Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
 - `components/QuickOpen.vue`: Command palette to find a table or view of the connection and open it
 - `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
-- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing
+- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing; **22 KB: grep, then read in parts**
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
 - `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
@@ -99,7 +100,7 @@
 - `tours/mcp-setup.ts`: Tour: connect an AI assistant through MCP; shown only, it needs an MCP client (docs: mcp/index, mcp/audit-log)
 - `tours/new-connection.ts`: Tour: connect your own database (docs: connections/index, connections/databases, connections/import)
 - `tours/query-files.ts`: Tour: query CSV, Parquet, JSON and Excel files with SQL; shown only, a tour has no files (docs: connections/files)
-- `tours/result-grid.ts`: Tour: sort, filter and export a result, on the in-memory demo database (docs: data/result-grid, data/export)
+- `tours/result-grid.ts`: Tour: sort, filter, search and export a result, on the in-memory demo database (docs: data/result-grid, data/export)
 - `tours/results-advanced.ts`: Tour: scripts with several results, pinning and comparing them, on the demo tables (docs: editor/running-queries, data/result-grid)
 - `tours/schema-tree.ts`: Tour: find tables and generate SQL in the schema tree, on the demo tables (docs: data/schema-tree, editor/tabs)
 - `tours/tabs-files.ts`: Tour: tabs, query files and windows (docs: editor/tabs)
@@ -119,6 +120,7 @@
 - `utils/duration.ts`: Formats durations and wall-clock times
 - `utils/er-model.ts`: Entity-relationship model of tables and foreign keys: Mermaid and DBML text, and a layered layout for the SVG
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
+- `utils/grid-search.ts`: Pure helper of the result grid's search panel: whether a cell's text matches, with the options of the editor's search The query and options of the search panel; `onlyMatches` hides the rows without a match
 - `utils/grid-selection.ts`: Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average
 - `utils/locale.ts`: The UI languages and the chosen one, kept in a cookie
 - `utils/motion.ts`: Where a modal grows from: the pointer press that opened it

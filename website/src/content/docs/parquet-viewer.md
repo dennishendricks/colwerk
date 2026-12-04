@@ -29,7 +29,7 @@ S3-compatible storage such as MinIO works through the **Endpoint** field.
 
 The [result grid](/docs/data/result-grid/) shows the rows:
 
-- sort, pin, hide and filter columns, or filter all visible columns at once with **Filter result …**,
+- sort, pin, hide and filter columns, or search all visible columns at once, with regular expressions if needed,
 - double-click a cell to see the full value, with nested structs and arrays formatted as JSON,
 - copy rows as JSON, CSV, Markdown or SQL `INSERT`.
 

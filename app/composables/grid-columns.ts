@@ -10,13 +10,14 @@ import type { EditValue } from '~/utils/table-edit'
 
 // `root`: the table element, in which the column filter finds the header button to anchor at.
 // `masking`: PII masking of the result's connection (composables/masking.ts), shown in the headers and their menus.
-// `selected`: whether a cell (result row and column index) is in the range selection.
+// `selected`: whether a cell (result row and column index) is in the range selection; `hit`: whether it matches the search.
 export function useGridColumns(
   result: () => ResultSet,
   editable: Ref<boolean>,
   edits: GridEdits,
   root: () => HTMLElement | undefined,
   selected: (index: number, col: number) => boolean,
+  hit: (index: number, col: number) => boolean,
   masking?: () => { isMasked(name: string): boolean; setMasked(name: string, masked: boolean): void } | undefined,
 ) {
   const { t } = useI18n()
@@ -30,7 +31,9 @@ export function useGridColumns(
   const cellClass = ({ column, row }: { column: Column; row: { original: Row } }) =>
     selected(row.original.index, Number(column.id))
       ? 'bg-[color-mix(in_oklab,var(--ui-primary)_25%,var(--ui-bg))]!'
-      : pinnedClass({ column })
+      : hit(row.original.index, Number(column.id))
+        ? 'bg-[color-mix(in_oklab,var(--ui-warning)_30%,var(--ui-bg))]!'
+        : pinnedClass({ column })
 
   const columns = computed<TableColumn<Row>[]>(() => [
     {

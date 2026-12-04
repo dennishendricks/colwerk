@@ -3,10 +3,11 @@
 import type { TableRow } from '@nuxt/ui'
 import type { CellValue, ResultColumn, ResultSet } from '#core'
 import { insertSql } from '~~/core/sql-literals.ts'
-import { csvLine, markdownRow } from '~~/core/values.ts'
+import { cellText, csvLine, markdownRow } from '~~/core/values.ts'
 import type { GridEdit } from '~/composables/grid-edits'
 import type { EditColumn, EditValue } from '~/utils/table-edit'
 import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'
+import { type GridSearch, searchMatcher } from '~/utils/grid-search'
 import type { SplitDialect } from '~/utils/sql-split'
 
 // `insertTarget`: dialect and table of the row menu's INSERT statement; without it the item is disabled.
@@ -17,9 +18,9 @@ const props = defineProps<{
   edit?: GridEdit
   /** Connection whose PII masking the headers show and their menus change. */
   maskConnectionId?: string
+  /** Search of the caller's search panel; undefined while the panel is closed. */
+  search?: GridSearch
 }>()
-// Text of the quick filter, whose input lives in the caller's status bar.
-const filter = defineModel<string>('filter', { default: '' })
 const { t, locale } = useI18n()
 const { macOS } = useKbd()
 // Separator and quoting of the CSV copy as chosen in the settings dialog.
@@ -54,7 +55,6 @@ const columnPinning = ref<{ left: string[]; right: string[] }>({ left: ['#'], ri
 const columnVisibility = ref<Record<string, boolean>>({})
 const columnSizing = ref<Record<string, number>>({})
 const columnFilters = ref<{ id: string; value: unknown }[]>([])
-const globalFilter = ref(filter.value)
 // Column ids are positions, so state of the previous result must not carry over. Loaded more rows keep the columns,
 // and with them sorting, filters and pending edits.
 watch(
@@ -65,31 +65,42 @@ watch(
     columnVisibility.value = {}
     columnSizing.value = {}
     columnFilters.value = []
-    filter.value = ''
-    globalFilter.value = ''
     filtering.value = undefined
     editor.value?.close()
     resetChanges()
   },
 )
 
-// Filtering 100k rows on every keystroke would make typing lag.
-let filterTimer: ReturnType<typeof setTimeout> | undefined
-watch(filter, (value) => {
-  clearTimeout(filterTimer)
-  filterTimer = setTimeout(() => (globalFilter.value = value), 200)
-})
-onBeforeUnmount(() => clearTimeout(filterTimer))
+// Searching 100k rows on every keystroke would make typing lag.
+const applied = shallowRef(props.search && { ...props.search })
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => props.search && { ...props.search },
+  (search) => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => (applied.value = search), 200)
+  },
+)
+onBeforeUnmount(() => clearTimeout(searchTimer))
+const matcher = computed(() => applied.value && searchMatcher(applied.value))
+// "Only rows with hits" filters with the global filter. Its value is the search as text, so that every change of the
+// search makes it run again; the filter function uses `matcher`.
+const globalFilter = computed(() =>
+  applied.value?.onlyMatches && typeof matcher.value === 'function' ? JSON.stringify(applied.value) : undefined,
+)
 
 // The filtered row model is memoized on the filter state, not on visibility: a new array makes the
-// quick filter run again over the columns visible now.
+// search's row filter run again over the columns visible now.
 watch(columnVisibility, () => {
   if (globalFilter.value) columnFilters.value = [...columnFilters.value]
 })
 
-// The default only searches columns whose first value is a string or number.
+// The default only searches columns whose first value is a string or number. NULL (undefined here) matches nothing.
 const globalFilterOptions = {
-  globalFilterFn: containsText,
+  globalFilterFn: (row: TableRow<Row>, id: string) => {
+    const value = row.getValue<CellValue | undefined>(id)
+    return value !== undefined && typeof matcher.value === 'function' && matcher.value(cellText(value))
+  },
   getColumnCanGlobalFilter: (column: Column) => column.getIsVisible(),
 }
 
@@ -121,6 +132,7 @@ const table = useTemplateRef<{
     getFilteredRowModel(): { rows: unknown[] }
   }
 }>('table')
+const ROW_HEIGHT = 29
 const tableWidth = computed(() => (table.value ? `${table.value.tableApi.getTotalSize()}px` : undefined))
 
 const { isMasked, setMasked } = useMasking()
@@ -130,6 +142,7 @@ const { columns, filtering } = useGridColumns(
   edits,
   () => table.value?.$el,
   (index, col) => !!selection.value?.rows.has(index) && selection.value.cols.has(col),
+  (index, col) => hitCells.value.has(`${index}:${col}`),
   () => {
     const id = props.maskConnectionId
     if (!id) return undefined
@@ -191,7 +204,58 @@ const selectionSummary = computed(() => {
     ...(sum === undefined ? [] : [t('grid.sum', { n: n(sum) }), t('grid.average', { n: n(average!, 6) })]),
   ].join(' · ')
 })
-defineExpose({ filteredCount, view, selectionSummary })
+
+// Search hits in the order shown: rows top to bottom, each row's visible cells left to right. The current hit becomes
+// the selection, so ⌘C copies it and ⇧↵ opens its record.
+const hits = shallowRef<CellAt[]>([])
+const hitCells = shallowRef(new Set<string>())
+const current = ref(-1)
+// After rendering, when the table has taken over the new sorting, filters and columns.
+watch(
+  [matcher, () => table.value, data, sorting, columnFilters, globalFilter, columnVisibility, columnPinning],
+  () => {
+    current.value = -1
+    const match = matcher.value
+    const api = table.value?.tableApi
+    const found: CellAt[] = []
+    const cells = new Set<string>()
+    if (typeof match === 'function' && api) {
+      const ids = api.getVisibleLeafColumns().map((c) => c.id)
+      api.getRowModel().rows.forEach((row, r) =>
+        ids.forEach((id, c) => {
+          const value = id === '#' ? null : row.original.cells[Number(id)]
+          if (value != null && match(cellText(value))) {
+            found.push({ row: r, col: c })
+            cells.add(`${row.original.index}:${id}`)
+          }
+        }),
+      )
+    }
+    hits.value = found
+    hitCells.value = cells
+  },
+  { flush: 'post', immediate: true },
+)
+const hitCount = computed(() => hits.value.length)
+
+// The next (1) or previous (-1) hit, wrapping around. Rows out of view are not rendered (the table is virtualized), so
+// it scrolls near the row first and then the cell into view.
+async function step(dir: 1 | -1) {
+  const n = hits.value.length
+  if (!n) return
+  current.value = current.value < 0 ? (dir > 0 ? 0 : n - 1) : (current.value + dir + n) % n
+  const hit = hits.value[current.value]!
+  anchor.value = head.value = hit
+  const scroller = table.value!.$el as HTMLElement
+  const cell = () => scroller.querySelector<HTMLTableRowElement>(`tr[data-index="${hit.row}"]`)?.cells[hit.col]
+  if (!cell()) {
+    scroller.scrollTop = hit.row * ROW_HEIGHT
+    for (let i = 0; i < 5 && !cell(); i++) await new Promise(requestAnimationFrame)
+  }
+  cell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+defineExpose({ filteredCount, view, selectionSummary, hitCount, current, step })
 
 const root = useTemplateRef('root')
 function cellAt(e: Event): CellAt | undefined {
@@ -390,12 +454,12 @@ const review = useTemplateRef('review')
       v-model:column-visibility="columnVisibility"
       v-model:column-sizing="columnSizing"
       v-model:column-filters="columnFilters"
-      v-model:global-filter="globalFilter"
+      :global-filter="globalFilter"
       :global-filter-options="globalFilterOptions"
       :column-sizing-options="{ columnResizeMode: 'onChange' }"
       :data="data"
       :columns="columns"
-      :virtualize="{ estimateSize: 29, overscan: 20 }"
+      :virtualize="{ estimateSize: ROW_HEIGHT, overscan: 20 }"
       :on-contextmenu="isDesktop ? onRowContextmenu : undefined"
       sticky="header"
       class="min-h-0 flex-1"
@@ -406,7 +470,8 @@ const review = useTemplateRef('review')
         // page background so it stays opaque, too.
         tbody: '[&>tr:hover>td]:bg-[color-mix(in_oklab,var(--ui-primary)_12%,var(--ui-bg))]',
         th: 'px-2 py-1.5 whitespace-nowrap overflow-hidden bg-elevated',
-        td: 'px-2 py-1 whitespace-nowrap truncate',
+        // The scroll margin keeps a cell scrolled into view by the search clear of the sticky header.
+        td: 'px-2 py-1 whitespace-nowrap truncate scroll-mt-8',
         empty: 'text-start',
       }"
       @dblclick="onDblclick"

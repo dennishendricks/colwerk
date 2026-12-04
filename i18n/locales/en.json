@@ -536,8 +536,6 @@
     "exporting": "Exporting …",
     "notRun": "Not run yet",
     "noResultSet": "The statement returned no result set.",
-    "filter": "Filter result …",
-    "clearFilter": "Clear filter",
     "export": "Export",
     "exportFormat": "Export format",
     "exportScope": "Export scope",
@@ -654,6 +652,20 @@
     "maskColumn": "Mask column",
     "unmaskColumn": "Do not mask column",
     "maskFailed": "Masking could not be changed"
+  },
+  "gridSearch": {
+    "open": "Search result",
+    "placeholder": "Search …",
+    "caseSensitive": "Match case",
+    "wholeWord": "Whole word",
+    "regexp": "Regular expression",
+    "onlyMatches": "Only rows with hits",
+    "hits": "{n} hit | {n} hits",
+    "position": "{current} of {count}",
+    "invalid": "Invalid regular expression",
+    "previous": "Previous hit (⇧Enter)",
+    "next": "Next hit (Enter)",
+    "close": "Close (Esc)"
   },
   "schema": {
     "title": "Schema",
@@ -1055,9 +1067,9 @@
         "title": "Sort and arrange columns",
         "body": "Click a header to sort, drag its edge to resize. The column menu pins, hides or filters a column."
       },
-      "filter": {
-        "title": "Quick filter",
-        "body": "Type to show only rows containing the text, in any column. ⌘F in the grid jumps here."
+      "search": {
+        "title": "Search the result",
+        "body": "⌘F in the grid or the magnifier opens the search: match case, whole words or regular expressions, hits highlighted, Enter jumps to the next one. Optionally only rows with hits are shown."
       },
       "export": {
         "title": "Export and copy",

@@ -22,10 +22,19 @@ Click a column name for its menu:
 Drag the edge of a header to resize a column; double-click it to reset. Sorting, filters and layout are reset when a new
 result arrives.
 
-## Filter
+## Search
 
-**Filter result …** in the status bar (:kbd[meta+F] while the result has focus) keeps the rows that contain the text in any
-visible column, ignoring case.
+:kbd[meta+F] while the result has focus, or the magnifier in the status bar, opens the search above the grid. It looks
+through the visible columns and highlights the cells that contain the text, ignoring case. **Enter** and the arrow
+buttons jump to the next hit, :kbd[shift+enter] in the search field to the previous one; the hit becomes the selection.
+**Esc** closes the search.
+
+- **Match case**, **Whole word** and **Regular expression** work as in the editor's search. An invalid regular
+  expression is shown in red.
+- **Only rows with hits** hides the other rows; the status bar then shows the number of rows left.
+
+Next to a pinned result (**Compare**), the search applies to both grids; the hit count and the arrows belong to the
+current result.
 
 ## Values
 
@@ -69,7 +78,7 @@ visible columns in their order, rows sorted and filtered.
 A script that returns several results shows **Result 1**, **Result 2** … in the status bar.
 
 **Pin result** keeps the current result in the tab while you run other queries. Click a pin to look at it again, or
-**Compare** to see it next to the current result, with a common filter. Pinned results can be exported and copied, but
+**Compare** to see it next to the current result, with a common search. Pinned results can be exported and copied, but
 not edited; they are not kept when Colwerk quits.
 
 ## Editing

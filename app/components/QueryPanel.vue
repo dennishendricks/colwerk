@@ -4,6 +4,7 @@
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import type { CellValue, ResultColumn } from '#core'
 import type { QueryTab } from '~/composables/tabs'
+import type { GridSearch } from '~/utils/grid-search'
 
 const props = defineProps<{ tab: QueryTab }>()
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
@@ -64,6 +65,9 @@ const { edit, sourceConnection, saveEdits } = useResultEditability(props.tab, cu
 const grid = useTemplateRef<{
   filteredCount?: number
   selectionSummary?: string
+  hitCount: number
+  current: number
+  step(dir: 1 | -1): void
   view(): { columns: ResultColumn[]; rows: CellValue[][] }
 }>('grid')
 const {
@@ -135,24 +139,33 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-const filterInput = useTemplateRef<{ inputRef?: HTMLInputElement }>('filterInput')
-const filter = ref('')
+// Search panel above the grid. While it is closed, the grid neither highlights nor filters.
+const searchPanel = useTemplateRef<{ focus(): void }>('searchPanel')
+const resultArea = useTemplateRef('resultArea')
+const searchOpen = ref(false)
+const search = ref<GridSearch>({ query: '', caseSensitive: false, wholeWord: false, regexp: false, onlyMatches: false })
+async function openSearch() {
+  searchOpen.value = true
+  await nextTick()
+  searchPanel.value?.focus()
+}
+function closeSearch() {
+  searchOpen.value = false
+  resultArea.value?.focus()
+}
 
-// ⌘F with focus in the result area searches its values via the quick filter. The editor has its own
-// search, so the shortcut is not global.
+// ⌘F with focus in the result area or the search panel opens the panel. The editor has its own search, so the
+// shortcut is not global.
 function onResultKeydown(e: KeyboardEvent) {
   if (e.key.toLowerCase() !== 'f' || !(macOS.value ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey) return
-  const input = filterInput.value?.inputRef
-  if (!input) return
+  if (!grid.value) return
   e.preventDefault()
-  input.focus()
-  input.select()
+  openSearch()
 }
-// The grid resets it itself, but not when a new result mounts a fresh grid (other result index). Not on loading
-// more rows, which replaces `result` too.
+// A new result starts without a query (not on loading more rows, which replaces the result too).
 watch(
   () => props.tab.executedAt,
-  () => (filter.value = ''),
+  () => (search.value.query = ''),
 )
 
 // More rows run the statement again, so only for a single read-only statement, in the session it ran in.
@@ -281,31 +294,20 @@ const status = computed(() => {
             @close="closePin"
           />
           <!-- Pushed to the right edge itself only without result buttons: two auto margins would split the space. -->
-          <UInput
+          <UButton
             v-if="!tab.error && shown?.columns.length"
-            ref="filterInput"
-            v-model="filter"
-            data-tour="filter"
-            :placeholder="t('query.filter')"
-            :aria-label="t('query.filter')"
             icon="i-lucide-search"
+            data-tour="search"
             size="xs"
-            class="-my-1 w-56 min-w-32"
+            color="neutral"
+            :variant="searchOpen ? 'soft' : 'ghost'"
+            :title="t('gridSearch.open')"
+            :aria-label="t('gridSearch.open')"
+            :aria-pressed="searchOpen"
+            class="-my-1"
             :class="showSwitcher ? '' : 'ml-auto'"
-          >
-            <template v-if="filter" #trailing>
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="link"
-                size="xs"
-                class="-me-1"
-                :title="t('query.clearFilter')"
-                :aria-label="t('query.clearFilter')"
-                @click="filter = ''"
-              />
-            </template>
-          </UInput>
+            @click="searchOpen ? closeSearch() : openSearch()"
+          />
           <UButton
             v-if="!busy && !tab.error && tab.plan?.format"
             :icon="planText ? 'i-lucide-list-tree' : 'i-lucide-file-text'"
@@ -328,8 +330,23 @@ const status = computed(() => {
             @click="copyPlan"
           />
         </div>
+        <GridSearchPanel
+          v-if="searchOpen && !tab.error && shown?.columns.length"
+          ref="searchPanel"
+          v-model="search"
+          :count="grid?.hitCount ?? 0"
+          :current="grid?.current ?? -1"
+          @step="grid?.step($event)"
+          @close="closeSearch"
+          @keydown="onResultKeydown"
+        />
         <!-- Focusable so that a click into the grid moves the focus here and ⌘F reaches the handler. -->
-        <div class="min-h-0 flex-1 overflow-hidden outline-none" tabindex="-1" @keydown="onResultKeydown">
+        <div
+          ref="resultArea"
+          class="min-h-0 flex-1 overflow-hidden outline-none"
+          tabindex="-1"
+          @keydown="onResultKeydown"
+        >
           <UAlert
             v-if="tab.error"
             role="alert"
@@ -341,12 +358,12 @@ const status = computed(() => {
           />
           <LazyPlanView v-else-if="tab.plan?.format && !planText" :plan="tab.plan.text" :format="tab.plan.format" />
           <pre v-else-if="tab.plan" class="h-full overflow-auto p-3 font-mono text-xs">{{ tab.plan.text }}</pre>
-          <!-- Both grids share the quick filter; the row count in the status is the current result's. -->
+          <!-- Both grids share the search; its hit count and the row count in the status are the current result's. -->
           <SplitterGroup v-else-if="tab.compare && pinView" direction="horizontal" class="h-full">
             <SplitterPanel :min-size="10" class="overflow-hidden">
               <LazyResultGrid
                 :key="pinView.id"
-                v-model:filter="filter"
+                :search="searchOpen ? search : undefined"
                 :result="pinView.set"
                 :insert-target="insertTarget"
                 :mask-connection-id="pinView.source?.connectionId"
@@ -360,7 +377,7 @@ const status = computed(() => {
                 v-if="currentSet?.columns.length"
                 ref="grid"
                 :key="tab.resultIndex"
-                v-model:filter="filter"
+                :search="searchOpen ? search : undefined"
                 :result="currentSet"
                 :insert-target="insertTarget"
                 :mask-connection-id="tab.source?.connectionId"
@@ -371,7 +388,7 @@ const status = computed(() => {
             v-else-if="shown?.columns.length"
             ref="grid"
             :key="viewedPin?.id ?? tab.resultIndex"
-            v-model:filter="filter"
+            :search="searchOpen ? search : undefined"
             :result="shown"
             :edit="
               edit && 'target' in edit && !viewedPin
