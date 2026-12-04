@@ -118,6 +118,5 @@ export default defineNuxtConfig({
   },
   typescript: { strict: true },
   telemetry: false,
-  // The app must work offline: bundle used icons into the client instead of fetching them.
-  icon: { provider: 'none', clientBundle: { scan: true } },
+  icon: { provider: 'none', clientBundle: { scan: { globInclude: ['**/*.{vue,jsx,tsx}', 'app/**/*.ts'] } } },
 })
