@@ -111,6 +111,8 @@ const menuTarget = shallowRef<
 // ER diagram of a schema, or of a table and its neighbors.
 const er = ref<{ schema: string; table?: string }>()
 const openEr = (schema: string, table?: string) => (er.value = { schema, table })
+// Truncate, rename or drop of a table or view, confirmed in a dialog.
+const change = shallowRef<{ change: TableChange; schema: string; table: TableInfo }>()
 // Guided tours (runMenuAction): the ER diagram of the first schema, as from its context menu.
 defineMenuHandlers(() => ({
   'er-diagram': () => {
@@ -145,6 +147,12 @@ const menuItems = computed((): ContextMenuItem[][] => {
     ]
   }
   const { name, kind } = target.table
+  const table = target.table
+  const changes: TableChange[] = readOnly.value
+    ? []
+    : kind === 'table'
+      ? ['truncate', 'rename', 'drop']
+      : ['rename', 'drop']
   const statements: TableStatement[] =
     kind !== 'table' || readOnly.value ? ['select'] : ['select', 'insert', 'update', 'delete']
   return [
@@ -201,6 +209,16 @@ const menuItems = computed((): ContextMenuItem[][] => {
       { label: t('schema.copyName'), icon: 'i-lucide-copy', onSelect: () => copy(name) },
       { label: t('schema.copyQualifiedName'), icon: 'i-lucide-copy', onSelect: () => copy(`${schema}.${name}`) },
     ],
+    ...(changes.length
+      ? [
+          changes.map((c) => ({
+            label: t(`schema.${c}`),
+            icon: { truncate: 'i-lucide-eraser', rename: 'i-lucide-pencil', drop: 'i-lucide-trash-2' }[c],
+            color: c === 'drop' ? ('error' as const) : undefined,
+            onSelect: () => (change.value = { change: c, schema, table }),
+          })),
+        ]
+      : []),
     [{ label: t('common.reload'), icon: 'i-lucide-refresh-cw', onSelect: () => refreshTable(schema, name) }],
   ]
 })
@@ -462,6 +480,13 @@ function tableTitle(table: TableInfo) {
       :database="database"
       :scope="er"
       @update:open="(v: boolean) => !v && (er = undefined)"
+    />
+    <LazySchemaChangeModal
+      v-if="change"
+      :open="!!change"
+      :target="schemaTarget"
+      v-bind="change"
+      @update:open="(v: boolean) => !v && (change = undefined)"
     />
   </div>
 </template>

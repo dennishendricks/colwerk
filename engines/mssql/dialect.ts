@@ -50,6 +50,9 @@ export const mssqlSql: SqlDialect = {
     if (key) return `nvarchar(${Math.min(n ?? 450, 450)})`
     return n !== undefined && n <= 4000 ? `nvarchar(${n})` : 'nvarchar(max)'
   },
+  rename(schema, name, newName) {
+    return `exec sp_rename ${this.stringLiteral(qualified(this, [schema, name]))}, ${this.stringLiteral(newName)}`
+  },
   upsert(table, columns, keys, rows) {
     const q = (name: string) => this.quoteIdent(name)
     const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)

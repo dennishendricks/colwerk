@@ -1,5 +1,5 @@
 // SAP HANA's SQL: one row per INSERT, UPSERT … WITH PRIMARY KEY and the plan from EXPLAIN_PLAN_TABLE.
-import { boundedDecimal, insertRows, type SqlDialect, standard, utcText } from '../../core/dialect.ts'
+import { boundedDecimal, insertRows, qualified, type SqlDialect, standard, utcText } from '../../core/dialect.ts'
 
 export const hanaSql: SqlDialect = {
   ...standard,
@@ -40,6 +40,9 @@ export const hanaSql: SqlDialect = {
     return n !== undefined && n <= 5000 ? `nvarchar(${n})` : 'nclob'
   },
   // One row per statement (maxInsertRows); WITH PRIMARY KEY updates the row with the same key.
+  rename(schema, name, newName) {
+    return `rename table ${qualified(this, [schema, name])} to ${this.quoteIdent(newName)}`
+  },
   upsert(table, columns, _keys, rows) {
     return `${insertRows(this, table, columns, rows).replace(/^insert into/, 'upsert')}\nwith primary key`
   },

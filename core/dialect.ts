@@ -1,7 +1,7 @@
 // Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers
 // that work on a dialect object. Imports nothing but types, so the engines can import it without a cycle.
 import type { Scan } from './plan-check.ts'
-import type { CellValue, QueryResult, Session } from './types.ts'
+import type { CellValue, QueryResult, Session, TableInfo } from './types.ts'
 
 /** How the statement splitter (core/sql-split.ts) reads the dialect's scripts. */
 export interface SplitRules {
@@ -123,6 +123,11 @@ export interface SqlDialect {
   textType(length: number | undefined, key: boolean): string
   createTable?(table: string, columns: (ImportColumn & { key: boolean })[]): string
   truncate(table: string): string
+  // Schema tree (app/composables/schema-tree-actions.ts)
+  /** DROP of a table or view; `table` qualified and quoted. */
+  drop(table: string, kind: TableInfo['kind']): string
+  /** Renames a table or view within its schema; the names unquoted. */
+  rename(schema: string, name: string, newName: string, kind: TableInfo['kind']): string
   /** One statement inserting `rows` and updating those whose `keys` exist; undefined: no upserts. */
   upsert?(table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]): string
   // Editing in the result grid (core/table-edit.ts)
@@ -174,6 +179,10 @@ export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textTy
   readOnlyGuard: 'set transaction read only',
   ping: 'select 1',
   truncate: (table) => `truncate table ${table}`,
+  drop: (table, kind) => `drop ${kind} ${table}`,
+  rename(this: SqlDialect, schema: string, name: string, newName: string, kind: TableInfo['kind']) {
+    return `alter ${kind} ${qualified(this, [schema, name])} rename to ${this.quoteIdent(newName)}`
+  },
   upsert(this: SqlDialect, table: string[], columns: ImportColumn[], keys: string[], rows: CellValue[][]) {
     return onConflictUpsert(this, table, columns, keys, rows)
   },

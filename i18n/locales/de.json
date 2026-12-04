@@ -677,6 +677,37 @@
     "countRows": "Zeilen zählen",
     "generateSql": "SQL erzeugen",
     "copyQualifiedName": "Qualifizierten Namen kopieren",
+    "truncate": "Leeren …",
+    "rename": "Umbenennen …",
+    "drop": "Löschen …",
+    "change": {
+      "kindTable": "Tabelle",
+      "kindView": "View",
+      "kindMaterializedView": "Materialized View",
+      "title": {
+        "truncate": "{kind} „{name}“ leeren?",
+        "rename": "{kind} „{name}“ umbenennen",
+        "drop": "{kind} „{name}“ löschen?"
+      },
+      "hint": {
+        "truncate": "Löscht alle Zeilen. Öffne die Anweisung in einem Tab, um sie vorher zu prüfen, oder führe sie gleich aus.",
+        "rename": "Abfragen und Views mit dem alten Namen funktionieren danach nicht mehr. Öffne die Anweisung in einem Tab, um sie vorher zu prüfen, oder führe sie gleich aus.",
+        "drop": "Löscht das Objekt mit seinen Daten; das lässt sich nicht rückgängig machen. Öffne die Anweisung in einem Tab, um sie vorher zu prüfen, oder führe sie gleich aus."
+      },
+      "newName": "Neuer Name",
+      "openInTab": "In Tab öffnen",
+      "run": {
+        "truncate": "Leeren",
+        "rename": "Umbenennen",
+        "drop": "Löschen"
+      },
+      "done": {
+        "truncate": "„{name}“ geleert",
+        "rename": "„{name}“ umbenannt",
+        "drop": "„{name}“ gelöscht"
+      },
+      "failed": "Anweisung fehlgeschlagen"
+    },
     "rowEstimate": "ca. {n} Zeilen (Statistik)",
     "partitioning": "Partitionierung: {value}",
     "clustering": "Clustering: {value}",

@@ -677,6 +677,37 @@
     "countRows": "Count rows",
     "generateSql": "Generate SQL",
     "copyQualifiedName": "Copy qualified name",
+    "truncate": "Truncate …",
+    "rename": "Rename …",
+    "drop": "Drop …",
+    "change": {
+      "kindTable": "table",
+      "kindView": "view",
+      "kindMaterializedView": "materialized view",
+      "title": {
+        "truncate": "Truncate {kind} “{name}”?",
+        "rename": "Rename {kind} “{name}”",
+        "drop": "Drop {kind} “{name}”?"
+      },
+      "hint": {
+        "truncate": "Deletes all rows. Open the statement in a tab to check it first, or run it now.",
+        "rename": "Queries and views that use the old name stop working. Open the statement in a tab to check it first, or run it now.",
+        "drop": "Deletes the object and its data; this cannot be undone. Open the statement in a tab to check it first, or run it now."
+      },
+      "newName": "New name",
+      "openInTab": "Open in tab",
+      "run": {
+        "truncate": "Truncate",
+        "rename": "Rename",
+        "drop": "Drop"
+      },
+      "done": {
+        "truncate": "“{name}” truncated",
+        "rename": "“{name}” renamed",
+        "drop": "“{name}” dropped"
+      },
+      "failed": "Statement failed"
+    },
     "rowEstimate": "approx. {n} rows (statistics)",
     "partitioning": "Partitioning: {value}",
     "clustering": "Clustering: {value}",

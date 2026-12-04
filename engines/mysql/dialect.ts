@@ -4,6 +4,7 @@ import {
   type Canonical,
   explainLines,
   insertRows,
+  qualified,
   type SqlDialect,
   standard,
   utcText,
@@ -60,6 +61,10 @@ export const mysqlSql: SqlDialect = {
   textType(n, key) {
     if (n !== undefined && n <= 16383) return `varchar(${n})`
     return key ? 'varchar(255)' : 'longtext'
+  },
+  // RENAME TABLE renames views too; the schema of the new name is required.
+  rename(schema, name, newName) {
+    return `rename table ${qualified(this, [schema, name])} to ${qualified(this, [schema, newName])}`
   },
   upsert(table, columns, keys, rows) {
     const q = (name: string) => this.quoteIdent(name)
