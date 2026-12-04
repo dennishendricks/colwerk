@@ -22,7 +22,7 @@ const toast = useToast()
 const editor = useTemplateRef('editor')
 const driver = computed(() => driverOf(props.tab.connectionId))
 const connection = computed(() => connectionOf(props.tab.connectionId))
-const { schemaTarget, model } = useEditorSchema(props.tab, driver)
+const { schemaTarget, model, load } = useEditorSchema(props.tab, driver)
 
 const {
   pending,
@@ -266,6 +266,7 @@ const status = computed(() => {
           :schema="schemaTarget ? completionSchema(schemaTarget) : {}"
           :default-schema="schemaTarget ? defaultSchema(schemaTarget) : undefined"
           :schema-model="model"
+          :load="load"
           :lint="{ names: lintNames, writes: lintWrites }"
           :error-at="tab.errorAt"
           @run="execute"

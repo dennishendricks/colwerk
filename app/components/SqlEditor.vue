@@ -27,6 +27,7 @@ import { tags } from '@lezer/highlight'
 import type { Dialect } from '#core'
 import { editorDialects } from '~~/engines/editor.ts'
 import type { LintOptions } from '~/utils/sql-lint'
+import type { AssistLoad } from '~/utils/sql-assist'
 import type { SchemaModel } from '~/utils/sql-scope'
 
 const props = defineProps<{
@@ -35,6 +36,8 @@ const props = defineProps<{
   defaultSchema?: string
   /** What completion and linting know beyond `schema`: foreign keys, functions, aliases need columns. */
   schemaModel?: SchemaModel
+  /** Loads tables and columns completion is about to list. */
+  load?: AssistLoad
   lint: LintOptions
   /** Document offset of the last run's error. */
   errorAt?: number
@@ -186,7 +189,11 @@ function languageExtension() {
 }
 
 // One source for the editor's lifetime: CodeMirror tells sources apart by identity.
-const assist = assistCompletion(() => ({ dialect: sqlDialect(props.dialect ?? 'postgres'), model: props.schemaModel }))
+const assist = assistCompletion(() => ({
+  dialect: sqlDialect(props.dialect ?? 'postgres'),
+  model: props.schemaModel,
+  load: props.load,
+}))
 
 function lintExtension() {
   if (!props.lint.names && !props.lint.writes) return []

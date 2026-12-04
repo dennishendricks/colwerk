@@ -2,6 +2,7 @@
 import type { ComputedRef } from 'vue'
 import type { DriverStatus } from '#core'
 import type { QueryTab } from './tabs'
+import type { AssistLoad } from '~/utils/sql-assist'
 
 export function useEditorSchema(tab: QueryTab, driver: ComputedRef<DriverStatus | undefined>) {
   const { loadSchemas, loadTables, loadColumns, loadForeignKeys, keyOf, defaultSchema, schemaModel, state } =
@@ -55,5 +56,24 @@ export function useEditorSchema(tab: QueryTab, driver: ComputedRef<DriverStatus 
     }
   }
 
-  return { schemaTarget, model }
+  // Completion loads what it lists right away instead of waiting for the preload.
+  const load: AssistLoad = {
+    async tables(name) {
+      const target = schemaTarget.value
+      const names = (target && state(target).schemas?.map((x) => x.name)) || []
+      const schema = names.find((n) => n === name) ?? names.find((n) => n.toLowerCase() === name.toLowerCase())
+      if (!target || !schema) return
+      if (!state(target).tables[schema]) await loadTables(target, schema)
+      return state(target).tables[schema]?.map((t) => t.name)
+    },
+    async columns(schema, table) {
+      const target = schemaTarget.value
+      if (!target) return
+      const key = keyOf(schema, table)
+      if (!state(target).columns[key]) await loadColumns(target, schema, table)
+      return state(target).columns[key]?.map((c) => c.name)
+    },
+  }
+
+  return { schemaTarget, model, load }
 }

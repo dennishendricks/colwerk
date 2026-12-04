@@ -201,7 +201,8 @@ export function useSchema() {
   /** Everything loaded so far, in the shape `@codemirror/lang-sql` expects: schema → table → columns. */
   function completionSchema(target: SchemaTarget): Record<string, Record<string, string[]>> {
     const s = state(target)
-    const out: Record<string, Record<string, string[]>> = {}
+    // Schemas without loaded tables too, so their names are completed; completion loads their tables after `schema.`.
+    const out: Record<string, Record<string, string[]>> = Object.fromEntries(s.schemas?.map((x) => [x.name, {}]) ?? [])
     for (const [schema, tables] of Object.entries(s.tables)) {
       out[schema] = Object.fromEntries(
         tables.map((t) => [t.name, s.columns[keyOf(schema, t.name)]?.map((c) => c.name) ?? []]),

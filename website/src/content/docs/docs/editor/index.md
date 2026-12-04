@@ -12,8 +12,8 @@ automatic indentation.
 
 Suggestions appear while you type; :kbd[ctrl+Space] opens them. Colwerk knows:
 
-- **tables and columns** of the connection. Columns load shortly after you name a table, for up to 20 tables of the
-  query.
+- **tables and columns** of the connection. Without a qualifier it suggests the columns of the tables in the query;
+  after `schema.` the tables of that schema. Tables and columns not loaded yet load when they are suggested.
 - **aliases**: after `o.` it suggests the columns of the table, CTE or subquery named `o`.
 - **joins along foreign keys**: after `JOIN` it suggests the tables linked to those already in the query, in either
   direction, with the complete `ON` clause and an alias, e.g. `order_items oi on oi.order_id = o.id`.
