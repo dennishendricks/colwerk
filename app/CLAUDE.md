@@ -39,7 +39,6 @@
 - `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
 - `components/GridSearchPanel.vue`: Search panel above the result grid: query, options as in the editor's search, hit count and next/previous hit
 - `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
-- `components/McpModal.vue`: MCP setup dialog: how to configure MCP clients with the bridge command, and a link to the audit log
 - `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
 - `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
 - `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
@@ -53,6 +52,7 @@
 - `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
+- `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
 - `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
@@ -73,7 +73,7 @@
 - `composables/grid-edits.ts`: Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save"
 - `composables/i18n.ts`: UI strings of i18n/locales and engines/<name>/locales: lookup, `{name}` interpolation, `{'…'}` literals and plurals
 - `composables/import.ts`: Opens the data import wizard with a preset source or target
-- `composables/lint.ts`: Switches for the editor's checks (names, writes without WHERE), kept in cookies
+- `composables/lint.ts`: Switches for the editor's checks (names, writes without WHERE), kept in the settings (section Editor)
 - `composables/masking.ts`: PII masking in the UI: which result columns a connection masks (patterns of the settings, its column lists) and changing its column lists from the grid's column menu
 - `composables/menu.ts`: Native application menu of the desktop app and the actions behind its items
 - `composables/pinned-results.ts`: Result sets of a query tab: the current one, pinned ones, and which of them is shown

@@ -39,7 +39,8 @@ Every tab has its own values in the toolbar:
   until then the statement stays open on the server. Sorting, filters and pending edits in the grid are kept.
 - **Timeout (s)**: 60 seconds by default (up to 86,400). When it runs out, Colwerk cancels the statement.
 
-Both are saved with the tab and copied when you duplicate it.
+Both are saved with the tab and copied when you duplicate it. New tabs take the defaults from the **Editor** section
+of the [settings](/docs/reference/data-directory/#settings).
 
 ## Cancel
 

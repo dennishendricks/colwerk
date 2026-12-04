@@ -21,7 +21,7 @@ installed Colwerk. Colwerk shows the ready-to-copy configuration with the correc
 - **Desktop app:** menu **Colwerk → Set Up MCP …**
 - **Browser version:** the sparkles button at the right end of the tab bar
 
-The dialog has an entry for Claude Desktop, Claude Code and Codex. Click a code block to select all of it, then copy it.
+Both open the MCP section of the [settings](/docs/reference/data-directory/#settings). It has an entry for Claude Desktop, Claude Code and Codex. Click a code block to select all of it, then copy it.
 :::
 
 The client starts `colwerk-server mcp`, a small bridge that forwards its requests to the running app. It finds the app on

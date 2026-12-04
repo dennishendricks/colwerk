@@ -25,7 +25,8 @@ To open a DuckDB or SQLite file, double-click it or drop it onto the window.
 Double-click a table in the schema tree to query all its columns. :kbd[meta+P] finds any table or view by name.
 
 New tabs start with a limit of 200 rows and a timeout of 60 seconds, enough to see your data and too little to strain
-the server. Both can be changed in the toolbar of each tab.
+the server. Both can be changed in the toolbar of each tab; the defaults for new tabs are in the **Editor** section of
+the settings.
 
 ## The window
 

@@ -41,16 +41,17 @@ saved at once in `settings.json`.
 
 | Section       | Content                                                                                      |
 | ------------- | -------------------------------------------------------------------------------------------- |
+| Editor        | Row limit and timeout of new tabs, and the editor's [checks](/docs/editor/#checks).          |
 | CSV           | Separator, encoding, quoting and escaping of [CSV exports](/docs/data/export/#csv-settings). |
 | Format SQL    | How [Format](/docs/editor/#format-settings) writes SQL.                                      |
 | PII masking   | The [patterns](/docs/data/masking/#patterns) of the columns to mask.                         |
 | Query history | How many queries the [history](/docs/editor/tabs/#query-history) keeps (10 to 1000).         |
+| MCP           | The configuration of [MCP clients](/docs/mcp/) and the button to the audit log.              |
 
 Other settings live where they apply:
 
 - **Per connection**: color, read-only and the [guard rails](/docs/connections/#guard-rails).
 - **Per tab**: row limit, timeout and variables.
-- **In the menu next to Run**: the editor's [checks](/docs/editor/#checks).
 - **View menu**: language, appearance and font size.
 
 ## Environment variables

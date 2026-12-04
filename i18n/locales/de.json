@@ -960,6 +960,13 @@
   "settings": {
     "title": "Einstellungen",
     "saveFailed": "Einstellungen nicht gespeichert",
+    "editor": "Editor",
+    "editorHint": "Zeilenlimit und Timeout gelten für neue Tabs; jeder Tab kann seine Werte in der Werkzeugleiste ändern. Die Prüfungen unterstreichen Probleme schon beim Tippen.",
+    "rowLimit": "Zeilenlimit",
+    "rowLimitHint": "1 bis 100.000 Zeilen",
+    "timeout": "Timeout",
+    "timeoutHint": "Sekunden, bis 86.400",
+    "mcp": "MCP",
     "csv": "CSV",
     "csvHint": "Für den Export von CSV-Dateien und das Kopieren von Zeilen als CSV.",
     "delimiter": "Trennzeichen",

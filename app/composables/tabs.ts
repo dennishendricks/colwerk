@@ -141,14 +141,15 @@ export function useTabs() {
   }
 
   function addTab(connectionId?: string, database?: string) {
+    const { editor } = useSettings().settings.value
     const tab: QueryTab = {
       id: crypto.randomUUID(),
       title: t('tabs.untitled', { n: ++tabCounter }),
       connectionId,
       database,
       sql: '',
-      rowLimit: 200,
-      timeout: 60,
+      rowLimit: editor.rowLimit,
+      timeout: editor.timeout,
       running: false,
       resultIndex: 0,
     }

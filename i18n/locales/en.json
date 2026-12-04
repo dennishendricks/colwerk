@@ -960,6 +960,13 @@
   "settings": {
     "title": "Settings",
     "saveFailed": "Settings not saved",
+    "editor": "Editor",
+    "editorHint": "Row limit and timeout apply to new tabs; each tab can change its own in the toolbar. The checks underline problems while you type.",
+    "rowLimit": "Row limit",
+    "rowLimitHint": "1 to 100,000 rows",
+    "timeout": "Timeout",
+    "timeoutHint": "Seconds, up to 86,400",
+    "mcp": "MCP",
     "csv": "CSV",
     "csvHint": "For exporting CSV files and copying rows as CSV.",
     "delimiter": "Separator",

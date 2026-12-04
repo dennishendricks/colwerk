@@ -44,18 +44,8 @@ const tutorialItems = computed(() =>
     :aria-label="t('app.history')"
     @click="emit('history')"
   />
-  <!-- In the desktop app it is in the application menu. -->
   <UButton
     v-if="!isDesktop"
-    icon="i-lucide-sparkles"
-    size="xs"
-    variant="ghost"
-    color="neutral"
-    :title="t('app.setupMcp')"
-    :aria-label="t('app.setupMcp')"
-    @click="emit('mcp')"
-  />
-  <UButton
     :icon="isDark ? 'i-lucide-moon' : 'i-lucide-sun'"
     size="xs"
     variant="ghost"
@@ -65,6 +55,7 @@ const tutorialItems = computed(() =>
     @click="colorMode.preference = colorMode.preference !== 'system' ? 'system' : isDark ? 'light' : 'dark'"
   />
   <UButton
+    v-if="!isDesktop"
     icon="i-lucide-keyboard"
     size="xs"
     variant="ghost"
@@ -84,9 +75,7 @@ const tutorialItems = computed(() =>
       :aria-label="t('tours.menu')"
     />
   </UDropdownMenu>
-  <!-- In the desktop app it is in the application menu. -->
   <UButton
-    v-if="!isDesktop"
     icon="i-lucide-settings"
     size="xs"
     variant="ghost"

@@ -146,7 +146,6 @@ watch(
 )
 
 const shortcutsOpen = ref(false)
-const mcpOpen = ref(false)
 const auditOpen = ref(false)
 const historyOpen = ref(false)
 const importOpen = ref(false)
@@ -157,12 +156,12 @@ const settingsOpen = ref(false)
 const quickOpen = ref(false)
 const sessionsOpen = ref(false)
 watch(activeConnectionId, () => (sessionsOpen.value = false))
-// The audit log opens from the MCP dialog, which makes room for it.
+// The audit log opens from the MCP section of the settings, which makes room for it.
 function openAudit() {
-  mcpOpen.value = false
+  settingsOpen.value = false
   auditOpen.value = true
 }
-const settingsSection = ref<SettingsSection>('csv')
+const settingsSection = ref<SettingsSection>('editor')
 const schemaTree = useTemplateRef('schemaTree')
 // Searches the schema tree's connection, so the selected table is queried on the same one; commands without it.
 const quickOpenConnectionId = computed(() =>
@@ -194,7 +193,7 @@ const { size } = useWindowKeys()
 useHead({ htmlAttrs: { lang: locale, style: computed(() => `--font-size: ${size.value}px`) } })
 
 const { menu } = useApplicationMenu({
-  openMcp: () => (mcpOpen.value = true),
+  openMcp: () => openSettings('mcp'),
   openMcpAudit: () => (auditOpen.value = true),
   openHistory: () => (historyOpen.value = true),
   openShortcuts: () => (shortcutsOpen.value = true),
@@ -215,7 +214,7 @@ defineMenuHandlers({
       importOpen,
       exportOpen,
       shortcutsOpen,
-      mcpOpen,
+      settingsOpen,
       auditOpen,
       historyOpen,
       compareOpen,
@@ -338,7 +337,7 @@ defineMenuHandlers({
           <TabBarActions
             @compare="compareOpen = true"
             @history="historyOpen = true"
-            @mcp="mcpOpen = true"
+            @mcp="openSettings('mcp')"
             @shortcuts="shortcutsOpen = true"
             @about="aboutOpen = true"
             @settings="settingsOpen = true"
@@ -374,10 +373,9 @@ defineMenuHandlers({
     <LazyConnectionExportModal v-model:open="exportOpen" />
     <FileQueryModals />
     <LazyShortcutsModal v-model:open="shortcutsOpen" />
-    <LazyMcpModal v-model:open="mcpOpen" @audit="openAudit" />
     <UnlockModal />
     <LazyAboutModal v-model:open="aboutOpen" />
-    <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" />
+    <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" @audit="openAudit" />
     <LazyQuickOpen
       v-model:open="quickOpen"
       :connection-id="quickOpenConnectionId"

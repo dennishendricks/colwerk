@@ -32,7 +32,7 @@ Colwerk underlines likely mistakes shortly after you stop typing:
 - **UPDATE or DELETE without WHERE**: "… without WHERE affects all rows".
 
 Both checks can be turned off in the menu next to the **Run** button ("Check table and column names", "Warn on
-UPDATE/DELETE without WHERE"). The setting applies to all tabs.
+UPDATE/DELETE without WHERE") or in the **Editor** section of the settings. The setting applies to all tabs.
 
 When the database reports an error with a position, Colwerk marks the place in the editor and moves the cursor there.
 

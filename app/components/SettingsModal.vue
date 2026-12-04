@@ -5,14 +5,23 @@ import type { CsvOptions } from '#core'
 import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/masking.ts'
 import { HISTORY_LIMITS } from '~~/core/history.ts'
 import { type SettingsSection, settingsSections } from '~/composables/settings'
-import { type Settings, sqlExpressionWidths, type SqlFormatOptions } from '~~/core/settings.ts'
+import {
+  type EditorOptions,
+  queryRowLimits,
+  queryTimeouts,
+  type Settings,
+  sqlExpressionWidths,
+  type SqlFormatOptions,
+} from '~~/core/settings.ts'
 
 const open = defineModel<boolean>('open', { default: false })
-const section = defineModel<SettingsSection>('section', { default: 'csv' })
+const section = defineModel<SettingsSection>('section', { default: 'editor' })
+const emit = defineEmits<{ audit: [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
 const { settings, save } = useSettings()
+const { names: lintNames, writes: lintWrites } = useLintSettings()
 
 // Sections of the sidebar; only the chosen one is shown, so the dialog stays short as settings grow
 const sections = computed(() =>
@@ -73,6 +82,9 @@ const commaStyles = computed(() => [
   { label: t('settings.commasTrailing'), value: 'trailing' },
 ])
 
+const setEditor = <K extends keyof EditorOptions>(key: K, value: EditorOptions[K]) =>
+  update({ ...settings.value, editor: { ...settings.value.editor, [key]: value } })
+
 const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) =>
   update({ ...settings.value, csv: { ...settings.value.csv, [key]: value } })
 
@@ -121,7 +133,37 @@ async function update(next: Settings) {
       <div class="flex min-h-[28rem] gap-6">
         <UNavigationMenu :items="sections" orientation="vertical" class="w-44 shrink-0" />
         <div class="min-w-0 flex-1">
-          <section v-if="section === 'csv'" class="space-y-3">
+          <section v-if="section === 'editor'" class="space-y-3">
+            <h3 class="font-semibold">{{ t('settings.editor') }}</h3>
+            <p class="text-sm text-muted">{{ t('settings.editorHint') }}</p>
+            <div class="grid gap-3">
+              <UFormField :label="t('settings.rowLimit')" :hint="t('settings.rowLimitHint')">
+                <UInputNumber
+                  :model-value="settings.editor.rowLimit"
+                  :min="queryRowLimits.min"
+                  :max="queryRowLimits.max"
+                  :step="100"
+                  :step-snapping="false"
+                  class="w-full"
+                  @update:model-value="(v) => v != null && setEditor('rowLimit', v)"
+                />
+              </UFormField>
+              <UFormField :label="t('settings.timeout')" :hint="t('settings.timeoutHint')">
+                <UInputNumber
+                  :model-value="settings.editor.timeout"
+                  :min="queryTimeouts.min"
+                  :max="queryTimeouts.max"
+                  :step="10"
+                  :step-snapping="false"
+                  class="w-full"
+                  @update:model-value="(v) => v != null && setEditor('timeout', v)"
+                />
+              </UFormField>
+            </div>
+            <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
+            <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
+          </section>
+          <section v-else-if="section === 'csv'" class="space-y-3">
             <h3 class="font-semibold">{{ t('settings.csv') }}</h3>
             <p class="text-sm text-muted">{{ t('settings.csvHint') }}</p>
             <div class="grid gap-3">
@@ -278,6 +320,7 @@ async function update(next: Settings) {
               />
             </UFormField>
           </section>
+          <SettingsMcp v-else-if="section === 'mcp'" @audit="emit('audit')" />
         </div>
       </div>
     </template>

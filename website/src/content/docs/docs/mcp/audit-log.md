@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Colwerk records every tool call of an AI assistant, including failed ones. Open the log with **Colwerk → MCP Audit Log
-…** or from the footer of the MCP dialog.
+…** or with the **Audit log** button in the MCP section of the settings.
 
 ## What is recorded
 

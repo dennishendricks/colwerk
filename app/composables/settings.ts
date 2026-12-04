@@ -3,10 +3,12 @@ import { defaultSettings, type Settings } from '~~/core/settings.ts'
 
 /** Sections of the settings dialog; the command palette opens the dialog at one of them. */
 export const settingsSections = [
+  { id: 'editor', icon: 'i-lucide-square-code' },
   { id: 'csv', icon: 'i-lucide-file-spreadsheet' },
   { id: 'sqlFormat', icon: 'i-lucide-wand-sparkles' },
   { id: 'masking', icon: 'i-lucide-shield' },
   { id: 'history', icon: 'i-lucide-history' },
+  { id: 'mcp', icon: 'i-lucide-sparkles' },
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]['id']
 

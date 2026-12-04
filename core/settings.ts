@@ -8,6 +8,8 @@ export const sqlIndents = ['spaces4', 'spaces2', 'tab'] as const
 export const sqlLogicalNewlines = ['before', 'after'] as const
 export const sqlCommas = ['leading', 'trailing'] as const
 export const sqlExpressionWidths = { min: 20, max: 1000 } as const
+export const queryRowLimits = { min: 1, max: 100_000 } as const
+export const queryTimeouts = { min: 1, max: 86_400 } as const
 
 /** Options of Format SQL (app/utils/sql-format.ts); most are passed on to sql-formatter. */
 export interface SqlFormatOptions {
@@ -36,7 +38,18 @@ export const defaultSqlFormatOptions: SqlFormatOptions = {
   bangNotEqual: true,
 }
 
+/** Defaults of the SQL editor: its checks, and the row limit and timeout (s) of new tabs. */
+export interface EditorOptions {
+  lintNames: boolean
+  lintWrites: boolean
+  rowLimit: number
+  timeout: number
+}
+
+export const defaultEditorOptions: EditorOptions = { lintNames: true, lintWrites: true, rowLimit: 200, timeout: 60 }
+
 export interface Settings {
+  editor: EditorOptions
   csv: CsvOptions
   sqlFormat: SqlFormatOptions
   /** PII masking of exports and MCP answers (core/masking.ts). */
@@ -46,6 +59,7 @@ export interface Settings {
 }
 
 export const defaultSettings: Settings = {
+  editor: defaultEditorOptions,
   csv: defaultCsvOptions,
   sqlFormat: defaultSqlFormatOptions,
   masking: { rules: parseMaskRules(undefined) },
@@ -54,6 +68,12 @@ export const defaultSettings: Settings = {
 
 const pick = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback
+
+const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
+const int = (value: unknown, range: { min: number; max: number }, fallback: number) =>
+  Number.isInteger(value) && (value as number) >= range.min && (value as number) <= range.max
+    ? (value as number)
+    : fallback
 
 const section = (value: unknown, key: string) =>
   ((value as Record<string, unknown> | null)?.[key] ?? {}) as Record<string, unknown>
@@ -66,7 +86,15 @@ export function parseSettings(value: unknown): Settings {
   const s = defaultSqlFormatOptions
   const width = sql.expressionWidth
   const limit = section(value, 'history').limit
+  const editor = section(value, 'editor')
+  const e = defaultEditorOptions
   return {
+    editor: {
+      lintNames: bool(editor.lintNames, e.lintNames),
+      lintWrites: bool(editor.lintWrites, e.lintWrites),
+      rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
+      timeout: int(editor.timeout, queryTimeouts, e.timeout),
+    },
     csv: {
       delimiter: pick(csvDelimiters, csv.delimiter, d.delimiter),
       quote: pick(csvQuotes, csv.quote, d.quote),
