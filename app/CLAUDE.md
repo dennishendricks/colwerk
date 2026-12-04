@@ -48,6 +48,7 @@
 - `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
 - `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing; **22 KB: grep, then read in parts**
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
+- `components/SchemaChangeModal.vue`: Truncate, rename or drop a table or view of the schema tree: shows the statement to open in a tab or run
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
 - `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
@@ -80,7 +81,7 @@
 - `composables/result-editability.ts`: Whether a query tab's current result can be edited in the grid, resolved from the schema (#60)
 - `composables/result-export.ts`: Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
 - `composables/schema-levels.ts`: Select items and loading of cascading schema and table pickers for a connection (and database)
-- `composables/schema-tree-actions.ts`: Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, copying names, saving a files connection as a DuckDB file
+- `composables/schema-tree-actions.ts`: Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, truncating, renaming and dropping, copying names, saving a files connection as a DuckDB file
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
 - `composables/schema.ts`: Schema tree state, loaded lazily per level and per connection and database
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared

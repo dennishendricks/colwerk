@@ -1,12 +1,14 @@
-// Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, copying names,
-// saving a files connection as a DuckDB file
+// Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, truncating,
+// renaming and dropping, copying names, saving a files connection as a DuckDB file
+import type { TableInfo } from '#core'
 import type { SchemaTarget } from './schema'
 
 export type TableStatement = 'select' | 'insert' | 'update' | 'delete'
+export type TableChange = 'truncate' | 'rename' | 'drop'
 
 export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
   const { driverOf, connectionOf, openDatabaseFile } = useConnections()
-  const { state, keyOf, loadColumns, loadDdl } = useSchema()
+  const { state, keyOf, loadTables, loadColumns, loadDdl } = useSchema()
   const { tabs, activeTabId, addTab } = useTabs()
   const { run } = useExecution()
   const { settings } = useSettings()
@@ -97,6 +99,27 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     }
   }
 
+  /** Statement of a change to a table or view; `newName` for renames. */
+  function changeSql(change: TableChange, schema: string, table: TableInfo, newName = '') {
+    const d = sqlDialects[sqlDialect(driver.value!.dialect)]
+    const name = `${q(schema)}.${q(table.name)}`
+    if (change === 'truncate') return `${d.truncate(name)};`
+    if (change === 'drop') return `${d.drop(name, table.kind)};`
+    return `${d.rename(schema, table.name, newName, table.kind)};`
+  }
+
+  /** Runs a confirmed change in a session of its own, closed afterwards, and reloads the schema's tables. */
+  async function runChange(schema: string, sql: string) {
+    const id = crypto.randomUUID()
+    const { connectionId, database } = target.value
+    try {
+      await api(`/api/tabs/${id}/execute`, { method: 'POST', body: { connectionId, database, sql, rowLimit: 1 } })
+    } finally {
+      await api(`/api/tabs/${id}`, { method: 'DELETE' }).catch(() => {})
+    }
+    await loadTables(target.value, schema, true)
+  }
+
   const copy = (text: string) => navigator.clipboard.writeText(text)
 
   // Files connections: their tables and views, saved as tables of a DuckDB file.
@@ -130,5 +153,16 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     }
   }
 
-  return { selectTable, countRows, generateSql, showDdl, copy, saving, saveToDuckdb }
+  return {
+    selectTable,
+    countRows,
+    generateSql,
+    showDdl,
+    changeSql,
+    runChange,
+    openTab,
+    copy,
+    saving,
+    saveToDuckdb,
+  }
 }

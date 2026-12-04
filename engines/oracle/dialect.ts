@@ -73,6 +73,12 @@ export const oracleSql: SqlDialect = {
     if (key) return `varchar2(${Math.min(n ?? 255, 4000)} char)`
     return n !== undefined && n <= 4000 ? `varchar2(${n} char)` : 'clob'
   },
+  // Views have no ALTER … RENAME: RENAME works only on objects of the user's own schema.
+  rename(schema, name, newName, kind) {
+    return kind === 'table'
+      ? `alter table ${qualified(this, [schema, name])} rename to ${this.quoteIdent(newName)}`
+      : `rename ${this.quoteIdent(name)} to ${this.quoteIdent(newName)}`
+  },
   upsert(table, columns, keys, rows) {
     const q = (name: string) => this.quoteIdent(name)
     const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)

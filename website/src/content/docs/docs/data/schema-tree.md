@@ -39,8 +39,7 @@ branches with hits.
 
 ## Double-click
 
-Double-clicking a table writes a `SELECT` of all its columns and runs it with the tab's row limit, in the current tab if
-it is idle and uses the same connection, otherwise in a new one.
+Double-clicking a table writes a `SELECT` of all its columns and runs it in a new tab, like **Query in new tab**.
 
 ## Context menu
 
@@ -54,6 +53,9 @@ Right-click a table or view:
 - **Import data …** into the table, **Copy to connection …** from it (see [Import data](/docs/data/import/))
 - **ER diagram** of the table and its neighbors (see [ER diagrams](/docs/data/er-diagrams/))
 - **Copy name**, **Copy qualified name**, **Reload**
+- **Truncate …** (tables only), **Rename …** and **Drop …**: a dialog shows the statement. **Open in tab** puts it into a
+  new tab to check or change first; the red button runs it at once and reloads the schema. Read-only connections do not
+  offer them. SQLite has no `TRUNCATE` and deletes all rows instead; Oracle renames views only in your own schema.
 
 Schemas offer **ER diagram** and **Copy name**; functions and procedures **Show DDL** and **Copy name**; sequences,
 triggers and types **Copy name**.

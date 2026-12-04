@@ -1,5 +1,12 @@
 // ClickHouse's SQL: case-sensitive types (`Nullable(Int32)`), MergeTree tables, no transactions and no upserts.
-import { boundedDecimal, type Canonical, explainLines, type SqlDialect, standard } from '../../core/dialect.ts'
+import {
+  boundedDecimal,
+  type Canonical,
+  explainLines,
+  qualified,
+  type SqlDialect,
+  standard,
+} from '../../core/dialect.ts'
 import { clickhouseScans } from '../../core/plan-check.ts'
 
 const HUGE: Canonical = { kind: 'decimal', precision: 38, scale: 0 }
@@ -73,6 +80,12 @@ export const clickhouseSql: SqlDialect = {
       .map((c) => this.quoteIdent(c.name))
       .join(', ')
     return `create table ${table} (\n${lines.join(',\n')}\n)\nengine = MergeTree\norder by ${keys ? `(${keys})` : 'tuple()'}`
+  },
+  // Materialized views are dropped as views.
+  drop: (table, kind) => `drop ${kind === 'table' ? 'table' : 'view'} ${table}`,
+  // RENAME TABLE renames views too; the schema of the new name is required.
+  rename(schema, name, newName) {
+    return `rename table ${qualified(this, [schema, name])} to ${qualified(this, [schema, newName])}`
   },
   upsert: undefined,
   explain: async (ctx) => ({ plan: await explainLines(ctx, 'explain indexes = 1') }),

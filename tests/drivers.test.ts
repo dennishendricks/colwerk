@@ -723,6 +723,24 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
+  test.skipIf(ignore)(`${name}: truncate, rename and drop of the schema tree`, async () => {
+    const s = await session()
+    const d = sqlDialects[sqlDialect(c.config.dialect)]
+    const [from, to] = [n('colwerk_ren_so'), n('colwerk_ren2_so')]
+    const names = async () => (await s.introspect({ kind: 'tables', schema: c.schema })).map((t) => t.name)
+    for (const t of [from, to])
+      if ((await names()).includes(t)) await s.execute(`drop table ${c.schema}.${t}`, { rowLimit: 1 })
+    await s.execute(`create table ${c.schema}.${from} (x int)`, { rowLimit: 1 })
+    await s.execute(`insert into ${c.schema}.${from} values (1)`, { rowLimit: 1 })
+    await s.execute(d.rename(c.schema, from, to, 'table'), { rowLimit: 1 })
+    const table = `${d.quoteIdent(c.schema)}.${d.quoteIdent(to)}`
+    await s.execute(d.truncate(table), { rowLimit: 1 })
+    assertEquals(rows(await s.execute(`select count(*) from ${table}`, { rowLimit: 1 }))[0]!.map(Number), [0])
+    await s.execute(d.drop(table, 'table'), { rowLimit: 1 })
+    const left = await names()
+    assert(!left.includes(from) && !left.includes(to), `tables: ${left}`)
+  })
+
   test.skipIf(ignore)(`${name}: introspection`, async () => {
     const s = await session()
     const schemas = (await s.introspect({ kind: 'schemas' })).map((x) => x.name)
