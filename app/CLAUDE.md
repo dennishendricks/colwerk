@@ -34,6 +34,7 @@
 - `components/GridCellDetail.vue`: Modal with the full value of one grid cell and a button to copy it
 - `components/GridCellEditor.vue`: Popover editor of one grid cell at a time, anchored at the cell
 - `components/GridColumnFilter.vue`: Popover with the text filter of one grid column, anchored at the column's header button
+- `components/GridColumnProfile.vue`: Profile of a result column: distinct values, NULL share, min/max, most frequent values and a histogram of the loaded rows, and where the dialect can summarize (DuckDB) the statistics of the whole result
 - `components/GridRecordView.vue`: Slideover with one row of the result grid as a form, with previous and next row
 - `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
 - `components/GridSearchPanel.vue`: Search panel above the result grid: query, options as in the editor's search, hit count and next/previous hit
@@ -110,6 +111,7 @@
 - `utils/api.ts`: Calls to /api with the session token, error messages in the UI's language and server-sent events
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
 - `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
+- `utils/column-profile.ts`: Profile of one result column over the rows loaded: distinct values, NULL share, min/max, most frequent values and a histogram
 - `utils/compare.ts`: Constants of the compare from core, re-exported for the app's auto-imports
 - `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one
@@ -122,6 +124,7 @@
 - `utils/grid-cells.ts`: Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text
 - `utils/grid-search.ts`: Pure helper of the result grid's search panel: whether a cell's text matches, with the options of the editor's search The query and options of the search panel; `onlyMatches` hides the rows without a match
 - `utils/grid-selection.ts`: Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average
+- `utils/grid-transpose.ts`: Transposed result for wide results with few rows: one row per column, one column per row
 - `utils/locale.ts`: The UI languages and the chosen one, kept in a cookie
 - `utils/motion.ts`: Where a modal grows from: the pointer press that opened it
 - `utils/open-url.ts`: Colwerk's web pages and opening a URL in the browser, also from the desktop app

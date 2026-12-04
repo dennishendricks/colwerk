@@ -5,7 +5,7 @@ import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
 import { loadDriver } from '../core/registry.ts'
-import { engines } from '../engines/index.ts'
+import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
 import { type ConnectionConfig, DbError, type ForeignKeyInfo, type QueryResult, type Session } from '../core/types.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
@@ -285,6 +285,14 @@ for (const c of cases) {
     }
     return shared
   }
+
+  test.skipIf(ignore || !sqlDialects[sqlDialect(c.config.dialect)].summarize)(`${name}: summarize`, async () => {
+    const d = sqlDialects[sqlDialect(c.config.dialect)]
+    const sql = d.summarize!(`with t(x) as (values (1), (2), (null)) select x from t order by x;`)
+    const set = (await (await session()).execute(sql, { rowLimit: 10 })).resultSets[0]!
+    const row = (name: string) => set.rows[0]![set.columns.findIndex((col) => col.name === name)]
+    assertEquals([row('column_name'), String(row('min')), String(row('max'))], ['x', '1', '2'])
+  })
 
   test.skipIf(ignore)(`${name}: unified value model`, async () => {
     const r = (await (await session()).execute(c.values, { rowLimit: 10 })).resultSets[0]!

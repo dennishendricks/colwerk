@@ -651,7 +651,23 @@
     },
     "maskColumn": "Spalte maskieren",
     "unmaskColumn": "Spalte nicht maskieren",
-    "maskFailed": "Maskierung konnte nicht geändert werden"
+    "maskFailed": "Maskierung konnte nicht geändert werden",
+    "column": "Spalte",
+    "transpose": "Transponieren: eine Zeile je Spalte",
+    "transposeTooMany": "Transponieren: nur für Ergebnisse mit bis zu {n} Zeilen",
+    "profile": "Profil …"
+  },
+  "profile": {
+    "title": "Profil von {name}",
+    "loadedRows": "Aus den {n} geladenen Zeilen; das Ergebnis hat mehr.",
+    "allRows": "Aus allen {n} Zeilen des Ergebnisses.",
+    "distinct": "Verschiedene Werte",
+    "min": "Minimum",
+    "max": "Maximum",
+    "top": "Häufigste Werte",
+    "histogram": "Verteilung",
+    "summary": "Gesamtes Ergebnis (SUMMARIZE)",
+    "summarizing": "Ergebnis wird zusammengefasst …"
   },
   "gridSearch": {
     "open": "Ergebnis durchsuchen",

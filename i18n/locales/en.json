@@ -651,7 +651,23 @@
     },
     "maskColumn": "Mask column",
     "unmaskColumn": "Do not mask column",
-    "maskFailed": "Masking could not be changed"
+    "maskFailed": "Masking could not be changed",
+    "column": "Column",
+    "transpose": "Transpose: one row per column",
+    "transposeTooMany": "Transpose: only for results with up to {n} rows",
+    "profile": "Profile …"
+  },
+  "profile": {
+    "title": "Profile of {name}",
+    "loadedRows": "Of the {n} rows loaded; the result has more.",
+    "allRows": "Of all {n} rows of the result.",
+    "distinct": "Distinct values",
+    "min": "Minimum",
+    "max": "Maximum",
+    "top": "Most frequent values",
+    "histogram": "Distribution",
+    "summary": "Whole result (SUMMARIZE)",
+    "summarizing": "Summarizing the result …"
   },
   "gridSearch": {
     "open": "Search result",

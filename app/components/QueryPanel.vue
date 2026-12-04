@@ -2,9 +2,10 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
-import type { CellValue, ResultColumn } from '#core'
+import type { CellValue, ResultColumn, ResultSet } from '#core'
 import type { QueryTab } from '~/composables/tabs'
 import type { GridSearch } from '~/utils/grid-search'
+import { TRANSPOSE_LIMIT, transposeResult } from '~/utils/grid-transpose'
 
 const props = defineProps<{ tab: QueryTab }>()
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
@@ -61,6 +62,18 @@ const showSwitcher = computed(
 )
 
 const { edit, sourceConnection, saveEdits } = useResultEditability(props.tab, currentSet, viewedPin)
+
+// Wide results with few rows read better transposed: one row per column. Not editable, as edits address rows.
+const transposed = ref(false)
+const canTranspose = computed(() => !!shown.value && shown.value.rows.length <= TRANSPOSE_LIMIT)
+const gridResult = computed(() =>
+  transposed.value && canTranspose.value ? transposeResult(shown.value!, t('grid.column')) : shown.value,
+)
+
+// Column profile of the shown result, from its column header menu.
+const profiled = shallowRef<{ set: ResultSet; column: number; source?: QueryTab['source'] }>()
+const profileColumn = (column: number) =>
+  (profiled.value = { set: shown.value!, column, source: viewedPin.value?.source ?? props.tab.source })
 
 const grid = useTemplateRef<{
   filteredCount?: number
@@ -309,6 +322,19 @@ const status = computed(() => {
             @click="searchOpen ? closeSearch() : openSearch()"
           />
           <UButton
+            v-if="!tab.error && !tab.plan && !tab.compare && shown?.columns.length"
+            icon="i-lucide-arrow-down-up"
+            size="xs"
+            color="neutral"
+            :variant="transposed && canTranspose ? 'soft' : 'ghost'"
+            :title="canTranspose ? t('grid.transpose') : t('grid.transposeTooMany', { n: TRANSPOSE_LIMIT })"
+            :aria-label="t('grid.transpose')"
+            :aria-pressed="transposed && canTranspose"
+            :disabled="!canTranspose"
+            class="-my-1"
+            @click="transposed = !transposed"
+          />
+          <UButton
             v-if="!busy && !tab.error && tab.plan?.format"
             :icon="planText ? 'i-lucide-list-tree' : 'i-lucide-file-text'"
             size="xs"
@@ -387,11 +413,12 @@ const status = computed(() => {
           <LazyResultGrid
             v-else-if="shown?.columns.length"
             ref="grid"
-            :key="viewedPin?.id ?? tab.resultIndex"
+            :key="`${viewedPin?.id ?? tab.resultIndex}${transposed && canTranspose ? '-t' : ''}`"
             :search="searchOpen ? search : undefined"
-            :result="shown"
+            :result="gridResult!"
+            :profile="transposed && canTranspose ? undefined : profileColumn"
             :edit="
-              edit && 'target' in edit && !viewedPin
+              edit && 'target' in edit && !viewedPin && !(transposed && canTranspose)
                 ? {
                     target: edit.target,
                     confirm: !!sourceConnection?.confirmWrites,
@@ -401,7 +428,9 @@ const status = computed(() => {
                 : undefined
             "
             :insert-target="insertTarget"
-            :mask-connection-id="(viewedPin?.source ?? tab.source)?.connectionId"
+            :mask-connection-id="
+              transposed && canTranspose ? undefined : (viewedPin?.source ?? tab.source)?.connectionId
+            "
           />
           <!-- Statements without a result set (DML, DDL): the status bar has the affected rows. -->
           <div
@@ -459,5 +488,11 @@ const status = computed(() => {
       @show-plan="showWarnedPlan"
     />
     <VariablesModal :tab-id="tab.id" />
+    <LazyGridColumnProfile
+      v-if="profiled"
+      :open="!!profiled"
+      v-bind="profiled"
+      @update:open="(v: boolean) => !v && (profiled = undefined)"
+    />
   </div>
 </template>

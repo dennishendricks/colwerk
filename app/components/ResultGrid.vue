@@ -20,6 +20,8 @@ const props = defineProps<{
   maskConnectionId?: string
   /** Search of the caller's search panel; undefined while the panel is closed. */
   search?: GridSearch
+  /** Opens the profile of a column (index in `result.columns`), from its header menu. */
+  profile?: (column: number) => void
 }>()
 const { t, locale } = useI18n()
 const { macOS } = useKbd()
@@ -159,6 +161,7 @@ const { columns, filtering } = useGridColumns(
         ),
     }
   },
+  () => props.profile,
 )
 const editor = useTemplateRef('editor')
 

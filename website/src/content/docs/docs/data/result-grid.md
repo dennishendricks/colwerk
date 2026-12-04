@@ -17,6 +17,7 @@ Click a column name for its menu:
   other text in natural order ("2" before "10"); `NULL` always goes last.
 - **Pin left / right**, **Unpin**.
 - **Filter …**: only rows whose column contains the text.
+- **Profile …**: see [Column profile](#column-profile).
 - **Hide**. The button in the `#` header shows and hides columns.
 
 Drag the edge of a header to resize a column; double-click it to reset. Sorting, filters and layout are reset when a new
@@ -64,6 +65,26 @@ Excel, Numbers or Google Sheets as cells. `NULL` becomes an empty cell.
 **Show row as record** in the context menu, or :kbd[shift+Enter] with a cell selected, shows the row as a form: one line
 per column with its name, type and full value. The arrows switch to the previous and next row, in the order and filter
 of the grid. If the result can be [edited](/docs/data/editing/), click a value to change it.
+
+## Transposing
+
+The arrow button in the status line swaps rows and columns: each column becomes a row, each row a column numbered from
+
+1. This suits wide results with few rows, such as a single record with many columns. It works for results of up to 200
+   rows; a transposed result cannot be edited.
+
+## Column profile
+
+**Profile …** in a column's menu shows, for the rows loaded:
+
+- the number of distinct values, the number and share of `NULL`s, minimum and maximum,
+- the five most frequent values with their counts,
+- a histogram of numbers, dates and timestamps.
+
+If the result was cut at the row limit, these figures cover only the rows loaded. On DuckDB (and the files and
+lakehouse connections, which run on it) the dialog also runs the statement again under `SUMMARIZE`, in a session of its
+own, and shows its statistics of the whole result: approximate distinct count, `NULL` percentage, min, max, average,
+standard deviation and quartiles.
 
 ## Copying
 
