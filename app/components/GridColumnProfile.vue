@@ -1,0 +1,144 @@
+<!-- Profile of a result column: distinct values, NULL share, min/max, most frequent values and a histogram of the
+     loaded rows, and where the dialect can summarize (DuckDB) the statistics of the whole result -->
+<script setup lang="ts">
+import type { CellValue, QueryResult, ResultSet } from '#core'
+import { isSelectStatement } from '~~/core/sql-split.ts'
+import { cellText } from '~~/core/values.ts'
+import type { QueryTab } from '~/composables/tabs'
+import { profileColumn } from '~/utils/column-profile'
+
+const open = defineModel<boolean>('open', { default: false })
+const props = defineProps<{ set: ResultSet; column: number; source?: QueryTab['source'] }>()
+
+const { t, locale } = useI18n()
+const { driverOf } = useConnections()
+
+const name = computed(() => props.set.columns[props.column]!.name)
+const profile = computed(() => profileColumn(props.set.rows.map((row) => row[props.column] ?? null)))
+const number = (n: number) => n.toLocaleString(locale.value)
+const percent = (n: number, of: number) =>
+  of ? `${((n / of) * 100).toLocaleString(locale.value, { maximumFractionDigits: 1 })} %` : '–'
+const text = (v: CellValue) => (v === null ? 'NULL' : cellText(v))
+const edge = (n: number) => (profile.value.temporal ? new Date(n).toISOString() : number(n))
+const peak = computed(() => Math.max(1, ...(profile.value.histogram ?? []).map((b) => b.count)))
+
+// Statistics of the whole result: the statement runs again under the dialect's SUMMARIZE, in a session of its own.
+const summary = ref<{ name: string; value: CellValue }[]>()
+const summaryError = ref<string>()
+const summarizing = ref(false)
+const statement = computed(() => {
+  const { source, set } = props
+  const driver = driverOf(source?.connectionId)
+  if (!source || !set.statement || !driver) return
+  const split = sqlDialect(driver.dialect)
+  const sql = source.sql.slice(set.statement.from, set.statement.to)
+  const summarize = sqlDialects[split].summarize
+  return summarize && isSelectStatement(sql, split) ? summarize(sql) : undefined
+})
+
+watch(
+  open,
+  async (v) => {
+    const sql = statement.value
+    if (!v || !sql) return
+    summarizing.value = true
+    const id = crypto.randomUUID()
+    try {
+      const { connectionId, database } = props.source!
+      const result = await api<QueryResult>(`/api/tabs/${id}/execute`, {
+        method: 'POST',
+        body: { connectionId, database, sql, rowLimit: 10_000 },
+      })
+      const set = result.resultSets[0]!
+      const names = set.columns.map((c) => c.name)
+      const row = set.rows.find((r) => r[names.indexOf('column_name')] === name.value)
+      summary.value = row?.flatMap((value, i) =>
+        ['column_name', 'column_type'].includes(names[i]!) ? [] : [{ name: names[i]!, value }],
+      )
+    } catch (e) {
+      summaryError.value = errorMessage(e)
+    } finally {
+      summarizing.value = false
+      api(`/api/tabs/${id}`, { method: 'DELETE' }).catch(() => {})
+    }
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <UModal
+    v-model:open="open"
+    :title="t('profile.title', { name })"
+    :description="
+      set.truncated
+        ? t('profile.loadedRows', { n: number(profile.rows) })
+        : t('profile.allRows', { n: number(profile.rows) })
+    "
+    :ui="{ content: 'max-w-2xl' }"
+  >
+    <template #body>
+      <div class="space-y-4 text-sm">
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+          <dt class="text-muted">{{ t('profile.distinct') }}</dt>
+          <dd>{{ number(profile.distinct) }}</dd>
+          <dt class="text-muted">NULL</dt>
+          <dd>{{ number(profile.nulls) }} ({{ percent(profile.nulls, profile.rows) }})</dd>
+          <dt class="text-muted">{{ t('profile.min') }}</dt>
+          <dd class="truncate font-mono text-xs" :title="text(profile.min)">{{ text(profile.min) }}</dd>
+          <dt class="text-muted">{{ t('profile.max') }}</dt>
+          <dd class="truncate font-mono text-xs" :title="text(profile.max)">{{ text(profile.max) }}</dd>
+        </dl>
+
+        <section v-if="profile.top.length">
+          <h3 class="mb-1 font-semibold">{{ t('profile.top') }}</h3>
+          <ul class="space-y-0.5">
+            <li v-for="(entry, i) in profile.top" :key="i" class="flex items-center gap-2">
+              <span class="w-48 shrink-0 truncate font-mono text-xs" :title="text(entry.value)">{{
+                text(entry.value)
+              }}</span>
+              <span
+                class="h-2 rounded bg-primary/60"
+                :style="{ width: `${(entry.count / profile.top[0]!.count) * 50}%` }"
+              />
+              <span class="text-xs text-muted"
+                >{{ number(entry.count) }} ({{ percent(entry.count, profile.rows) }})</span
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="profile.histogram">
+          <h3 class="mb-1 font-semibold">{{ t('profile.histogram') }}</h3>
+          <div class="flex h-24 items-end gap-px">
+            <div
+              v-for="(bin, i) in profile.histogram"
+              :key="i"
+              class="flex-1 rounded-t bg-primary/60"
+              :style="{ height: `${(bin.count / peak) * 100}%` }"
+              :title="`${edge(bin.from)} – ${edge(bin.to)}: ${number(bin.count)}`"
+            />
+          </div>
+          <div class="flex justify-between font-mono text-xs text-muted">
+            <span>{{ edge(profile.histogram[0]!.from) }}</span>
+            <span>{{ edge(profile.histogram.at(-1)!.to) }}</span>
+          </div>
+        </section>
+
+        <section v-if="statement">
+          <h3 class="mb-1 font-semibold">{{ t('profile.summary') }}</h3>
+          <p v-if="summarizing" class="flex items-center gap-2 text-muted">
+            <UIcon name="i-lucide-loader-circle" class="animate-spin" />{{ t('profile.summarizing') }}
+          </p>
+          <p v-else-if="summaryError" class="text-error">{{ summaryError }}</p>
+          <dl v-else-if="summary" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+            <template v-for="entry in summary" :key="entry.name">
+              <dt class="font-mono text-xs text-muted">{{ entry.name }}</dt>
+              <dd class="truncate font-mono text-xs" :title="text(entry.value)">{{ text(entry.value) }}</dd>
+            </template>
+          </dl>
+        </section>
+      </div>
+    </template>
+  </UModal>
+</template>

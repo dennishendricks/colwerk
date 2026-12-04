@@ -137,6 +137,11 @@ export interface SqlDialect {
   explain(ctx: ExplainContext): Promise<{ plan: string; format?: PlanFormat }>
   /** The plan with runtime statistics is available (`explain` with `analyze`). */
   analyze: boolean
+  /**
+   * Statistics of every column of a query's result, one row per column with `column_name` (DuckDB's SUMMARIZE), for
+   * the column profile of the result grid; undefined: the profile covers only the rows loaded.
+   */
+  summarize?(query: string): string
   /** Plan check: tables the plan of a statement reads completely; `dml`: INSERT, UPDATE and DELETE are checked too. */
   planCheck?: {
     scans(ctx: Omit<ExplainContext, 'analyze'>): Promise<Scan[]>

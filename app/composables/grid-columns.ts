@@ -11,6 +11,7 @@ import type { EditValue } from '~/utils/table-edit'
 // `root`: the table element, in which the column filter finds the header button to anchor at.
 // `masking`: PII masking of the result's connection (composables/masking.ts), shown in the headers and their menus.
 // `selected`: whether a cell (result row and column index) is in the range selection; `hit`: whether it matches the search.
+// `profile`: opens the profile of a column (index in the result), offered in its menu when set.
 export function useGridColumns(
   result: () => ResultSet,
   editable: Ref<boolean>,
@@ -19,6 +20,7 @@ export function useGridColumns(
   selected: (index: number, col: number) => boolean,
   hit: (index: number, col: number) => boolean,
   masking?: () => { isMasked(name: string): boolean; setMasked(name: string, masked: boolean): void } | undefined,
+  profile?: () => ((column: number) => void) | undefined,
 ) {
   const { t } = useI18n()
   const { changes, pendingValue, rowActions } = edits
@@ -176,6 +178,15 @@ export function useGridColumns(
       ],
       [
         { label: t('grid.filter'), icon: 'i-lucide-filter', onSelect: () => (pendingFilter = column) },
+        ...(profile?.()
+          ? [
+              {
+                label: t('grid.profile'),
+                icon: 'i-lucide-chart-column',
+                onSelect: () => profile()?.(Number(column.id)),
+              },
+            ]
+          : []),
         ...(column.getIsFiltered()
           ? [
               {

@@ -35,5 +35,7 @@ export const duckdbSql: SqlDialect = {
   decimalType: boundedDecimal(38),
   textType: () => 'varchar',
   explain: async (ctx) => ({ plan: await explainLines(ctx, ctx.analyze ? 'explain analyze' : 'explain') }),
+  // As a subquery, so CTEs and ORDER BY work too; a trailing semicolon would end it early.
+  summarize: (query) => `summarize select * from (${query.trim().replace(/;$/, '')})`,
   lint: { checkNames: false },
 }
