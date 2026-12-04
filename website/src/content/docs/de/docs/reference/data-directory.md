@@ -46,7 +46,7 @@ Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
 | CSV             | Trennzeichen, Zeichenkodierung, Anführungszeichen und Maskierung bei [CSV-Exporten](/de/docs/data/export/#csv-einstellungen). |
 | SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                  |
 | PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                      |
-| Abfragehistorie | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
+| Abfrageverlauf  | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
 | MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und die Schaltfläche zum Protokoll.                                        |
 
 Andere Einstellungen liegen dort, wo sie gelten:

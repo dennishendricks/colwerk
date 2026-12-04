@@ -41,7 +41,7 @@ Transaktion oder laufender Abfrage oder laufendem Export lassen sich nicht in ei
 ## Abfrageverlauf
 
 Das Verlaufssymbol in der Tableiste (oder **Abfrage → Verlauf …**) listet die zuletzt ausgeführten Abfragen auf
-(standardmäßig 50, unter **Einstellungen → Abfragehistorie** 10 bis 1000), die neueste zuerst, mit Verbindung, Zeit,
+(standardmäßig 50, unter **Einstellungen → Abfrageverlauf** 10 bis 1000), die neueste zuerst, mit Verbindung, Zeit,
 Dauer, Zeilenzahl und Fehler. Du kannst das SQL durchsuchen oder **Nur aktuelle Verbindung** ausschalten, um alle zu
 sehen. Ein Klick auf einen Eintrag öffnet ihn in einem neuen Tab, ohne ihn auszuführen. **Verlauf leeren** löscht alle
 Einträge. Ein leerer Tab zeigt die letzten Abfragen seiner Verbindung.
