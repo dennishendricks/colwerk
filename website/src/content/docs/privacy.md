@@ -78,12 +78,11 @@ firewall, Colwerk works as before, just without update hints, and updates from w
 
 ### DuckDB library and extensions
 
-Colwerk does not ship the native DuckDB library. The first time it is needed, Colwerk downloads it from the npm registry
-(registry.npmjs.org), checks it against a hash fixed when the app was built and stores it on your computer. Lakehouse
-connections also download DuckDB extensions from DuckDB's extension repository (extensions.duckdb.org) the first time
-they are used. These requests transmit your IP address and the usual technical request data to the operators of these
+Colwerk ships the native DuckDB library and unpacks it on your computer at the first start; no download is needed.
+Lakehouse and files connections, and imports of Excel files or URLs, download DuckDB extensions from DuckDB's extension
+repository (extensions.duckdb.org) the first time they are needed. These requests transmit your IP address and the usual technical request data to the operators of these
 services. They contain no information about you, your databases or how you use the app. If you block these requests,
-DuckDB and lakehouse connections are not available until the files are downloaded.
+these features are not available until the extensions are downloaded.
 
 ### AI assistants (MCP)
 

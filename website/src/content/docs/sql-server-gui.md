@@ -5,7 +5,8 @@ description: Colwerk is a free, open-source SQL Server client. Connect to SQL Se
 
 Colwerk is a free, open-source SQL Server client for macOS, Windows and Linux. It connects to Microsoft SQL Server and
 Azure SQL, splits scripts at `GO` like SQL Server Management Studio and shows execution plans graphically. It runs
-entirely on your computer and also works with PostgreSQL, MySQL, ClickHouse, DuckDB and SQLite.
+entirely on your computer and also works with PostgreSQL, MySQL, Oracle, SAP HANA, ClickHouse, DuckDB and
+SQLite.
 
 [Download Colwerk](/#download) · [SQL Server connection settings](/docs/connections/databases/#sql-server)
 
@@ -75,7 +76,7 @@ folders. Azure Data Studio keeps passwords in the system's credential store, so 
 ## Who it is for
 
 Developers and analysts who write T-SQL against SQL Server or Azure SQL and also work with PostgreSQL, MySQL,
-ClickHouse, DuckDB or SQLite in the same app, on any of the three systems.
+Oracle, SAP HANA, ClickHouse, DuckDB or SQLite in the same app, on any of the three systems.
 
 ## Limits
 

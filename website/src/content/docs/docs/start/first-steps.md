@@ -33,9 +33,11 @@ the server. Both can be changed in the toolbar of each tab.
   hides it.
 - **Tab bar:** one tab per query, each with its own database session. The buttons on the right open the
   [compare](/docs/data/compare/), the [history](/docs/editor/tabs/#query-history), the appearance switch and the
-  shortcut overview.
-- **Toolbar:** the tab's connection, database, row limit and timeout, and the **Run**, **Format** and **Cancel**
-  buttons.
+  shortcut overview. In the browser there are also buttons for the [MCP setup](/docs/mcp/), the
+  [tutorials](#tutorials), the [settings](/docs/reference/data-directory/#settings) and the about dialog; the desktop
+  app has these in its menu.
+- **Toolbar:** the tab's connection, the **Run**, **Format** and **Cancel** buttons, and on the right the row limit and
+  timeout (with an open transaction also **Commit** and **Rollback**).
 - **Editor** above, **[result grid](/docs/data/result-grid/)** below.
 
 Press **?** for all keyboard shortcuts, or see the [shortcut reference](/docs/reference/shortcuts/).

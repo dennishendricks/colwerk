@@ -35,8 +35,8 @@ gh attestation verify Colwerk-<version>-macos-arm64.dmg --repo dennishendricks/c
 
 ## After installing
 
-Colwerk registers itself for `.sql` files, SQL Server execution plans (`.sqlplan`) and DuckDB and SQLite databases
-(`.duckdb`, `.sqlite`, `.sqlite3`). On macOS and Linux it is also offered for CSV, TSV, Parquet, JSON and Excel files.
+Colwerk registers itself for `.sql` files and DuckDB and SQLite databases (`.duckdb`, `.sqlite`, `.sqlite3`). On macOS
+and Linux it is also offered for SQL Server execution plans (`.sqlplan`) and CSV, TSV, Parquet, JSON and Excel files.
 Double-click such a file to [open it in Colwerk](/docs/editor/tabs/#files). If Colwerk is already running, its window
 comes to the front instead of a second instance starting.
 

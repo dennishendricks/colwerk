@@ -58,7 +58,7 @@ See [Install and update](/docs/start/install/) for downloads and requirements.
 
 Developers and administrators who want a desktop MySQL GUI instead of the `mysql` command line, for local databases,
 Docker containers or managed databases such as Amazon RDS, Azure Database or Google Cloud SQL. If you use several
-engines, the same window also connects to PostgreSQL, SQL Server, ClickHouse, DuckDB and SQLite.
+engines, the same window also connects to PostgreSQL, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB and SQLite.
 
 ## Limits
 

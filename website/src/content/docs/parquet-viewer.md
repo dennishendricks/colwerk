@@ -69,7 +69,7 @@ Text formats may be compressed with gzip or Zstandard.
 
 - **Export** a query result to Parquet, CSV, Excel, JSON, NDJSON, Markdown or SQL `INSERT`. **Full result (without
   limit)** writes every row, not only those shown ([Export results](/docs/data/export/)).
-- **Import** a Parquet, CSV, JSON or Excel file into a table of PostgreSQL, MySQL/MariaDB, SQL Server, ClickHouse,
+- **Import** a Parquet, CSV, JSON or Excel file into a table of PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse,
   DuckDB or SQLite with the import wizard ([Import data](/docs/data/import/)).
 - For Parquet files in a data lake, Colwerk also reads [Delta Lake, Apache Iceberg and other lakehouses](/docs/connections/lakehouses/).
 

@@ -61,7 +61,7 @@ those you do not want to share.
 The file holds every setting of a connection (engine, folder, host, port, database, user, file paths, TLS, SSH, color,
 guard rails, masking) but no secrets: passwords, SSH passwords and key passphrases and MCP login passwords are left
 out, and so is the SSH host key Colwerk recorded on the first connect. References to a password manager (1Password,
-Bitwarden, KeePassXC) stay in the file: they name the secret but do not contain it, so each team member reads it with
+Bitwarden, Bitwarden Secrets Manager, KeePassXC) stay in the file: they name the secret but do not contain it, so each team member reads it with
 their own access.
 
 To import the file, choose **Choose file …** at **Colwerk export** in the import dialog. The preview works as for the

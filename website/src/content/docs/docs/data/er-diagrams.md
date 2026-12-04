@@ -5,8 +5,9 @@ sidebar:
   order: 7
 ---
 
-Right-click a schema or table in the schema tree and choose **ER diagram**. The diagram is read-only and built from the
-foreign keys.
+Right-click a schema or table in the schema tree and choose **ER diagram**. Where tables are listed directly under the
+database (MySQL/MariaDB), a table's menu also offers **ER diagram of schema**. The diagram is read-only and built from
+the foreign keys.
 
 - **Schema**: all tables of the schema (views are left out). Above 100 tables, Colwerk shows the 100 with the most
   relations; open the diagram from a table to see its neighborhood.

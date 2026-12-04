@@ -59,7 +59,7 @@ anonymized: for an anonymous export, use **Replace** or **Empty**.
 
 ## Columns of a connection
 
-Some columns need a decision per database. In the connection dialog, under **Advanced**:
+Some columns need a decision per database. In the connection dialog, under **More options**:
 
 - **Always mask**: columns masked in addition to the patterns, as `column`, `table.column` or `schema.table.column`.
 - **Never mask**: columns a pattern matches by mistake.
@@ -79,7 +79,7 @@ shown rows and the full result. **Copy as** copies the values unmasked.
 
 ## AI assistants
 
-With **Mask PII for AI assistants** on (connection dialog, **Advanced**), Colwerk masks the answers of `run-query` and
+With **Mask PII for AI assistants** on (connection dialog, **More options**), Colwerk masks the answers of `run-query` and
 `sample-rows`; `describe-table` and `search-schema` mark masked columns with `masked: true`, the schema resource with
 `masked`. `run-query`, `explain-query` and `check-query` refuse a query that names a
 masked column anywhere, in the column list, in `WHERE`, `JOIN` or `ORDER BY`, so the assistant cannot get at the values

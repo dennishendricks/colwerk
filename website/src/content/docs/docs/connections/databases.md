@@ -78,8 +78,8 @@ Colwerk connects through node-oracledb in thin mode: no Oracle Client or Instant
 - **Service name** (the Database field), e.g. `FREEPDB1` or `ORCLPDB1`. Empty: the listener's default service.
 - **Host** also takes a complete connect descriptor, `(DESCRIPTION=(ADDRESS=…)(CONNECT_DATA=…))`, which then replaces
   port and service name.
-- **Use TLS** connects with `tcps`. The server certificate is checked against the system's CAs; **Skip certificate
-  verification** only skips the host name check. A CA file is not supported.
+- **Use TLS** connects with `tcps`. The server certificate is checked against the system's CAs; **Don't verify
+  certificate** only skips the host name check. A CA file is not supported.
 - Native network encryption (`SQLNET.ENCRYPTION_SERVER`) is not supported; use TLS.
 
 Scripts follow SQL\*Plus: `;` ends a SQL statement, a `/` on its own line ends a PL/SQL block (`begin … end;`,
@@ -99,7 +99,7 @@ Colwerk connects through SAP's JavaScript client `hdb`; no SAP HANA client insta
 
 - **Port**: the SQL port of the database, `3<instance>15` for a single database, or the port of the system database
   (`3<instance>13`) together with a **Tenant database**.
-- **Use TLS**: required by SAP HANA Cloud (port 443). **CA certificate** and **Skip certificate verification** apply.
+- **Use TLS**: required by SAP HANA Cloud (port 443). **CA certificate** and **Don't verify certificate** apply.
 
 Statements end at `;`; the bodies of `create procedure`, `create function`, `create trigger` and `do begin … end`
 blocks stay together. As in Oracle, statements are committed one by one until `set transaction` starts a transaction.
@@ -144,4 +144,5 @@ Colwerk selects the existing connection to that file or creates a new one named 
 
 Colwerk includes DuckDB's native library, compressed. At the first start after an installation or update, Colwerk
 unpacks it into the [data directory](/docs/reference/data-directory/); no download is needed. DuckDB installs its
-extensions (for Excel, HTTP, S3 and the lakehouse formats) itself on first use.
+extensions for Excel, HTTP and S3 itself on first use; those of the lakehouse formats are loaded with **Load database
+driver** in the connection dialog.

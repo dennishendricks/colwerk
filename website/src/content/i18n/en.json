@@ -1,12 +1,12 @@
 {
   "landing.title": "Free, open-source SQL editor & database client",
 
-  "landing.description": "Free, open-source SQL editor and database client for macOS, Windows and Linux. PostgreSQL, MySQL, SQLite, SQL Server, ClickHouse, DuckDB and lakehouses.",
+  "landing.description": "Free, open-source SQL editor and database client for macOS, Windows and Linux. PostgreSQL, MySQL, SQLite, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB and lakehouses.",
 
   "landing.hero.eyebrow": "Open source · Made in Germany · No tracking",
   "landing.hero.title": "Free SQL editor and",
   "landing.hero.accent": "database client.",
-  "landing.hero.lead": "Write SQL. Watch it come alive. A lightweight database GUI for PostgreSQL, MySQL, SQL Server, SQLite, ClickHouse and DuckDB on macOS, Windows and Linux.",
+  "landing.hero.lead": "Write SQL. Watch it come alive. A lightweight database GUI for PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA, SQLite, ClickHouse and DuckDB on macOS, Windows and Linux.",
   "landing.hero.download": "Download Colwerk",
   "landing.hero.docs": "Documentation",
 
@@ -19,13 +19,13 @@
 
   "landing.glance.eyebrow": "At a glance",
   "landing.glance.title": "What is",
-  "landing.glance.summary": "Colwerk is a free, open-source (MIT) SQL editor and database client for macOS, Windows and Linux: one desktop GUI for PostgreSQL, MySQL and MariaDB, SQL Server, ClickHouse, DuckDB and SQLite that also queries lakehouses and CSV, Parquet, JSON and Excel files with SQL. A built-in MCP server lets AI assistants like Claude, Codex or Cursor explore databases read-only. It runs entirely on your computer: no account, no telemetry, no cloud service.",
+  "landing.glance.summary": "Colwerk is a free, open-source (MIT) SQL editor and database client for macOS, Windows and Linux: one desktop GUI for PostgreSQL, MySQL and MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB and SQLite that also queries lakehouses and CSV, Parquet, JSON and Excel files with SQL. A built-in MCP server lets AI assistants like Claude, Codex or Cursor explore databases read-only. It runs entirely on your computer: no account, no telemetry, no cloud service.",
   "landing.glance.fact1.label": "Price and license",
   "landing.glance.fact1.value": "Free and open source under the MIT license. No paid tier, no account, no trial.",
   "landing.glance.fact2.label": "Platforms",
   "landing.glance.fact2.value": "macOS (Apple Silicon), Windows (x64), Linux (x64 and arm64, .deb). Signed automatic updates on macOS and Windows.",
   "landing.glance.fact3.label": "Databases",
-  "landing.glance.fact3.value": "PostgreSQL, MySQL and MariaDB, SQL Server, DuckDB, SQLite, ClickHouse.",
+  "landing.glance.fact3.value": "PostgreSQL, MySQL and MariaDB, SQL Server, Oracle, SAP HANA, DuckDB, SQLite, ClickHouse.",
   "landing.glance.fact4.label": "Lakehouses and files",
   "landing.glance.fact4.value": "Apache Iceberg, Delta Lake, Databricks Unity Catalog and Microsoft Fabric OneLake through DuckDB; CSV, TSV, Parquet, JSON and Excel files on disk, S3, Google Cloud Storage or the web.",
   "landing.glance.fact5.label": "AI assistants",
@@ -128,7 +128,7 @@
   "landing.faq.q1": "Is Colwerk really free?",
   "landing.faq.a1": "Yes. Colwerk is open source under the MIT license. There is no paid tier, no account and no trial. The source code is on GitHub for anyone to read and audit.",
   "landing.faq.q2": "Which databases does Colwerk support?",
-  "landing.faq.a2": "SQLite, PostgreSQL, MySQL and MariaDB, SQL Server, ClickHouse and DuckDB. Through DuckDB, Colwerk also reads lakehouses: Apache Iceberg, Delta Lake, Databricks Unity Catalog and Microsoft Fabric OneLake.",
+  "landing.faq.a2": "SQLite, PostgreSQL, MySQL and MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse and DuckDB. Through DuckDB, Colwerk also reads lakehouses: Apache Iceberg, Delta Lake, Databricks Unity Catalog and Microsoft Fabric OneLake.",
   "landing.faq.q3": "Which operating systems are supported?",
   "landing.faq.a3": "macOS on Apple Silicon, Windows on x64 and Linux on x64 and arm64 as a .deb package. On macOS and Windows, Colwerk installs signed updates itself.",
   "landing.faq.q4": "Does Colwerk collect any data?",

@@ -15,8 +15,8 @@ sidebar:
 
 ## Read-only connections
 
-PostgreSQL and MySQL restrict the session, and ClickHouse sends `readonly = 2`, but a session can switch that back. SQL
-Server and lakehouses rely on Colwerk's check of the SQL text alone. For real protection, use a login with read
+PostgreSQL, MySQL and Oracle restrict the session, and ClickHouse sends `readonly = 2`, but a session can switch that
+back. SQL Server, SAP HANA and lakehouses rely on Colwerk's check of the SQL text alone. For real protection, use a login with read
 permissions only.
 
 ## Session monitor

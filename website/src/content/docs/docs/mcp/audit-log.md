@@ -26,7 +26,7 @@ Result rows and credentials are never recorded.
 
 Filter by connection and by period (last hour, last 24 hours, last 7 days or all). The log shows the newest 500
 matching entries; failed calls and timeouts are marked. Click an entry with SQL to open the query in a new tab. Entries
-of a deleted connection show "Deleted connection" and cannot be opened.
+of a deleted connection keep the name it had at the time and cannot be opened.
 
 ## Retention
 

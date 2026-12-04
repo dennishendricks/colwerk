@@ -24,7 +24,7 @@ Detection works on PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, Duck
 transactions.
 
 You start transactions yourself, with `BEGIN`, `START TRANSACTION` or `BEGIN TRANSACTION`; on Oracle and SAP HANA,
-which have no `BEGIN`, with `SET TRANSACTION` (Oracle also `SAVEPOINT`). Without one, statements are committed as they
+which have no `BEGIN`, with `SET TRANSACTION` or `SAVEPOINT`. Without one, statements are committed as they
 run.
 
 ## When a transaction is rolled back

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Connections are listed at the top of the sidebar. **New** creates one, **Import** takes them over from
+The connection button at the top of the sidebar opens the list of connections. **New** creates one, **Import** takes them over from
 [other tools](/docs/connections/import/), and the pencil button that appears on hover edits one. The same actions are
 in the **File** menu.
 
@@ -21,7 +21,7 @@ engine:
 
 Less common settings are under **More options**, which opens by itself when a saved connection uses any of them:
 [SSH tunnel and TLS](/docs/connections/ssh-tls/), engine-specific options, the
-[MCP login](/docs/mcp/#a-login-of-its-own), the [color](#color) and the [guard rails](#guard-rails).
+[MCP login](/docs/mcp/#a-login-of-its-own), [PII masking](/docs/data/masking/#columns-of-a-connection), the [color](#color) and the [guard rails](#guard-rails).
 
 **Test** tries to connect with the values in the dialog; **Save** (or Enter) stores the connection. Passwords are
 stored encrypted, or read from a [password manager](/docs/connections/passwords/) on every connect. When you edit a

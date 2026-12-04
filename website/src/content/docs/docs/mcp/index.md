@@ -98,7 +98,7 @@ Every query of an assistant goes through three layers:
    `explain-query` and `check-query`, which never run the query (no `ANALYZE`).
 2. **A transaction that is never committed.** The query runs in a session of its own, inside a read-only transaction
    that is rolled back afterwards (PostgreSQL `BEGIN READ ONLY`, MySQL `START TRANSACTION READ ONLY`, SQLite
-   `query_only`, ClickHouse `readonly = 2`, SQL Server and DuckDB a transaction that is rolled back).
+   `query_only`, ClickHouse `readonly = 2`, Oracle and SAP HANA `SET TRANSACTION READ ONLY`, SQL Server and DuckDB a transaction that is rolled back).
 3. **Limits.** A statement timeout of 30 seconds and a row limit: `run-query` returns at most 1000 rows (default 100),
    `sample-rows` at most 50 (default 10).
 
@@ -114,7 +114,7 @@ and refuses queries that name them. Patterns and exceptions are described in
 ### A login of its own
 
 For the strongest protection, give MCP its own database login with read permissions only. In the connection dialog,
-open **Advanced** and turn on **Separate login for AI assistants (MCP)**, then enter the MCP user and password (or token).
+open **More options** and turn on **Separate login for AI assistants (MCP)**, then enter the MCP user and password (or token).
 Assistants then always use this login, never the main one, in sessions of their own. This works for password, Windows
 and token logins; Entra and OAuth logins have no separate MCP login.
 

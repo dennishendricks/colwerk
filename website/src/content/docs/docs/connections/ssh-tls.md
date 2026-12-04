@@ -38,7 +38,8 @@ All sessions of a connection share one tunnel. It is closed with the last sessio
 
 Turn on **Use TLS** to encrypt the connection. Under More options:
 
-- **CA certificate**: a PEM file, e.g. for self-signed servers. Empty: the system's certificate authorities.
+- **CA certificate**: a PEM file, e.g. for self-signed servers. Empty: the system's certificate authorities. Not for
+  Oracle, which always checks against the system's CAs.
 - **Don't verify certificate**: encrypted, but without protection against man-in-the-middle attacks. Use it only for
   testing, or in a trusted network for a server with a self-signed certificate. SQL Server tools call this **Trust
   Server Certificate**; a CA certificate is the safer choice.

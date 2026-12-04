@@ -8,7 +8,7 @@ sidebar:
 Press :kbd[meta+E] in the editor (or **Query → Execution Plan**) to show the estimated plan of the statement under the cursor.
 The menu next to **Run** offers **Plan** (estimated) and **Analyze** (actual).
 
-**Analyze** runs the statement to measure it, so it is only offered for read-only statements. Plans work for one
+**Analyze** runs the statement to measure it, so Colwerk refuses it for statements that may write. Plans work for one
 statement at a time.
 
 | Engine     | Plan                           | Analyze                                               |
@@ -45,5 +45,5 @@ can be collapsed.
 
 ## .sqlplan files
 
-Open a `.sqlplan` file saved by SQL Server Management Studio by double-clicking it, dropping it onto the window or with
+Open a `.sqlplan` file saved by SQL Server Management Studio by double-clicking it (macOS and Linux), dropping it onto the window or with
 **File → Open …**. It opens in a new tab with the plan's statements as SQL and the graphical plan below.

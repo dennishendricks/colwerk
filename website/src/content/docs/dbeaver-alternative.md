@@ -14,17 +14,17 @@ queries files and lakehouses through the included DuckDB and collects no usage s
 Compared versions: **Colwerk 0.9.2** and **DBeaver Community 26.2.5.2** (released 24 November 2026), as of November
 2026, based on the public documentation of both products (see [Sources](#sources)). Later versions may differ.
 
-|                              | Colwerk                                                                                                                                          | DBeaver Community                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| License                      | MIT                                                                                                                                              | Apache License 2.0 [1]                                                                             |
-| Price                        | Free                                                                                                                                             | Free; PRO editions from $113 per year [2]                                                          |
-| Technology                   | Desktop app with the system's web view and a local server                                                                                        | Java; the Windows and macOS installers include OpenJDK [3]                                         |
-| Platforms                    | macOS (Apple Silicon), Windows x64, Linux x64 and arm64 (`.deb`)                                                                                 | Windows 10+, macOS 11+, most Linux distributions [3]                                               |
-| Engines in the free edition  | PostgreSQL, MySQL/MariaDB, SQL Server, ClickHouse, DuckDB, SQLite; Iceberg, Delta Lake, Unity Catalog, Fabric OneLake; CSV, Parquet, JSON, Excel | Databases with a JDBC driver, including PostgreSQL, MySQL, MariaDB, SQL Server, SQLite, DuckDB [1] |
-| MCP server for AI assistants | Built in                                                                                                                                         | Lite, Enterprise and Ultimate editions only [4]                                                    |
-| Built-in AI                  | None; your own assistant connects through MCP                                                                                                    | AI chat; in Community with OpenAI or GitHub Copilot [5]                                            |
-| What the AI receives         | Schemas, sample rows and read-only query results, with personal data masked by default                                                           | Table and column names of the current schema, after a confirmation per connection [5]              |
-| Usage statistics             | None                                                                                                                                             | UI actions, database types, anonymized OS and locale; can be turned off in the preferences [6]     |
+|                              | Colwerk                                                                                                                                                            | DBeaver Community                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| License                      | MIT                                                                                                                                                                | Apache License 2.0 [1]                                                                             |
+| Price                        | Free                                                                                                                                                               | Free; PRO editions from $113 per year [2]                                                          |
+| Technology                   | Desktop app with the system's web view and a local server                                                                                                          | Java; the Windows and macOS installers include OpenJDK [3]                                         |
+| Platforms                    | macOS (Apple Silicon), Windows x64, Linux x64 and arm64 (`.deb`)                                                                                                   | Windows 10+, macOS 11+, most Linux distributions [3]                                               |
+| Engines in the free edition  | PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB, SQLite; Iceberg, Delta Lake, Unity Catalog, Fabric OneLake; CSV, Parquet, JSON, Excel | Databases with a JDBC driver, including PostgreSQL, MySQL, MariaDB, SQL Server, SQLite, DuckDB [1] |
+| MCP server for AI assistants | Built in                                                                                                                                                           | Lite, Enterprise and Ultimate editions only [4]                                                    |
+| Built-in AI                  | None; your own assistant connects through MCP                                                                                                                      | AI chat; in Community with OpenAI or GitHub Copilot [5]                                            |
+| What the AI receives         | Schemas, sample rows and read-only query results, with personal data masked by default                                                                             | Table and column names of the current schema, after a confirmation per connection [5]              |
+| Usage statistics             | None                                                                                                                                                               | UI actions, database types, anonymized OS and locale; can be turned off in the preferences [6]     |
 
 ## What Colwerk offers
 
@@ -44,8 +44,8 @@ This list describes Colwerk; some of these features exist in DBeaver in another 
 
 ## Where DBeaver is the better choice
 
-- **Engine breadth.** DBeaver Community works with any database that has a JDBC driver, such as Oracle, Snowflake or
-  Redshift [1]; the PRO editions add NoSQL and big data databases [2]. Colwerk supports six engines plus lakehouses and
+- **Engine breadth.** DBeaver Community works with any database that has a JDBC driver, such as Snowflake or
+  Redshift [1]; the PRO editions add NoSQL and big data databases [2]. Colwerk supports eight engines plus lakehouses and
   files ([Feature matrix](/docs/reference/features/)).
 - **ER diagrams.** DBeaver can combine tables from different connections in custom diagrams [7]; the Enterprise,
   Ultimate and Team editions add an edit mode [2]. Colwerk's [ER diagrams](/docs/data/er-diagrams/) are read-only.
@@ -76,7 +76,7 @@ See [Known limitations](/docs/reference/limitations/).
 ### Is there a free DBeaver alternative for Mac?
 
 Yes. Colwerk is free and open source and runs natively on Macs with Apple Silicon. It connects to PostgreSQL,
-MySQL/MariaDB, SQL Server, ClickHouse, DuckDB and SQLite.
+MySQL/MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB and SQLite.
 
 ### Can I move my DBeaver connections to Colwerk?
 

@@ -24,8 +24,8 @@ and variables. Results and transactions are not restored.
 ## Windows
 
 In the desktop app, right-click a tab and choose **Move to New Window**. Each window has its own tabs and menu. **Move
-to Main Window** moves it back; closing a window moves its tabs back to the main window. Tabs with an open transaction
-or a running query cannot be moved to a new window.
+to Main Window** moves it back; closing a window moves its tabs back to the main window. The last tab of a window, and
+tabs with an open transaction or a running query or export, cannot be moved to a new window.
 
 ## Command palette
 

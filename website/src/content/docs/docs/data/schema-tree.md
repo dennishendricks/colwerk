@@ -47,8 +47,8 @@ Right-click a table or view:
 
 - **Query**, **Query in new tab**, **Count rows**
 - **Generate SQL**: `SELECT`, `INSERT`, `UPDATE` and `DELETE` templates in a new tab, not run. Views and read-only
-  connections offer `SELECT` only. `SELECT` has `limit 100` (SQL Server `top 100`); parameters use the engine's style
-  (`$1`, `?`, `@p1`, `{p1:String}`), and `UPDATE` and `DELETE` match on the primary key, or all columns without one.
+  connections offer `SELECT` only. `SELECT` has `limit 100` (SQL Server `top 100`, Oracle `fetch first 100 rows only`); parameters use the
+  engine's style (`$1`, `?`, `@p1`, `:p1`, `{p1:String}`), and `UPDATE` and `DELETE` match on the primary key, or all columns without one.
 - **Show DDL** in a new tab
 - **Import data …** into the table, **Copy to connection …** from it (see [Import data](/docs/data/import/))
 - **ER diagram** of the table and its neighbors (see [ER diagrams](/docs/data/er-diagrams/))

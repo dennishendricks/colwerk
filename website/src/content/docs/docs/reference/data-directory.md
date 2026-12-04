@@ -15,18 +15,18 @@ sidebar:
 
 ## Contents
 
-| File or folder            | Content                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `connections.json`        | Connections; passwords and other secrets encrypted.                                                           |
-| `workspace.json`          | Open tabs per window, restored on the next start.                                                             |
-| `settings.json`           | The settings: [CSV format](/docs/data/export/#csv-settings), [SQL formatting](/docs/editor/#format-settings). |
-| `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                                          |
-| `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled.                        |
-| `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.                           |
-| `instance.json`           | Port of the running app, for the MCP bridge; removed on exit.                                                 |
-| `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.                                      |
-| `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                                                 |
-| `secret.key`, `mcp-token` | Only without a usable keychain: the encryption key and the MCP token.                                         |
+| File or folder            | Content                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `connections.json`        | Connections; passwords and other secrets encrypted.                                    |
+| `workspace.json`          | Open tabs per window, restored on the next start.                                      |
+| `settings.json`           | The options of the [settings dialog](#settings).                                       |
+| `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                   |
+| `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled. |
+| `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.    |
+| `instance.json`           | Port of the running app, for the MCP bridge; removed on exit.                          |
+| `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.               |
+| `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                          |
+| `secret.key`, `mcp-token` | Only without a usable keychain: the encryption key and the MCP token.                  |
 
 Files with secrets are readable only by your user. DuckDB keeps its extensions in its own folder, `~/.duckdb/extensions`.
 
@@ -35,7 +35,18 @@ key stays in the old computer's keychain; enter them again.
 
 ## Settings
 
-Colwerk has no settings dialog. Settings live where they apply:
+**Settings** (gear icon in the tab bar; in the desktop app **Colwerk → Settings …**) holds the options that apply
+everywhere. The [command palette](/docs/editor/tabs/#command-palette) opens it at a section by its name. Each change is
+saved at once in `settings.json`.
+
+| Section       | Content                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| CSV           | Separator, encoding, quoting and escaping of [CSV exports](/docs/data/export/#csv-settings). |
+| Format SQL    | How [Format](/docs/editor/#format-settings) writes SQL.                                      |
+| PII masking   | The [patterns](/docs/data/masking/#patterns) of the columns to mask.                         |
+| Query history | How many queries the [history](/docs/editor/tabs/#query-history) keeps (10 to 1000).         |
+
+Other settings live where they apply:
 
 - **Per connection**: color, read-only and the [guard rails](/docs/connections/#guard-rails).
 - **Per tab**: row limit, timeout and variables.

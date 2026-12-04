@@ -21,7 +21,7 @@ Colwerk itself only connects to:
 Colwerk consists of a window and a local server that talks to the databases. The server:
 
 - listens only on `127.0.0.1`, on a random port;
-- requires a random token, created at every start, on every request;
+- requires a random token, created at every start, on every API request;
 - rejects requests with a foreign `Host` or `Origin` header, against DNS rebinding and requests from websites;
 - serves its page with a strict Content Security Policy.
 

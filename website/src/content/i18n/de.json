@@ -1,12 +1,12 @@
 {
   "landing.title": "Kostenloser SQL-Editor & Datenbank-Client",
 
-  "landing.description": "Kostenloser Open-Source-SQL-Editor und Datenbank-Client für macOS, Windows und Linux. PostgreSQL, MySQL, SQLite, SQL Server, ClickHouse, DuckDB und Lakehouses.",
+  "landing.description": "Kostenloser Open-Source-SQL-Editor und Datenbank-Client für macOS, Windows und Linux. PostgreSQL, MySQL, SQLite, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB und Lakehouses.",
 
   "landing.hero.eyebrow": "Open Source · Made in Germany · Kein Tracking",
   "landing.hero.title": "Kostenloser SQL-Editor und",
   "landing.hero.accent": "Datenbank-Tool.",
-  "landing.hero.lead": "SQL schreiben, Ergebnisse sehen. Ein schlanker Datenbank-Editor für PostgreSQL, MySQL, SQL Server, SQLite, ClickHouse und DuckDB auf macOS, Windows und Linux.",
+  "landing.hero.lead": "SQL schreiben, Ergebnisse sehen. Ein schlanker Datenbank-Editor für PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA, SQLite, ClickHouse und DuckDB auf macOS, Windows und Linux.",
   "landing.hero.download": "Colwerk herunterladen",
   "landing.hero.docs": "Dokumentation (englisch)",
 
@@ -19,13 +19,13 @@
 
   "landing.glance.eyebrow": "Auf einen Blick",
   "landing.glance.title": "Was ist",
-  "landing.glance.summary": "Colwerk ist ein kostenloser Open-Source-SQL-Editor und Datenbank-Client (MIT-Lizenz) für macOS, Windows und Linux: ein Datenbank-Tool für PostgreSQL, MySQL und MariaDB, SQL Server, ClickHouse, DuckDB und SQLite, das auch Lakehouses sowie CSV-, Parquet-, JSON- und Excel-Dateien mit SQL abfragt. Über den eingebauten MCP-Server erkunden KI-Assistenten wie Claude, Codex oder Cursor Datenbanken nur lesend. Colwerk läuft komplett auf deinem Rechner: kein Konto, keine Telemetrie, kein Cloud-Dienst.",
+  "landing.glance.summary": "Colwerk ist ein kostenloser Open-Source-SQL-Editor und Datenbank-Client (MIT-Lizenz) für macOS, Windows und Linux: ein Datenbank-Tool für PostgreSQL, MySQL und MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse, DuckDB und SQLite, das auch Lakehouses sowie CSV-, Parquet-, JSON- und Excel-Dateien mit SQL abfragt. Über den eingebauten MCP-Server erkunden KI-Assistenten wie Claude, Codex oder Cursor Datenbanken nur lesend. Colwerk läuft komplett auf deinem Rechner: kein Konto, keine Telemetrie, kein Cloud-Dienst.",
   "landing.glance.fact1.label": "Preis und Lizenz",
   "landing.glance.fact1.value": "Kostenlos und Open Source unter der MIT-Lizenz. Keine Bezahlversion, kein Konto, keine Testphase.",
   "landing.glance.fact2.label": "Plattformen",
   "landing.glance.fact2.value": "macOS (Apple Silicon), Windows (x64), Linux (x64 und arm64, .deb). Signierte automatische Updates unter macOS und Windows.",
   "landing.glance.fact3.label": "Datenbanken",
-  "landing.glance.fact3.value": "PostgreSQL, MySQL und MariaDB, SQL Server, DuckDB, SQLite, ClickHouse.",
+  "landing.glance.fact3.value": "PostgreSQL, MySQL und MariaDB, SQL Server, Oracle, SAP HANA, DuckDB, SQLite, ClickHouse.",
   "landing.glance.fact4.label": "Lakehouses und Dateien",
   "landing.glance.fact4.value": "Apache Iceberg, Delta Lake, Databricks Unity Catalog und Microsoft Fabric OneLake über DuckDB; CSV-, TSV-, Parquet-, JSON- und Excel-Dateien auf der Festplatte, in S3, Google Cloud Storage oder im Web.",
   "landing.glance.fact5.label": "KI-Assistenten",
@@ -128,7 +128,7 @@
   "landing.faq.q1": "Ist Colwerk wirklich kostenlos?",
   "landing.faq.a1": "Ja. Colwerk ist Open Source unter der MIT-Lizenz. Es gibt keine Bezahlversion, kein Konto und keine Testphase. Der Quellcode liegt auf GitHub, jeder kann ihn lesen und prüfen.",
   "landing.faq.q2": "Welche Datenbanken unterstützt Colwerk?",
-  "landing.faq.a2": "SQLite, PostgreSQL, MySQL und MariaDB, SQL Server, ClickHouse und DuckDB. Über DuckDB liest Colwerk auch Lakehouses: Apache Iceberg, Delta Lake, Databricks Unity Catalog und Microsoft Fabric OneLake.",
+  "landing.faq.a2": "SQLite, PostgreSQL, MySQL und MariaDB, SQL Server, Oracle, SAP HANA, ClickHouse und DuckDB. Über DuckDB liest Colwerk auch Lakehouses: Apache Iceberg, Delta Lake, Databricks Unity Catalog und Microsoft Fabric OneLake.",
   "landing.faq.q3": "Welche Betriebssysteme werden unterstützt?",
   "landing.faq.a3": "macOS auf Apple Silicon, Windows auf x64 und Linux auf x64 und arm64 als .deb-Paket. Unter macOS und Windows installiert Colwerk signierte Updates selbst.",
   "landing.faq.q4": "Sammelt Colwerk Daten?",
