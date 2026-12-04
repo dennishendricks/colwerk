@@ -39,8 +39,7 @@ branches with hits.
 
 ## Double-click
 
-Double-clicking a table writes a `SELECT` of all its columns and runs it with the tab's row limit, in the current tab if
-it is idle and uses the same connection, otherwise in a new one.
+Double-clicking a table writes a `SELECT` of all its columns and runs it in a new tab, like **Query in new tab**.
 
 ## Context menu
 

@@ -364,7 +364,7 @@ function tableTitle(table: TableInfo) {
                 :data-tour="`table-${table.name}`"
                 :aria-expanded="tableOpen(schema.name, table.name)"
                 @click="toggleTable(schema.name, table.name)"
-                @dblclick="selectTable(schema.name, table.name)"
+                @dblclick="selectTable(schema.name, table.name, true)"
                 @contextmenu="menuTarget = { schema: schema.name, table }"
               >
                 <UIcon

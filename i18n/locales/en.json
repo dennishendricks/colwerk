@@ -711,7 +711,7 @@
     "rowEstimate": "approx. {n} rows (statistics)",
     "partitioning": "Partitioning: {value}",
     "clustering": "Clustering: {value}",
-    "doubleClick": "Double-click: query all columns",
+    "doubleClick": "Double-click: query all columns in a new tab",
     "search": "Search loaded objects …",
     "closeSearch": "Close search",
     "foreignKey": "Foreign key → {target}",
@@ -1152,7 +1152,7 @@
       },
       "query": {
         "title": "Query a table",
-        "body": "Double-click a table to query all its columns in the current tab."
+        "body": "Double-click a table to query all its columns in a new tab."
       },
       "menu": {
         "title": "Context menu",

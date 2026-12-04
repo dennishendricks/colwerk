@@ -711,7 +711,7 @@
     "rowEstimate": "ca. {n} Zeilen (Statistik)",
     "partitioning": "Partitionierung: {value}",
     "clustering": "Clustering: {value}",
-    "doubleClick": "Doppelklick: alle Spalten abfragen",
+    "doubleClick": "Doppelklick: alle Spalten in neuem Tab abfragen",
     "search": "Geladene Objekte durchsuchen …",
     "closeSearch": "Suche schließen",
     "foreignKey": "Fremdschlüssel → {target}",
@@ -1152,7 +1152,7 @@
       },
       "query": {
         "title": "Tabelle abfragen",
-        "body": "Ein Doppelklick fragt alle Spalten der Tabelle im aktuellen Tab ab."
+        "body": "Ein Doppelklick fragt alle Spalten der Tabelle in einem neuen Tab ab."
       },
       "menu": {
         "title": "Kontextmenü",
