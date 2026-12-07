@@ -206,7 +206,9 @@ export async function guarded<T>(
   const tabId = `mcp:${crypto.randomUUID()}`
   try {
     return await dbCall(async () => {
-      const id = sessionId(connection)
+      // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
+      sessionId(connection)
+      const id = `mcp:${connection.id}`
       // On read-only connections the session setting may already protect; setting it again may be refused.
       if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
         await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)

@@ -497,6 +497,26 @@ for (const c of cases) {
       assertEquals(rows(res), [['SRID=4326;POINT (1 2)', 'LINESTRING (0 0, 1 1)']])
     })
 
+    test.skipIf(ignore)(`${name}: MCP sessions run one statement per call`, async () => {
+      assertEquals(
+        (await (await session()).execute('select 1 as a; select 2 as b', { rowLimit: 1 })).resultSets.length,
+        2,
+      )
+      const single = await (await loadDriver('mysql')).connect({ ...c.config, singleStatements: true })
+      try {
+        await assertRejects(() => single.execute('select 1 as a; select 2 as b', { rowLimit: 1 }))
+        assertEquals(rows(await single.execute('select 1 as a', { rowLimit: 1 })), [[1]])
+      } finally {
+        await single.close()
+      }
+    })
+
+    test.skipIf(ignore)(`${name}: sessions run without NO_BACKSLASH_ESCAPES`, async () => {
+      const [[mode]] = rows(await (await session()).execute('select @@session.sql_mode', { rowLimit: 1 })) as [[string]]
+      assertEquals(mode.includes('NO_BACKSLASH_ESCAPES'), false)
+      assertEquals(rows(await (await session()).execute("select 'a\\';b' as v", { rowLimit: 1 })), [["a';b"]])
+    })
+
     test.skipIf(ignore)(`${name}: scripts with DELIMITER create routines`, async () => {
       const s = await session()
       const res = await s.execute(

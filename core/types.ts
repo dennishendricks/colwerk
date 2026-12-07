@@ -161,6 +161,8 @@ export interface ConnectionConfig {
   mcpExternalAccess?: boolean
   /** Set for sessions of MCP clients only (core/mcp-session.ts), never stored: DuckDB opens the database in an instance of its own, read-only and without access to files and URLs. */
   mcpSandbox?: boolean
+  /** Set for sessions of MCP clients only (core/mcp-session.ts), never stored: the driver refuses several statements in one call where it can (MySQL). */
+  singleStatements?: boolean
   /** Stop UPDATE and DELETE without WHERE and TRUNCATE before running them (UI only); undefined = as `confirmWrites`. */
   requireWhere?: boolean
   /** Mask PII columns in the answers of MCP tools and refuse queries naming them (core/masking.ts); undefined = on. */

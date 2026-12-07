@@ -22,7 +22,7 @@ test('mcp session: the MCP login replaces user and password and never falls back
   assertEquals([config.user, config.password], ['reader', 'reader-secret'])
   const empty = mcpConfig({ ...pg, mcpLogin: true, mcpUser: 'reader' })
   assertEquals([empty.user, empty.password], ['reader', undefined])
-  assertEquals(mcpConfig(pg), pg)
+  assertEquals(mcpConfig(pg), { ...pg, singleStatements: true })
   const entra = mcpConfig({ ...pg, ...mcp, auth: 'entra-default' })
   assertEquals([entra.user, entra.password], ['main', 'main-secret'])
 })

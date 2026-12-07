@@ -26,7 +26,7 @@ import { isAbsolute } from 'node:path'
 import { isRemote } from '~~/core/file-formats.ts'
 
 export const store = new ConnectionStore()
-// MCP sessions that log in differently have ids `mcp:<connectionId>` (server/utils/mcp.ts).
+// MCP sessions have ids `mcp:<connectionId>` where they log in differently, and for queries (server/utils/mcp.ts).
 export const workbench = new Workbench(
   async (id) => (id.startsWith('mcp:') ? mcpConfig(await store.get(id.slice(4))) : store.get(id)),
   (id, fingerprint) => store.setSshHostKey(id.replace(/^mcp:/, ''), fingerprint),

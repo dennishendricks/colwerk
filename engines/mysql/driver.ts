@@ -65,7 +65,8 @@ async function options(c: ConnectionConfig): Promise<ConnectionOptions> {
     bigNumberStrings: true,
     decimalNumbers: false,
     dateStrings: true,
-    multipleStatements: true,
+    // Scripts in the editor; MCP sessions get one statement per call.
+    multipleStatements: !c.singleStatements,
     typeCast,
   }
 }
@@ -503,6 +504,12 @@ export const mysqlDriver: Driver = {
     const conn = await connect(config)
     try {
       await conn.promise().query(`set time_zone = '+00:00'`)
+      // The splitter and the string literals assume backslash escapes (core/sql-split.ts).
+      await conn
+        .promise()
+        .query(
+          `set session sql_mode = trim(both ',' from replace(concat(',', @@sql_mode, ','), ',NO_BACKSLASH_ESCAPES,', ','))`,
+        )
       // Read-only connection: refuses writes to non-temporary tables until the session sets it back.
       if (config.readOnly) await conn.promise().query('set session transaction read only')
     } catch (e) {
