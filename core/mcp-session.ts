@@ -18,5 +18,6 @@ export function mcpConfig(c: ConnectionConfig): ConnectionConfig {
     // Without the reference, the workbench would resolve the main login's secret into `password` (core/secrets.ts).
     ...(usesMcpLogin(c) && { user: c.mcpUser, password: c.mcpPassword, passwordRef: undefined }),
     ...(sandboxed(c) && { mcpSandbox: true }),
+    singleStatements: true,
   }
 }
