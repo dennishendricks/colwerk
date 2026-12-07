@@ -131,6 +131,7 @@ function commitRename(tab: QueryTab) {
         class="motion-enter size-3.5"
         :title="tab.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
       />
+      <UIcon v-if="tab.mcp" name="i-lucide-sparkles" class="size-3.5 shrink-0 text-warning" :title="t('tabs.mcp')" />
       <span
         v-if="colorOf(tab.connectionId)"
         class="size-2 shrink-0 rounded-full"

@@ -14,6 +14,9 @@ With **Confirm writing statements** on, Colwerk asks "Run writing statement?" be
 or structures, and shows the SQL. Choose **Run**, **Cancel** or, where available, **Dry run**. The check reads the SQL
 text: it is a safety net, not a permission system.
 
+A query an AI assistant opened in a new tab ([MCP](/docs/mcp/#what-the-assistant-can-do)) asks before its first run
+whenever it may write, whatever this setting.
+
 ## UPDATE and DELETE without WHERE
 
 With **Stop UPDATE and DELETE without WHERE** on, Colwerk asks "Change every row?" before `UPDATE` or `DELETE` without

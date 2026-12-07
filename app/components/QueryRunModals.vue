@@ -7,6 +7,8 @@ import type { PendingRun } from '~/composables/query-run'
 
 defineProps<{
   connection?: string
+  /** The query comes from an MCP client (tab opened by open-query). */
+  mcp?: boolean
   running: boolean
   dryRun?: { rows?: number | null; error?: string }
   canDryRun: boolean
@@ -44,7 +46,7 @@ const { t, locale } = useI18n()
   <UModal
     :open="pending !== undefined"
     :title="t('query.confirmWriteTitle')"
-    :description="t('query.confirmWriteDescription', { connection })"
+    :description="t(mcp ? 'query.confirmMcpWriteDescription' : 'query.confirmWriteDescription', { connection })"
     :close="false"
     @update:open="(v) => !v && (pending = undefined)"
   >

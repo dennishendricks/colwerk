@@ -47,8 +47,10 @@ export function useQueryRun(
         return
       }
     }
-    if (c.confirmWrites && mayWrite(next.sql, dialect)) pending.value = next
-    else proceed(next)
+    // A query of an MCP client asks before a write even without `confirmWrites`.
+    if ((c.confirmWrites && mayWrite(next.sql, dialect)) || (tab.mcp && writingStatement(next.sql, dialect))) {
+      pending.value = next
+    } else proceed(next)
   }
 
   const checking = ref(false)
@@ -60,6 +62,7 @@ export function useQueryRun(
   })
 
   async function proceed(next: PendingRun) {
+    tab.mcp = undefined
     if (checksPlan.value) {
       checking.value = true
       const warnings = await planWarnings(tab, next.sql).finally(() => (checking.value = false))
@@ -88,6 +91,7 @@ export function useQueryRun(
 
   function confirmUnfiltered() {
     const p = pendingUnfiltered.value
+    tab.mcp = undefined
     if (p) run(tab, p.sql, p.from, p.offset)
     pendingUnfiltered.value = undefined
   }

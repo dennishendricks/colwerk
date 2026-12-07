@@ -109,7 +109,8 @@
     "failed": "Diagnose konnte nicht exportiert werden"
   },
   "tabs": {
-    "untitled": "Abfrage {n}"
+    "untitled": "Abfrage {n}",
+    "mcp": "Von einem MCP-Client geöffnet: Eine schreibende Anweisung fragt vor dem Ausführen nach"
   },
   "update": {
     "upToDate": "Colwerk ist aktuell",
@@ -548,6 +549,7 @@
     "saveAs": "Speichern unter …",
     "confirmWriteTitle": "Schreibende Anweisung ausführen?",
     "confirmWriteDescription": "Die Abfrage kann Daten oder Strukturen in „{connection}“ ändern.",
+    "confirmMcpWriteDescription": "Ein MCP-Client hat diese Abfrage geöffnet. Sie kann Daten oder Strukturen in „{connection}“ ändern.",
     "readOnlyHint": "Schreibende Anweisungen werden verweigert",
     "unfilteredTitle": "Alle Zeilen ändern?",
     "unfilteredDescription": "Diese Anweisungen haben keine WHERE-Klausel und ändern alle Zeilen ihrer Tabelle in „{connection}“.",
