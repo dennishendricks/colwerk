@@ -26,7 +26,8 @@ Colwerk besteht aus einem Fenster und einem lokalen Server, der mit den Datenban
 - lehnt Anfragen mit fremdem `Host`- oder `Origin`-Header ab, gegen DNS-Rebinding und Anfragen von Websites;
 - liefert seine Seite mit einer strengen Content Security Policy aus.
 
-Der [MCP-Server](/de/docs/mcp/) nutzt ein eigenes Token, das nur die MCP-Brücke auf deinem Computer liest.
+Der [MCP-Server](/de/docs/mcp/) nutzt ein eigenes Token, das nur die MCP-Brücke auf deinem Computer liest. Die Brücke
+sendet es erst, wenn der Server bewiesen hat, dass er das Token kennt; ein anderes Programm auf dem Port erhält es nicht.
 
 ## Passwörter
 

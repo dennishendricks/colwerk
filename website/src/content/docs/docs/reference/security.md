@@ -26,7 +26,8 @@ Colwerk consists of a window and a local server that talks to the databases. The
 - rejects requests with a foreign `Host` or `Origin` header, against DNS rebinding and requests from websites;
 - serves its page with a strict Content Security Policy.
 
-The [MCP server](/docs/mcp/) uses a token of its own, which only the MCP bridge on your computer reads.
+The [MCP server](/docs/mcp/) uses a token of its own, which only the MCP bridge on your computer reads. The bridge
+sends it only after the server has proven that it knows the token, so another program on the port does not get it.
 
 ## Passwords
 
