@@ -497,6 +497,27 @@ for (const c of cases) {
       assertEquals(rows(res), [['SRID=4326;POINT (1 2)', 'LINESTRING (0 0, 1 1)']])
     })
 
+    test.skipIf(ignore)(`${name}: string literals survive quotes, backslashes and NO_BACKSLASH_ESCAPES`, async () => {
+      const s = await (await loadDriver(name)).connect(c.config)
+      try {
+        const run = async (sql: string) => rows(await s.execute(sql, { rowLimit: 10 }))
+        const lit = sqlDialects.mysql.stringLiteral
+        assertEquals(await run(`select instr(@@sql_mode, 'NO_BACKSLASH_ESCAPES') as n`), [[0]])
+        await s.execute('create temporary table colwerk_lit_so (v text)', { rowLimit: 1 })
+        const values = [`a\\'b\\\\c'\\`, `'); drop table colwerk_lit_so; -- `]
+        await s.execute(`insert into colwerk_lit_so values (${lit(values[0]!)})`, { rowLimit: 1 })
+        // Without backslashes the literal is the same in both modes.
+        await s.execute(`set session sql_mode = 'NO_BACKSLASH_ESCAPES'`, { rowLimit: 1 })
+        await s.execute(`insert into colwerk_lit_so values (${lit(values[1]!)})`, { rowLimit: 1 })
+        assertEquals(
+          await run('select v from colwerk_lit_so'),
+          values.map((v) => [v]),
+        )
+      } finally {
+        await s.close()
+      }
+    })
+
     test.skipIf(ignore)(`${name}: MCP sessions run one statement per call`, async () => {
       assertEquals(
         (await (await session()).execute('select 1 as a; select 2 as b', { rowLimit: 1 })).resultSets.length,
