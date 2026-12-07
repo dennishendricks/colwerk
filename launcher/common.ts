@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import process from 'node:process'
+import { childEnv } from '../core/child-env.ts'
 import { defaultDataDir } from '../core/data-dir.ts'
 
 export function createToken(): string {
@@ -35,7 +36,7 @@ export function openInBrowser(url: string): void {
         ? ['cmd', '/c', 'start', '', url]
         : ['xdg-open', url]
   // No browser opener available (e.g. headless server): the printed URL is enough.
-  spawn(cmd!, args, { stdio: 'ignore', detached: true, windowsHide: true })
+  spawn(cmd!, args, { stdio: 'ignore', detached: true, windowsHide: true, env: childEnv() })
     .on('error', () => {})
     .unref()
 }
