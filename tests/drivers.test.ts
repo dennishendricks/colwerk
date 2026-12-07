@@ -387,6 +387,15 @@ for (const c of cases) {
   })
 
   if (name === 'duckdb') {
+    test.skipIf(ignore)(`${name}: macro DDL runs in a schema named after a keyword`, async () => {
+      const s = await session()
+      await s.execute('create schema "order"; create macro "order".colwerk_kw_so(a) as a + 1', { rowLimit: 1 })
+      const ddl = await s.introspect({ kind: 'ddl', schema: 'order', name: 'colwerk_kw_so', object: 'routine' })
+      await s.execute(`drop macro "order".colwerk_kw_so; ${ddl}`, { rowLimit: 1 })
+      assertEquals(rows(await s.execute('select "order".colwerk_kw_so(1) as v', { rowLimit: 1 })), [[2]])
+      await s.execute('drop schema "order" cascade', { rowLimit: 1 })
+    })
+
     test.skipIf(ignore)(`${name}: v1Storage creates the file in the storage format of DuckDB 1.4`, async () => {
       const dir = await tempDir()
       try {
