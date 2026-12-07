@@ -83,14 +83,28 @@ With **Mask PII for AI assistants** on (connection dialog, **More options**), Co
 `sample-rows`; `describe-table` and `search-schema` mark masked columns with `masked: true`, the schema resource with
 `masked`. `run-query`, `explain-query` and `check-query` refuse a query that names a
 masked column anywhere, in the column list, in `WHERE`, `JOIN` or `ORDER BY`, so the assistant cannot get at the values
-through aliases, expressions or filters. It also refuses functions that turn whole rows into one value, such as
-`row_to_json` or `FOR JSON`. The [audit log](/docs/mcp/audit-log/) records which columns were masked.
+through aliases, expressions or filters. It also refuses whole rows as one value: functions such as `row_to_json` or
+`FOR JSON`, and a table or its alias used as a value (`c::text`, `cast(c as varchar)`). Error messages of the database
+reach the assistant and the [audit log](/docs/mcp/audit-log/) only as an error code, since they may quote values. The
+audit log records which columns were masked.
 
 :::caution
 The check reads the query's text; it is not a guarantee. If personal data must not reach an assistant under any
 circumstances, give MCP [a login of its own](/docs/mcp/#a-login-of-its-own) without permissions on these columns, for
 example with column privileges or a view.
 :::
+
+### Limits
+
+Masking knows column names only, not their content or origin. These remain uncovered:
+
+- **Views and expressions that rename a column**: a view with `select email as contact from customers` shows `contact`
+  unmasked. Add such columns to **Always mask**.
+- **Comments and defaults**: `describe-table`, `search-schema` and the schema resource show comments and default
+  values as they are.
+- **Definitions**: `get-ddl` returns the source of views, routines and tables, including constants in it.
+- **Plans**: `explain-query` and `check-query` show the plan of the database, which may contain constants of the query
+  or statistics of the data.
 
 ## Performance
 

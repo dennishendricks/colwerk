@@ -481,7 +481,8 @@
     "retentionDays": "{n} days",
     "limited": "Showing the newest {n} entries.",
     "clear": "Clear log",
-    "masked": "masked: {columns}"
+    "masked": "masked: {columns}",
+    "dropped": "{n} older entry removed by the entry limit | {n} older entries removed by the entry limit"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
