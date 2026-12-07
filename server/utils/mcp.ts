@@ -8,6 +8,7 @@ import {
   drivers,
   engines,
   isSelectStatement,
+  limitRows,
   type MaskOptions,
   maskMethodOf,
   maskViolation,
@@ -195,7 +196,8 @@ export async function checkRead(
 
 /**
  * Runs `fn` in a tab of its own inside the dialect's `readOnlyGuard`, closed afterwards. Database errors get a hint
- * for the assistant: the dialect to write, or check-query after a timeout.
+ * for the assistant: the dialect to write, or check-query after a timeout. With masking on, the database's message of
+ * the statement is replaced by its error code.
  */
 export async function guarded<T>(
   connection: ConnectionSummary,
@@ -204,23 +206,34 @@ export async function guarded<T>(
 ): Promise<T> {
   const dialect = sqlDialect(connection.dialect)
   const tabId = `mcp:${crypto.randomUUID()}`
+  let statement = false
   try {
     return await dbCall(async () => {
-      const id = sessionId(connection)
+      // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
+      sessionId(connection)
+      const id = `mcp:${connection.id}`
       // On read-only connections the session setting may already protect; setting it again may be refused.
       if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
         await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
       }
+      statement = true
       return fn(tabId, id)
     })
   } catch (e) {
-    const err = e as { statusCode?: number; message: string; data?: { code?: string } }
+    const err = e as { statusCode?: number; message: string; data?: { code?: string; key?: string } }
     if (err.statusCode !== 400) throw e
     const hint =
       err.data?.code === 'ETIMEOUT'
         ? ' Narrow the query down, or call check-query to find full scans of large tables.'
         : ` Write SQL in the dialect '${connection.dialect}' (see list-connections) and check names with describe-table.`
-    throw createError({ statusCode: 400, message: err.message + hint, data: err.data })
+    // Messages of the statement may quote values (`invalid input syntax for type integer: "jane@example.com"`); errors
+    // of Colwerk itself (with a key) and of the login before it do not.
+    const message =
+      statement && masksMcp(connection) && !err.data?.key
+        ? `The database refused the query (error code ${err.data?.code ?? 'unknown'}). Its message is withheld because ` +
+          'the connection masks personal data.'
+        : err.message
+    throw createError({ statusCode: 400, message: message + hint, data: err.data })
   } finally {
     await workbench.closeTab(tabId)
   }
@@ -228,13 +241,30 @@ export async function guarded<T>(
 
 /**
  * Runs one SELECT/WITH statement (see checkRead) in a session of its own, closed afterwards. Masked columns of the
- * result are replaced; `source` is the table a generated statement reads (sample-rows).
+ * result are replaced; `source` is the table a generated statement reads (sample-rows). Long cells are cut, and rows
+ * past the size limit of an answer left out (`sizeLimited`, core/mcp-limits.ts).
  */
 export async function readQuery(
   connection: ConnectionSummary,
   sql: string,
   rowLimit: number,
   options: { source?: MaskOptions['source']; database?: string } = {},
+): Promise<QueryResult & { sizeLimited?: boolean }> {
+  const masked = await maskedQuery(connection, sql, rowLimit, options)
+  let sizeLimited = false
+  const resultSets = masked.resultSets.map((set) => {
+    const { rows, dropped } = limitRows(set.rows)
+    sizeLimited ||= dropped
+    return { ...set, rows, truncated: set.truncated || dropped }
+  })
+  return { ...masked, resultSets, sizeLimited }
+}
+
+async function maskedQuery(
+  connection: ConnectionSummary,
+  sql: string,
+  rowLimit: number,
+  options: { source?: MaskOptions['source']; database?: string },
 ): Promise<QueryResult> {
   const masking = await checkRead(connection, sql, options.source)
   const result = await guarded(connection, options.database, (tabId, id) =>

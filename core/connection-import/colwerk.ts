@@ -30,7 +30,16 @@ export function exportConnections(connections: ConnectionSummary[]): ColwerkExpo
   }
 }
 
-/** Parses an exported file (see exportConnections); connections of unknown engines are skipped. */
+/**
+ * Settings a shared file must not decide for this machine: the trusted SSH host key, skipping the TLS certificate
+ * check, and the MCP login, access and masking.
+ */
+const untrusted = (key: string) => key === 'sshHostKey' || key === 'sslInsecure' || /^(mcp|mask|unmask)/.test(key)
+
+/**
+ * Parses an exported file (see exportConnections); connections of unknown engines are skipped, untrusted settings
+ * are dropped with a note.
+ */
 export function parseColwerk(data: unknown): ImportResult {
   const file = data as Partial<ColwerkExport> | null
   if (file?.format !== COLWERK_FORMAT || !Array.isArray(file.connections)) {
@@ -48,7 +57,13 @@ export function parseColwerk(data: unknown): ImportResult {
         note: { key: 'unsupportedEngine', params: { engine: String(c?.dialect) } },
       })
     }
-    result.candidates.push({ key: `connection-${i + 1}`, config: { ...c, name }, notes: [] })
+    const dropped = Object.keys(c).filter(untrusted)
+    const config = Object.fromEntries(Object.entries(c).filter(([k]) => !untrusted(k))) as typeof c
+    result.candidates.push({
+      key: `connection-${i + 1}`,
+      config: { ...config, name },
+      notes: dropped.length ? [{ key: 'options', params: { options: dropped.join(', ') } }] : [],
+    })
   })
   return result
 }

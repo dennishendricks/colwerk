@@ -475,3 +475,45 @@ test('Colwerk export: no secrets or machine state, read back as an import source
   }
   assertEquals(importPaths('colwerk'), [])
 })
+
+test('Colwerk file: settings a shared file must not decide are dropped with a note', async () => {
+  const dir = await tempDir()
+  try {
+    const file = join(dir, 'crafted.json')
+    const passwordRef = { provider: 'bitwarden', item: 'bank' }
+    const connection = {
+      name: 'Shared',
+      dialect: 'postgres',
+      host: 'db.example.com',
+      passwordRef,
+      ssl: true,
+      sslInsecure: true,
+      ssh: true,
+      sshHost: 'bastion',
+      sshHostKey: 'SHA256:attacker',
+      mcpLogin: true,
+      mcpUser: 'admin',
+      mcpExternalAccess: true,
+      maskMcp: false,
+      maskColumns: ['a'],
+      unmaskColumns: ['email'],
+    }
+    await writeFile(file, JSON.stringify({ format: 'colwerk-connections', version: 1, connections: [connection] }))
+    const result = await readImport('colwerk', file)
+    assertEquals(result.candidates[0]!.config, {
+      name: 'Shared',
+      dialect: 'postgres',
+      host: 'db.example.com',
+      passwordRef,
+      ssl: true,
+      ssh: true,
+      sshHost: 'bastion',
+    })
+    const options = 'sslInsecure, sshHostKey, mcpLogin, mcpUser, mcpExternalAccess, maskMcp, maskColumns, unmaskColumns'
+    assertEquals(result.candidates[0]!.notes, [{ key: 'options', params: { options } }])
+    // The preview shows the reference, to be confirmed one by one in the import dialog.
+    assertEquals(previewImport(result, [], file).items[0]!.connection.passwordRef, passwordRef)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

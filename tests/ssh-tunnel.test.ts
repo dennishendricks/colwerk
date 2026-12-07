@@ -1,9 +1,10 @@
 // SSH tunnel through the openssh container of docker-compose.yml to the postgres container (skipped without it).
 import { test } from 'bun:test'
+import { createHmac } from 'node:crypto'
 import { resolve } from 'node:path'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { tlsOptions } from '../core/drivers/tls.ts'
-import { hostKeyFingerprint } from '../core/ssh-tunnel.ts'
+import { hostKeyFingerprint, knownHostKey, trustHostKey } from '../core/ssh-tunnel.ts'
 import { AppError, type ConnectionConfig } from '../core/types.ts'
 import { Workbench } from '../core/workbench.ts'
 import { reachable } from './helpers.ts'
@@ -38,6 +39,20 @@ function workbench(config: ConnectionConfig, hostKeys: string[] = []) {
 
 const select = (wb: Workbench, tab: string, id: string) => wb.execute(tab, id, 'select 42 as x', 10, 10)
 
+let firstContact: Promise<AppError> | undefined
+/**
+ * The first connect to the container (not in ~/.ssh/known_hosts) is refused with the fingerprint of its host key,
+ * before the login: the wrong password does not matter. Then the key is trusted, as after the user's confirmation.
+ */
+function trustContainer() {
+  const wrong = { ...base, sshSecret: 'nope' }
+  return (firstContact ??= assertRejects(() => workbench(wrong).test(wrong), AppError).then((e) => {
+    const { fingerprint } = (e as AppError).params as { fingerprint: string }
+    assert(trustHostKey(ssh.host, ssh.port, fingerprint))
+    return e as AppError
+  }))
+}
+
 // The driver connects to 127.0.0.1; the workbench passes the original host as `sslServerName` for the check.
 test('TLS options carry the server name to check the certificate against', async () => {
   assertEquals(
@@ -51,7 +66,51 @@ test('host key fingerprint is the unpadded base64 SHA-256, as OpenSSH prints it'
   assertEquals(hostKeyFingerprint(Buffer.alloc(0)), 'SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU')
 })
 
+test('known_hosts: plain, hashed, bracketed with port, patterns, negations, changed and revoked keys', () => {
+  const blobOf = (type: string, data: string) => {
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(type.length)
+    return Buffer.concat([length, Buffer.from(type), Buffer.from(data)])
+  }
+  const key = blobOf('ssh-ed25519', 'host key')
+  const blob = key.toString('base64')
+  const other = blobOf('ssh-ed25519', 'other').toString('base64')
+  const salt = Buffer.from('salt')
+  const hashed = (name: string) =>
+    `|1|${salt.toString('base64')}|${createHmac('sha1', salt).update(name).digest('base64')}`
+  const check = (lines: string, host: string, port = 22) => knownHostKey(`# comment\n${lines}\n`, host, port, key)
+  assertEquals(check(`db.example.com,10.0.0.1 ssh-ed25519 ${blob}`, '10.0.0.1'), 'known')
+  assertEquals(check(`[db.example.com]:2222 ssh-ed25519 ${blob}`, 'db.example.com', 2222), 'known')
+  assertEquals(check(`db.example.com ssh-ed25519 ${blob}`, 'db.example.com', 2222), undefined)
+  assertEquals(check(`${hashed('db.example.com')} ssh-ed25519 ${blob}`, 'db.example.com'), 'known')
+  assertEquals(check(`${hashed('other')} ssh-ed25519 ${blob}`, 'db.example.com'), undefined)
+  assertEquals(check(`*.example.com ssh-ed25519 ${blob}`, 'db.example.com'), 'known')
+  assertEquals(check(`*.example.com,!db.example.com ssh-ed25519 ${blob}`, 'db.example.com'), undefined)
+  // Another key of the same type is a changed key; one of another type says nothing (the server has several).
+  assertEquals(check(`db.example.com ssh-ed25519 ${other}`, 'db.example.com'), 'changed')
+  assertEquals(check(`db.example.com ssh-rsa ${other}`, 'db.example.com'), undefined)
+  assertEquals(
+    check(`db.example.com ssh-ed25519 ${other}\ndb.example.com ssh-ed25519 ${blob}`, 'db.example.com'),
+    'known',
+  )
+  assertEquals(check(`db.example.com ssh-ed25519 ${blob}\n@revoked * ssh-ed25519 ${blob}`, 'db.example.com'), 'changed')
+  assertEquals(check(`@cert-authority db.example.com ssh-ed25519 ${blob}`, 'db.example.com'), undefined)
+})
+
+test('only the host key a connect was refused with can be trusted', () => {
+  assertEquals(trustHostKey('nowhere.example.com', 22, 'SHA256:chosen-by-the-caller'), false)
+})
+
+test.skipIf(!up)('an unknown host key is refused before the login, with its fingerprint to confirm', async () => {
+  const error = await trustContainer()
+  assertEquals(error.key, 'sshHostKeyUnknown')
+  assertEquals([error.params?.host, error.params?.port], [ssh.host, ssh.port])
+  assert(String(error.params?.fingerprint).startsWith('SHA256:'))
+  await workbench(base).test(base)
+})
+
 test.skipIf(!up)('queries run through the tunnel, which is shared and closed with the last session', async () => {
+  await trustContainer()
   const hostKeys: string[] = []
   const wb = workbench(base, hostKeys)
   await wb.test(base)
@@ -72,10 +131,12 @@ test.skipIf(!up)('private key login', async () => {
     sshKeyFile: resolve('docker/ssh/id_ed25519'),
     sshSecret: undefined,
   }
+  await trustContainer()
   await workbench(config).test(config)
 })
 
 test.skipIf(!up)('a known host key is checked, a changed one is refused', async () => {
+  await trustContainer()
   const hostKeys: string[] = []
   await workbench(base, hostKeys).test(base) // test() does not record
   const wb = workbench(base, hostKeys)
@@ -90,6 +151,7 @@ test.skipIf(!up)('a known host key is checked, a changed one is refused', async 
 })
 
 test.skipIf(!up)('wrong password and refused forward give readable errors', async () => {
+  await trustContainer()
   const wrong = { ...base, sshSecret: 'nope' }
   assertEquals(((await assertRejects(() => workbench(wrong).test(wrong), AppError)) as AppError).key, 'sshAuthFailed')
   const closed = { ...base, host: 'postgres', port: 1 }

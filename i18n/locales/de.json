@@ -109,7 +109,8 @@
     "failed": "Diagnose konnte nicht exportiert werden"
   },
   "tabs": {
-    "untitled": "Abfrage {n}"
+    "untitled": "Abfrage {n}",
+    "mcp": "Von einem MCP-Client geöffnet: Eine schreibende Anweisung fragt vor dem Ausführen nach"
   },
   "update": {
     "upToDate": "Colwerk ist aktuell",
@@ -137,6 +138,9 @@
     "database": "Datenbank",
     "user": "Benutzer",
     "password": "Passwort",
+    "passwordRef": "Passwort aus {ref} lesen",
+    "sshSecretRef": "SSH-Passwort oder Passphrase aus {ref} lesen",
+    "refHint": "Nur bekannte Verweise bestätigen: Colwerk sendet das Passwort an den Server dieser Verbindung.",
     "passwordRemoved": "wird entfernt",
     "passwordUnchanged": "unverändert",
     "clearPassword": "Gespeichertes Passwort entfernen",
@@ -279,13 +283,14 @@
     "sshHostKeyHelp": "Wird beim ersten Verbinden gespeichert; ein anderer Key wird abgelehnt.",
     "forgetHostKey": "Host-Key vergessen",
     "mcpLogin": "Eigene Anmeldung für KI-Assistenten (MCP)",
-    "mcpLoginHelp": "MCP-Clients melden sich mit dieser Anmeldung an statt mit der obigen, nie mit jener. Gib ihr eine Datenbankrolle, die nur lesen darf, was der Assistent braucht.",
+    "mcpLoginHelp": "MCP-Clients melden sich mit dieser Anmeldung an statt mit der obigen, nie mit jener. Gib ihr eine Datenbankrolle, die nur lesen darf, was der Assistent braucht: Die Textprüfung von MCP-Abfragen sieht nicht, was eine Funktion tut (etwa dblink_exec in PostgreSQL oder UTL_HTTP in Oracle).",
     "mcpUser": "MCP-Benutzer",
     "mcpPassword": "MCP-Passwort",
     "mcpToken": "MCP-Token",
     "clearMcpPassword": "Gespeichertes MCP-Passwort entfernen",
     "mcpExternalAccess": "KI-Assistenten (MCP) Dateien und URLs lesen lassen",
-    "mcpExternalAccessHelp": "Aus: MCP-Abfragen öffnen die Datenbank schreibgeschützt in einer eigenen DuckDB-Instanz, die keine Dateien oder URLs lesen kann (read_csv, read_text, httpfs). An: Sie laufen in der Instanz des Editors mit deren Zugriff.",
+    "mcpExternalAccessHelp": "Aus: MCP-Abfragen laufen in einer eigenen DuckDB-Instanz, die die Datenbankdatei schreibgeschützt oder nur die eigenen Dateien der Verbindung liest, aber keine anderen Dateien oder URLs (read_csv, read_text, httpfs). An: Sie laufen in der Instanz des Editors mit deren Zugriff.",
+    "mcpExternalAccessWarning": "KI-Assistenten können jede Datei und URL lesen, die der Benutzer dieses Computers lesen kann, etwa SSH-Schlüssel.",
     "import": "Importieren",
     "export": "Exportieren",
     "maskMcp": "PII für KI-Assistenten maskieren",
@@ -379,6 +384,13 @@
     "empty": "Keine Abfragen gefunden.",
     "deletedConnection": "Gelöschte Verbindung",
     "clear": "Verlauf leeren"
+  },
+  "hostKey": {
+    "title": "Unbekannter SSH-Server",
+    "description": "Colwerk kennt den Host-Key von {host}:{port} nicht (nicht in ~/.ssh/known_hosts). Nur vertrauen, wenn der Fingerabdruck zum Key des Servers passt; an den Server wurde noch nichts gesendet.",
+    "cancel": "Abbrechen",
+    "trust": "Vertrauen",
+    "trusted": "Host-Key vertraut: erneut verbinden"
   },
   "unlock": {
     "title": "{name} entsperren",
@@ -479,7 +491,8 @@
     "retentionDays": "{n} Tage",
     "limited": "Die neuesten {n} Einträge werden angezeigt.",
     "clear": "Protokoll leeren",
-    "masked": "maskiert: {columns}"
+    "masked": "maskiert: {columns}",
+    "dropped": "{n} älterer Eintrag wegen der Höchstzahl entfernt | {n} ältere Einträge wegen der Höchstzahl entfernt"
   },
   "shortcuts": {
     "title": "Tastenkürzel",
@@ -548,6 +561,7 @@
     "saveAs": "Speichern unter …",
     "confirmWriteTitle": "Schreibende Anweisung ausführen?",
     "confirmWriteDescription": "Die Abfrage kann Daten oder Strukturen in „{connection}“ ändern.",
+    "confirmMcpWriteDescription": "Ein MCP-Client hat diese Abfrage geöffnet. Sie kann Daten oder Strukturen in „{connection}“ ändern.",
     "readOnlyHint": "Schreibende Anweisungen werden verweigert",
     "unfilteredTitle": "Alle Zeilen ändern?",
     "unfilteredDescription": "Diese Anweisungen haben keine WHERE-Klausel und ändern alle Zeilen ihrer Tabelle in „{connection}“.",
@@ -885,7 +899,9 @@
     "sshAuthFailed": "SSH-Anmeldung fehlgeschlagen: {detail}",
     "sshUnreachable": "SSH-Server {host}:{port} nicht erreichbar: {detail}",
     "sshForwardRefused": "Der SSH-Server konnte {host}:{port} nicht erreichen: {detail}",
+    "sshHostKeyUnknown": "Der Host-Key des SSH-Servers {host}:{port} ist unbekannt ({fingerprint}). Zum Verbinden bestätigen.",
     "sshHostKeyChanged": "Der Host-Key des SSH-Servers hat sich geändert (jetzt {fingerprint}, erwartet {expected}). Falls das beabsichtigt ist, den Host-Key in den Verbindungseinstellungen vergessen.",
+    "sshKnownHostKeyChanged": "Der Host-Key des SSH-Servers {host}:{port} passt nicht zu ~/.ssh/known_hosts oder ist dort widerrufen (jetzt {fingerprint}). Falls sich der Key absichtlich geändert hat, den Eintrag in known_hosts anpassen.",
     "sshKeyUnreadable": "SSH-Key nicht lesbar: {detail}",
     "sshNoAgent": "Kein SSH-Agent gefunden: SSH_AUTH_SOCK ist nicht gesetzt.",
     "sshRequired": "Ein SSH-Tunnel braucht SSH-Host und SSH-Benutzer.",
@@ -930,6 +946,9 @@
     "selectAll": "Alle auswählen",
     "duplicate": "Existiert bereits als {name}",
     "password": "Passwort",
+    "passwordRef": "Passwort aus {ref} lesen",
+    "sshSecretRef": "SSH-Passwort oder Passphrase aus {ref} lesen",
+    "refHint": "Nur bekannte Verweise bestätigen: Colwerk sendet das Passwort an den Server dieser Verbindung.",
     "skipped": "Nicht importiert ({n}) | Nicht importiert ({n})",
     "nothingFound": "In dieser Datei wurden keine Verbindungen gefunden.",
     "importN": "{n} Verbindung importieren | {n} Verbindungen importieren",

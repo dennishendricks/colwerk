@@ -22,7 +22,7 @@
 - `hana/hdb.d.ts`: Types of the parts of the SAP HANA client `hdb` that ./driver.ts uses (the package ships none)
 - `hana/index.ts`: SAP HANA: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `index.ts`: The engines Colwerk supports
-- `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **21 KB: grep, then read in parts**
+- `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **23 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
 - `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML
 - `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **28 KB: grep, then read in parts**

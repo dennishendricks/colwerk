@@ -200,6 +200,45 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     await json(await call(`/api/connections/${imported.id}`, { method: 'DELETE' }))
   })
 
+  test('trusts only an SSH host key a connect was refused with', async () => {
+    const body = { host: 'ssh.example.com', port: 22, fingerprint: 'SHA256:chosen-by-the-caller' }
+    assertEquals((await call('/api/ssh/trust', { method: 'POST', body: JSON.stringify(body) })).status, 409)
+  })
+
+  test('imports references to password managers only when confirmed one by one', async () => {
+    const path = `${dataDir}/colwerk-connections.json`
+    const passwordRef = { provider: 'bitwarden', item: 'bank' }
+    const sshSecretRef = { provider: 'bitwarden', item: 'bastion' }
+    const connection = {
+      dialect: 'postgres',
+      host: 'ref.example.com',
+      passwordRef,
+      ssh: true,
+      sshHost: 'b',
+      sshUser: 'u',
+    }
+    const connections = [
+      { ...connection, name: 'confirmed', sshAuth: 'password', sshSecretRef },
+      { ...connection, name: 'unconfirmed', database: 'other', sshAuth: 'password', sshSecretRef },
+    ]
+    await writeFile(path, JSON.stringify({ format: 'colwerk-connections', version: 1, connections }))
+    const post = (url: string, body: object) => call(url, { method: 'POST', body: JSON.stringify(body) })
+    const body = {
+      source: 'colwerk',
+      path,
+      keys: ['connection-1', 'connection-2'],
+      refs: ['connection-1:passwordRef', 'connection-1:sshSecretRef'],
+    }
+    assertEquals(await json(await post('/api/connections/import', body)), { imported: 2, failed: [] })
+    const listed = await json(await call('/api/connections'))
+    const find = (name: string) => listed.find((c: { name: string }) => c.name === name)
+    assertEquals([find('confirmed').passwordRef, find('confirmed').sshSecretRef], [passwordRef, sshSecretRef])
+    assertEquals([find('unconfirmed').passwordRef, find('unconfirmed').sshSecretRef], [undefined, undefined])
+    for (const name of ['confirmed', 'unconfirmed']) {
+      await json(await call(`/api/connections/${find(name).id}`, { method: 'DELETE' }))
+    }
+  })
+
   test('imports a file into a new table and reports unknown imports and invalid targets', async () => {
     const post = (path: string, body: object) => call(path, { method: 'POST', body: JSON.stringify(body) })
     const csv = `${dataDir}/import.csv`
@@ -300,6 +339,13 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       JSON.parse((await tool('run-query', { connectionId: conn.id, sql: 'select id from customers' })).text).rows,
       [[1]],
     )
+    // Long cells are cut, and the answer stops at its size limit.
+    const large = JSON.parse(
+      (await tool('run-query', { connectionId: conn.id, sql: `select repeat('x', 300000) as v from range(20)` })).text,
+    )
+    assert(large.rows.length < 20 && large.truncated)
+    assertStringIncludes(large.rows[0][0], '[cut, 300000 characters in all]')
+    assertStringIncludes(large.note, 'size limit')
     const described = JSON.parse(
       (await tool('describe-table', { connectionId: conn.id, schema: 'main', tables: ['customers'] })).text,
     )
@@ -417,6 +463,8 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     ).result
     assertEquals(invalid.isError, true)
     assertStringIncludes(invalid.content[0].text, 'connectionId')
+    const tooLarge = await rpc({ jsonrpc: '2.0', id: 6, method: 'ping', params: { pad: 'x'.repeat(1_100_000) } })
+    assertEquals((await tooLarge.text(), tooLarge.status), 413)
     const get = await call('/mcp', {}, headers)
     assertEquals((get.body?.cancel(), get.status), 405)
   })
@@ -714,6 +762,13 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       assertStringIncludes(unknown.text, 'Available:')
       const failed = await tool('run-query', { connectionId: saved.id, sql: 'select nope from sales.orders' })
       assertStringIncludes(failed.text, "dialect 'postgres'")
+      // With masking on, database messages are withheld (they may quote values), also in the audit log.
+      const castSql = 'select c::text::int from public.customers c'
+      assertStringIncludes((await tool('run-query', { connectionId: saved.id, sql: castSql })).text, 'whole rows')
+      const leakSql = 'select name::int from public.customers'
+      const leaked = await tool('run-query', { connectionId: saved.id, sql: leakSql })
+      assertStringIncludes(leaked.text, 'error code 22P02')
+      assert(!leaked.text.includes('User '), leaked.text)
 
       // Prompts and resources.
       const { prompts } = (await mcp('prompts/list', {})).body.result
@@ -768,6 +823,7 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       const ran = find((e) => e.tool === 'run-query' && e.status === 'ok')
       assertEquals([ran.rowCount, ran.client], [2, 'test-client 1.0'])
       assertEquals(find((e) => e.sql === 'delete from sales.orders').status, 'error')
+      assert(!find((e) => e.sql === 'select name::int from public.customers').error.includes('User '))
       assertEquals(
         audit.entries.some((e: object) => 'rows' in e),
         false,

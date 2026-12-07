@@ -128,6 +128,18 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
   )
 })
 
+test('delta: MCP sandbox reads the folder only', async () => {
+  const config: ConnectionConfig = { id: 'lake-delta-sandbox', name: 'delta', dialect: 'delta', file: dir }
+  const s = await (await loadDriver('delta')).connect({ ...config, mcpSandbox: true })
+  try {
+    assertEquals((await s.execute('select count(*) from orders', { rowLimit: 1 })).resultSets[0]!.rows, [['1000']])
+    const e = await assertRejects(() => s.execute(`select * from read_text('/etc/hosts')`, { rowLimit: 1 }))
+    assertMatch(e.message, /disabled by configuration/)
+  } finally {
+    await s.close()
+  }
+})
+
 const iceberg: ConnectionConfig = {
   id: 'lake-iceberg',
   name: 'iceberg',

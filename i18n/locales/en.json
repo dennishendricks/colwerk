@@ -109,7 +109,8 @@
     "failed": "Exporting diagnostics failed"
   },
   "tabs": {
-    "untitled": "Query {n}"
+    "untitled": "Query {n}",
+    "mcp": "Opened by an MCP client: a writing statement asks before it runs"
   },
   "update": {
     "upToDate": "Colwerk is up to date",
@@ -137,6 +138,9 @@
     "database": "Database",
     "user": "User",
     "password": "Password",
+    "passwordRef": "Read the password from {ref}",
+    "sshSecretRef": "Read the SSH password or passphrase from {ref}",
+    "refHint": "Only confirm references you know: Colwerk sends the password to this connection's server.",
     "passwordRemoved": "will be removed",
     "passwordUnchanged": "unchanged",
     "clearPassword": "Remove stored password",
@@ -279,13 +283,14 @@
     "sshHostKeyHelp": "Recorded on the first connect; a different key is refused.",
     "forgetHostKey": "Forget host key",
     "mcpLogin": "Separate login for AI assistants (MCP)",
-    "mcpLoginHelp": "MCP clients log in with this login instead of the one above, never with that one. Give it a database role that may only read what the assistant needs.",
+    "mcpLoginHelp": "MCP clients log in with this login instead of the one above, never with that one. Give it a database role that may only read what the assistant needs: the text check of MCP queries cannot see what a function does (such as dblink_exec in PostgreSQL or UTL_HTTP in Oracle).",
     "mcpUser": "MCP user",
     "mcpPassword": "MCP password",
     "mcpToken": "MCP token",
     "clearMcpPassword": "Remove stored MCP password",
     "mcpExternalAccess": "Let AI assistants (MCP) read files and URLs",
-    "mcpExternalAccessHelp": "Off: MCP queries open the database read-only in a DuckDB instance of their own, which cannot read files or URLs (read_csv, read_text, httpfs). On: they run in the editor's instance with its access.",
+    "mcpExternalAccessHelp": "Off: MCP queries run in a DuckDB instance of their own, which reads the database file read-only or only the connection's own files, and no other files or URLs (read_csv, read_text, httpfs). On: they run in the editor's instance with its access.",
+    "mcpExternalAccessWarning": "AI assistants can read every file and URL this computer's user can, such as SSH keys.",
     "import": "Import",
     "export": "Export",
     "maskMcp": "Mask PII for AI assistants",
@@ -379,6 +384,13 @@
     "empty": "No queries found.",
     "deletedConnection": "Deleted connection",
     "clear": "Clear history"
+  },
+  "hostKey": {
+    "title": "Unknown SSH server",
+    "description": "Colwerk does not know the host key of {host}:{port} (not in ~/.ssh/known_hosts). Trust it only if the fingerprint matches the server's key; nothing has been sent to the server yet.",
+    "cancel": "Cancel",
+    "trust": "Trust",
+    "trusted": "Host key trusted: connect again"
   },
   "unlock": {
     "title": "Unlock {name}",
@@ -479,7 +491,8 @@
     "retentionDays": "{n} days",
     "limited": "Showing the newest {n} entries.",
     "clear": "Clear log",
-    "masked": "masked: {columns}"
+    "masked": "masked: {columns}",
+    "dropped": "{n} older entry removed by the entry limit | {n} older entries removed by the entry limit"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -548,6 +561,7 @@
     "saveAs": "Save as …",
     "confirmWriteTitle": "Run writing statement?",
     "confirmWriteDescription": "The query may change data or structures in “{connection}”.",
+    "confirmMcpWriteDescription": "An MCP client opened this query. It may change data or structures in “{connection}”.",
     "readOnlyHint": "Writing statements are refused",
     "unfilteredTitle": "Change every row?",
     "unfilteredDescription": "These statements have no WHERE clause and change every row of their table in “{connection}”.",
@@ -885,7 +899,9 @@
     "sshAuthFailed": "SSH login failed: {detail}",
     "sshUnreachable": "SSH server {host}:{port} not reachable: {detail}",
     "sshForwardRefused": "The SSH server could not connect to {host}:{port}: {detail}",
+    "sshHostKeyUnknown": "The host key of the SSH server {host}:{port} is unknown ({fingerprint}). Confirm it to connect.",
     "sshHostKeyChanged": "The host key of the SSH server changed (now {fingerprint}, expected {expected}). If this is expected, forget the host key in the connection settings.",
+    "sshKnownHostKeyChanged": "The host key of the SSH server {host}:{port} does not match ~/.ssh/known_hosts or is revoked there (now {fingerprint}). If the key changed on purpose, update the entry in known_hosts.",
     "sshKeyUnreadable": "SSH key not readable: {detail}",
     "sshNoAgent": "No SSH agent found: SSH_AUTH_SOCK is not set.",
     "sshRequired": "An SSH tunnel needs an SSH host and an SSH user.",
@@ -930,6 +946,9 @@
     "selectAll": "Select all",
     "duplicate": "Already exists as {name}",
     "password": "Password",
+    "passwordRef": "Read the password from {ref}",
+    "sshSecretRef": "Read the SSH password or passphrase from {ref}",
+    "refHint": "Only confirm references you know: Colwerk sends the password to this connection's server.",
     "skipped": "Not imported ({n}) | Not imported ({n})",
     "nothingFound": "No connections found in this file.",
     "importN": "Import {n} connection | Import {n} connections",

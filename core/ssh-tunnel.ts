@@ -1,7 +1,9 @@
-// SSH tunnel to a database: forwards a local port through the SSH server, trusting host keys on first use
-import { createHash } from 'node:crypto'
+// SSH tunnel to a database: forwards a local port through the SSH server, after checking its host key
+import { createHash, createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import process from 'node:process'
 import { Client } from 'ssh2'
 import { AppError, type ConnectionConfig } from './types.ts'
@@ -18,6 +20,70 @@ export interface Tunnel {
 export const hostKeyFingerprint = (key: Buffer) =>
   `SHA256:${createHash('sha256').update(key).digest('base64').replace(/=+$/, '')}`
 
+/**
+ * What the text of an OpenSSH `known_hosts` file says about `key` of the host: `known` if a line lists it, `changed`
+ * if a line lists another key of the same type or marks it `@revoked`, otherwise undefined. Plain and hashed host
+ * names, `*`/`?` patterns and `!` negations; `@cert-authority` lines are ignored.
+ */
+export function knownHostKey(
+  knownHosts: string,
+  host: string,
+  port: number,
+  key: Buffer,
+): 'known' | 'changed' | undefined {
+  const name = port === 22 ? host : `[${host}]:${port}`
+  const matches = (pattern: string) => {
+    if (pattern.startsWith('|1|')) {
+      const [salt, hash] = pattern.slice(3).split('|')
+      return (
+        createHmac('sha1', Buffer.from(salt ?? '', 'base64'))
+          .update(name)
+          .digest('base64') === hash
+      )
+    }
+    const glob = pattern
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')
+      .replace(/\?/g, '.')
+    return new RegExp(`^${glob}$`, 'i').test(name)
+  }
+  // The key type is the first string of the key blob (length-prefixed).
+  const type = key.length >= 4 ? key.subarray(4, 4 + key.readUInt32BE(0)).toString() : ''
+  let result: 'known' | 'changed' | undefined
+  for (const line of knownHosts.split('\n')) {
+    const fields = line.trim().split(/\s+/)
+    const marker = fields[0]?.startsWith('@') ? fields.shift() : undefined
+    const [hosts, keyType, blob] = fields
+    if (!hosts || !blob || hosts.startsWith('#') || marker === '@cert-authority') continue
+    const patterns = hosts.split(',')
+    if (patterns.some((p) => p.startsWith('!') && matches(p.slice(1)))) continue
+    if (!patterns.some((p) => !p.startsWith('!') && matches(p))) continue
+    const same = Buffer.from(blob, 'base64').equals(key)
+    if (marker === '@revoked') {
+      if (same) return 'changed'
+    } else if (same) result = 'known'
+    else if (keyType === type && !result) result = 'changed'
+  }
+  return result
+}
+
+// Host keys of SSH servers refused as unknown (`host:port` → fingerprint), waiting for the user's confirmation, and
+// the confirmed ones, until Colwerk quits; the connection records the key on its first login.
+const pending = new Map<string, string>()
+const confirmed = new Map<string, string>()
+
+/**
+ * Trusts the host key of an SSH server that the user confirmed (see the error `sshHostKeyUnknown`). Only the key a
+ * connect was refused with can be trusted; false if there is no such key.
+ */
+export function trustHostKey(host: string, port: number, fingerprint: string): boolean {
+  const key = `${host}:${port}`
+  if (pending.get(key) !== fingerprint) return false
+  pending.delete(key)
+  confirmed.set(key, fingerprint)
+  return true
+}
+
 function sshError(e: unknown, c: ConnectionConfig): AppError {
   if (e instanceof AppError) return e
   const err = e as { message?: string; level?: string; code?: string }
@@ -32,9 +98,11 @@ function sshError(e: unknown, c: ConnectionConfig): AppError {
 }
 
 /**
- * Opens an SSH connection to `c.sshHost` and forwards a local port on 127.0.0.1 to `target`. Host keys are trusted on
- * first use: without `c.sshHostKey` any key is accepted and passed to `onNewHostKey` once the login succeeded.
- * `onClose` is called when the SSH connection ends by itself.
+ * Opens an SSH connection to `c.sshHost` and forwards a local port on 127.0.0.1 to `target`. The host key must be
+ * `c.sshHostKey`; without one it must be in `~/.ssh/known_hosts` or confirmed by the user (trustHostKey), otherwise
+ * the connect fails with `sshHostKeyUnknown` before the login, so no password is sent. A key accepted without
+ * `c.sshHostKey` is passed to `onNewHostKey` once the login succeeded. `onClose` is called when the SSH connection
+ * ends by itself.
  */
 export async function openTunnel(
   c: ConnectionConfig,
@@ -61,9 +129,13 @@ export async function openTunnel(
     }
   }
 
+  const host = c.sshHost ?? ''
+  const port = c.sshPort ?? 22
+  const knownHosts = c.sshHostKey ? '' : await readFile(join(homedir(), '.ssh', 'known_hosts'), 'utf8').catch(() => '')
+
   const client = new Client()
   let fingerprint = ''
-  let mismatch: AppError | undefined
+  let refused: AppError | undefined
   let up = false
   const ready = new Promise<void>((resolve, reject) => {
     client.on('ready', resolve)
@@ -74,8 +146,8 @@ export async function openTunnel(
     finish(prompts.map(() => c.sshSecret ?? '')),
   )
   client.connect({
-    host: c.sshHost,
-    port: c.sshPort ?? 22,
+    host,
+    port,
     username: c.sshUser,
     password: c.sshAuth === 'password' ? c.sshSecret : undefined,
     // Some servers ask for the password through keyboard-interactive only (PAM).
@@ -85,22 +157,38 @@ export async function openTunnel(
     agent,
     readyTimeout: 10_000,
     keepaliveInterval: 30_000,
+    // Called during the key exchange, before the login.
     hostVerifier: (key: Buffer) => {
       fingerprint = hostKeyFingerprint(key)
-      if (c.sshHostKey && c.sshHostKey !== fingerprint) {
-        mismatch = new AppError('sshHostKeyChanged', `The SSH host key changed (now ${fingerprint}).`, {
+      if (c.sshHostKey) {
+        if (c.sshHostKey === fingerprint) return true
+        refused = new AppError('sshHostKeyChanged', `The SSH host key changed (now ${fingerprint}).`, {
           params: { fingerprint, expected: c.sshHostKey },
         })
         return false
       }
-      return true
+      const known = knownHostKey(knownHosts, host, port, key)
+      if (known === 'known' || (!known && confirmed.get(`${host}:${port}`) === fingerprint)) return true
+      if (known === 'changed') {
+        refused = new AppError(
+          'sshKnownHostKeyChanged',
+          `The SSH host key of ${host}:${port} does not match ~/.ssh/known_hosts (now ${fingerprint}).`,
+          { params: { host, port, fingerprint } },
+        )
+        return false
+      }
+      pending.set(`${host}:${port}`, fingerprint)
+      refused = new AppError('sshHostKeyUnknown', `Unknown SSH host key ${fingerprint} of ${host}:${port}.`, {
+        params: { host, port, fingerprint },
+      })
+      return false
     },
   })
   try {
     await ready
   } catch (e) {
     client.destroy()
-    throw mismatch ?? sshError(e, c)
+    throw refused ?? sshError(e, c)
   }
   up = true
 

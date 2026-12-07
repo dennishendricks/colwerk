@@ -38,6 +38,11 @@ liegt der Schlüssel in der Datei `secret.key` im [Datenverzeichnis](/de/docs/re
 Benutzer lesbar. Das schützt vor versehentlicher Weitergabe (Backups, Sync-Ordner), nicht vor jemandem mit Zugriff auf
 dein Benutzerkonto.
 
+Colwerk erreicht den Schlüsselbund über die Kommandozeilenwerkzeuge des Systems (`security`, `secret-tool`,
+PowerShell). Der Schlüsselbund fragt deshalb nicht nach, bevor er den Schlüssel herausgibt: Andere Programme, die unter
+deinem Benutzer laufen, können ihn auf demselben Weg lesen. Ein nativer Zugriff über die Desktop-App mit Zugriffsliste
+ist geplant.
+
 Mit einem [Passwortmanager](/de/docs/connections/passwords/) speichert Colwerk nur einen Verweis und hält das Geheimnis
 im Arbeitsspeicher.
 
