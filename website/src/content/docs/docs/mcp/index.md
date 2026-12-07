@@ -102,7 +102,8 @@ Every query of an assistant goes through three layers:
    that is rolled back afterwards (PostgreSQL `BEGIN READ ONLY`, MySQL `START TRANSACTION READ ONLY`, SQLite
    `query_only`, ClickHouse `readonly = 2`, Oracle and SAP HANA `SET TRANSACTION READ ONLY`, SQL Server and DuckDB a transaction that is rolled back).
 3. **Limits.** A statement timeout of 30 seconds and a row limit: `run-query` returns at most 1000 rows (default 100),
-   `sample-rows` at most 50 (default 10).
+   `sample-rows` at most 50 (default 10). Cells longer than 100,000 characters are cut, and an answer stops after
+   about 1 MB of rows, with a note for the assistant.
 
 Assistants never start a Microsoft Entra sign-in; they can only use a sign-in that is still valid. A connection you
 disconnected stays disconnected for them too.

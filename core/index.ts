@@ -7,6 +7,7 @@ export { addToHistory, type HistoryEntry } from './history.ts'
 export * from './audit.ts'
 export { Workbench } from './workbench.ts'
 export { mcpConfig, ownMcpSessions } from './mcp-session.ts'
+export { limitRows } from './mcp-limits.ts'
 export { withoutLogin } from './login.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql-split.ts'
 export {
