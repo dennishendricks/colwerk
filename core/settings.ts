@@ -100,6 +100,7 @@ export function parseSettings(value: unknown): Settings {
       quote: pick(csvQuotes, csv.quote, d.quote),
       escape: pick(csvEscapes, csv.escape, d.escape),
       encoding: pick(csvEncodings, csv.encoding, d.encoding),
+      escapeFormulas: bool(csv.escapeFormulas, d.escapeFormulas),
     },
     sqlFormat: {
       keywordCase: pick(sqlCases, sql.keywordCase, s.keywordCase),

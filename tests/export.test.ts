@@ -7,7 +7,7 @@ import { assert, assertEquals, assertRejects } from './assert.ts'
 import { duckdbDriver } from '../engines/duckdb/driver.ts'
 import { createExporter, type ExportFormat, type ExportOptions } from '../core/export/index.ts'
 import type { AppError, CellValue, ResultColumn } from '../core/types.ts'
-import type { CsvOptions } from '../core/values.ts'
+import { type CsvOptions, defaultCsvOptions } from '../core/values.ts'
 
 const columns: ResultColumn[] = [
   { name: 'id', type: 'integer' },
@@ -58,7 +58,13 @@ test('export: csv quotes fields and distinguishes NULL from empty string', async
 })
 
 test('export: csv with comma, single quotes and backslash escaping, without BOM', async () => {
-  const csv: CsvOptions = { delimiter: ',', quote: "'", escape: 'backslash', encoding: 'utf-8' }
+  const csv: CsvOptions = {
+    delimiter: ',',
+    quote: "'",
+    escape: 'backslash',
+    encoding: 'utf-8',
+    escapeFormulas: false,
+  }
   const data = {
     columns: [
       { name: 'a', type: 'text' },
@@ -75,9 +81,23 @@ test('export: csv with comma, single quotes and backslash escaping, without BOM'
   )
 })
 
+test('export: csv escapes formulas only with the option', async () => {
+  const data = {
+    columns: [{ name: 'a', type: 'text' }],
+    rows: [['=1+1'], ['+x'], ['-2+3+cmd'], ['@sum(a)'], ['-12.50'], ['1e5'], [-3], ['a=b']],
+  }
+  const csv = (escapeFormulas: boolean) =>
+    encode('csv', data, undefined, { ...defaultCsvOptions, encoding: 'utf-8', escapeFormulas }).then((b) =>
+      new TextDecoder().decode(b),
+    )
+  const lines = (values: string[]) => ['"a"', ...values.map((v) => `"${v}"`), ''].join('\r\n')
+  assertEquals(await csv(false), lines(['=1+1', '+x', '-2+3+cmd', '@sum(a)', '-12.50', '1e5', '-3', 'a=b']))
+  assertEquals(await csv(true), lines(["'=1+1", "'+x", "'-2+3+cmd", "'@sum(a)", '-12.50', '1e5', '-3', 'a=b']))
+})
+
 test('export: csv in Windows-1252 and UTF-16 LE', async () => {
   const data = { columns: [{ name: 'a', type: 'text' }], rows: [['Größe €5 😀']] }
-  const options = { delimiter: '\t', quote: '"', escape: 'double' } as const
+  const options = { delimiter: '\t', quote: '"', escape: 'double', escapeFormulas: false } as const
   const cp1252 = await encode('csv', data, undefined, { ...options, encoding: 'windows-1252' })
   assertEquals(new TextDecoder('windows-1252').decode(cp1252), '"a"\r\n"Größe €5 ?"\r\n')
   const utf16 = await encode('csv', data, undefined, { ...options, encoding: 'utf-16le' })

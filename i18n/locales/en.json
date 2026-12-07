@@ -1000,6 +1000,8 @@
     "escape": "Escaping",
     "escapeDouble": "Double the quote character",
     "escapeBackslash": "Backslash (\\)",
+    "escapeFormulas": "Protect against formulas",
+    "escapeFormulasHelp": "Puts ' before text starting with =, +, - or @, so spreadsheets do not run it as a formula.",
     "encoding": "Encoding",
     "encodingUtf8Bom": "UTF-8 with BOM",
     "sqlFormat": "Format SQL",

@@ -1000,6 +1000,8 @@
     "escape": "Maskierung",
     "escapeDouble": "Anführungszeichen verdoppeln",
     "escapeBackslash": "Backslash (\\)",
+    "escapeFormulas": "Vor Formeln schützen",
+    "escapeFormulasHelp": "Setzt ' vor Text, der mit =, +, - oder @ beginnt, damit Tabellenkalkulationen ihn nicht als Formel ausführen.",
     "encoding": "Zeichenkodierung",
     "encodingUtf8Bom": "UTF-8 mit BOM",
     "sqlFormat": "SQL formatieren",

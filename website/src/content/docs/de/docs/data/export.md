@@ -48,15 +48,21 @@ der Datei. Welche Spalten das sind, legst du in den Einstellungen fest; siehe
 wie CSV geschrieben wird. Die Auswahl wird in `settings.json` im [Datenverzeichnis](/de/docs/reference/data-directory/)
 gespeichert und gilt für jeden CSV-Export und für **Datensatz als CSV kopieren** im Ergebnisgrid.
 
-| Einstellung       | Optionen                                                        | Standard      |
-| ----------------- | --------------------------------------------------------------- | ------------- |
-| Trennzeichen      | Semikolon `;`, Komma `,`, Tabulator, senkrechter Strich `\|`    | Semikolon     |
-| Anführungszeichen | Doppelt `"` oder einfach `'`                                    | Doppelt       |
-| Maskierung        | Anführungszeichen verdoppeln (`""`) oder Backslash (`\"`, `\\`) | Verdoppeln    |
-| Zeichenkodierung  | UTF-8 mit BOM, UTF-8, UTF-16 LE (mit BOM), Windows-1252         | UTF-8 mit BOM |
+| Einstellung          | Optionen                                                        | Standard      |
+| -------------------- | --------------------------------------------------------------- | ------------- |
+| Trennzeichen         | Semikolon `;`, Komma `,`, Tabulator, senkrechter Strich `\|`    | Semikolon     |
+| Anführungszeichen    | Doppelt `"` oder einfach `'`                                    | Doppelt       |
+| Maskierung           | Anführungszeichen verdoppeln (`""`) oder Backslash (`\"`, `\\`) | Verdoppeln    |
+| Zeichenkodierung     | UTF-8 mit BOM, UTF-8, UTF-16 LE (mit BOM), Windows-1252         | UTF-8 mit BOM |
+| Vor Formeln schützen | Ein oder aus                                                    | Aus           |
 
 Mit Backslash werden auch Backslashes in den Werten verdoppelt. Windows-1252 deckt westeuropäische Sprachen ab; andere
 Zeichen, etwa Emoji, werden zu `?`. Excel öffnet UTF-8 mit BOM und UTF-16 LE, ohne nach der Kodierung zu fragen.
+
+**Vor Formeln schützen** setzt `'` vor Text, der mit `=`, `+`, `-` oder `@` beginnt. Excel und andere
+Tabellenkalkulationen zeigen ihn dann als Text an, statt ihn als Formel auszuführen. Zahlen wie `-12.50` bleiben
+unverändert. Schalte die Option ein, wenn die Daten aus nicht vertrauenswürdigen Quellen stammen und die Datei in einer
+Tabellenkalkulation geöffnet wird; ausgeschaltet werden die Werte unverändert geschrieben.
 
 ### SQL INSERT
 

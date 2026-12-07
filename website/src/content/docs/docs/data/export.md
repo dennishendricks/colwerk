@@ -45,15 +45,21 @@ Open **Settings** (gear icon in the tab bar; in the desktop app **Colwerk → Se
 The choice is kept in `settings.json` in the [data directory](/docs/reference/data-directory/) and applies to every CSV
 export and to **Copy row as CSV** in the result grid.
 
-| Setting         | Options                                                     | Default        |
-| --------------- | ----------------------------------------------------------- | -------------- |
-| Separator       | Semicolon `;`, comma `,`, tab, vertical bar `\|`            | Semicolon      |
-| Quote character | Double `"` or single `'`                                    | Double         |
-| Escaping        | Double the quote character (`""`) or backslash (`\"`, `\\`) | Double         |
-| Encoding        | UTF-8 with BOM, UTF-8, UTF-16 LE (with BOM), Windows-1252   | UTF-8 with BOM |
+| Setting                  | Options                                                     | Default        |
+| ------------------------ | ----------------------------------------------------------- | -------------- |
+| Separator                | Semicolon `;`, comma `,`, tab, vertical bar `\|`            | Semicolon      |
+| Quote character          | Double `"` or single `'`                                    | Double         |
+| Escaping                 | Double the quote character (`""`) or backslash (`\"`, `\\`) | Double         |
+| Encoding                 | UTF-8 with BOM, UTF-8, UTF-16 LE (with BOM), Windows-1252   | UTF-8 with BOM |
+| Protect against formulas | On or off                                                   | Off            |
 
 With a backslash, backslashes in the values are doubled too. Windows-1252 covers Western European languages; other
 characters, such as emoji, become `?`. Excel opens UTF-8 with BOM and UTF-16 LE without asking for the encoding.
+
+**Protect against formulas** puts `'` before text that starts with `=`, `+`, `-` or `@`, so Excel and other
+spreadsheets show it as text instead of running it as a formula. Numbers such as `-12.50` stay as they are. Turn it on
+when the data comes from untrusted sources and the file will be opened in a spreadsheet; off, values are written
+unchanged.
 
 ### SQL INSERT
 

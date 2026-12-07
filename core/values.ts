@@ -58,14 +58,30 @@ export interface CsvOptions {
   quote: (typeof csvQuotes)[number]
   escape: (typeof csvEscapes)[number]
   encoding: (typeof csvEncodings)[number]
+  /** Puts `'` before text starting with `=`, `+`, `-` or `@`, so spreadsheets do not run it as a formula. */
+  escapeFormulas: boolean
 }
 
-export const defaultCsvOptions: CsvOptions = { delimiter: ';', quote: '"', escape: 'double', encoding: 'utf-8-bom' }
+export const defaultCsvOptions: CsvOptions = {
+  delimiter: ';',
+  quote: '"',
+  escape: 'double',
+  encoding: 'utf-8-bom',
+  escapeFormulas: false,
+}
+
+// Numbers in text form (BIGINT, DECIMAL) stay as they are.
+const FORMULA = /^[=+\-@]/
+const NUMBER = /^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/
 
 /** CSV field: every value is quoted, NULL is an empty field. */
-export function csvField(v: CellValue, { quote, escape }: Pick<CsvOptions, 'quote' | 'escape'> = defaultCsvOptions) {
+export function csvField(
+  v: CellValue,
+  { quote, escape, escapeFormulas }: Pick<CsvOptions, 'quote' | 'escape' | 'escapeFormulas'> = defaultCsvOptions,
+) {
   if (v === null) return ''
-  const text = cellText(v)
+  let text = cellText(v)
+  if (escapeFormulas && typeof v === 'string' && FORMULA.test(text) && !NUMBER.test(text)) text = `'${text}`
   const escaped =
     escape === 'double'
       ? text.replaceAll(quote, quote + quote)
