@@ -30,7 +30,8 @@ export const mysqlSql: SqlDialect = {
     routine: /^create\s+(or\s+replace\s+)?(definer\s*=\s*\S+\s+)?(aggregate\s+)?(procedure|function|trigger|event)\b/,
   },
   quoteIdent: (name) => `\`${name.replaceAll('`', '``')}\``,
-  stringLiteral: (value) => `'${value.replace(/[\\']/g, '\\$&')}'`,
+  // `''` instead of `\'`: still a quote when the server runs with NO_BACKSLASH_ESCAPES (the driver turns it off).
+  stringLiteral: (value) => `'${value.replaceAll('\\', '\\\\').replaceAll("'", "''")}'`,
   // Colwerk's MySQL sessions run with time_zone '+00:00'; TIMESTAMP values arrive with `Z`.
   timestampLiteral(value) {
     return this.stringLiteral(utcText(value))
@@ -93,7 +94,7 @@ export const mysqlSql: SqlDialect = {
 
 /** Refuses tables whose engine cannot roll back (a NULL engine is a view). */
 async function checkTransactional(s: Session, statement: string) {
-  const lit = (v: string) => `'${v.replace(/[\\']/g, '\\$&')}'`
+  const lit = (v: string) => mysqlSql.stringLiteral(v)
   for (const { schema, name } of referencedTables(statement, 'mysql')) {
     const result = await s.execute(
       `select engine from information_schema.tables where table_schema = ${schema ? lit(schema) : 'database()'} and table_name = ${lit(name)}`,

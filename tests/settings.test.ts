@@ -5,13 +5,19 @@ import { defaultEditorOptions, defaultSettings, defaultSqlFormatOptions, parseSe
 
 test('settings: keeps valid values and replaces missing or invalid ones by the default', () => {
   assertEquals(parseSettings(null), defaultSettings)
-  assertEquals(parseSettings({ csv: { delimiter: '\t', quote: "'", escape: 'nope', encoding: 'latin9' }, other: 1 }), {
-    editor: defaultEditorOptions,
-    csv: { delimiter: '\t', quote: "'", escape: 'double', encoding: 'utf-8-bom' },
-    sqlFormat: defaultSqlFormatOptions,
-    masking: defaultSettings.masking,
-    history: defaultSettings.history,
-  })
+  assertEquals(
+    parseSettings({
+      csv: { delimiter: '\t', quote: "'", escape: 'nope', encoding: 'latin9', escapeFormulas: true },
+      other: 1,
+    }),
+    {
+      editor: defaultEditorOptions,
+      csv: { delimiter: '\t', quote: "'", escape: 'double', encoding: 'utf-8-bom', escapeFormulas: true },
+      sqlFormat: defaultSqlFormatOptions,
+      masking: defaultSettings.masking,
+      history: defaultSettings.history,
+    },
+  )
   assertEquals(
     parseSettings({ sqlFormat: { keywordCase: 'upper', indent: 'tab', expressionWidth: 5, bangNotEqual: 'no' } })
       .sqlFormat,

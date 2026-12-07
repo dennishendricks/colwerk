@@ -200,6 +200,12 @@ async function update(next: Settings) {
                 />
               </UFormField>
             </div>
+            <UCheckbox
+              :model-value="settings.csv.escapeFormulas"
+              :label="t('settings.escapeFormulas')"
+              :description="t('settings.escapeFormulasHelp')"
+              @update:model-value="(v) => setCsv('escapeFormulas', v === true)"
+            />
           </section>
           <section v-else-if="section === 'sqlFormat'" class="space-y-3">
             <h3 class="font-semibold">{{ t('settings.sqlFormat') }}</h3>

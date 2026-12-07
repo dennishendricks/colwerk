@@ -100,6 +100,14 @@ function wrap(e: unknown, offset?: number): DbError {
 function connectString(c: ConnectionConfig): string {
   // A full connect descriptor `(DESCRIPTION=…)` is taken as it is.
   if (c.host?.trim().startsWith('(')) return c.host.trim()
+  // Easy Connect would take `?…` as parameters (e.g. ssl_server_dn_match=false) and `/` as a further part.
+  for (const value of [c.host, c.database]) {
+    if (value && /[?/\s]/.test(value)) {
+      throw new AppError('invalidConnectString', `Host and service name must not contain ?, / or spaces: ${value}`, {
+        params: { value },
+      })
+    }
+  }
   return `${c.ssl ? 'tcps://' : ''}${c.host ?? 'localhost'}:${c.port ?? 1521}${c.database ? `/${c.database}` : ''}`
 }
 

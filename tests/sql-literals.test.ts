@@ -15,7 +15,7 @@ for (const d of dialects) {
     assertEquals(qualifiedName(d, ['s', 't']), `${quoteIdent(d, 's')}.${quoteIdent(d, 't')}`)
     assertEquals(
       stringLiteral(d, `it's a \\`),
-      pick(d, { mysql: `'it\\'s a \\\\'`, clickhouse: `'it\\'s a \\\\'`, mssql: `N'it''s a \\'` }, `'it''s a \\'`),
+      pick(d, { mysql: `'it''s a \\\\'`, clickhouse: `'it\\'s a \\\\'`, mssql: `N'it''s a \\'` }, `'it''s a \\'`),
     )
   })
 
@@ -66,6 +66,11 @@ for (const d of dialects) {
     )
   })
 }
+
+test('sql literals: a MySQL string cannot end early, with or without backslash escapes', () => {
+  assertEquals(stringLiteral('mysql', "'); drop table t; -- "), `'''); drop table t; -- '`)
+  assertEquals(stringLiteral('mysql', "\\'); drop table t; -- "), `'\\\\''); drop table t; -- '`)
+})
 
 test('sql literals: only SQL Server limits the rows of an INSERT', () => {
   assertEquals(maxInsertRows('mssql'), 1000)

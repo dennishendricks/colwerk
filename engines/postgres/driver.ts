@@ -493,8 +493,10 @@ export const postgresDriver: Driver = {
     const client = new pg.Client(await clientConfig(config))
     try {
       await client.connect()
+      // standard_conforming_strings: string literals (./dialect.ts) take backslashes as they are.
       const { rows } = await client.query<{ pid: number; version: number }>(
-        `select pg_backend_pid() as pid, current_setting('server_version_num')::int as version`,
+        `select pg_backend_pid() as pid, current_setting('server_version_num')::int as version,
+          set_config('standard_conforming_strings', 'on', false)`,
       )
       // An idle connection may be dropped by the server; surface it on the next call instead of crashing.
       client.on('error', () => {})

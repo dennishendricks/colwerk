@@ -6,7 +6,14 @@ import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
 import { loadDriver } from '../core/registry.ts'
 import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
-import { type ConnectionConfig, DbError, type ForeignKeyInfo, type QueryResult, type Session } from '../core/types.ts'
+import {
+  AppError,
+  type ConnectionConfig,
+  DbError,
+  type ForeignKeyInfo,
+  type QueryResult,
+  type Session,
+} from '../core/types.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 /** Rows of the only result set. */
@@ -387,6 +394,15 @@ for (const c of cases) {
   })
 
   if (name === 'duckdb') {
+    test.skipIf(ignore)(`${name}: macro DDL runs in a schema named after a keyword`, async () => {
+      const s = await session()
+      await s.execute('create schema "order"; create macro "order".colwerk_kw_so(a) as a + 1', { rowLimit: 1 })
+      const ddl = await s.introspect({ kind: 'ddl', schema: 'order', name: 'colwerk_kw_so', object: 'routine' })
+      await s.execute(`drop macro "order".colwerk_kw_so; ${ddl}`, { rowLimit: 1 })
+      assertEquals(rows(await s.execute('select "order".colwerk_kw_so(1) as v', { rowLimit: 1 })), [[2]])
+      await s.execute('drop schema "order" cascade', { rowLimit: 1 })
+    })
+
     test.skipIf(ignore)(`${name}: v1Storage creates the file in the storage format of DuckDB 1.4`, async () => {
       const dir = await tempDir()
       try {
@@ -497,6 +513,27 @@ for (const c of cases) {
       assertEquals(rows(res), [['SRID=4326;POINT (1 2)', 'LINESTRING (0 0, 1 1)']])
     })
 
+    test.skipIf(ignore)(`${name}: string literals survive quotes, backslashes and NO_BACKSLASH_ESCAPES`, async () => {
+      const s = await (await loadDriver(name)).connect(c.config)
+      try {
+        const run = async (sql: string) => rows(await s.execute(sql, { rowLimit: 10 }))
+        const lit = sqlDialects.mysql.stringLiteral
+        assertEquals(await run(`select instr(@@sql_mode, 'NO_BACKSLASH_ESCAPES') as n`), [[0]])
+        await s.execute('create temporary table colwerk_lit_so (v text)', { rowLimit: 1 })
+        const values = [`a\\'b\\\\c'\\`, `'); drop table colwerk_lit_so; -- `]
+        await s.execute(`insert into colwerk_lit_so values (${lit(values[0]!)})`, { rowLimit: 1 })
+        // Without backslashes the literal is the same in both modes.
+        await s.execute(`set session sql_mode = 'NO_BACKSLASH_ESCAPES'`, { rowLimit: 1 })
+        await s.execute(`insert into colwerk_lit_so values (${lit(values[1]!)})`, { rowLimit: 1 })
+        assertEquals(
+          await run('select v from colwerk_lit_so'),
+          values.map((v) => [v]),
+        )
+      } finally {
+        await s.close()
+      }
+    })
+
     test.skipIf(ignore)(`${name}: MCP sessions run one statement per call`, async () => {
       assertEquals(
         (await (await session()).execute('select 1 as a; select 2 as b', { rowLimit: 1 })).resultSets.length,
@@ -533,6 +570,11 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   }
 
   if (name === 'postgres') {
+    test.skipIf(ignore)(`${name}: sessions take backslashes in strings as they are`, async () => {
+      const res = await (await session()).execute('show standard_conforming_strings', { rowLimit: 1 })
+      assertEquals(rows(res), [['on']])
+    })
+
     test.skipIf(ignore)(`${name}: cancel without a running statement opens no connection`, async () => {
       const connect = spyOn((await import('pg')).default.Client.prototype, 'connect')
       try {
@@ -921,3 +963,11 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     await shared?.close()
   })
 }
+
+test('oracle: Easy Connect refuses parameters in host and service name', async () => {
+  const driver = await loadDriver('oracle')
+  for (const target of [{ database: 'db?ssl_server_dn_match=false' }, { host: 'db/x' }, { database: 'a b' }]) {
+    const err = await assertRejects(() => driver.connect({ ...testConnections.oracle, ...target }), AppError)
+    assertEquals(err.key, 'invalidConnectString')
+  }
+})
