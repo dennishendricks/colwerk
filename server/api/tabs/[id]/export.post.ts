@@ -21,6 +21,8 @@ export default defineEventHandler(async (event) => {
   }>(event)
   const format = parseFormat(body.format)
   const { path } = body
+  // Any absolute path on purpose: the user picks it in a native dialog. Only the app's own frontend can call this,
+  // through the per-launch session token (server/middleware/security.ts).
   if (typeof path !== 'string' || !isAbsolute(path)) {
     throw createError({ statusCode: 400, message: 'path must be an absolute path' })
   }
