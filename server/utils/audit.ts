@@ -1,5 +1,5 @@
 // Audit log of MCP tool calls in mcp-audit.jsonl: appending, reading, clearing and the retention setting
-import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   type AuditEntry,
@@ -8,6 +8,8 @@ import {
   defaultDataDir,
   parseAuditLog,
   pruneAudit,
+  serializer,
+  writeAtomic,
 } from '#core'
 
 // Tool calls of MCP clients, appended to a JSON Lines file (one entry per line, so a crash cuts at most the last one).
@@ -16,13 +18,7 @@ const file = () => join(defaultDataDir(), 'mcp-audit.jsonl')
 const settingsFile = () => join(defaultDataDir(), 'mcp-audit-settings.json')
 
 // Reads and writes run one after another: several tool calls may finish at the same time.
-let queue: Promise<unknown> = Promise.resolve()
-
-function serialized<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn)
-  queue = run.catch(() => {})
-  return run
-}
+const serialized = serializer()
 
 async function readText(path: string): Promise<string> {
   try {
@@ -42,12 +38,7 @@ async function retention(): Promise<number> {
   }
 }
 
-async function rewrite(entries: AuditEntry[]) {
-  await mkdir(defaultDataDir(), { recursive: true })
-  const tmp = `${file()}.${crypto.randomUUID()}.tmp`
-  await writeFile(tmp, entries.map((e) => `${JSON.stringify(e)}\n`).join(''), { mode: 0o600 })
-  await rename(tmp, file())
-}
+const rewrite = (entries: AuditEntry[]) => writeAtomic(file(), entries.map((e) => `${JSON.stringify(e)}\n`).join(''))
 
 // Old entries are also dropped on the first write of a process, so a log nobody opens does not grow without bound.
 let pruned = false
@@ -78,9 +69,6 @@ export const clearAudit = () => serialized(() => rewrite([]))
 
 export const setAuditRetention = (days: number) =>
   serialized(async () => {
-    await mkdir(defaultDataDir(), { recursive: true })
-    const tmp = `${settingsFile()}.${crypto.randomUUID()}.tmp`
-    await writeFile(tmp, JSON.stringify({ retentionDays: days }), { mode: 0o600 })
-    await rename(tmp, settingsFile())
+    await writeAtomic(settingsFile(), JSON.stringify({ retentionDays: days }))
     await rewrite(pruneAudit(parseAuditLog(await readText(file())), days))
   })

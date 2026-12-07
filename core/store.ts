@@ -1,8 +1,9 @@
 // Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
 import { hkdfSync } from 'node:crypto'
-import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
+import { serializer, writeAtomic } from './atomic-file.ts'
 import { defaultDataDir } from './data-dir.ts'
 import { type Keychain, keychain, KeychainUnavailable } from './keychain.ts'
 import type { ConnectionConfig } from './types.ts'
@@ -47,7 +48,7 @@ async function readKeyFile(file: string): Promise<string | undefined> {
 
 export class ConnectionStore {
   private key?: Promise<CryptoKey>
-  private writing: Promise<unknown> = Promise.resolve()
+  private serialized = serializer()
 
   constructor(
     private dir = defaultDataDir(),
@@ -125,16 +126,10 @@ export class ConnectionStore {
   }
 
   private mutate(fn: (all: StoredConnection[]) => Promise<StoredConnection[]>): Promise<void> {
-    const run = this.writing.then(async () => {
+    return this.serialized(async () => {
       const next = await fn(await this.read())
-      await mkdir(this.dir, { recursive: true })
-      const file = join(this.dir, 'connections.json')
-      const tmp = `${file}.${crypto.randomUUID()}.tmp`
-      await writeFile(tmp, JSON.stringify(next, null, 2), { mode: 0o600 })
-      await rename(tmp, file)
+      await writeAtomic(join(this.dir, 'connections.json'), JSON.stringify(next, null, 2))
     })
-    this.writing = run.catch(() => {})
-    return run
   }
 
   /** HMAC key of the masking method `hash`, derived from the store's key: stable per data directory, never stored. */

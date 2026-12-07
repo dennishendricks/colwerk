@@ -1,19 +1,13 @@
 // Query history in history.json: reading, recording and clearing, one write at a time
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { addToHistory, defaultDataDir, type HistoryEntry } from '#core'
+import { addToHistory, defaultDataDir, type HistoryEntry, serializer, writeAtomic } from '#core'
 
 // Executed tab queries, kept in a file like the workspace (see workspace.post.ts).
 
 let history: HistoryEntry[] | undefined
 // Reads and writes run one after another: several tabs may finish at the same time.
-let queue: Promise<unknown> = Promise.resolve()
-
-function serialized<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn)
-  queue = run.catch(() => {})
-  return run
-}
+const serialized = serializer()
 
 async function load(): Promise<HistoryEntry[]> {
   if (history) return history
@@ -27,12 +21,7 @@ async function load(): Promise<HistoryEntry[]> {
 }
 
 async function save(entries: HistoryEntry[]) {
-  const dir = defaultDataDir()
-  await mkdir(dir, { recursive: true })
-  const file = join(dir, 'history.json')
-  const tmp = `${file}.${crypto.randomUUID()}.tmp`
-  await writeFile(tmp, JSON.stringify(entries), { mode: 0o600 })
-  await rename(tmp, file)
+  await writeAtomic(join(defaultDataDir(), 'history.json'), JSON.stringify(entries))
   history = entries
 }
 

@@ -1,9 +1,10 @@
 // Settings of the settings dialog in `settings.json` in the data directory (see core/settings.ts)
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { defaultDataDir, parseSettings, type Settings } from '#core'
+import { defaultDataDir, parseSettings, serializer, type Settings, writeAtomic } from '#core'
 
 const file = () => join(defaultDataDir(), 'settings.json')
+const serialized = serializer()
 
 export async function getSettings(): Promise<Settings> {
   try {
@@ -18,9 +19,6 @@ export async function getSettings(): Promise<Settings> {
 /** Saves the known settings of `value`, invalid ones replaced by their default; returns what was saved. */
 export async function saveSettings(value: unknown): Promise<Settings> {
   const settings = parseSettings(value)
-  await mkdir(defaultDataDir(), { recursive: true })
-  const tmp = `${file()}.${crypto.randomUUID()}.tmp`
-  await writeFile(tmp, JSON.stringify(settings, null, 2), { mode: 0o600 })
-  await rename(tmp, file())
+  await serialized(() => writeAtomic(file(), JSON.stringify(settings, null, 2)))
   return settings
 }
