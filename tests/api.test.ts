@@ -714,6 +714,13 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       assertStringIncludes(unknown.text, 'Available:')
       const failed = await tool('run-query', { connectionId: saved.id, sql: 'select nope from sales.orders' })
       assertStringIncludes(failed.text, "dialect 'postgres'")
+      // With masking on, database messages are withheld (they may quote values), also in the audit log.
+      const castSql = 'select c::text::int from public.customers c'
+      assertStringIncludes((await tool('run-query', { connectionId: saved.id, sql: castSql })).text, 'whole rows')
+      const leakSql = 'select name::int from public.customers'
+      const leaked = await tool('run-query', { connectionId: saved.id, sql: leakSql })
+      assertStringIncludes(leaked.text, 'error code 22P02')
+      assert(!leaked.text.includes('User '), leaked.text)
 
       // Prompts and resources.
       const { prompts } = (await mcp('prompts/list', {})).body.result
@@ -768,6 +775,7 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       const ran = find((e) => e.tool === 'run-query' && e.status === 'ok')
       assertEquals([ran.rowCount, ran.client], [2, 'test-client 1.0'])
       assertEquals(find((e) => e.sql === 'delete from sales.orders').status, 'error')
+      assert(!find((e) => e.sql === 'select name::int from public.customers').error.includes('User '))
       assertEquals(
         audit.entries.some((e: object) => 'rows' in e),
         false,
