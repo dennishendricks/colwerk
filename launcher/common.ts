@@ -27,18 +27,36 @@ export function appUrl(port: number, token: string): string {
   return `http://127.0.0.1:${port}/#token=${token}`
 }
 
-/** Opens `url` in the default browser; on Windows it passes through `cmd`, so it must not contain `&`, `^` etc. */
+// Like Jupyter: the browser opens a file (mode 0600) that redirects to the URL, so the token never appears in the
+// arguments of a process, which every user of the machine can see.
+const openFile = () => join(defaultDataDir(), 'open.html')
+
+/** Opens `url` in the default browser; on Windows it passes through `cmd`, so the path must not contain `&`, `^` etc. */
 export function openInBrowser(url: string): void {
+  const file = openFile()
+  mkdirSync(defaultDataDir(), { recursive: true })
+  // Removed first: `mode` only applies to a new file.
+  rmSync(file, { force: true })
+  writeFileSync(
+    file,
+    `<!DOCTYPE html><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">Open Colwerk</a>\n`,
+    { mode: 0o600 },
+  )
   const [cmd, ...args] =
     process.platform === 'darwin'
-      ? ['open', url]
+      ? ['open', file]
       : process.platform === 'win32'
-        ? ['cmd', '/c', 'start', '', url]
-        : ['xdg-open', url]
+        ? ['cmd', '/c', 'start', '', file]
+        : ['xdg-open', file]
   // No browser opener available (e.g. headless server): the printed URL is enough.
   spawn(cmd!, args, { stdio: 'ignore', detached: true, windowsHide: true, env: childEnv() })
     .on('error', () => {})
     .unref()
+}
+
+/** Removes the file of `openInBrowser`, which holds the token. */
+export function removeOpenFile(): void {
+  rmSync(openFile(), { force: true })
 }
 
 // `instance.json` in the data directory tells the MCP bridge (`colwerk-server mcp`) the port of the running

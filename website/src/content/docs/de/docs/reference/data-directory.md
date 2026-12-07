@@ -24,6 +24,7 @@ sidebar:
 | `tours.json`              | Welche [Tutorials](/de/docs/start/first-steps/#tutorials) du abgeschlossen oder abgebrochen hast. |
 | `mcp-audit.jsonl`         | Das [MCP-Protokoll](/de/docs/mcp/audit-log/); `mcp-audit-settings.json` seine Aufbewahrung.       |
 | `instance.json`           | Port der laufenden App, für die MCP-Brücke; wird beim Beenden entfernt.                           |
+| `open.html`               | Nur ohne Desktop-App: öffnet die App mit ihrem Token im Browser; wird beim Beenden entfernt.      |
 | `drivers/`                | Die Bibliothek von DuckDB, beim ersten Start einer Version aus der App entpackt.                  |
 | `logs/`                   | Logs der Desktop-App (je 5 MB, die letzten drei bleiben erhalten).                                |
 | `secret.key`, `mcp-token` | Nur ohne nutzbaren Schlüsselbund: der Schlüssel für die Verschlüsselung und das MCP-Token.        |

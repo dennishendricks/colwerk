@@ -8,7 +8,7 @@ import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import process from 'node:process'
 import { mcpToken } from '../core/mcp-token.ts'
-import { appUrl, createToken, onExit, openInBrowser, removeInstance, writeInstance } from './common.ts'
+import { appUrl, createToken, onExit, openInBrowser, removeInstance, removeOpenFile, writeInstance } from './common.ts'
 import { duckdbGlobals } from './native.ts'
 
 if (process.argv[2] === 'mcp') {
@@ -51,7 +51,10 @@ mcpToken({ create: true }).then(
   (e) => console.error(`MCP not available: ${(e as Error).message}`),
 )
 writeInstance(port)
-onExit(() => removeInstance(port))
+onExit(() => {
+  removeInstance(port)
+  if (!desktop) removeOpenFile()
+})
 
 const url = appUrl(port, token)
 console.log(`\n  Colwerk: ${url}\n`)

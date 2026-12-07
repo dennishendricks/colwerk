@@ -21,7 +21,8 @@ Colwerk selbst verbindet sich nur mit:
 Colwerk besteht aus einem Fenster und einem lokalen Server, der mit den Datenbanken spricht. Der Server:
 
 - lauscht nur auf `127.0.0.1`, auf einem zufälligen Port;
-- verlangt bei jeder API-Anfrage ein zufälliges Token, das bei jedem Start neu erzeugt wird;
+- verlangt bei jeder API-Anfrage ein zufälliges Token, das bei jedem Start neu erzeugt wird; das Token steht weder in
+  den Argumenten eines Prozesses noch in der Umgebung der Programme, die Colwerk startet;
 - lehnt Anfragen mit fremdem `Host`- oder `Origin`-Header ab, gegen DNS-Rebinding und Anfragen von Websites;
 - liefert seine Seite mit einer strengen Content Security Policy aus.
 
