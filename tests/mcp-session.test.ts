@@ -14,7 +14,8 @@ test('mcp session: only an MCP login for a supported auth gives MCP its own sess
   assertEquals(ownMcpSessions(duck), true)
   assertEquals(ownMcpSessions({ ...duck, mcpExternalAccess: true }), false)
   assertEquals(ownMcpSessions({ ...duck, dialect: 'sqlite' }), false)
-  assertEquals(ownMcpSessions({ ...duck, dialect: 'delta' }), false)
+  assertEquals(ownMcpSessions({ ...duck, dialect: 'delta' }), true)
+  assertEquals(ownMcpSessions({ ...duck, dialect: 'iceberg' }), false)
 })
 
 test('mcp session: the MCP login replaces user and password and never falls back to the main one', () => {
@@ -22,13 +23,14 @@ test('mcp session: the MCP login replaces user and password and never falls back
   assertEquals([config.user, config.password], ['reader', 'reader-secret'])
   const empty = mcpConfig({ ...pg, mcpLogin: true, mcpUser: 'reader' })
   assertEquals([empty.user, empty.password], ['reader', undefined])
-  assertEquals(mcpConfig(pg), pg)
+  assertEquals(mcpConfig(pg), { ...pg, singleStatements: true })
   const entra = mcpConfig({ ...pg, ...mcp, auth: 'entra-default' })
   assertEquals([entra.user, entra.password], ['main', 'main-secret'])
 })
 
-test('mcp session: only DuckDB without the opt-in is sandboxed', () => {
+test('mcp session: only DuckDB, Delta and files without the opt-in are sandboxed', () => {
   assertEquals(mcpConfig(duck).mcpSandbox, true)
+  assertEquals(mcpConfig({ ...duck, dialect: 'files' }).mcpSandbox, true)
   assertEquals(mcpConfig({ ...duck, mcpExternalAccess: true }).mcpSandbox, undefined)
   assertEquals(mcpConfig(pg).mcpSandbox, undefined)
 })

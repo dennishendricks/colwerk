@@ -42,11 +42,12 @@
 - `history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most the limit of the settings
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
-- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./mcp-session.ts, ./mcp-limits.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
 - `introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
 - `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
 - `login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
 - `masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
+- `mcp-limits.ts`: Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
 - `mcp-session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
 - `mcp-token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
 - `mssql-address.ts`: SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's separate fields
@@ -67,6 +68,6 @@
 - `table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
 - `text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
-- `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **23 KB: grep, then read in parts**
+- `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **24 KB: grep, then read in parts**
 - `values.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells
 - `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **22 KB: grep, then read in parts**

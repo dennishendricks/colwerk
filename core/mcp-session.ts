@@ -2,7 +2,7 @@
 import { engines } from '../engines/index.ts'
 import { type ConnectionConfig, mcpLoginAuths } from './types.ts'
 
-// MCP clients may log in differently and, on engines with `mcpSandbox` (DuckDB), run sandboxed; their sessions then have a workbench id of their own.
+// MCP clients may log in differently and, on engines with `mcpSandbox` (DuckDB, Delta, files), run sandboxed; their sessions then have a workbench id of their own.
 type McpSettings = Pick<ConnectionConfig, 'dialect' | 'auth' | 'mcpLogin' | 'mcpExternalAccess'>
 
 const usesMcpLogin = (c: McpSettings) => !!c.mcpLogin && mcpLoginAuths.includes(c.auth ?? 'password')
@@ -18,5 +18,6 @@ export function mcpConfig(c: ConnectionConfig): ConnectionConfig {
     // Without the reference, the workbench would resolve the main login's secret into `password` (core/secrets.ts).
     ...(usesMcpLogin(c) && { user: c.mcpUser, password: c.mcpPassword, passwordRef: undefined }),
     ...(sandboxed(c) && { mcpSandbox: true }),
+    singleStatements: true,
   }
 }

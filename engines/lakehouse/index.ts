@@ -11,7 +11,7 @@ const lakehouse = (
   label: string,
   auths: ConnectionAuth[],
   capabilities: Pick<DriverCapabilities, 'supportsSchemas' | 'supportsNetwork' | 'supportsDatabases'> &
-    Partial<Pick<DriverCapabilities, 'saveToDuckdb'>>,
+    Partial<Pick<DriverCapabilities, 'saveToDuckdb' | 'mcpSandbox'>>,
   form: ConnectionForm,
 ) =>
   defineEngine({
@@ -38,8 +38,8 @@ export const delta = lakehouse(
   'delta',
   'Delta Lake (folder)',
   [],
-  { supportsSchemas: false, supportsNetwork: false, supportsDatabases: false },
-  { target: 'folder' },
+  { supportsSchemas: false, supportsNetwork: false, supportsDatabases: false, mcpSandbox: true },
+  { target: 'folder', options: ['mcpExternalAccess'] },
 )
 // Databases are the catalogs of the metastore, attached on selection.
 export const unity = lakehouse(
@@ -71,6 +71,6 @@ export const files = lakehouse(
   'files',
   'Files (DuckDB)',
   ['none', 's3', 'gcs', 'token'],
-  { supportsSchemas: true, supportsNetwork: false, supportsDatabases: false, saveToDuckdb: true },
-  { target: 'sources', options: ['region'] },
+  { supportsSchemas: true, supportsNetwork: false, supportsDatabases: false, saveToDuckdb: true, mcpSandbox: true },
+  { target: 'sources', options: ['region', 'mcpExternalAccess'] },
 )

@@ -88,7 +88,9 @@ It cannot:
 
 A typical session: you ask a question, the assistant explores the schema, tries a few queries and finally hands over
 its query with `open-query`. [Example prompts](/docs/mcp/prompts/) show what to ask. The query opens in a new tab with the assistant's explanation as a SQL comment above it,
-and is not run.
+and is not run. The tab is marked with a sparkles icon until you run it. If the query may change data or structures,
+**Run** first asks "Run writing statement?", even on connections that do not
+[confirm writing statements](/docs/editor/safety/#confirm-writing-statements).
 
 ## How queries are protected
 
@@ -100,7 +102,8 @@ Every query of an assistant goes through three layers:
    that is rolled back afterwards (PostgreSQL `BEGIN READ ONLY`, MySQL `START TRANSACTION READ ONLY`, SQLite
    `query_only`, ClickHouse `readonly = 2`, Oracle and SAP HANA `SET TRANSACTION READ ONLY`, SQL Server and DuckDB a transaction that is rolled back).
 3. **Limits.** A statement timeout of 30 seconds and a row limit: `run-query` returns at most 1000 rows (default 100),
-   `sample-rows` at most 50 (default 10).
+   `sample-rows` at most 50 (default 10). Cells longer than 100,000 characters are cut, and an answer stops after
+   about 1 MB of rows, with a note for the assistant.
 
 Assistants never start a Microsoft Entra sign-in; they can only use a sign-in that is still valid. A connection you
 disconnected stays disconnected for them too.
@@ -118,6 +121,11 @@ open **More options** and turn on **Separate login for AI assistants (MCP)**, th
 Assistants then always use this login, never the main one, in sessions of their own. This works for password, Windows
 and token logins; Entra and OAuth logins have no separate MCP login.
 
+On PostgreSQL and Oracle a login of its own is the only reliable protection against functions with side effects. A
+`SELECT` can call `dblink_exec` or `pg_read_file` (PostgreSQL), `UTL_HTTP` or a function with
+`PRAGMA AUTONOMOUS_TRANSACTION` (Oracle); the text check cannot see what a function does, and a read-only transaction
+does not stop all of them. Grant the MCP login `SELECT` on the tables the assistant needs and nothing else.
+
 ### DuckDB files
 
 By default an assistant opens a DuckDB database file read-only, in a DuckDB instance of its own that cannot read files,
@@ -128,7 +136,10 @@ If the assistant needs the files and URLs the database refers to, turn on **Let 
 URLs** under More options in the connection. Its queries then run in the editor's DuckDB instance, still inside a transaction that is
 rolled back.
 
-Lakehouse and files connections always need file and network access; assistants query them like the editor does.
+Delta and files connections are protected the same way: an assistant's queries run in a DuckDB instance of their own
+that reads only the connection's folder or sources (for a source with wildcards, everything below the folder before the
+first wildcard), no other files, URLs or extensions. The same switch turns this off. Iceberg, Unity Catalog and OneLake
+connections need network access to their catalog; assistants query them like the editor does.
 
 ## Prompt injection
 

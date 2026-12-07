@@ -39,6 +39,14 @@ export interface SplitRules {
   slashLines?: boolean
   /** `;` is optional, so blank lines separate statements too (statement under the cursor). */
   optionalSemicolons?: boolean
+  // Comments starting with `/*!` or `/*M!` are code the server runs.
+  /** Executable comments (see above): code, not comments. */
+  executableComments?: boolean
+  /**
+   * Words that start a statement, for dialects where `;` is optional: a second one at the top level of a statement
+   * starts another one (`select 1 commit`), so read-only checks refuse it.
+   */
+  statementKeywords?: RegExp
   /** Phrases that read like writes but only name columns or pick an algorithm; removed before read-only checks. */
   readOnlyNoise?: RegExp
 }

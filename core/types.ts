@@ -157,10 +157,12 @@ export interface ConnectionConfig {
   mcpUser?: string
   /** Password or token of the MCP login; stored like `password`. */
   mcpPassword?: string
-  /** DuckDB: MCP queries run in the editor's database instance and may read files and URLs; off = in a sandbox (see mcpSandbox). */
+  /** DuckDB, Delta and files: MCP queries run in the editor's database instance and may read files and URLs; off = in a sandbox (see mcpSandbox). */
   mcpExternalAccess?: boolean
-  /** Set for sessions of MCP clients only (core/mcp-session.ts), never stored: DuckDB opens the database in an instance of its own, read-only and without access to files and URLs. */
+  /** Set for sessions of MCP clients only (core/mcp-session.ts), never stored: DuckDB opens the database in an instance of its own, read-only and without access to files and URLs; Delta and files only to their own files. */
   mcpSandbox?: boolean
+  /** Set for sessions of MCP clients only (core/mcp-session.ts), never stored: the driver refuses several statements in one call where it can (MySQL). */
+  singleStatements?: boolean
   /** Stop UPDATE and DELETE without WHERE and TRUNCATE before running them (UI only); undefined = as `confirmWrites`. */
   requireWhere?: boolean
   /** Mask PII columns in the answers of MCP tools and refuse queries naming them (core/masking.ts); undefined = on. */
@@ -198,7 +200,7 @@ export interface DriverCapabilities {
   saveToDuckdb: boolean
   /** Every database is listed as a schema of the connection (MySQL). */
   databasesAsSchemas: boolean
-  /** MCP clients get a sandboxed session unless the connection allows external access (DuckDB). */
+  /** MCP clients get a sandboxed session unless the connection allows external access (DuckDB, Delta, files). */
   mcpSandbox: boolean
   /** A read-only connection already restricts the session, so the MCP read-only guard is not set again (ClickHouse). */
   readOnlySession: boolean

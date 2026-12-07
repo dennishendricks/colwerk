@@ -8,6 +8,7 @@ import {
   drivers,
   engines,
   isSelectStatement,
+  limitRows,
   type MaskOptions,
   maskMethodOf,
   maskViolation,
@@ -206,7 +207,9 @@ export async function guarded<T>(
   const tabId = `mcp:${crypto.randomUUID()}`
   try {
     return await dbCall(async () => {
-      const id = sessionId(connection)
+      // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
+      sessionId(connection)
+      const id = `mcp:${connection.id}`
       // On read-only connections the session setting may already protect; setting it again may be refused.
       if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
         await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
@@ -228,13 +231,30 @@ export async function guarded<T>(
 
 /**
  * Runs one SELECT/WITH statement (see checkRead) in a session of its own, closed afterwards. Masked columns of the
- * result are replaced; `source` is the table a generated statement reads (sample-rows).
+ * result are replaced; `source` is the table a generated statement reads (sample-rows). Long cells are cut, and rows
+ * past the size limit of an answer left out (`sizeLimited`, core/mcp-limits.ts).
  */
 export async function readQuery(
   connection: ConnectionSummary,
   sql: string,
   rowLimit: number,
   options: { source?: MaskOptions['source']; database?: string } = {},
+): Promise<QueryResult & { sizeLimited?: boolean }> {
+  const masked = await maskedQuery(connection, sql, rowLimit, options)
+  let sizeLimited = false
+  const resultSets = masked.resultSets.map((set) => {
+    const { rows, dropped } = limitRows(set.rows)
+    sizeLimited ||= dropped
+    return { ...set, rows, truncated: set.truncated || dropped }
+  })
+  return { ...masked, resultSets, sizeLimited }
+}
+
+async function maskedQuery(
+  connection: ConnectionSummary,
+  sql: string,
+  rowLimit: number,
+  options: { source?: MaskOptions['source']; database?: string },
 ): Promise<QueryResult> {
   const masking = await checkRead(connection, sql, options.source)
   const result = await guarded(connection, options.database, (tabId, id) =>

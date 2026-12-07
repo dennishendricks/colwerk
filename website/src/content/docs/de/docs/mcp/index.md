@@ -93,7 +93,9 @@ Er kann nicht:
 Eine typische Sitzung: Du stellst eine Frage, der Assistent erkundet das Schema, probiert ein paar Abfragen aus und
 übergibt schließlich seine Abfrage mit `open-query`. [Beispiel-Prompts](/de/docs/mcp/prompts/) zeigen, was du fragen
 kannst. Die Abfrage öffnet sich in einem neuen Tab, mit der Erklärung des Assistenten als SQL-Kommentar darüber, und
-wird nicht ausgeführt.
+wird nicht ausgeführt. Bis du sie ausführst, trägt der Tab ein Funkel-Symbol. Kann die Abfrage Daten oder Strukturen
+ändern, fragt **Ausführen** zuerst „Schreibende Anweisung ausführen?“, auch bei Verbindungen, die
+[schreibende Anweisungen nicht bestätigen](/de/docs/editor/safety/#schreibende-anweisungen-bestätigen).
 
 ## Wie Abfragen geschützt sind
 
@@ -106,7 +108,8 @@ Jede Abfrage eines Assistenten durchläuft drei Ebenen:
    SQLite `query_only`, ClickHouse `readonly = 2`, Oracle und SAP HANA `SET TRANSACTION READ ONLY`, SQL Server und
    DuckDB eine Transaktion, die zurückgerollt wird).
 3. **Limits.** Ein Timeout von 30 Sekunden pro Anweisung und ein Zeilenlimit: `run-query` liefert höchstens 1000 Zeilen
-   (Standard 100), `sample-rows` höchstens 50 (Standard 10).
+   (Standard 100), `sample-rows` höchstens 50 (Standard 10). Zellen mit mehr als 100.000 Zeichen werden gekürzt, und
+   eine Antwort endet nach etwa 1 MB an Zeilen, mit einem Hinweis für den Assistenten.
 
 Assistenten starten nie eine Anmeldung bei Microsoft Entra; sie können nur eine Anmeldung nutzen, die noch gültig ist.
 Eine Verbindung, die du getrennt hast, bleibt auch für sie getrennt.
@@ -125,6 +128,12 @@ MCP-Benutzer und das Passwort (oder Token) ein. Assistenten nutzen dann immer di
 und zwar in eigenen Sitzungen. Das funktioniert für Anmeldungen mit Passwort, Windows und Token; Anmeldungen über
 Entra und OAuth haben keine eigene MCP-Anmeldung.
 
+Bei PostgreSQL und Oracle ist eine eigene Anmeldung der einzige verlässliche Schutz vor Funktionen mit Nebenwirkungen.
+Ein `SELECT` kann `dblink_exec` oder `pg_read_file` (PostgreSQL), `UTL_HTTP` oder eine Funktion mit
+`PRAGMA AUTONOMOUS_TRANSACTION` (Oracle) aufrufen; die Textprüfung sieht nicht, was eine Funktion tut, und eine lesende
+Transaktion hält nicht alle davon auf. Gib der MCP-Anmeldung `SELECT` auf die Tabellen, die der Assistent braucht, und
+sonst nichts.
+
 ### DuckDB-Dateien
 
 Standardmäßig öffnet ein Assistent eine DuckDB-Datenbankdatei schreibgeschützt, in einer eigenen DuckDB-Instanz, die
@@ -136,8 +145,11 @@ Braucht der Assistent die Dateien und URLs, auf die die Datenbank verweist, scha
 Verbindung **KI-Assistenten (MCP) Dateien und URLs lesen lassen** ein. Seine Abfragen laufen dann in der
 DuckDB-Instanz des Editors, weiterhin in einer Transaktion, die zurückgerollt wird.
 
-Lakehouse- und Datei-Verbindungen brauchen immer Zugriff auf Dateien und Netzwerk; Assistenten fragen sie genauso ab
-wie der Editor.
+Delta- und Datei-Verbindungen sind genauso geschützt: Die Abfragen eines Assistenten laufen in einer eigenen
+DuckDB-Instanz, die nur den Ordner oder die Quellen der Verbindung liest (bei einer Quelle mit Platzhaltern alles
+unterhalb des Ordners vor dem ersten Platzhalter), aber keine anderen Dateien, URLs oder Erweiterungen. Derselbe
+Schalter hebt das auf. Iceberg-, Unity-Catalog- und OneLake-Verbindungen brauchen Netzwerkzugriff auf ihren Katalog;
+Assistenten fragen sie genauso ab wie der Editor.
 
 ## Prompt Injection
 

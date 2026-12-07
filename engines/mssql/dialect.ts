@@ -13,6 +13,9 @@ export const mssqlSql: SqlDialect = {
     brackets: true,
     goBatches: true,
     optionalSemicolons: true,
+    // Reserved words; a SELECT after `union`, `all`, `except` or `intersect` continues the query.
+    statementKeywords:
+      /^(select|insert|update|delete|merge|truncate|drop|create|alter|set|exec|execute|declare|waitfor|commit|rollback|begin|save|kill|grant|revoke|deny|backup|restore|use|print|dbcc|bulk|raiserror|throw|if|while|return|goto|shutdown|reconfigure|checkpoint|revert|setuser)$/,
     // The body runs to the end of the batch (`GO`).
     routine: /^(create(\s+or\s+alter)?|alter)\s+(proc|procedure|function|trigger|view)\b/,
     routineToBatchEnd: true,

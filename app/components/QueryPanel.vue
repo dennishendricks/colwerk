@@ -478,6 +478,7 @@ const status = computed(() => {
       v-model:pending="pending"
       v-model:plan-warning="planWarning"
       :connection="connection?.name"
+      :mcp="tab.mcp"
       :running="tab.running"
       :dry-run="pendingDryRun"
       :can-dry-run="canDryRun && !!pending && isDml(pending.sql)"

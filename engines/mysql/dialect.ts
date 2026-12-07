@@ -22,6 +22,7 @@ export const mysqlSql: SqlDialect = {
   split: {
     backslashEscapes: true,
     hashComments: true,
+    executableComments: true,
     dashCommentNeedsSpace: true,
     backticks: 'plain',
     doubleQuotedStrings: true,
