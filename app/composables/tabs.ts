@@ -55,6 +55,8 @@ export interface QueryTab {
   errorAt?: number
   /** Transaction left open in the tab's session by the last execute (unset when none or unknown). */
   transaction?: 'open' | 'failed'
+  /** Opened by an MCP client (tool open-query) and not run yet: marked, and a write asks before it runs. */
+  mcp?: boolean
 }
 
 // Explicit type: unwrapping the recursive CellValue type would be "excessively deep".
@@ -69,7 +71,7 @@ let tabCounter = 0
 // Editor content and settings of the open tabs are saved on the server per window (results are not).
 type SavedTab = Pick<
   QueryTab,
-  'id' | 'title' | 'connectionId' | 'database' | 'sql' | 'path' | 'rowLimit' | 'timeout' | 'variables'
+  'id' | 'title' | 'connectionId' | 'database' | 'sql' | 'path' | 'rowLimit' | 'timeout' | 'variables' | 'mcp'
 >
 interface SavedWorkspace {
   tabs: SavedTab[]
@@ -79,7 +81,7 @@ interface SavedWorkspace {
 export type ReturnedTab = SavedTab & Pick<QueryTab, 'transaction'>
 const returned = (tab: QueryTab): ReturnedTab => ({ ...saved(tab), transaction: tab.transaction })
 
-const saved = ({ id, title, connectionId, database, sql, path, rowLimit, timeout, variables }: QueryTab): SavedTab => ({
+const saved = ({
   id,
   title,
   connectionId,
@@ -89,6 +91,18 @@ const saved = ({ id, title, connectionId, database, sql, path, rowLimit, timeout
   rowLimit,
   timeout,
   variables,
+  mcp,
+}: QueryTab): SavedTab => ({
+  id,
+  title,
+  connectionId,
+  database,
+  sql,
+  path,
+  rowLimit,
+  timeout,
+  variables,
+  mcp,
 })
 
 const saveWorkspace = (window: string, workspace: SavedWorkspace) =>

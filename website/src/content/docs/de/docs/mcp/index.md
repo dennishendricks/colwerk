@@ -93,7 +93,9 @@ Er kann nicht:
 Eine typische Sitzung: Du stellst eine Frage, der Assistent erkundet das Schema, probiert ein paar Abfragen aus und
 übergibt schließlich seine Abfrage mit `open-query`. [Beispiel-Prompts](/de/docs/mcp/prompts/) zeigen, was du fragen
 kannst. Die Abfrage öffnet sich in einem neuen Tab, mit der Erklärung des Assistenten als SQL-Kommentar darüber, und
-wird nicht ausgeführt.
+wird nicht ausgeführt. Bis du sie ausführst, trägt der Tab ein Funkel-Symbol. Kann die Abfrage Daten oder Strukturen
+ändern, fragt **Ausführen** zuerst „Schreibende Anweisung ausführen?“, auch bei Verbindungen, die
+[schreibende Anweisungen nicht bestätigen](/de/docs/editor/safety/#schreibende-anweisungen-bestätigen).
 
 ## Wie Abfragen geschützt sind
 

@@ -109,7 +109,8 @@
     "failed": "Exporting diagnostics failed"
   },
   "tabs": {
-    "untitled": "Query {n}"
+    "untitled": "Query {n}",
+    "mcp": "Opened by an MCP client: a writing statement asks before it runs"
   },
   "update": {
     "upToDate": "Colwerk is up to date",
@@ -558,6 +559,7 @@
     "saveAs": "Save as …",
     "confirmWriteTitle": "Run writing statement?",
     "confirmWriteDescription": "The query may change data or structures in “{connection}”.",
+    "confirmMcpWriteDescription": "An MCP client opened this query. It may change data or structures in “{connection}”.",
     "readOnlyHint": "Writing statements are refused",
     "unfilteredTitle": "Change every row?",
     "unfilteredDescription": "These statements have no WHERE clause and change every row of their table in “{connection}”.",

@@ -88,7 +88,9 @@ It cannot:
 
 A typical session: you ask a question, the assistant explores the schema, tries a few queries and finally hands over
 its query with `open-query`. [Example prompts](/docs/mcp/prompts/) show what to ask. The query opens in a new tab with the assistant's explanation as a SQL comment above it,
-and is not run.
+and is not run. The tab is marked with a sparkles icon until you run it. If the query may change data or structures,
+**Run** first asks "Run writing statement?", even on connections that do not
+[confirm writing statements](/docs/editor/safety/#confirm-writing-statements).
 
 ## How queries are protected
 
