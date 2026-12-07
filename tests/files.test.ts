@@ -2,7 +2,7 @@
 // and https need DuckDB's excel and httpfs extensions and are skipped when they cannot be installed. S3 and GCS
 // need cloud accounts and are not tested here (their secrets are checked as SQL), like Unity and OneLake.
 import { afterAll, beforeAll, test } from 'bun:test'
-import { rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
 import { addFileSources, fileSecrets, viewNames } from '../engines/lakehouse/driver.ts'
@@ -10,7 +10,7 @@ import { saveToDuckdb } from '../core/duckdb-save.ts'
 import { driverStatus, loadDriver } from '../core/registry.ts'
 import { AppError, type ConnectionConfig, DbError, type Session } from '../core/types.ts'
 import { Workbench } from '../core/workbench.ts'
-import { assert, assertEquals } from './assert.ts'
+import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { tempDir } from './helpers.ts'
 
 let dir: string
@@ -88,6 +88,35 @@ test('files: every source is a view, and the views can be joined', async () => {
     assertEquals(await rows(s, 'select count(*) from events_2'), [['3']])
   } finally {
     await s.close()
+  }
+})
+
+test('files: MCP sandbox reads the sources only, in an instance of its own', async () => {
+  const logs = join(dir, 'logs')
+  await mkdir(logs, { recursive: true })
+  await writeFile(join(logs, 'a.ndjson'), '{"kind":"a"}\n')
+  const config: ConnectionConfig = {
+    id: 'files-sandbox',
+    name: 'files',
+    dialect: 'files',
+    sources: [orders, join(logs, '*.ndjson')],
+  }
+  const driver = await loadDriver('files')
+  const editor = await driver.connect(config)
+  const s = await driver.connect({ ...config, mcpSandbox: true })
+  // A second session finds the instance locked and skips the setup.
+  const second = await driver.connect({ ...config, mcpSandbox: true })
+  try {
+    assertEquals(await rows(s, 'select count(*) from orders'), [['3']])
+    assertEquals(await rows(second, 'select count(*) from t_'), [['1']])
+    for (const sql of [`select * from read_text('${customers}')`, `select * from read_text('/etc/hosts')`]) {
+      const e = await assertRejects(() => rows(s, sql))
+      assertMatch(e.message, /disabled by configuration/)
+    }
+    await assertRejects(() => rows(s, 'set enable_external_access = true'))
+    assertEquals((await rows(editor, `select count(*) from read_text('${customers}')`)).length, 1)
+  } finally {
+    await Promise.all([editor.close(), s.close(), second.close()])
   }
 })
 
@@ -189,6 +218,13 @@ test.skipIf(!extensions)('files: https sources with a bearer token', async () =>
       assertEquals(await rows(s, 'select a, b from data'), [['1', '2']])
     } finally {
       await s.close()
+    }
+    const sandboxed = await (await loadDriver('files')).connect({ ...config, mcpSandbox: true })
+    try {
+      assertEquals(await rows(sandboxed, 'select a, b from data'), [['1', '2']])
+      await assertRejects(() => rows(sandboxed, `select * from read_text('http://127.0.0.1:${server.port}/other.csv')`))
+    } finally {
+      await sandboxed.close()
     }
     const denied = await addFileSources({ ...config, id: 'files-http-denied', password: 'wrong', sources: [] }, [url])
     assertEquals(denied.added, [])

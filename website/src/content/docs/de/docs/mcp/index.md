@@ -127,6 +127,12 @@ MCP-Benutzer und das Passwort (oder Token) ein. Assistenten nutzen dann immer di
 und zwar in eigenen Sitzungen. Das funktioniert für Anmeldungen mit Passwort, Windows und Token; Anmeldungen über
 Entra und OAuth haben keine eigene MCP-Anmeldung.
 
+Bei PostgreSQL und Oracle ist eine eigene Anmeldung der einzige verlässliche Schutz vor Funktionen mit Nebenwirkungen.
+Ein `SELECT` kann `dblink_exec` oder `pg_read_file` (PostgreSQL), `UTL_HTTP` oder eine Funktion mit
+`PRAGMA AUTONOMOUS_TRANSACTION` (Oracle) aufrufen; die Textprüfung sieht nicht, was eine Funktion tut, und eine lesende
+Transaktion hält nicht alle davon auf. Gib der MCP-Anmeldung `SELECT` auf die Tabellen, die der Assistent braucht, und
+sonst nichts.
+
 ### DuckDB-Dateien
 
 Standardmäßig öffnet ein Assistent eine DuckDB-Datenbankdatei schreibgeschützt, in einer eigenen DuckDB-Instanz, die
@@ -138,8 +144,11 @@ Braucht der Assistent die Dateien und URLs, auf die die Datenbank verweist, scha
 Verbindung **KI-Assistenten (MCP) Dateien und URLs lesen lassen** ein. Seine Abfragen laufen dann in der
 DuckDB-Instanz des Editors, weiterhin in einer Transaktion, die zurückgerollt wird.
 
-Lakehouse- und Datei-Verbindungen brauchen immer Zugriff auf Dateien und Netzwerk; Assistenten fragen sie genauso ab
-wie der Editor.
+Delta- und Datei-Verbindungen sind genauso geschützt: Die Abfragen eines Assistenten laufen in einer eigenen
+DuckDB-Instanz, die nur den Ordner oder die Quellen der Verbindung liest (bei einer Quelle mit Platzhaltern alles
+unterhalb des Ordners vor dem ersten Platzhalter), aber keine anderen Dateien, URLs oder Erweiterungen. Derselbe
+Schalter hebt das auf. Iceberg-, Unity-Catalog- und OneLake-Verbindungen brauchen Netzwerkzugriff auf ihren Katalog;
+Assistenten fragen sie genauso ab wie der Editor.
 
 ## Prompt Injection
 

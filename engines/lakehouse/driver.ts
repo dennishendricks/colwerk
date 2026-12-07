@@ -61,6 +61,8 @@ interface Lake {
   views?: boolean
   /** Databases to switch between (supportsDatabases). */
   databases?(): Promise<DatabaseInfo[]>
+  /** The only files MCP sessions may read (mcpSandbox): folders (also URL prefixes) and single files or URLs. */
+  sandbox?: { directories: string[]; paths: string[] }
 }
 
 function wrap(e: unknown): DbError {
@@ -101,6 +103,7 @@ function delta(c: ConnectionConfig): Lake {
   const isTable = (dir: string) => existsSync(join(dir, '_delta_log'))
   return {
     setup: async () => [],
+    sandbox: { directories: [root], paths: [] },
     async tables() {
       if (isTable(root))
         return [{ schema: 'main', name: basename(root), location: root, scan: `delta_scan(${lit(root)})` }]
@@ -284,6 +287,14 @@ function files(c: ConnectionConfig): Lake {
       ]),
     ],
     setup: async () => fileSecrets(c),
+    // A source with wildcards may read any file below the folder before its first wildcard.
+    sandbox: {
+      directories: known.flatMap((s) => {
+        const wildcard = s.source.search(/[*?[{]/)
+        return wildcard === -1 ? [] : [s.source.slice(0, s.source.lastIndexOf('/', wildcard) + 1)]
+      }),
+      paths: known.flatMap((s) => (/[*?[{]/.test(s.source) ? [] : [s.source])),
+    },
     async tables() {
       const names = viewNames(known.map((s) => s.source))
       return known.map((s, i) => ({
@@ -372,6 +383,30 @@ class LakehouseSession extends DuckDBSession {
     return Number(row?.n) > 0
   }
 
+  /** Whether the instance is already sandboxed (see `lockSandbox`); its setup then cannot run again. */
+  async locked(): Promise<boolean> {
+    const [row] = await this.rows<{ locked: boolean }>(`select current_setting('lock_configuration') as locked`)
+    if (row?.locked) this.applied = (await this.lake.setup()).join(';\n')
+    return !!row?.locked
+  }
+
+  /**
+   * Restricts the instance, once set up, to the files of `lake.sandbox`: no other files, URLs or extensions, and no
+   * statement can switch it back.
+   */
+  async lockSandbox(): Promise<void> {
+    const list = (values: string[]) => `[${values.map(lit).join(', ')}]`
+    const { directories, paths } = this.lake.sandbox ?? { directories: [], paths: [] }
+    for (const sql of [
+      `set allowed_directories = ${list(directories)}`,
+      `set allowed_paths = ${list(paths)}`,
+      'set enable_external_access = false',
+      'set lock_configuration = true',
+    ]) {
+      await this.rows(sql)
+    }
+  }
+
   override async execute(sql: string, options: { rowLimit: number }): Promise<QueryResult> {
     await this.prepare().catch((e) => Promise.reject(wrap(e)))
     return super.execute(sql, options)
@@ -421,17 +456,19 @@ export function lakehouseDriver(dialect: LakehouseDialect): Driver {
   return {
     async connect(config) {
       // One in-memory database per connection and database, shared by its sessions: views and secrets are set up
-      // once; a session closing last drops it.
-      const conn = await connect(lakePath(config), false, false)
+      // once; a session closing last drops it. Sandboxed MCP sessions have one of their own.
+      const conn = await connect(lakePath(config) + (config.mcpSandbox ? ':mcp' : ''), false, false)
       const lake = LAKES[dialect](config)
       const session = new LakehouseSession(conn, lake)
       try {
+        if (config.mcpSandbox && (await session.locked())) return session
         await loadExtensions(conn, EXTENSIONS[dialect])
         for (const name of lake.extensions?.() ?? []) {
           await loadExtensions(conn, [name]).catch((e) => console.warn((e as Error).message))
         }
         await session.prepare()
         if (!(await session.discovered())) await session.discover()
+        if (config.mcpSandbox) await session.lockSandbox()
         return session
       } catch (e) {
         await session.close()

@@ -120,6 +120,11 @@ open **More options** and turn on **Separate login for AI assistants (MCP)**, th
 Assistants then always use this login, never the main one, in sessions of their own. This works for password, Windows
 and token logins; Entra and OAuth logins have no separate MCP login.
 
+On PostgreSQL and Oracle a login of its own is the only reliable protection against functions with side effects. A
+`SELECT` can call `dblink_exec` or `pg_read_file` (PostgreSQL), `UTL_HTTP` or a function with
+`PRAGMA AUTONOMOUS_TRANSACTION` (Oracle); the text check cannot see what a function does, and a read-only transaction
+does not stop all of them. Grant the MCP login `SELECT` on the tables the assistant needs and nothing else.
+
 ### DuckDB files
 
 By default an assistant opens a DuckDB database file read-only, in a DuckDB instance of its own that cannot read files,
@@ -130,7 +135,10 @@ If the assistant needs the files and URLs the database refers to, turn on **Let 
 URLs** under More options in the connection. Its queries then run in the editor's DuckDB instance, still inside a transaction that is
 rolled back.
 
-Lakehouse and files connections always need file and network access; assistants query them like the editor does.
+Delta and files connections are protected the same way: an assistant's queries run in a DuckDB instance of their own
+that reads only the connection's folder or sources (for a source with wildcards, everything below the folder before the
+first wildcard), no other files, URLs or extensions. The same switch turns this off. Iceberg, Unity Catalog and OneLake
+connections need network access to their catalog; assistants query them like the editor does.
 
 ## Prompt injection
 
