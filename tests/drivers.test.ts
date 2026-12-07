@@ -1,6 +1,6 @@
 // Contract tests every driver must pass. Network databases come from docker-compose.yml and are
 // skipped when not reachable; DuckDB and SQLite run in memory.
-import { test } from 'bun:test'
+import { spyOn, test } from 'bun:test'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
@@ -513,6 +513,16 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   }
 
   if (name === 'postgres') {
+    test.skipIf(ignore)(`${name}: cancel without a running statement opens no connection`, async () => {
+      const connect = spyOn((await import('pg')).default.Client.prototype, 'connect')
+      try {
+        await (await session()).cancel()
+        assertEquals(connect.mock.calls.length, 0)
+      } finally {
+        connect.mockRestore()
+      }
+    })
+
     // Only when PostGIS is installed in the test database (the postgres image of docker-compose.yml has none).
     const postgis =
       !ignore &&
