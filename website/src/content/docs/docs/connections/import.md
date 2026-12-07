@@ -37,7 +37,7 @@ The app data folder is `~/Library/Application Support` on macOS, `%APPDATA%` on 
 - **.pgpass**: every line becomes a PostgreSQL connection named `user@host:port/db`. Lines with a `*` host are skipped.
 - **dbt**: every output of a profile becomes a connection named "profile (output)" (postgres, sqlserver, fabric, mysql,
   mariadb, clickhouse, duckdb). Values from `env_var()` are not filled in but marked, so you can enter them afterwards.
-- **Colwerk export**: all settings of the exported connections, as described below.
+- **Colwerk export**: the settings of the exported connections, except those that concern trust (see below).
 
 Client certificates are not imported. A SQL Server connection with **Trust Server Certificate** but without encryption
 turned on (Beekeeper Studio, Azure Data Studio) is imported with **Use TLS** and **Don't verify certificate**: the
@@ -65,5 +65,11 @@ Bitwarden, Bitwarden Secrets Manager, KeePassXC) stay in the file: they name the
 their own access.
 
 To import the file, choose **Choose file …** at **Colwerk export** in the import dialog. The preview works as for the
-other sources: existing connections are marked, and missing passwords can be entered right away. Paths in the file
+other sources: existing connections are marked, and missing passwords can be entered right away.
+
+A shared file must not decide how much this machine trusts a server, so the import drops these settings and lists
+them in the preview: the SSH host key, **Don't verify certificate**, and all MCP and masking settings (MCP login,
+access, sandbox, masked and unmasked columns). Set them again in the connection dialog if needed. References to a
+password manager are shown in the preview and imported only if you tick each one: Colwerk sends the secret it reads
+to the connection's server, so confirm only references you know. Paths in the file
 (DuckDB and SQLite files, CA certificates, SSH keys) must exist on the importing machine.
