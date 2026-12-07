@@ -151,7 +151,7 @@ test('editStatements: delete, update, insert per engine', () => {
     ],
     mysql: [
       'delete from `s`.`t` where `id` = 3',
-      "update `s`.`t` set `v` = 'O\\'Brien' where `id` = 2",
+      "update `s`.`t` set `v` = 'O''Brien' where `id` = 2",
       "insert into `s`.`t` (`v`) values ('n')",
     ],
     mssql: [
