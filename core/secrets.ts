@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import process from 'node:process'
+import { childEnv } from './child-env.ts'
 import { AppError, type ConnectionConfig, type SecretRef, secretProviders } from './types.ts'
 
 export interface CliResult {
@@ -50,7 +51,7 @@ export const runCli: CliRunner = (cli, args, options) =>
   new Promise((resolve, reject) => {
     const path = locate(cli)
     if (!path) return reject(missing(cli))
-    const child = spawn(path, args, { windowsHide: true, env: { ...process.env, ...options?.env } })
+    const child = spawn(path, args, { windowsHide: true, env: childEnv(options?.env) })
     let stdout = ''
     let stderr = ''
     const timer = setTimeout(() => {

@@ -21,11 +21,13 @@ Colwerk itself only connects to:
 Colwerk consists of a window and a local server that talks to the databases. The server:
 
 - listens only on `127.0.0.1`, on a random port;
-- requires a random token, created at every start, on every API request;
+- requires a random token, created at every start, on every API request; the token appears neither in the arguments
+  of a process nor in the environment of the programs Colwerk starts;
 - rejects requests with a foreign `Host` or `Origin` header, against DNS rebinding and requests from websites;
 - serves its page with a strict Content Security Policy.
 
-The [MCP server](/docs/mcp/) uses a token of its own, which only the MCP bridge on your computer reads.
+The [MCP server](/docs/mcp/) uses a token of its own, which only the MCP bridge on your computer reads. The bridge
+sends it only after the server has proven that it knows the token, so another program on the port does not get it.
 
 ## Passwords
 

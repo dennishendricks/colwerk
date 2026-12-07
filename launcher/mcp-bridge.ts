@@ -1,9 +1,11 @@
 // `colwerk mcp`: MCP server on stdio for clients that start a command. Forwards every JSON-RPC message
 // to the running app's `/mcp` endpoint (stateless, so each message stands alone) and writes the replies
 // to stdout. The port is looked up per message, so the app may be started or restarted later.
+import { Buffer } from 'node:buffer'
+import { timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
-import { mcpToken } from '../core/mcp-token.ts'
-import { readInstance } from './common.ts'
+import { mcpProof, mcpToken } from '../core/mcp-token.ts'
+import { createToken, readInstance } from './common.ts'
 
 const NOT_RUNNING = 'Colwerk is not running. Start the app and try again.'
 
@@ -12,6 +14,22 @@ const send = (message: unknown) =>
 
 // Read from the keychain once, and again after any failure (e.g. the token was replaced).
 let token: Promise<string | undefined> | undefined
+
+/**
+ * Asks the server on `port` to prove that it knows the token (server/routes/mcp-proof.get.ts) before it gets the
+ * token: a stale `instance.json` may name a port that another program listens on now. Per message, since the
+ * app may quit and its port be taken between two messages.
+ */
+async function verify(port: number, token: string): Promise<void> {
+  const nonce = createToken()
+  const res = await fetch(`http://127.0.0.1:${port}/mcp-proof?nonce=${nonce}`).catch(() => {
+    throw new Error(NOT_RUNNING)
+  })
+  const { proof } = (await res.json().catch(() => ({}))) as { proof?: unknown }
+  const given = Buffer.from(typeof proof === 'string' ? proof : '')
+  const expected = Buffer.from(mcpProof(token, port, nonce))
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Error(NOT_RUNNING)
+}
 
 // Name and version of the MCP client from its `initialize` request, sent along for the audit log.
 let client: string | undefined
@@ -36,6 +54,7 @@ async function forward(line: string): Promise<void> {
     const instance = readInstance()
     const current = await (token ??= mcpToken())
     if (!instance || !current) throw new Error(NOT_RUNNING)
+    await verify(instance.port, current)
     const res = await fetch(`http://127.0.0.1:${instance.port}/mcp`, {
       method: 'POST',
       headers: {

@@ -5,6 +5,7 @@
 import { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import process from 'node:process'
+import { childEnv } from './child-env.ts'
 import { AppError } from './types.ts'
 
 function run(
@@ -13,7 +14,7 @@ function run(
   env?: Record<string, string>,
 ): Promise<{ code: number; stdout: string; stderr: string } | undefined> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { windowsHide: true, env: { ...process.env, ...env } })
+    const child = spawn(cmd, args, { windowsHide: true, env: childEnv(env) })
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (d) => (stdout += d))

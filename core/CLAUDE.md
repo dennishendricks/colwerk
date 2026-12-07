@@ -3,6 +3,7 @@
 # core/ file index
 
 - `audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
+- `child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
 - `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **20 KB: grep, then read in parts**
 - `compare/index.ts`: exports compareSchemas
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots

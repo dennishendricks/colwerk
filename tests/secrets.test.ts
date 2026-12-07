@@ -1,6 +1,7 @@
 import { describe, test } from 'bun:test'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { type CliResult, type CliRunner, createSecrets, parseSecretRef, runCli } from '../core/secrets.ts'
 import { AppError, type ConnectionConfig } from '../core/types.ts'
@@ -210,4 +211,17 @@ describe('resolveConfig', () => {
 
 test('runCli: a CLI that is not installed is reported', async () => {
   assertEquals(await keyOf(runCli('colwerk-no-such-cli', [])), 'secretCliMissing')
+})
+
+test.skipIf(process.platform === 'win32')('runCli: the CLI gets neither the session nor the MCP token', async () => {
+  const saved = { ...process.env }
+  process.env.COLWERK_TOKEN = 'session-secret'
+  process.env.COLWERK_MCP_TOKEN = 'mcp-secret'
+  try {
+    const { stdout } = await runCli('env', [], { env: { COLWERK_EXTRA: 'kept' } })
+    assert(stdout.includes('COLWERK_EXTRA=kept'))
+    assert(!stdout.includes('COLWERK_TOKEN') && !stdout.includes('COLWERK_MCP_TOKEN'))
+  } finally {
+    process.env = saved
+  }
 })
