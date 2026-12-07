@@ -15,10 +15,12 @@ Jeder Eintrag enthält:
 - den Zeitpunkt des Aufrufs und den Client (Name und Version, wie der Assistent sie meldet),
 - das Werkzeug (oder die Ressource, als `resource:connections` oder `resource:schema`) und die Verbindung (unter dem
   Namen, den sie damals hatte),
-- das SQL, falls vorhanden,
+- das SQL, falls vorhanden (nach 10.000 Zeichen abgeschnitten),
 - die Dauer und bei `run-query` und `sample-rows` die Zahl der gelieferten Zeilen,
 - die in der Antwort [maskierten](/de/docs/data/masking/) Spalten,
-- den Status (ok, Fehler oder Zeitüberschreitung) und die Fehlermeldung.
+- den Status (ok, Fehler oder Zeitüberschreitung) und die Fehlermeldung. Bei Verbindungen, die MCP-Antworten
+  [maskieren](/de/docs/data/masking/), steht statt der Meldung der Datenbank nur ihr Fehlercode, da sie Werte zitieren
+  kann.
 
 Ergebniszeilen und Zugangsdaten werden nie festgehalten.
 
@@ -32,7 +34,9 @@ behalten den Namen, den sie damals hatte, und lassen sich nicht öffnen.
 ## Aufbewahrung
 
 Wie lange Einträge aufbewahrt werden, wählst du in der Fußzeile: 7, 30, 90 oder 365 Tage (Standard 30). Das Protokoll
-behält höchstens 10.000 Einträge, die neuesten. **Protokoll leeren** leert es sofort, ohne Rückfrage.
+behält höchstens 10.000 Einträge, die neuesten; an Stelle der älteren, die dabei herausfallen, nennt ein Eintrag des
+Werkzeugs `audit` ihre Zahl, damit eine Flut von Aufrufen sichtbar bleibt. **Protokoll leeren** leert es sofort, ohne
+Rückfrage.
 
 Das Protokoll ist die Datei `mcp-audit.jsonl` (JSON Lines) im [Datenverzeichnis](/de/docs/reference/data-directory/),
 nur für deinen Benutzer lesbar.

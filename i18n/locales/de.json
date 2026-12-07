@@ -491,7 +491,8 @@
     "retentionDays": "{n} Tage",
     "limited": "Die neuesten {n} Einträge werden angezeigt.",
     "clear": "Protokoll leeren",
-    "masked": "maskiert: {columns}"
+    "masked": "maskiert: {columns}",
+    "dropped": "{n} älterer Eintrag wegen der Höchstzahl entfernt | {n} ältere Einträge wegen der Höchstzahl entfernt"
   },
   "shortcuts": {
     "title": "Tastenkürzel",
