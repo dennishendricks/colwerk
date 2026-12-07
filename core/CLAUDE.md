@@ -70,4 +70,4 @@
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **23 KB: grep, then read in parts**
 - `values.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells
-- `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **22 KB: grep, then read in parts**
+- `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **24 KB: grep, then read in parts**

@@ -1,8 +1,13 @@
 // Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
 import { type IntrospectRequest, isSchemaObjectRequest } from './types.ts'
 
+// Entries kept at most; the one used least recently goes first. Several thousand tables' columns are a few MB.
+const MAX_ENTRIES = 5_000
+
 export class IntrospectionCache {
   private cache = new Map<string, Promise<unknown>>()
+
+  constructor(private maxEntries = MAX_ENTRIES) {}
 
   /** The cached result of `request`, else the one `load` returns; a failed load is not kept. */
   get<T>(connectionId: string, database: string | undefined, request: IntrospectRequest, load: () => Promise<T>) {
@@ -14,11 +19,15 @@ export class IntrospectionCache {
       'table' in request ? request.table : '',
     ])
     let result = this.cache.get(key) as Promise<T> | undefined
-    if (!result) {
-      result = load()
-      result.catch(() => this.cache.delete(key))
-      this.cache.set(key, result)
+    // Map order is insertion order: moved to the end on every use.
+    if (result) this.cache.delete(key)
+    else {
+      const loading = load()
+      loading.catch(() => this.cache.get(key) === loading && this.cache.delete(key))
+      result = loading
     }
+    this.cache.set(key, result)
+    if (this.cache.size > this.maxEntries) this.cache.delete(this.cache.keys().next().value!)
     return result
   }
 
