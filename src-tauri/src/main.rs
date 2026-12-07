@@ -553,10 +553,27 @@ fn redact(line: &str) -> String {
     }
 }
 
-/// Writes version, system, sidecar state and the log files (oldest first) to `path`. The logs hold no session
-/// token, but may hold SQL and error messages of the server.
+/// Asks where to save (a dialog with `title`) and writes version, system, sidecar state and the log files (oldest first)
+/// there; resolves with the path, `None` if cancelled. The path comes from the dialog, never from the page. The logs
+/// hold no session token, but may hold SQL and error messages of the server. Async: a blocking dialog in a synchronous
+/// command would block the main thread.
 #[tauri::command]
-fn export_diagnostics(app: AppHandle, path: PathBuf) -> Result<(), String> {
+async fn export_diagnostics(
+    app: AppHandle,
+    window: WebviewWindow,
+    title: String,
+) -> Result<Option<PathBuf>, String> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(title)
+        .set_file_name("colwerk-diagnostics.txt")
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
     let running = {
         let state = app.state::<Server>();
         let mut server = state.0.lock().unwrap();
@@ -593,7 +610,8 @@ fn export_diagnostics(app: AppHandle, path: PathBuf) -> Result<(), String> {
             String::from_utf8_lossy(&text)
         );
     }
-    std::fs::write(&path, out).map_err(|e| format!("{}: {e}", path.display()))
+    std::fs::write(&path, out).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(Some(path))
 }
 
 /// Ends the sidecar as the app exits.
