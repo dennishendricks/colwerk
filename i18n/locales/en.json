@@ -881,6 +881,7 @@
     "compareOrder": "The key is not unique or the databases sort it differently; choose other key columns.",
     "compareUnsupportedType": "Column {column} ({type}) cannot be compared.",
     "compareTooLarge": "The schema has too many entries to compare.",
+    "invalidConnectString": "Host and service name must not contain ?, / or spaces: {value}",
     "definitionUnavailable": "Definition of {name} not available.",
     "noFileDialog": "No file dialog available: install zenity or kdialog.",
     "fileDialogFailed": "File dialog: {detail}",

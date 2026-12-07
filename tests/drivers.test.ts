@@ -6,7 +6,14 @@ import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
 import { loadDriver } from '../core/registry.ts'
 import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
-import { type ConnectionConfig, DbError, type ForeignKeyInfo, type QueryResult, type Session } from '../core/types.ts'
+import {
+  AppError,
+  type ConnectionConfig,
+  DbError,
+  type ForeignKeyInfo,
+  type QueryResult,
+  type Session,
+} from '../core/types.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 /** Rows of the only result set. */
@@ -956,3 +963,11 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     await shared?.close()
   })
 }
+
+test('oracle: Easy Connect refuses parameters in host and service name', async () => {
+  const driver = await loadDriver('oracle')
+  for (const target of [{ database: 'db?ssl_server_dn_match=false' }, { host: 'db/x' }, { database: 'a b' }]) {
+    const err = await assertRejects(() => driver.connect({ ...testConnections.oracle, ...target }), AppError)
+    assertEquals(err.key, 'invalidConnectString')
+  }
+})
