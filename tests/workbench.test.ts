@@ -1,9 +1,9 @@
 // Workbench behaviour on top of the drivers: timeout, cancelling on tab close, DuckDB read-only, introspection cache.
-import { setSystemTime, test } from 'bun:test'
+import { jest, setSystemTime, test } from 'bun:test'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
-import { AppError, type ConnectionConfig, DbError } from '../core/types.ts'
+import { AppError, type ConnectionConfig, DbError, type Session } from '../core/types.ts'
 import type { PlanFormat } from '../core/dialect.ts'
 import { Workbench } from '../core/workbench.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
@@ -345,4 +345,90 @@ test('duckdb: in-memory read-only connection reads and refuses writes', async ()
   const err = await assertRejects(() => wb.execute('tab', 'wb-ro-mem', 'create table t (x int)', 1, 10), DbError)
   assertEquals((err as AppError).key, 'readOnly')
   await wb.closeAll()
+})
+
+/** A workbench on fake sessions (numbered by opening order); `log` records what they were asked to do. */
+function fakeWorkbench(lost = new Set<number>()) {
+  const log: string[] = []
+  let opened = 0
+  const wb = workbench({ id: 'fake', name: 'fake', dialect: 'duckdb', file: ':memory:' })
+  const connect = async (): Promise<Session> => {
+    const n = ++opened
+    let stop: (() => void) | undefined
+    return {
+      execute(sql: string) {
+        log.push(`${n} execute ${sql}`)
+        if (sql !== 'slow') return Promise.resolve({ resultSets: [], durationMs: 0 })
+        return new Promise((_, reject) => (stop = () => reject(new DbError('cancelled'))))
+      },
+      async cancel() {
+        log.push(`${n} cancel`)
+        stop?.()
+      },
+      async close() {
+        log.push(`${n} close`)
+      },
+      async transactionState() {
+        return 'idle'
+      },
+      async introspect() {
+        log.push(`${n} introspect`)
+        if (lost.has(n)) throw new DbError('connection reset', 'ECONNRESET')
+        return []
+      },
+    } as unknown as Session
+  }
+  ;(wb as unknown as { connector: { connect: typeof connect } }).connector = { connect }
+  return { wb, log }
+}
+
+test('switching the database of a tab cancels its running statement before closing the session', async () => {
+  const { wb, log } = fakeWorkbench()
+  const running = assertRejects(() => wb.execute('tab', 'fake', 'slow', 10, 600))
+  await new Promise((r) => setTimeout(r, 10))
+  await wb.execute('tab', 'fake', 'select 1', 10, 600, 'other')
+  await running
+  assertEquals(log, ['1 execute slow', '1 cancel', '1 close', '2 execute select 1'])
+  await wb.closeAll()
+})
+
+test('an idle metadata session is closed, the next introspection opens a new one', async () => {
+  const { wb, log } = fakeWorkbench()
+  jest.useFakeTimers()
+  try {
+    await wb.introspect('fake', { kind: 'schemas' })
+    jest.advanceTimersByTime(10 * 60_000 + 1)
+    await Promise.resolve()
+    assertEquals(log, ['1 introspect', '1 close'])
+  } finally {
+    jest.useRealTimers()
+  }
+  await wb.introspect('fake', { kind: 'schemas' }, true)
+  assertEquals(log.at(-1), '2 introspect')
+  await wb.closeAll()
+})
+
+// After sleep the idle timer may not have fired yet.
+test('a metadata session idle past the limit is replaced on its next use', async () => {
+  const { wb, log } = fakeWorkbench()
+  try {
+    await wb.introspect('fake', { kind: 'schemas' })
+    setSystemTime(new Date(Date.now() + 11 * 60_000))
+    await wb.introspect('fake', { kind: 'schemas' }, true)
+    assertEquals(log, ['1 introspect', '1 close', '2 introspect'])
+  } finally {
+    setSystemTime()
+    await wb.closeAll()
+  }
+})
+
+test('introspection that finds the connection lost runs once more in a new session', async () => {
+  const { wb, log } = fakeWorkbench(new Set([1]))
+  assertEquals(await wb.introspect('fake', { kind: 'schemas' }), [])
+  assertEquals(log, ['1 introspect', '1 close', '2 introspect'])
+  await wb.closeAll()
+  // Only once: a second lost connection is reported.
+  const twice = fakeWorkbench(new Set([1, 2]))
+  await assertRejects(() => twice.wb.introspect('fake', { kind: 'schemas' }), DbError)
+  await twice.wb.closeAll()
 })

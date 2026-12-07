@@ -1,8 +1,9 @@
 import { test } from 'bun:test'
 import { rm, writeFile } from 'node:fs/promises'
 import { crc32, inflateRawSync } from 'node:zlib'
+import { join } from 'node:path'
 import { tempDir } from './helpers.ts'
-import { assert, assertEquals } from './assert.ts'
+import { assert, assertEquals, assertRejects } from './assert.ts'
 import { duckdbDriver } from '../engines/duckdb/driver.ts'
 import { createExporter, type ExportFormat, type ExportOptions } from '../core/export/index.ts'
 import type { AppError, CellValue, ResultColumn } from '../core/types.ts'
@@ -346,6 +347,19 @@ test.skipIf(!excel)('export: duckdb reads the xlsx file back', async () => {
     ])
   } finally {
     await session.close()
+    await rm(dir, { recursive: true })
+  }
+})
+
+test('export file: a target that cannot be opened leaves no running export', async () => {
+  // A path in a variable: the type check of the tests does not know the Nitro globals (createError) used there.
+  const module = '../server/utils/exports.ts'
+  const { runningExports, writeExport } = await import(module)
+  const dir = await tempDir()
+  try {
+    await assertRejects(() => writeExport('tab', 'csv', join(dir, 'missing', 'x.csv'), async () => {}))
+    assertEquals(runningExports(), 0)
+  } finally {
     await rm(dir, { recursive: true })
   }
 })

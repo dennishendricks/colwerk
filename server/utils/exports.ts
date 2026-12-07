@@ -30,10 +30,11 @@ export async function writeExport(
   csv?: CsvOptions,
   mask?: MaskOptions,
 ): Promise<string[]> {
+  // Random, so two exports to the same path do not write into one temporary file.
+  const part = `${path}.${crypto.randomUUID()}.part`
+  const file = await open(part, 'w')
   const aborted = new AbortController()
   running.set(aborted, tabId)
-  const part = `${path}.part`
-  const file = await open(part, 'w')
   const exporter = createExporter(
     format,
     async (chunk) => {
@@ -69,6 +70,9 @@ export async function writeExport(
     await (ok ? rename(part, path) : rm(part, { force: true }))
   }
 }
+
+/** Number of running exports (for tests). */
+export const runningExports = () => running.size
 
 /** Aborts every running export of a tab; its statement is cancelled by the caller. */
 export function cancelExports(tabId: string) {

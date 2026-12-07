@@ -127,6 +127,32 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     assertEquals(await json(await call('/api/workspace')), { windows: { main } })
     const bad = await call('/api/workspace', { method: 'POST', body: JSON.stringify({ tabs: [] }) })
     assertEquals((bad.body?.cancel(), bad.status), 400)
+    const tooMany = await call('/api/workspace', {
+      method: 'POST',
+      body: JSON.stringify({ window: 'main', tabs: Array.from({ length: 1001 }, () => ({})) }),
+    })
+    assertEquals((tooMany.body?.cancel(), tooMany.status), 400)
+    for (let i = 0; i < 99; i++) await save(`w${i}`, moved)
+    const extra = await call('/api/workspace', { method: 'POST', body: JSON.stringify({ window: 'w99', ...moved }) })
+    assertEquals((extra.body?.cancel(), extra.status), 400)
+    // A window already saved can still be updated.
+    assertEquals(await save('w0', main), { ok: true })
+    for (let i = 0; i < 99; i++) await save(`w${i}`, { tabs: [] })
+  })
+
+  test('rejects introspection requests with names that are no strings', async () => {
+    const statuses = await Promise.all(
+      [
+        { kind: 'tables', schema: 1 },
+        { kind: 'columns', schema: 's', table: ['t'] },
+        { kind: 'ddl', object: 'view', schema: 's', name: { x: 1 } },
+      ].map((request) =>
+        call('/api/connections/x/introspect', { method: 'POST', body: JSON.stringify({ request }) }).then(
+          (r) => (r.body?.cancel(), r.status),
+        ),
+      ),
+    )
+    assertEquals(statuses, [400, 400, 400])
   })
 
   test('writes and reads query files', async () => {

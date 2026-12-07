@@ -15,6 +15,12 @@ export default defineEventHandler(async (event) => {
   ) {
     throw createError({ statusCode: 400, message: 'Invalid request' })
   }
+  for (const key of ['schema', 'table', 'name']) {
+    const value = (request as unknown as Record<string, unknown>)[key]
+    if (value !== undefined && typeof value !== 'string') {
+      throw createError({ statusCode: 400, message: `${key} must be a string` })
+    }
+  }
   if (isSchemaObjectRequest(request)) {
     const { dialect } = await store.get(id)
     if (!engines[dialect].capabilities.schemaObjects.includes(request.kind)) {

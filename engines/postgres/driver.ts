@@ -283,6 +283,8 @@ const isRoutine = (v: number) => (v >= 110000 ? `p.prokind in ('f', 'p')` : 'not
 
 class PostgresSession implements Session {
   private typeNames = new Map<number, string>()
+  // A cursor is open: only then does `cancel` open a connection to stop it.
+  private running = false
   private SQL: ReturnType<typeof sqlFor>
 
   constructor(
@@ -333,6 +335,7 @@ class PostgresSession implements Session {
 
   async stream(sql: string, sink: RowSink): Promise<void> {
     const cursor = this.client.query(new Cursor<unknown[]>(sql, undefined, { rowMode: 'array' }))
+    this.running = true
     const read = () =>
       new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
         cursor.read(STREAM_BATCH, (err, rows, result) => (err ? reject(err) : resolve({ rows, result })))
@@ -357,14 +360,20 @@ class PostgresSession implements Session {
       throw wrap(e)
     } finally {
       await new Promise((resolve) => cursor.close(resolve))
+      this.running = false
     }
   }
 
   private readCursor(sql: string, maxRows: number) {
     const cursor = this.client.query(new Cursor<unknown[]>(sql, undefined, { rowMode: 'array' }))
+    this.running = true
     return new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
       cursor.read(maxRows, (err, rows, result) => {
-        cursor.close(() => (err ? reject(err) : resolve({ rows, result })))
+        cursor.close(() => {
+          this.running = false
+          if (err) reject(err)
+          else resolve({ rows, result })
+        })
       })
     })
   }
@@ -380,6 +389,7 @@ class PostgresSession implements Session {
   }
 
   async cancel(): Promise<void> {
+    if (!this.running) return
     const killer = new pg.Client(await clientConfig(this.config))
     try {
       await killer.connect()

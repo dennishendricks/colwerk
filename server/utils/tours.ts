@@ -1,9 +1,19 @@
 // Progress of the guided tours in `tours.json` in the data directory (see core/tours.ts)
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { defaultDataDir, parseTourStates, type TourStates, type TourStatus, withTourStatus } from '#core'
+import {
+  defaultDataDir,
+  parseTourStates,
+  serializer,
+  type TourStates,
+  type TourStatus,
+  withTourStatus,
+  writeAtomic,
+} from '#core'
 
 const file = () => join(defaultDataDir(), 'tours.json')
+// Read and write of one change run before the next one reads: two tours ending at once both stay recorded.
+const serialized = serializer()
 
 export async function getTourStates(): Promise<TourStates> {
   try {
@@ -16,11 +26,9 @@ export async function getTourStates(): Promise<TourStates> {
 }
 
 /** Sets the status of one tour; returns the states of all tours. */
-export async function setTourStatus(id: string, status: TourStatus): Promise<TourStates> {
-  const states = withTourStatus(await getTourStates(), id, status)
-  await mkdir(defaultDataDir(), { recursive: true })
-  const tmp = `${file()}.${crypto.randomUUID()}.tmp`
-  await writeFile(tmp, JSON.stringify(states, null, 2), { mode: 0o600 })
-  await rename(tmp, file())
-  return states
-}
+export const setTourStatus = (id: string, status: TourStatus): Promise<TourStates> =>
+  serialized(async () => {
+    const states = withTourStatus(await getTourStates(), id, status)
+    await writeAtomic(file(), JSON.stringify(states, null, 2))
+    return states
+  })
