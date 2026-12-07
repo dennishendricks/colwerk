@@ -374,6 +374,7 @@ defineMenuHandlers({
     <FileQueryModals />
     <LazyShortcutsModal v-model:open="shortcutsOpen" />
     <UnlockModal />
+    <HostKeyModal />
     <LazyAboutModal v-model:open="aboutOpen" />
     <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" @audit="openAudit" />
     <LazyQuickOpen

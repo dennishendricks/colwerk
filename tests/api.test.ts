@@ -200,6 +200,11 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     await json(await call(`/api/connections/${imported.id}`, { method: 'DELETE' }))
   })
 
+  test('trusts only an SSH host key a connect was refused with', async () => {
+    const body = { host: 'ssh.example.com', port: 22, fingerprint: 'SHA256:chosen-by-the-caller' }
+    assertEquals((await call('/api/ssh/trust', { method: 'POST', body: JSON.stringify(body) })).status, 409)
+  })
+
   test('imports references to password managers only when confirmed one by one', async () => {
     const path = `${dataDir}/colwerk-connections.json`
     const passwordRef = { provider: 'bitwarden', item: 'bank' }

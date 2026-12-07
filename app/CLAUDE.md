@@ -39,6 +39,7 @@
 - `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
 - `components/GridSearchPanel.vue`: Search panel above the result grid: query, options as in the editor's search, hit count and next/previous hit
 - `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
+- `components/HostKeyModal.vue`: Asks whether to trust the unknown host key of an SSH server; no login is tried before
 - `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
 - `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
 - `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan

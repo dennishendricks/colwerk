@@ -41,6 +41,7 @@
 - `api/mcp/audit.post.ts`: POST /api/mcp/audit
 - `api/settings.get.ts`: GET /api/settings; The settings of the settings dialog (see server/utils/settings.ts)
 - `api/settings.post.ts`: POST /api/settings; Saves the settings of the settings dialog; answers with what was saved
+- `api/ssh/trust.post.ts`: POST /api/ssh/trust; Trusts the host key of an SSH server that the user confirmed after the error `sshHostKeyUnknown`, until Colwerk quits
 - `api/tabs/[id].delete.ts`: DELETE /api/tabs/:id; A statement still running in the tab is cancelled first: closing the connection alone does not stop it on every server (Postgres keeps running it until it tries to send results)
 - `api/tabs/[id]/cancel.post.ts`: POST /api/tabs/:id/cancel
 - `api/tabs/[id]/dry-run.post.ts`: POST /api/tabs/:id/dry-run

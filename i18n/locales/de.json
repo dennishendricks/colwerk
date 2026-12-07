@@ -383,6 +383,13 @@
     "deletedConnection": "Gelöschte Verbindung",
     "clear": "Verlauf leeren"
   },
+  "hostKey": {
+    "title": "Unbekannter SSH-Server",
+    "description": "Colwerk kennt den Host-Key von {host}:{port} nicht (nicht in ~/.ssh/known_hosts). Nur vertrauen, wenn der Fingerabdruck zum Key des Servers passt; an den Server wurde noch nichts gesendet.",
+    "cancel": "Abbrechen",
+    "trust": "Vertrauen",
+    "trusted": "Host-Key vertraut: erneut verbinden"
+  },
   "unlock": {
     "title": "{name} entsperren",
     "description": {
@@ -888,7 +895,9 @@
     "sshAuthFailed": "SSH-Anmeldung fehlgeschlagen: {detail}",
     "sshUnreachable": "SSH-Server {host}:{port} nicht erreichbar: {detail}",
     "sshForwardRefused": "Der SSH-Server konnte {host}:{port} nicht erreichen: {detail}",
+    "sshHostKeyUnknown": "Der Host-Key des SSH-Servers {host}:{port} ist unbekannt ({fingerprint}). Zum Verbinden bestätigen.",
     "sshHostKeyChanged": "Der Host-Key des SSH-Servers hat sich geändert (jetzt {fingerprint}, erwartet {expected}). Falls das beabsichtigt ist, den Host-Key in den Verbindungseinstellungen vergessen.",
+    "sshKnownHostKeyChanged": "Der Host-Key des SSH-Servers {host}:{port} passt nicht zu ~/.ssh/known_hosts oder ist dort widerrufen (jetzt {fingerprint}). Falls sich der Key absichtlich geändert hat, den Eintrag in known_hosts anpassen.",
     "sshKeyUnreadable": "SSH-Key nicht lesbar: {detail}",
     "sshNoAgent": "Kein SSH-Agent gefunden: SSH_AUTH_SOCK ist nicht gesetzt.",
     "sshRequired": "Ein SSH-Tunnel braucht SSH-Host und SSH-Benutzer.",
@@ -933,6 +942,9 @@
     "selectAll": "Alle auswählen",
     "duplicate": "Existiert bereits als {name}",
     "password": "Passwort",
+    "passwordRef": "Passwort aus {ref} lesen",
+    "sshSecretRef": "SSH-Passwort oder Passphrase aus {ref} lesen",
+    "refHint": "Nur bekannte Verweise bestätigen: Colwerk sendet das Passwort an den Server dieser Verbindung.",
     "skipped": "Nicht importiert ({n}) | Nicht importiert ({n})",
     "nothingFound": "In dieser Datei wurden keine Verbindungen gefunden.",
     "importN": "{n} Verbindung importieren | {n} Verbindungen importieren",
