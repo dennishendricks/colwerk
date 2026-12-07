@@ -46,13 +46,9 @@ jobs:
         run: |
           sudo mdutil -a -i off
           sudo pkill -9 XProtect || true
-      # Builds the host's target into `dist`.
+      # Builds the host's target into `dist`, without the signing key: the release job signs the update packages.
       # --verbose: shows the output of the bundlers (e.g. NSIS), which Tauri hides otherwise.
-      # The signing key signs the update packages for tauri-plugin-updater (public key in tauri.conf.json).
       - run: bun run desktop --verbose
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - if: matrix.os == 'ubuntu-24.04'
         run: docker compose up -d --wait postgres mariadb mssql clickhouse && docker compose run --rm mssql-init
       # `.output` comes from the build above; the binary tests use the sidecar it built.
@@ -87,6 +83,15 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # Only the Tauri CLI is needed (signing step); without install scripts, no package code runs in this job.
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # Signs the update packages for tauri-plugin-updater (public key in tauri.conf.json): the only step that sees
+      # the key, kept apart from the build and its dependencies.
+      - name: Sign update packages
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: for file in dist/*.app.tar.gz dist/*-setup.exe; do bun tauri signer sign "$file"; done
       # Manifest of the auto update; the app reads it once the release is published.
       # The signatures are embedded in latest.json, so their files are not uploaded.
       - run: |
