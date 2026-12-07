@@ -50,7 +50,7 @@ const TOKENS: Record<SplitDialect, string[]> = {
   postgres: [...COMMON, '$$;$$', '$t$ $$ ; $t$', 'a$b', '$1', "E'\\';'", "E'a\\\\'", '/* /* ; */ ; */', '"x""y;"'],
   duckdb: [...COMMON, '$$;$$', '$t$;$t$', "E'\\';'", '/* /* ; */ ; */'],
   clickhouse: [...COMMON, '$$;$$', "'\\';'", '"\\";"', '`a\\`;`', '# h;\n', '/* /* ; */ ; */'],
-  mysql: [...COMMON, "'\\';'", '"\\";"', '`a;b`', '`a``;`', '# h;\n', '1--1', '/*! ; */'],
+  mysql: [...COMMON, "'\\';'", '"\\";"', '`a;b`', '`a``;`', '# h;\n', '1--1', '/*+ ; */', '/*!1 */'],
   mssql: [...COMMON, '[a;b]', '[a]];]', "N'x;'", '/* /* ; */ ; */', '@v', 'gone'],
   sqlite: [...COMMON, '[a;b]', '`a;b`', '$v', 'case when 1 then 2 end'],
   oracle: [...COMMON, "q'[a;b]'", "q'{x'y;}'", "nq'!\n/\n;!'", ':v', 'a$b#', '"x""y;"', '4 / 2'],

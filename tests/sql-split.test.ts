@@ -138,6 +138,69 @@ test('select statement detection', () => {
   }
 })
 
+test('read-only checks: statements with side effects', () => {
+  const words = ['commit', 'rollback', 'drop', 'create', 'alter', 'truncate', 'set', 'kill', 'grant', 'revoke']
+  words.push('shutdown', 'backup', 'restore', 'waitfor', 'attach', 'copy', 'install', 'load')
+  for (const word of words) {
+    const sql = `select 1 from t ${word} x`
+    assertEquals(isReadOnlyStatement(sql, 'postgres'), false, sql)
+    assertEquals(isSelectStatement(sql, 'postgres'), false, sql)
+  }
+  // Quoted names are no keywords.
+  assertEquals(isSelectStatement('select "set", "drop" from t', 'postgres'), true)
+  assertEquals(isSelectStatement('select [drop], [set] from t', 'mssql'), true)
+  assertEquals(isSelectStatement('select `load` from t', 'mysql'), true)
+  assertEquals(isSelectStatement('select created_at, set_config from t', 'postgres'), true)
+  assertEquals(isReadOnlyStatement('show create table t', 'mysql'), true)
+})
+
+test('mssql: statements without ; after a SELECT', () => {
+  for (const sql of [
+    'select 1 truncate table t commit',
+    'select 1 set implicit_transactions off drop table t',
+    "select 1 waitfor delay '0:0:5'",
+    'select 1 select 2',
+    'select 1 declare @x int',
+    "select 1 print 'x'",
+    'select 1 begin tran',
+    'with a as (select 1 as x) select x from a select 2',
+  ]) {
+    assertEquals(isSelectStatement(sql, 'mssql'), false, sql)
+    assertEquals(isReadOnlyStatement(sql, 'mssql'), false, sql)
+  }
+  for (const sql of [
+    'select a from t where b in (select c from u)',
+    'select 1 union select 2 union all select 3 except select 4 intersect select 5',
+    'with a as (select 1 as x) select x from a',
+    'select top 5 with ties a from t with (nolock) order by a',
+    'select a from t order by a offset 0 rows fetch next 5 rows only',
+    'select @select = 1, a from #t',
+    'select iif(a > 1, 1, 0) from t',
+  ]) {
+    assertEquals(isSelectStatement(sql, 'mssql'), true, sql)
+  }
+})
+
+test('mysql: executable comments are code', () => {
+  assertEquals(isSelectStatement("select 1 /*!50000 into outfile '/tmp/x' */", 'mysql'), false)
+  const sql = "select 1 /*!; commit; delete from t; select '*/'"
+  assertEquals(isSelectStatement(sql, 'mysql'), false)
+  assertEquals(texts(sql, 'mysql'), ['select 1 /*!', 'commit', 'delete from t', "select '*/'"])
+  assertEquals(isSelectStatement('select 1 /*M!100000 into @x */', 'mysql'), false)
+  assertEquals(texts('/*!40101 set names utf8 */; select 1', 'mysql'), ['/*!40101 set names utf8 */', 'select 1'])
+  // Ordinary comments and optimizer hints stay comments.
+  assertEquals(isSelectStatement('select /*+ max_execution_time(1) */ 1 /* into ; */', 'mysql'), true)
+  assertEquals(isSelectStatement("select 1 /*!50000 into outfile '/tmp/x' */", 'postgres'), true)
+})
+
+test('mysql: backslash escapes in strings (NO_BACKSLASH_ESCAPES is switched off per session)', () => {
+  const sql = "select '\\'; drop table t; -- '"
+  assertEquals(texts(sql, 'mysql'), [sql])
+  assertEquals(isSelectStatement(sql, 'mysql'), true)
+  // Where a backslash is an ordinary character, the same text is two statements.
+  assertEquals(texts(sql, 'postgres'), ["select '\\'", 'drop table t', "-- '"])
+})
+
 test('postgres: identifiers with $, positional parameters and tags', () => {
   assertEquals(texts('select a$b$c from t; select $1, x$y$ from u', 'postgres'), [
     'select a$b$c from t',
