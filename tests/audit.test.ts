@@ -1,5 +1,5 @@
 import { test } from 'bun:test'
-import { AUDIT_LIMIT, type AuditEntry, parseAuditLog, pruneAudit } from '../core/audit.ts'
+import { AUDIT_LIMIT, AUDIT_SQL_LIMIT, type AuditEntry, auditSql, parseAuditLog, pruneAudit } from '../core/audit.ts'
 import { assertEquals } from './assert.ts'
 
 const now = Date.parse('2026-06-30T12:00:00Z')
@@ -28,5 +28,23 @@ test('audit: pruning respects the retention and keeps the newest entries within 
   assertEquals(pruneAudit([old, recent], 30, now), [old, recent])
   const many = Array.from({ length: AUDIT_LIMIT + 2 }, (_, i) => entry(String(i), '2026-06-29T00:00:00Z'))
   const kept = pruneAudit(many, 7, now)
-  assertEquals([kept.length, kept[0]!.id, kept.at(-1)!.id], [AUDIT_LIMIT, '2', String(AUDIT_LIMIT + 1)])
+  assertEquals([kept.length, kept[1]!.id, kept.at(-1)!.id], [AUDIT_LIMIT, '3', String(AUDIT_LIMIT + 1)])
+})
+
+test('audit: entries pushed out by the limit leave a marker with their number', () => {
+  const many = Array.from({ length: AUDIT_LIMIT + 5 }, (_, i) => entry(String(i), '2026-06-29T00:00:00Z'))
+  const kept = pruneAudit(many, 7, now)
+  assertEquals([kept[0]!.tool, kept[0]!.dropped, kept[1]!.id], ['audit', 6, '6'])
+  // A marker pushed out again adds its number to the next one.
+  const again = pruneAudit([...kept, entry('x', '2026-06-29T00:00:00Z')], 7, now)
+  assertEquals([again.length, again[0]!.dropped, again[1]!.id], [AUDIT_LIMIT, 7, '7'])
+  assertEquals(pruneAudit(many.slice(0, 3), 7, now), many.slice(0, 3))
+})
+
+test('audit: long SQL is cut off with a note', () => {
+  assertEquals(auditSql('select 1'), 'select 1')
+  const sql = `select '${'x'.repeat(AUDIT_SQL_LIMIT)}'`
+  const cut = auditSql(sql)
+  assertEquals(cut.slice(0, AUDIT_SQL_LIMIT), sql.slice(0, AUDIT_SQL_LIMIT))
+  assertEquals(cut.slice(AUDIT_SQL_LIMIT), `\n-- cut off, ${sql.length} characters in all`)
 })
