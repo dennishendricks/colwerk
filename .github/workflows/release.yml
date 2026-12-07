@@ -68,6 +68,9 @@ jobs:
   release:
     needs: [build, e2e]
     if: startsWith(github.ref, 'refs/tags/v')
+    # Holds the updater signing key (secrets of the environment, not of the repository). Its deployment rule admits
+    # only tags `v*`, which tag rulesets protect, so a run on a branch or by workflow_dispatch never gets the key.
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
