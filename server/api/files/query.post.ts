@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
   if (!Array.isArray(sources) || !sources.length || !sources.every((s) => typeof s === 'string')) {
     throw createError({ statusCode: 400, message: 'sources must be a non-empty array of strings' })
   }
+  // Any absolute path or URL on purpose: the user picks or types it. Only the app's own frontend can call this,
+  // through the per-launch session token (server/middleware/security.ts).
   for (const source of sources as string[]) {
     if (!isAbsolute(source) && !isRemote(source)) {
       throw createError({
