@@ -328,8 +328,10 @@ fn app_window<'a>(
     label: &str,
     url: WebviewUrl,
 ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    let handle = app.clone();
     WebviewWindowBuilder::new(app, label, url)
         .title("Colwerk")
+        .on_navigation(move |url| allowed_navigation(&handle, url))
         .inner_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
         .min_inner_size(MIN_SIZE, MIN_SIZE)
         .visible(false)
@@ -341,6 +343,23 @@ fn app_window<'a>(
                 }
             }
         })
+}
+
+/// The windows only show the splash (Tauri's own origin) and the current server: the commands of the page are allowed
+/// for any port on 127.0.0.1 (capabilities/default.json, the port is only known at runtime), so a window must not be
+/// navigated to another program listening there.
+fn allowed_navigation(app: &AppHandle, url: &tauri::Url) -> bool {
+    if url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") {
+        return true;
+    }
+    let server = app.state::<ServerUrl>().0.lock().unwrap().clone();
+    let allowed = server
+        .and_then(|server| server.parse::<tauri::Url>().ok())
+        .is_some_and(|server| server.origin() == url.origin());
+    if !allowed {
+        log::warn!("blocked navigation to {}", redact(url.as_str()));
+    }
+    allowed
 }
 
 /// Gives a window that was restored too small (a size stored by an earlier version) the default size.
