@@ -339,6 +339,13 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       JSON.parse((await tool('run-query', { connectionId: conn.id, sql: 'select id from customers' })).text).rows,
       [[1]],
     )
+    // Long cells are cut, and the answer stops at its size limit.
+    const large = JSON.parse(
+      (await tool('run-query', { connectionId: conn.id, sql: `select repeat('x', 300000) as v from range(20)` })).text,
+    )
+    assert(large.rows.length < 20 && large.truncated)
+    assertStringIncludes(large.rows[0][0], '[cut, 300000 characters in all]')
+    assertStringIncludes(large.note, 'size limit')
     const described = JSON.parse(
       (await tool('describe-table', { connectionId: conn.id, schema: 'main', tables: ['customers'] })).text,
     )
@@ -456,6 +463,8 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     ).result
     assertEquals(invalid.isError, true)
     assertStringIncludes(invalid.content[0].text, 'connectionId')
+    const tooLarge = await rpc({ jsonrpc: '2.0', id: 6, method: 'ping', params: { pad: 'x'.repeat(1_100_000) } })
+    assertEquals((await tooLarge.text(), tooLarge.status), 413)
     const get = await call('/mcp', {}, headers)
     assertEquals((get.body?.cancel(), get.status), 405)
   })

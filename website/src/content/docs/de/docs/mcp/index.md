@@ -108,7 +108,8 @@ Jede Abfrage eines Assistenten durchläuft drei Ebenen:
    SQLite `query_only`, ClickHouse `readonly = 2`, Oracle und SAP HANA `SET TRANSACTION READ ONLY`, SQL Server und
    DuckDB eine Transaktion, die zurückgerollt wird).
 3. **Limits.** Ein Timeout von 30 Sekunden pro Anweisung und ein Zeilenlimit: `run-query` liefert höchstens 1000 Zeilen
-   (Standard 100), `sample-rows` höchstens 50 (Standard 10).
+   (Standard 100), `sample-rows` höchstens 50 (Standard 10). Zellen mit mehr als 100.000 Zeichen werden gekürzt, und
+   eine Antwort endet nach etwa 1 MB an Zeilen, mit einem Hinweis für den Assistenten.
 
 Assistenten starten nie eine Anmeldung bei Microsoft Entra; sie können nur eine Anmeldung nutzen, die noch gültig ist.
 Eine Verbindung, die du getrennt hast, bleibt auch für sie getrennt.
