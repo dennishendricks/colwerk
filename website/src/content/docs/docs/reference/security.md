@@ -35,6 +35,10 @@ in the operating system's keychain: the macOS Keychain, the Windows Credential M
 in the [data directory](/docs/reference/data-directory/), readable only by your user. That protects against accidental
 disclosure (backups, sync folders), not against someone with access to your user account.
 
+Colwerk reaches the keychain through the system's command line tools (`security`, `secret-tool`, PowerShell). The
+keychain therefore does not ask before handing out the key: other programs running as your user can read it the same
+way. A native keychain access through the desktop app with an access list is planned.
+
 With a [password manager](/docs/connections/passwords/), Colwerk stores only a reference and keeps the secret in memory.
 
 AI assistants never see credentials.
