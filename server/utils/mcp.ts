@@ -196,7 +196,8 @@ export async function checkRead(
 
 /**
  * Runs `fn` in a tab of its own inside the dialect's `readOnlyGuard`, closed afterwards. Database errors get a hint
- * for the assistant: the dialect to write, or check-query after a timeout.
+ * for the assistant: the dialect to write, or check-query after a timeout. With masking on, the database's message of
+ * the statement is replaced by its error code.
  */
 export async function guarded<T>(
   connection: ConnectionSummary,
@@ -205,6 +206,7 @@ export async function guarded<T>(
 ): Promise<T> {
   const dialect = sqlDialect(connection.dialect)
   const tabId = `mcp:${crypto.randomUUID()}`
+  let statement = false
   try {
     return await dbCall(async () => {
       // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
@@ -214,16 +216,24 @@ export async function guarded<T>(
       if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
         await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
       }
+      statement = true
       return fn(tabId, id)
     })
   } catch (e) {
-    const err = e as { statusCode?: number; message: string; data?: { code?: string } }
+    const err = e as { statusCode?: number; message: string; data?: { code?: string; key?: string } }
     if (err.statusCode !== 400) throw e
     const hint =
       err.data?.code === 'ETIMEOUT'
         ? ' Narrow the query down, or call check-query to find full scans of large tables.'
         : ` Write SQL in the dialect '${connection.dialect}' (see list-connections) and check names with describe-table.`
-    throw createError({ statusCode: 400, message: err.message + hint, data: err.data })
+    // Messages of the statement may quote values (`invalid input syntax for type integer: "jane@example.com"`); errors
+    // of Colwerk itself (with a key) and of the login before it do not.
+    const message =
+      statement && masksMcp(connection) && !err.data?.key
+        ? `The database refused the query (error code ${err.data?.code ?? 'unknown'}). Its message is withheld because ` +
+          'the connection masks personal data.'
+        : err.message
+    throw createError({ statusCode: 400, message: message + hint, data: err.data })
   } finally {
     await workbench.closeTab(tabId)
   }
