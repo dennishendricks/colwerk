@@ -8,7 +8,7 @@ import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import process from 'node:process'
 import { mcpToken } from '../core/mcp-token.ts'
-import { appUrl, createToken, onExit, openInBrowser, removeInstance, writeInstance } from './common.ts'
+import { appUrl, createToken, onExit, openInBrowser, removeInstance, removeOpenFile, writeInstance } from './common.ts'
 import { duckdbGlobals } from './native.ts'
 
 if (process.argv[2] === 'mcp') {
@@ -44,6 +44,8 @@ const { listener } = (await import('../server/index.mjs')) as { listener: Reques
 const server = createServer(listener)
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
 const { port } = server.address() as AddressInfo
+// For the MCP bridge's challenge (server/routes/mcp-proof.get.ts).
+process.env.COLWERK_PORT = String(port)
 
 // The MCP endpoint answers 401 until the token is read; the middleware reads the variable per request.
 mcpToken({ create: true }).then(
@@ -51,7 +53,10 @@ mcpToken({ create: true }).then(
   (e) => console.error(`MCP not available: ${(e as Error).message}`),
 )
 writeInstance(port)
-onExit(() => removeInstance(port))
+onExit(() => {
+  removeInstance(port)
+  if (!desktop) removeOpenFile()
+})
 
 const url = appUrl(port, token)
 console.log(`\n  Colwerk: ${url}\n`)

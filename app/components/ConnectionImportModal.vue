@@ -1,6 +1,6 @@
 <!-- Connection import from other tools or a file: source selection, preview with notes, and the import -->
 <script setup lang="ts">
-import type { ImportPreview, ImportPreviewItem, ConnectionImportSource } from '#core'
+import type { ImportPreview, ImportPreviewItem, ConnectionImportSource, SecretRef } from '#core'
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -16,6 +16,8 @@ const error = ref<string>()
 const failed = ref<{ name: string; message: string }[]>([])
 const selected = reactive(new Set<string>())
 const passwords = ref<Record<string, string>>({})
+// Confirmed references to password managers, `<key>:passwordRef` or `<key>:sshSecretRef`; unconfirmed ones are dropped.
+const refs = reactive(new Set<string>())
 
 watch(
   open,
@@ -41,6 +43,7 @@ async function scan(source: ConnectionImportSource, path?: string) {
     const result = await api<ImportPreview>('/api/connections/import/scan', { method: 'POST', body: { source, path } })
     preview.value = { ...result, source }
     selected.clear()
+    refs.clear()
     passwords.value = {}
     for (const item of result.items) if (!item.duplicate) selected.add(item.key)
   } catch (e) {
@@ -76,7 +79,16 @@ function toggle(key: string, on: boolean | 'indeterminate') {
 const needsPassword = (i: ImportPreviewItem) =>
   !!drivers.value.find((d) => d.dialect === i.connection.dialect)?.capabilities.supportsNetwork &&
   !i.connection.hasPassword &&
+  !refs.has(`${i.key}:passwordRef`) &&
   ['password', 'windows', 'entra-service-principal'].includes(i.connection.auth ?? 'password')
+
+const refFields = ['passwordRef', 'sshSecretRef'] as const
+const refText = (ref: SecretRef) => Object.values(ref).join(' · ')
+
+function toggleRef(id: string, on: boolean | 'indeterminate') {
+  if (on === true) refs.add(id)
+  else refs.delete(id)
+}
 
 const dialectLabel = (dialect: string) => drivers.value.find((d) => d.dialect === dialect)?.label ?? dialect
 
@@ -106,6 +118,7 @@ async function runImport() {
           source: p.source,
           path: p.path,
           keys,
+          refs: [...refs],
           passwords: Object.fromEntries(keys.filter((k) => passwords.value[k]).map((k) => [k, passwords.value[k]])),
         },
       },
@@ -220,6 +233,17 @@ async function runImport() {
                     <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />
                     <span>{{ noteText(n) }}</span>
                   </p>
+                  <template v-for="field in refFields" :key="field">
+                    <UCheckbox
+                      v-if="i.connection[field] && selected.has(i.key) && !i.duplicate"
+                      :model-value="refs.has(`${i.key}:${field}`)"
+                      :label="t(`connectionImport.${field}`, { ref: refText(i.connection[field]!) })"
+                      :description="t('connectionImport.refHint')"
+                      size="xs"
+                      class="mt-1"
+                      @update:model-value="toggleRef(`${i.key}:${field}`, $event)"
+                    />
+                  </template>
                   <UInput
                     v-if="selected.has(i.key) && !i.duplicate && needsPassword(i)"
                     v-model="passwords[i.key]"

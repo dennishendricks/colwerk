@@ -89,15 +89,28 @@ Ist **PII für KI-Assistenten maskieren** aktiv (Verbindungsdialog, **Weitere Op
 von `run-query` und `sample-rows`; `describe-table` und `search-schema` kennzeichnen maskierte Spalten mit
 `masked: true`, die Schema-Ressource mit `masked`. `run-query`, `explain-query` und `check-query` lehnen eine Abfrage ab,
 die eine maskierte Spalte irgendwo nennt, in der Spaltenliste, in `WHERE`, `JOIN` oder `ORDER BY`, damit der Assistent
-nicht über Aliase, Ausdrücke oder Filter an die Werte kommt. Ebenso lehnen sie Funktionen ab, die ganze Zeilen in einen
-Wert verwandeln, etwa `row_to_json` oder `FOR JSON`. Das [MCP-Protokoll](/de/docs/mcp/audit-log/) hält fest, welche
-Spalten maskiert wurden.
+nicht über Aliase, Ausdrücke oder Filter an die Werte kommt. Ebenso lehnen sie ganze Zeilen als einen Wert ab:
+Funktionen wie `row_to_json` oder `FOR JSON` und eine Tabelle oder ihren Alias als Wert (`c::text`, `cast(c as
+varchar)`). Fehlermeldungen der Datenbank erreichen den Assistenten und das [MCP-Protokoll](/de/docs/mcp/audit-log/)
+nur als Fehlercode, da sie Werte zitieren können. Das Protokoll hält fest, welche Spalten maskiert wurden.
 
 :::caution
 Die Prüfung liest den Text der Abfrage; sie ist keine Garantie. Wenn personenbezogene Daten einen Assistenten unter
 keinen Umständen erreichen dürfen, gib MCP [eine eigene Anmeldung](/de/docs/mcp/#eine-eigene-anmeldung) ohne Rechte auf
 diese Spalten, zum Beispiel mit Spaltenrechten oder einer View.
 :::
+
+### Grenzen
+
+Die Maskierung kennt nur Spaltennamen, nicht ihren Inhalt oder ihre Herkunft. Nicht abgedeckt sind:
+
+- **Views und Ausdrücke, die eine Spalte umbenennen**: Eine View mit `select email as kontakt from customers` zeigt
+  `kontakt` unmaskiert. Trage solche Spalten unter **Immer maskieren** ein.
+- **Kommentare und Standardwerte**: `describe-table`, `search-schema` und die Schema-Ressource zeigen Kommentare und
+  Standardwerte unverändert.
+- **Definitionen**: `get-ddl` liefert den Quelltext von Views, Routinen und Tabellen samt den Konstanten darin.
+- **Pläne**: `explain-query` und `check-query` zeigen den Plan der Datenbank, der Konstanten der Abfrage oder
+  Statistiken der Daten enthalten kann.
 
 ## Performance
 

@@ -15,18 +15,19 @@ sidebar:
 
 ## Contents
 
-| File or folder            | Content                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `connections.json`        | Connections; passwords and other secrets encrypted.                                    |
-| `workspace.json`          | Open tabs per window, restored on the next start.                                      |
-| `settings.json`           | The options of the [settings dialog](#settings).                                       |
-| `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                   |
-| `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled. |
-| `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.    |
-| `instance.json`           | Port of the running app, for the MCP bridge; removed on exit.                          |
-| `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.               |
-| `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                          |
-| `secret.key`, `mcp-token` | Only without a usable keychain: the encryption key and the MCP token.                  |
+| File or folder            | Content                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `connections.json`        | Connections; passwords and other secrets encrypted.                                         |
+| `workspace.json`          | Open tabs per window, restored on the next start.                                           |
+| `settings.json`           | The options of the [settings dialog](#settings).                                            |
+| `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                        |
+| `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled.      |
+| `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.         |
+| `instance.json`           | Port of the running app, for the MCP bridge; removed on exit.                               |
+| `open.html`               | Only without the desktop app: opens the app with its token in the browser; removed on exit. |
+| `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.                    |
+| `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                               |
+| `secret.key`, `mcp-token` | Only without a usable keychain: the encryption key and the MCP token.                       |
 
 Files with secrets are readable only by your user. DuckDB keeps its extensions in its own folder, `~/.duckdb/extensions`.
 

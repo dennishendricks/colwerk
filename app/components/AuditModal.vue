@@ -57,6 +57,7 @@ function details(e: AuditEntry): string {
   parts.push(formatDuration(e.durationMs))
   if (e.rowCount !== undefined) parts.push(t('common.rows', { n: e.rowCount.toLocaleString(locale.value) }, e.rowCount))
   if (e.masked?.length) parts.push(t('audit.masked', { columns: e.masked.join(', ') }))
+  if (e.dropped) parts.push(t('audit.dropped', { n: e.dropped.toLocaleString(locale.value) }, e.dropped))
   return parts.join(' · ')
 }
 

@@ -41,6 +41,7 @@
 - `api/mcp/audit.post.ts`: POST /api/mcp/audit
 - `api/settings.get.ts`: GET /api/settings; The settings of the settings dialog (see server/utils/settings.ts)
 - `api/settings.post.ts`: POST /api/settings; Saves the settings of the settings dialog; answers with what was saved
+- `api/ssh/trust.post.ts`: POST /api/ssh/trust; Trusts the host key of an SSH server that the user confirmed after the error `sshHostKeyUnknown`, until Colwerk quits
 - `api/tabs/[id].delete.ts`: DELETE /api/tabs/:id; A statement still running in the tab is cancelled first: closing the connection alone does not stop it on every server (Postgres keeps running it until it tries to send results)
 - `api/tabs/[id]/cancel.post.ts`: POST /api/tabs/:id/cancel
 - `api/tabs/[id]/dry-run.post.ts`: POST /api/tabs/:id/dry-run
@@ -78,6 +79,7 @@
 - `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
 - `middleware/security.ts`: Request checks: local Host and same Origin, the session token for /api and the MCP token for /mcp
 - `plugins/csp.ts`: Sets the Content Security Policy of the app page
+- `routes/mcp-proof.get.ts`: GET /mcp-proof?nonce=…: the HMAC of the stdio bridge's nonce with the MCP token and this server's port, so the bridge (launcher/mcp-bridge.ts) knows it talks to Colwerk before it sends the token
 - `routes/mcp.ts`: The MCP endpoint (definitions in server/mcp): one JSON-RPC message per POST, answered as JSON; no SSE stream, so GET and DELETE are refused
 - `utils/audit.ts`: Audit log of MCP tool calls in mcp-audit.jsonl: appending, reading, clearing and the retention setting
 - `utils/colwerk.ts`: Server singletons (connection store, workbench), dbCall error mapping and validation of connection request bodies

@@ -255,6 +255,9 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
                 :help="t('connection.mcpExternalAccessHelp')"
               >
                 <USwitch v-model="form.mcpExternalAccess" color="warning" :label="t('connection.mcpExternalAccess')" />
+                <p v-if="form.mcpExternalAccess" class="mt-1 text-xs text-warning">
+                  {{ t('connection.mcpExternalAccessWarning') }}
+                </p>
               </UFormField>
               <UFormField class="col-span-2" :help="t('connection.maskMcpHelp')">
                 <USwitch

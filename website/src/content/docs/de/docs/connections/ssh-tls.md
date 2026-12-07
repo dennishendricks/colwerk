@@ -29,8 +29,15 @@ Das SSH-Passwort oder die Passphrase kann aus einem [Passwort-Manager](/de/docs/
 
 ### Host-Key
 
-Colwerk speichert den Host-Key des SSH-Servers beim ersten erfolgreichen Verbinden (nicht bei **Testen**) und lehnt danach
-einen anderen Key ab. Der gespeicherte Fingerprint steht im Dialog. Hat sich der Key absichtlich geändert, klick auf
+Vor der Anmeldung prüft Colwerk den Host-Key des SSH-Servers. Ein Key aus `~/.ssh/known_hosts` gilt ohne Rückfrage; steht
+der Host dort mit einem anderen Key (oder ist der Key mit `@revoked` markiert), lehnt Colwerk ab. Für einen Server, der
+nicht in `known_hosts` steht, zeigt Colwerk den Fingerprint des Keys und fragt, ob du ihm vertraust: Vergleich ihn mit
+dem Key des Servers (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` auf dem Server). Vor deiner Bestätigung geht
+nichts an den Server, weder Benutzername noch Passwort; **Abbrechen** beendet den Versuch. Nach **Vertrauen** verbinde
+erneut. MCP-Clients können keinen Key bestätigen: Verbinde dich zuerst einmal in Colwerk.
+
+Colwerk speichert den Host-Key beim ersten erfolgreichen Verbinden (nicht bei **Testen**) und lehnt danach einen anderen
+Key ab. Der gespeicherte Fingerprint steht im Dialog. Hat sich der Key absichtlich geändert, klick auf
 **Host-Key vergessen**. Ändert sich SSH-Host oder -Port, vergisst Colwerk ihn automatisch.
 
 Alle Sitzungen einer Verbindung teilen sich einen Tunnel. Er wird mit der letzten Sitzung geschlossen und bei Bedarf neu

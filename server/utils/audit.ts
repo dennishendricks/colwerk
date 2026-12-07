@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   type AuditEntry,
   auditRetentions,
+  auditSql,
   DEFAULT_AUDIT_RETENTION,
   defaultDataDir,
   parseAuditLog,
@@ -51,7 +52,11 @@ export function recordAudit(entry: Omit<AuditEntry, 'id'>): void {
       pruned = true
     }
     await mkdir(defaultDataDir(), { recursive: true })
-    await appendFile(file(), `${JSON.stringify({ id: crypto.randomUUID(), ...entry })}\n`, { mode: 0o600 })
+    await appendFile(
+      file(),
+      `${JSON.stringify({ id: crypto.randomUUID(), ...entry, sql: entry.sql && auditSql(entry.sql) })}\n`,
+      { mode: 0o600 },
+    )
   }).catch((e) => console.warn(`MCP audit log not written: ${(e as Error).message}`))
 }
 

@@ -9,7 +9,7 @@ export default defineMcpTool({
 
 WHEN TO USE: To answer questions from the data.
 Only a single SELECT/WITH statement is accepted; it runs in a transaction that is rolled back.
-The server enforces a statement timeout of 30 s and the row limit.
+The server enforces a statement timeout of 30 s and the row limit, cuts cells over 100,000 characters and answers over 1 MB.
 When the connection masks PII, queries naming columns marked \`masked\` in describe-table are refused, and
 matching result columns are masked; work with the other columns (keys, counts without those columns). On large tables filter and aggregate
 in SQL instead of fetching raw rows; call check-query first for queries on large tables. Write SQL in the
@@ -42,7 +42,9 @@ WHEN NOT TO USE: When the user wants to see, edit or run the query themselves; u
         durationMs: Math.round(result.durationMs),
         truncated: set?.truncated ?? false,
         ...(set?.truncated && {
-          note: `The result has more than ${limit} rows and was cut off. Narrow it down with filters or aggregations.`,
+          note: result.sizeLimited
+            ? 'The result exceeds the size limit of an answer (1 MB) and was cut off. Select fewer or shorter columns, or narrow it down.'
+            : `The result has more than ${limit} rows and was cut off. Narrow it down with filters or aggregations.`,
         }),
       })
     })

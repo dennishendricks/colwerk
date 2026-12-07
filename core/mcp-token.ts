@@ -1,11 +1,12 @@
 // The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
+import { createHmac } from 'node:crypto'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { defaultDataDir } from './data-dir.ts'
 import { keychain, KeychainUnavailable } from './keychain.ts'
 
-// Used by the launcher, outside the server bundle: no imports beyond data-dir.ts and keychain.ts.
+// Used by the launcher, outside the server bundle: no imports beyond data-dir.ts, keychain.ts and child-env.ts.
 //
 // MCP clients authenticate with their own token (`Authorization: Bearer`), separate from the UI's
 // per-launch session token. It is created on first start and kept, so a client configuration stays
@@ -46,4 +47,13 @@ export async function mcpToken({ create = false, dir = defaultDataDir() } = {}):
   await writeFile(file, token, { mode: 0o600 })
   await chmod(file, 0o600)
   return token
+}
+
+/**
+ * The server's answer to the stdio bridge's challenge (server/routes/mcp-proof.get.ts): shows that the server on
+ * `port` knows the token without sending it. The port is part of it, so a program on a stale port cannot pass on
+ * the answer of the real server.
+ */
+export function mcpProof(token: string, port: number, nonce: string): string {
+  return createHmac('sha256', token).update(`colwerk-mcp-proof:${port}:${nonce}`).digest('hex')
 }

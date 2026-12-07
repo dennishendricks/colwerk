@@ -2,16 +2,16 @@
 import { invoke } from '@tauri-apps/api/core'
 
 /**
- * Desktop app only (Help menu): asks where to save and has the shell write version, system, sidecar state and
- * its log files there (`export_diagnostics` in src-tauri/src/main.rs), for attaching to a bug report.
+ * Desktop app only (Help menu): the shell asks where to save and writes version, system, sidecar state and its
+ * log files there (`export_diagnostics` in src-tauri/src/main.rs), for attaching to a bug report.
  */
 export async function exportDiagnostics() {
   const toast = useToast()
   const { t } = useNuxtApp().$i18n
   try {
-    const path = await fileDialog('save', t('diagnostics.title'), 'colwerk-diagnostics.txt')
+    // The shell asks for the path itself, so the page cannot name a file to write.
+    const path = await invoke<string | null>('export_diagnostics', { title: t('diagnostics.title') })
     if (!path) return
-    await invoke('export_diagnostics', { path })
     toast.add({ title: t('diagnostics.saved'), description: path, color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
     toast.add({

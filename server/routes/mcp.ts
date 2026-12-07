@@ -4,10 +4,16 @@
 import { withoutLogin } from '#core'
 import { mcpServer } from '../mcp/index.ts'
 
+// A JSON-RPC message is small; larger bodies, and bodies of unknown length, are refused before they are read.
+const MAX_BODY_BYTES = 1_000_000
+
 export default defineEventHandler(async (event) => {
   if (event.method !== 'POST') {
     setResponseHeader(event, 'allow', 'POST')
     throw createError({ statusCode: 405, message: 'Method not allowed' })
+  }
+  if (!(Number(getRequestHeader(event, 'content-length') ?? Infinity) <= MAX_BODY_BYTES)) {
+    throw createError({ statusCode: 413, message: 'Request too large' })
   }
   const message = await readBody(event).catch(() => undefined)
   const client = getRequestHeader(event, 'x-colwerk-mcp-client')?.slice(0, 100) || 'unknown'

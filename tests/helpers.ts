@@ -73,3 +73,38 @@ export async function reachable(config: ConnectionConfig): Promise<boolean> {
 }
 
 export const tempDir = () => mkdtemp(join(tmpdir(), 'colwerk-test-'))
+
+/**
+ * The Nitro auto-imports that server/utils modules use, for tests importing them outside Nuxt: `createError` like
+ * h3's, `parseDatabase` as in server/utils/colwerk.ts, and a `store` that holds `connections`.
+ */
+export function serverGlobals(connections: Record<string, Partial<ConnectionConfig>> = {}) {
+  const createError = (e: { statusCode: number; message: string; data?: unknown }) =>
+    Object.assign(new Error(e.message), { statusCode: e.statusCode, data: e.data })
+  Object.assign(globalThis, {
+    createError,
+    parseDatabase(database: unknown) {
+      if (database === undefined || database === null || database === '') return undefined
+      if (typeof database !== 'string') throw createError({ statusCode: 400, message: 'Invalid database' })
+      return database
+    },
+    store: {
+      async get(id: string) {
+        const config = connections[id]
+        if (!config) throw new Error(`Connection ${id} not found`)
+        return { id, name: id, ...config }
+      },
+    },
+  })
+}
+
+/** Status code, message and data of the error `fn` throws with the `createError` of `serverGlobals`. */
+export async function httpErrorOf(fn: () => unknown) {
+  try {
+    await fn()
+  } catch (e) {
+    const { statusCode, message, data } = e as { statusCode: number; message: string; data?: unknown }
+    return { statusCode, message, data }
+  }
+  throw new Error('expected an error')
+}

@@ -97,7 +97,7 @@ if (isDesktop) {
   seenVersion.value = version
 }
 
-// Queries prepared by an MCP client (tool open-query) open in a new tab, without running.
+// Queries prepared by an MCP client (tool open-query) open in a new tab, marked and without running.
 function onServerEvent(type: string, data: string) {
   if (type !== 'open-query') return
   const { connectionId, database, sql, title } = JSON.parse(data) as {
@@ -106,7 +106,7 @@ function onServerEvent(type: string, data: string) {
     sql: string
     title?: string
   }
-  openInNewTab(connectionId, sql, title, database)
+  openInNewTab(connectionId, sql, title, database).mcp = true
 }
 
 // Files opened with Colwerk from the system (file associations): the shell keeps them until the page has loaded
@@ -121,6 +121,7 @@ function openInNewTab(connectionId: string, sql: string, title?: string, databas
   const tab = addTab(connectionId, database)
   tab.sql = sql
   if (title) tab.title = title
+  return tab
 }
 
 // A tab without connection picks up the connection selected (or created) in the sidebar.
@@ -374,6 +375,7 @@ defineMenuHandlers({
     <FileQueryModals />
     <LazyShortcutsModal v-model:open="shortcutsOpen" />
     <UnlockModal />
+    <HostKeyModal />
     <LazyAboutModal v-model:open="aboutOpen" />
     <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" @audit="openAudit" />
     <LazyQuickOpen

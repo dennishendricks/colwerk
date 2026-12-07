@@ -17,6 +17,7 @@ const spawn = (args: string[], env: Record<string, string>) =>
 
 const nuxt = spawn(['nuxt', 'dev', '--host', '127.0.0.1', '--port', String(port)], {
   COLWERK_TOKEN: token,
+  COLWERK_PORT: String(port),
   COLWERK_MCP_TOKEN: (await mcpToken({ create: true }))!,
 })
 // The shell opens COLWERK_URL instead of starting the sidecar (debug builds only, see src-tauri/src/main.rs).

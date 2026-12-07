@@ -23,6 +23,9 @@ const fetcher = $fetch.create({
 /** A password manager to unlock for secret references, set when the server reports it locked (UnlockModal.vue). */
 export const vaultToUnlock = ref<{ provider: string; name: string; database: string; keyFile: string }>()
 
+/** An SSH server whose host key is unknown, set when the server refuses to log in to it (HostKeyModal.vue). */
+export const hostKeyToConfirm = ref<{ host: string; port: number; fingerprint: string }>()
+
 export async function api<T = unknown>(
   url: string,
   options?: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown },
@@ -32,6 +35,9 @@ export async function api<T = unknown>(
   } catch (e) {
     const data = (e as { data?: { data?: { key?: string; params?: Record<string, string> } } }).data?.data
     if (data?.key === 'secretLocked' && data.params) vaultToUnlock.value = data.params as typeof vaultToUnlock.value
+    if (data?.key === 'sshHostKeyUnknown' && data.params) {
+      hostKeyToConfirm.value = data.params as unknown as typeof hostKeyToConfirm.value
+    }
     throw e
   }
 }

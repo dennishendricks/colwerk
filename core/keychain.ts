@@ -5,6 +5,7 @@ import { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import process from 'node:process'
+import { childEnv } from './child-env.ts'
 
 const SERVICE = 'colwerk'
 
@@ -19,7 +20,7 @@ export interface Keychain {
 
 function run(cmd: string, args: string[], input = ''): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { windowsHide: true })
+    const child = spawn(cmd, args, { windowsHide: true, env: childEnv() })
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (d) => (stdout += d))
@@ -52,7 +53,11 @@ function macos(account: string): Keychain {
       return r.stdout.trim()
     },
     async set(secret) {
-      // Interactive mode reads the command from stdin; `-U` updates an existing item.
+      // Interactive mode reads the command from stdin; `-U` updates an existing item. `security` splits that line
+      // at spaces and quotes, so only base64 or hex secrets (the encryption key, the MCP token) may reach it.
+      // Limit: the item's access list allows `security` itself, so any program of the same user can read the
+      // secret through it without a prompt; a native keychain access with an access list would close that.
+      if (!/^[A-Za-z0-9+/=]+$/.test(secret)) throw new Error('Keychain: only base64 or hex secrets can be stored')
       const r = await run('security', ['-i'], `add-generic-password -U -s ${SERVICE} -a ${account} -w ${secret}\n`)
       if (r.code !== 0 || r.stderr.trim()) throw failed(r)
     },

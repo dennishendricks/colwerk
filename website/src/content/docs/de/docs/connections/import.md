@@ -40,7 +40,7 @@ DBeaver `~/.local/share`) unter Linux.
 - **dbt**: Jede Ausgabe eines Profils wird zu einer Verbindung namens „profile (output)“ (postgres, sqlserver, fabric,
   mysql, mariadb, clickhouse, duckdb). Werte aus `env_var()` werden nicht ausgefüllt, sondern markiert, damit du sie
   danach eintragen kannst.
-- **Colwerk-Export**: alle Einstellungen der exportierten Verbindungen, wie unten beschrieben.
+- **Colwerk-Export**: die Einstellungen der exportierten Verbindungen, außer denen, die das Vertrauen betreffen (siehe unten).
 
 Client-Zertifikate werden nicht importiert. Eine SQL-Server-Verbindung mit **Trust Server Certificate**, aber ohne
 eingeschaltete Verschlüsselung (Beekeeper Studio, Azure Data Studio), wird mit **TLS verwenden** und
@@ -72,5 +72,12 @@ Datei: Sie benennen das Geheimnis, enthalten es aber nicht, also liest jedes Tea
 
 Um die Datei zu importieren, wähle im Importdialog bei **Colwerk-Export** den Button **Datei wählen …**. Die Vorschau
 funktioniert wie bei den anderen Quellen: Vorhandene Verbindungen sind markiert, fehlende Passwörter kannst du direkt
-eingeben. Pfade in der Datei (DuckDB- und SQLite-Dateien, CA-Zertifikate, SSH-Keys) müssen auf dem importierenden
+eingeben.
+
+Eine geteilte Datei soll nicht entscheiden, wie sehr dieser Rechner einem Server vertraut. Der Import verwirft deshalb
+diese Einstellungen und nennt sie in der Vorschau: den SSH-Host-Key, **Zertifikat nicht prüfen** und alle
+Einstellungen zu MCP und Maskierung (MCP-Anmeldung, Zugriff, Sandbox, maskierte und nicht maskierte Spalten). Setz sie
+bei Bedarf im Verbindungsdialog neu. Verweise auf einen Passwort-Manager zeigt die Vorschau an; importiert werden sie nur,
+wenn du jeden einzeln ankreuzt: Colwerk schickt das gelesene Geheimnis an den Server der Verbindung, bestätige also nur
+Verweise, die du kennst. Pfade in der Datei (DuckDB- und SQLite-Dateien, CA-Zertifikate, SSH-Keys) müssen auf dem importierenden
 Rechner existieren.

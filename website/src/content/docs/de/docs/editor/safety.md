@@ -15,6 +15,9 @@ Ist **Schreibende Anweisungen bestätigen** aktiviert, fragt Colwerk „Schreibe
 Anweisung läuft, die Daten oder Strukturen ändern kann, und zeigt das SQL. Wähle **Ausführen**, **Abbrechen** oder, wo
 verfügbar, **Probelauf**. Die Prüfung liest den SQL-Text: Sie ist ein Sicherheitsnetz, kein Berechtigungssystem.
 
+Eine Abfrage, die ein KI-Assistent in einem neuen Tab geöffnet hat ([MCP](/de/docs/mcp/#was-der-assistent-kann)),
+fragt vor ihrem ersten Ausführen nach, sobald sie schreiben kann, unabhängig von dieser Einstellung.
+
 ## UPDATE und DELETE ohne WHERE
 
 Ist **UPDATE und DELETE ohne WHERE stoppen** aktiviert, fragt Colwerk „Alle Zeilen ändern?“ vor `UPDATE` oder `DELETE`

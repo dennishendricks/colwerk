@@ -15,10 +15,11 @@ Each entry holds:
 - the time of the call and the client (name and version as the assistant reports them),
 - the tool (or the resource, as `resource:connections` or `resource:schema`) and the connection (by the name it had
   at the time),
-- the SQL, if any,
+- the SQL, if any (cut off after 10,000 characters),
 - the duration and, for `run-query` and `sample-rows`, the number of rows returned,
 - the columns [masked](/docs/data/masking/) in the answer,
-- the status (ok, error or timeout) and the error message.
+- the status (ok, error or timeout) and the error message. On connections that [mask](/docs/data/masking/) MCP
+  answers, the database's message is replaced by its error code, since it may quote values.
 
 Result rows and credentials are never recorded.
 
@@ -31,7 +32,8 @@ of a deleted connection keep the name it had at the time and cannot be opened.
 ## Retention
 
 Choose how long entries are kept in the footer: 7, 30, 90 or 365 days (default 30). The log keeps at most 10,000
-entries, the newest. **Clear log** empties it at once, without asking.
+entries, the newest; in place of the older ones it pushes out, an entry of the tool `audit` gives their number, so a
+flood of calls stays visible. **Clear log** empties it at once, without asking.
 
 The log is the file `mcp-audit.jsonl` (JSON Lines) in the [data directory](/docs/reference/data-directory/), readable
 only by your user.

@@ -21,11 +21,13 @@ Colwerk selbst verbindet sich nur mit:
 Colwerk besteht aus einem Fenster und einem lokalen Server, der mit den Datenbanken spricht. Der Server:
 
 - lauscht nur auf `127.0.0.1`, auf einem zufälligen Port;
-- verlangt bei jeder API-Anfrage ein zufälliges Token, das bei jedem Start neu erzeugt wird;
+- verlangt bei jeder API-Anfrage ein zufälliges Token, das bei jedem Start neu erzeugt wird; das Token steht weder in
+  den Argumenten eines Prozesses noch in der Umgebung der Programme, die Colwerk startet;
 - lehnt Anfragen mit fremdem `Host`- oder `Origin`-Header ab, gegen DNS-Rebinding und Anfragen von Websites;
 - liefert seine Seite mit einer strengen Content Security Policy aus.
 
-Der [MCP-Server](/de/docs/mcp/) nutzt ein eigenes Token, das nur die MCP-Brücke auf deinem Computer liest.
+Der [MCP-Server](/de/docs/mcp/) nutzt ein eigenes Token, das nur die MCP-Brücke auf deinem Computer liest. Die Brücke
+sendet es erst, wenn der Server bewiesen hat, dass er das Token kennt; ein anderes Programm auf dem Port erhält es nicht.
 
 ## Passwörter
 
@@ -35,6 +37,11 @@ oder unter Linux in libsecret (über `secret-tool`). Ohne nutzbaren Schlüsselbu
 liegt der Schlüssel in der Datei `secret.key` im [Datenverzeichnis](/de/docs/reference/data-directory/), nur für deinen
 Benutzer lesbar. Das schützt vor versehentlicher Weitergabe (Backups, Sync-Ordner), nicht vor jemandem mit Zugriff auf
 dein Benutzerkonto.
+
+Colwerk erreicht den Schlüsselbund über die Kommandozeilenwerkzeuge des Systems (`security`, `secret-tool`,
+PowerShell). Der Schlüsselbund fragt deshalb nicht nach, bevor er den Schlüssel herausgibt: Andere Programme, die unter
+deinem Benutzer laufen, können ihn auf demselben Weg lesen. Ein nativer Zugriff über die Desktop-App mit Zugriffsliste
+ist geplant.
 
 Mit einem [Passwortmanager](/de/docs/connections/passwords/) speichert Colwerk nur einen Verweis und hält das Geheimnis
 im Arbeitsspeicher.

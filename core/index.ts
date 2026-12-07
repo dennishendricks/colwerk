@@ -4,10 +4,13 @@ export { type ConnectionInput, ConnectionStore, type ConnectionSummary } from '.
 export { splitMssqlBackslashes } from './mssql-address.ts'
 export { defaultDataDir } from './data-dir.ts'
 export { serializer, writeAtomic } from './atomic-file.ts'
+export { mcpProof } from './mcp-token.ts'
 export { addToHistory, type HistoryEntry } from './history.ts'
 export * from './audit.ts'
 export { Workbench } from './workbench.ts'
+export { trustHostKey } from './ssh-tunnel.ts'
 export { mcpConfig, ownMcpSessions } from './mcp-session.ts'
+export { limitRows } from './mcp-limits.ts'
 export { withoutLogin } from './login.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql-split.ts'
 export {

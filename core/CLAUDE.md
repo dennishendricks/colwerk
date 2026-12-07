@@ -4,6 +4,7 @@
 
 - `atomic-file.ts`: Files of the data directory written atomically (temporary file renamed over them, mode 0600), one access at a time
 - `audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
+- `child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
 - `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **20 KB: grep, then read in parts**
 - `compare/index.ts`: exports compareSchemas
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots
@@ -48,6 +49,7 @@
 - `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
 - `login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
 - `masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
+- `mcp-limits.ts`: Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
 - `mcp-session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
 - `mcp-token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
 - `mssql-address.ts`: SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's separate fields
@@ -63,11 +65,11 @@
 - `sql-literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)
 - `sql-split.ts`: Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or SELECT
 - `sql-tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
-- `ssh-tunnel.ts`: SSH tunnel to a database: forwards a local port through the SSH server, trusting host keys on first use
+- `ssh-tunnel.ts`: SSH tunnel to a database: forwards a local port through the SSH server, after checking its host key
 - `store.ts`: Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
 - `table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
 - `text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
-- `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **23 KB: grep, then read in parts**
+- `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **24 KB: grep, then read in parts**
 - `values.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells
 - `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **24 KB: grep, then read in parts**
