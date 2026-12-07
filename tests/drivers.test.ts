@@ -554,6 +554,11 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   }
 
   if (name === 'postgres') {
+    test.skipIf(ignore)(`${name}: sessions take backslashes in strings as they are`, async () => {
+      const res = await (await session()).execute('show standard_conforming_strings', { rowLimit: 1 })
+      assertEquals(rows(res), [['on']])
+    })
+
     test.skipIf(ignore)(`${name}: cancel without a running statement opens no connection`, async () => {
       const connect = spyOn((await import('pg')).default.Client.prototype, 'connect')
       try {
