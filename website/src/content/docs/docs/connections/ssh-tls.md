@@ -28,7 +28,14 @@ The SSH password or passphrase can come from a [password manager](/docs/connecti
 
 ### Host key
 
-Colwerk records the SSH server's host key on the first successful connect (not on **Test**) and refuses a different key
+Before logging in, Colwerk checks the SSH server's host key. A key listed in `~/.ssh/known_hosts` is accepted without
+asking; a host listed there with a different key (or a key marked `@revoked`) is refused. For a server not in
+`known_hosts`, Colwerk shows the key's fingerprint and asks whether to trust it: compare it with the server's key
+(`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server). Nothing, neither user name nor password, is sent
+to the server before you confirm; **Cancel** ends the attempt. After **Trust**, connect again. MCP clients cannot
+confirm a key: connect once in Colwerk first.
+
+Colwerk records the host key on the first successful connect (not on **Test**) and refuses a different key
 afterwards. The recorded fingerprint is shown in the dialog. If the key changed on purpose, click **Forget host key**.
 Changing the SSH host or port forgets it automatically.
 

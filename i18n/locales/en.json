@@ -138,6 +138,9 @@
     "database": "Database",
     "user": "User",
     "password": "Password",
+    "passwordRef": "Read the password from {ref}",
+    "sshSecretRef": "Read the SSH password or passphrase from {ref}",
+    "refHint": "Only confirm references you know: Colwerk sends the password to this connection's server.",
     "passwordRemoved": "will be removed",
     "passwordUnchanged": "unchanged",
     "clearPassword": "Remove stored password",
@@ -381,6 +384,13 @@
     "empty": "No queries found.",
     "deletedConnection": "Deleted connection",
     "clear": "Clear history"
+  },
+  "hostKey": {
+    "title": "Unknown SSH server",
+    "description": "Colwerk does not know the host key of {host}:{port} (not in ~/.ssh/known_hosts). Trust it only if the fingerprint matches the server's key; nothing has been sent to the server yet.",
+    "cancel": "Cancel",
+    "trust": "Trust",
+    "trusted": "Host key trusted: connect again"
   },
   "unlock": {
     "title": "Unlock {name}",
@@ -889,7 +899,9 @@
     "sshAuthFailed": "SSH login failed: {detail}",
     "sshUnreachable": "SSH server {host}:{port} not reachable: {detail}",
     "sshForwardRefused": "The SSH server could not connect to {host}:{port}: {detail}",
+    "sshHostKeyUnknown": "The host key of the SSH server {host}:{port} is unknown ({fingerprint}). Confirm it to connect.",
     "sshHostKeyChanged": "The host key of the SSH server changed (now {fingerprint}, expected {expected}). If this is expected, forget the host key in the connection settings.",
+    "sshKnownHostKeyChanged": "The host key of the SSH server {host}:{port} does not match ~/.ssh/known_hosts or is revoked there (now {fingerprint}). If the key changed on purpose, update the entry in known_hosts.",
     "sshKeyUnreadable": "SSH key not readable: {detail}",
     "sshNoAgent": "No SSH agent found: SSH_AUTH_SOCK is not set.",
     "sshRequired": "An SSH tunnel needs an SSH host and an SSH user.",
@@ -934,6 +946,9 @@
     "selectAll": "Select all",
     "duplicate": "Already exists as {name}",
     "password": "Password",
+    "passwordRef": "Read the password from {ref}",
+    "sshSecretRef": "Read the SSH password or passphrase from {ref}",
+    "refHint": "Only confirm references you know: Colwerk sends the password to this connection's server.",
     "skipped": "Not imported ({n}) | Not imported ({n})",
     "nothingFound": "No connections found in this file.",
     "importN": "Import {n} connection | Import {n} connections",

@@ -200,6 +200,45 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     await json(await call(`/api/connections/${imported.id}`, { method: 'DELETE' }))
   })
 
+  test('trusts only an SSH host key a connect was refused with', async () => {
+    const body = { host: 'ssh.example.com', port: 22, fingerprint: 'SHA256:chosen-by-the-caller' }
+    assertEquals((await call('/api/ssh/trust', { method: 'POST', body: JSON.stringify(body) })).status, 409)
+  })
+
+  test('imports references to password managers only when confirmed one by one', async () => {
+    const path = `${dataDir}/colwerk-connections.json`
+    const passwordRef = { provider: 'bitwarden', item: 'bank' }
+    const sshSecretRef = { provider: 'bitwarden', item: 'bastion' }
+    const connection = {
+      dialect: 'postgres',
+      host: 'ref.example.com',
+      passwordRef,
+      ssh: true,
+      sshHost: 'b',
+      sshUser: 'u',
+    }
+    const connections = [
+      { ...connection, name: 'confirmed', sshAuth: 'password', sshSecretRef },
+      { ...connection, name: 'unconfirmed', database: 'other', sshAuth: 'password', sshSecretRef },
+    ]
+    await writeFile(path, JSON.stringify({ format: 'colwerk-connections', version: 1, connections }))
+    const post = (url: string, body: object) => call(url, { method: 'POST', body: JSON.stringify(body) })
+    const body = {
+      source: 'colwerk',
+      path,
+      keys: ['connection-1', 'connection-2'],
+      refs: ['connection-1:passwordRef', 'connection-1:sshSecretRef'],
+    }
+    assertEquals(await json(await post('/api/connections/import', body)), { imported: 2, failed: [] })
+    const listed = await json(await call('/api/connections'))
+    const find = (name: string) => listed.find((c: { name: string }) => c.name === name)
+    assertEquals([find('confirmed').passwordRef, find('confirmed').sshSecretRef], [passwordRef, sshSecretRef])
+    assertEquals([find('unconfirmed').passwordRef, find('unconfirmed').sshSecretRef], [undefined, undefined])
+    for (const name of ['confirmed', 'unconfirmed']) {
+      await json(await call(`/api/connections/${find(name).id}`, { method: 'DELETE' }))
+    }
+  })
+
   test('imports a file into a new table and reports unknown imports and invalid targets', async () => {
     const post = (path: string, body: object) => call(path, { method: 'POST', body: JSON.stringify(body) })
     const csv = `${dataDir}/import.csv`
