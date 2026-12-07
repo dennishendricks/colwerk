@@ -22,6 +22,7 @@ export interface SplitOptions {
  * - dollar quoting (postgres, duckdb, clickhouse), `E'…'` escape strings (postgres, duckdb), nested block comments
  *   (postgres, duckdb, mssql, clickhouse), and `;` inside parentheses (postgres, duckdb: `create rule … do (…; …)`);
  * - backslash escapes and `#` comments (mysql, clickhouse), `--` comments only before whitespace (mysql);
+ * - executable comments `/*! …` and `/*M! …` (mysql): their content is code, so a `;` in them ends a statement;
  * - backticks (mysql, sqlite, clickhouse) and brackets (mssql, sqlite);
  * - `DELIMITER` lines (mysql): the following statements end at the new delimiter; the lines themselves are dropped;
  * - `GO [count]` on its own line (mssql): ends a batch; with `semicolons: false` a batch with a count is repeated;
@@ -191,7 +192,8 @@ export function literalEnd(sql: string, dialect: SplitDialect, i: number): numbe
     const eol = sql.indexOf('\n', i)
     return eol === -1 ? n : eol + 1
   }
-  if (ch === '/' && next === '*') {
+  // `/*! … */` and `/*M! … */` (mysql) are run by the server: code, not a comment.
+  if (ch === '/' && next === '*' && !(rules.executableComments && /^\/\*M?!/.test(sql.slice(i, i + 4)))) {
     const nested = rules.nestedComments
     let depth = 0
     for (let j = i; j < n; j++) {
@@ -289,8 +291,13 @@ export function lineStart(sql: string, line: number): number {
 // `pivot`, `unpivot` and `summarize` are DuckDB statements; other dialects reject them without running anything.
 const READ_START = /^\(*\s*(select|with|values|table|show|describe|desc|explain|from|pivot|unpivot|summarize)\b/
 const SELECT_START = /^\(*\s*(select|with)\b/
-// Writes (also inside a CTE), `select … into`, `explain analyze` (executes the statement), procedures.
-const SIDE_EFFECT = /\b(insert|update|delete|merge|into|analyze|call|exec|execute)\b/
+// Writes (also inside a CTE), `select … into`, `explain analyze` (executes the statement), procedures, DDL, session
+// and transaction control, and statements a dialect runs without `;` after a SELECT (mssql: `select 1 commit`).
+// Quoted names are masked before, so `"set"` or `[drop]` do not count.
+const SIDE_EFFECT =
+  /\b(insert|update|delete|merge|into|analyze|call|exec|execute|commit|rollback|drop|create|alter|truncate|set|kill|grant|revoke|shutdown|backup|restore|waitfor|attach|copy|install|load)\b/
+// Before a top-level SELECT that continues the same query.
+const SET_OPERATION = new Set(['union', 'all', 'except', 'intersect'])
 
 /**
  * True for exactly one statement that only reads, so running it again has no side effects.
@@ -311,5 +318,25 @@ function readOnlyCode(sql: string, dialect: SplitDialect, start: RegExp): boolea
   let code = maskLiterals(sql.slice(ranges[0]!.from, ranges[0]!.to), dialect).trim().toLowerCase()
   const noise = sqlDialects[dialect].split.readOnlyNoise
   if (noise) code = code.replace(noise, '')
+  // `show create table` only reads (mysql, clickhouse).
+  code = code.replace(/^show\s+create\b/, 'show')
+  const keywords = sqlDialects[dialect].split.statementKeywords
+  if (keywords && statementsWithoutSemicolon(code, keywords)) return false
   return start.test(code) && !SIDE_EFFECT.test(code)
+}
+
+/** A second statement keyword at the top level of the masked code (outside parentheses), e.g. `select 1 waitfor …`. */
+function statementsWithoutSemicolon(code: string, keywords: RegExp): boolean {
+  let depth = 0
+  let statements = 0
+  let previous = ''
+  for (const [token] of code.matchAll(/[()]|[a-z_@#][a-z0-9_@#$]*/g)) {
+    if (token === '(') depth++
+    else if (token === ')') depth--
+    else if (depth === 0) {
+      if (keywords.test(token) && !(token === 'select' && SET_OPERATION.has(previous))) statements++
+      previous = token
+    }
+  }
+  return statements > 1
 }
