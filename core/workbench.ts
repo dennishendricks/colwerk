@@ -39,6 +39,20 @@ const PING_TIMEOUT_MS = 5_000
 // PING_AFTER_MS, and below MySQL's default `net_write_timeout` (60 s), after which the server drops the statement.
 const CURSOR_IDLE_MS = 20_000
 
+// A metadata session unused for this long is closed (the next introspection opens a new one), so idle connections do
+// not hold server connections or die unnoticed during sleep.
+const META_IDLE_MS = 10 * 60_000
+
+interface MetaSession {
+  connectionId: string
+  session: Promise<Session>
+  queue: Promise<unknown>
+  /** Calls queued or running. */
+  pending: number
+  usedAt: number
+  idle?: ReturnType<typeof setTimeout>
+}
+
 interface TabSession {
   connectionId: string
   database?: string
@@ -65,7 +79,7 @@ interface TabSession {
 export class Workbench {
   private tabs = new Map<string, TabSession>()
   // Keyed by connection and database (metaKey).
-  private meta = new Map<string, { connectionId: string; session: Promise<Session>; queue: Promise<unknown> }>()
+  private meta = new Map<string, MetaSession>()
   private cache = new IntrospectionCache()
   // Connections the user disconnected: no sessions are opened until `connect` (frees DuckDB's file lock for other tools).
   private disconnected = new Set<string>()
@@ -488,14 +502,7 @@ export class Workbench {
     this.cache.invalidate(connectionId)
     const closing: Promise<void>[] = []
     for (const [key, meta] of this.meta) {
-      if (meta.connectionId !== connectionId) continue
-      this.meta.delete(key)
-      closing.push(
-        meta.session.then(
-          (s) => s.close(),
-          () => {},
-        ),
-      )
+      if (meta.connectionId === connectionId) closing.push(this.dropMeta(key, meta))
     }
     for (const [tabId, tab] of this.tabs) {
       if (tab.connectionId === connectionId) closing.push(this.closeTab(tabId))
@@ -533,31 +540,59 @@ export class Workbench {
     return this.connector.connect({ ...config, database: database ?? config.database }, connectionId, true)
   }
 
-  private runMeta<T>(connectionId: string, database: string | undefined, fn: (s: Session) => Promise<T>): Promise<T> {
+  /**
+   * Runs `fn` on the metadata session of the connection and database, one call after the other. A session idle for
+   * META_IDLE_MS is closed; a call that finds the connection lost runs once more in a new session.
+   */
+  private runMeta<T>(
+    connectionId: string,
+    database: string | undefined,
+    fn: (s: Session) => Promise<T>,
+    retry = true,
+  ): Promise<T> {
     const key = JSON.stringify([connectionId, database ?? null])
     let meta = this.meta.get(key)
+    // The idle timer may not have fired yet after the computer slept.
+    if (meta && !meta.pending && Date.now() - meta.usedAt > META_IDLE_MS) {
+      this.dropMeta(key, meta).catch(() => {})
+      meta = undefined
+    }
     if (!meta) {
       const session = this.open(connectionId, database)
-      meta = { connectionId, session, queue: Promise.resolve() }
-      session.catch(() => this.meta.delete(key))
-      this.meta.set(key, meta)
+      const created: MetaSession = { connectionId, session, queue: Promise.resolve(), pending: 0, usedAt: Date.now() }
+      session.catch(() => this.meta.get(key) === created && this.meta.delete(key))
+      this.meta.set(key, created)
+      meta = created
     }
-    const { session } = meta
-    const run = meta.queue.then(async () => {
+    const entry = meta
+    clearTimeout(entry.idle)
+    entry.pending++
+    const run = entry.queue.then(async () => {
       try {
-        return await fn(await session)
+        return await fn(await entry.session)
       } catch (e) {
-        if (CONNECTION_LOST.has((e as DbError).code ?? '') && this.meta.get(key)?.session === session) {
-          this.meta.delete(key)
-          session.then(
-            (s) => s.close(),
-            () => {},
-          )
+        if (!CONNECTION_LOST.has((e as DbError).code ?? '')) throw e
+        if (this.meta.get(key) === entry) this.dropMeta(key, entry).catch(() => {})
+        if (!retry) throw e
+        return this.runMeta(connectionId, database, fn, false)
+      } finally {
+        entry.usedAt = Date.now()
+        if (!--entry.pending && this.meta.get(key) === entry) {
+          entry.idle = setTimeout(() => this.dropMeta(key, entry).catch(() => {}), META_IDLE_MS)
+          entry.idle.unref?.()
         }
-        throw e
       }
     })
-    meta.queue = run.catch(() => {})
+    entry.queue = run.catch(() => {})
     return run
+  }
+
+  private async dropMeta(key: string, meta: MetaSession): Promise<void> {
+    clearTimeout(meta.idle)
+    if (this.meta.get(key) === meta) this.meta.delete(key)
+    await meta.session.then(
+      (s) => s.close(),
+      () => {},
+    )
   }
 }
