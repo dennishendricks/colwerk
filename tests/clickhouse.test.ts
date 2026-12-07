@@ -87,6 +87,10 @@ test.skipIf(ignore)('clickhouse: errors and their position', async () => {
     'boom',
   )
   assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 1 })), [[1]])
+  // Error texts are cut off at 64 KB.
+  const long = await assertRejects(() => s.execute(`select \`${'x'.repeat(200_000)}\``, { rowLimit: 1 }), DbError)
+  assert(long.message.length <= 64 * 1024, `${long.message.length} characters`)
+  assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 1 })), [[1]])
 })
 
 test.skipIf(ignore)('clickhouse: stream and cancel', async () => {

@@ -28,6 +28,8 @@ import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
 
 const QUERY_WAS_CANCELLED = '394'
+// Error text read at most: the server may echo large parts of the statement or data into it.
+const MAX_ERROR_TEXT = 64 * 1024
 
 // Output in the unified value model: 64-bit integers and decimals as strings, DateTime in ISO 8601 (UTC, `Z`).
 // Errors are written as plain text instead of a JSON row, so they cannot be mistaken for a row.
@@ -93,7 +95,10 @@ function send(
       if (res.statusCode === 200) return resolve(res)
       let text = ''
       try {
-        for await (const chunk of res) text += chunk
+        for await (const chunk of res) {
+          text += chunk
+          if (text.length >= MAX_ERROR_TEXT) break
+        }
       } catch {
         // The message read so far is enough.
       }
@@ -114,7 +119,7 @@ function wrap(e: unknown): DbError {
 
 /** `Code: 62. DB::Exception: Syntax error: failed at position 14 (x): …`; the position counts UTF-8 bytes from 1. */
 function serverError(text: string, code: string | undefined, sql: string): DbError {
-  const message = text.trim() || `HTTP error${code ? ` ${code}` : ''}`
+  const message = text.slice(0, MAX_ERROR_TEXT).trim() || `HTTP error${code ? ` ${code}` : ''}`
   // Errors after the response has started carry their code in the text only.
   code ??= /^Code: (\d+)\./.exec(message)?.[1]
   if (code === QUERY_WAS_CANCELLED) return new AppError('cancelled', 'Query was cancelled', { code })
@@ -151,7 +156,10 @@ async function readResult(
   try {
     for await (const chunk of res) {
       buffer += decoder.decode(chunk as Uint8Array, { stream: true })
-      if (failure !== undefined) continue
+      if (failure !== undefined) {
+        if (failure.length + buffer.length >= MAX_ERROR_TEXT) break
+        continue
+      }
       let eol: number
       while ((eol = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, eol)
