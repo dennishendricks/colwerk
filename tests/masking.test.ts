@@ -11,6 +11,7 @@ import {
   maskViolation,
   normalizeName,
   parseMaskRules,
+  rowReferences,
 } from '../core/masking.ts'
 import type { CellValue, ResultColumn } from '../core/types.ts'
 
@@ -220,4 +221,24 @@ test('masking: maskViolation refuses masked columns and whole-row functions', ()
   assert(check('select row_to_json(c) from customers c')?.includes('whole rows'))
   assert(maskViolation('select * from t for json path', 'mssql', options())?.includes('whole rows'))
   assertEquals(check('select id from customers'), undefined)
+})
+
+test('masking: tables and aliases used as values count as whole rows', () => {
+  const rows = (sql: string, dialect: 'postgres' | 'duckdb' = 'postgres') => rowReferences(sql, dialect)
+  assertEquals(rows('select u::text from users u'), ['u'])
+  assertEquals(rows('select cast(u as varchar) from users as u'), ['u'])
+  assertEquals(rows('select row_to_json(u) from users u'), ['u'])
+  assertEquals(rows('select u::varchar from users u', 'duckdb'), ['u'])
+  assertEquals(rows("select id from users u where u::text like '%@%'"), ['u'])
+  assertEquals(rows('select users::text from public.users'), ['users'])
+  assertEquals(rows('select public.users::text from public.users'), ['users'])
+  assertEquals(rows('select s from (select * from users) s'), ['s'])
+  assertEquals(rows('select b from a, b join c on c.id = b.id'), ['b'])
+  assertEquals(rows('select g from generate_series(1, 3) g'), ['g'])
+  // Columns, qualified columns, CTE definitions, output aliases and FROM inside functions are no rows.
+  assertEquals(rows('select u.id, tag.tag, t.tag from users u join tag on true join tag t on true'), [])
+  assertEquals(rows('with x as (select 1 as id) select id as u from x join users u on u.id = x.id'), [])
+  assertEquals(rows('select extract(year from ts), ts from events where ts > now() order by ts'), [])
+  assertEquals(rows('select count(*) from users u where u.id in (select id from users) group by u.id'), [])
+  assert(maskViolation('select u::text from users u', 'postgres', options())?.includes('whole rows'))
 })
