@@ -382,6 +382,16 @@ function fakeWorkbench(lost = new Set<number>()) {
   return { wb, log }
 }
 
+test('switching the database of a tab cancels its running statement before closing the session', async () => {
+  const { wb, log } = fakeWorkbench()
+  const running = assertRejects(() => wb.execute('tab', 'fake', 'slow', 10, 600))
+  await new Promise((r) => setTimeout(r, 10))
+  await wb.execute('tab', 'fake', 'select 1', 10, 600, 'other')
+  await running
+  assertEquals(log, ['1 execute slow', '1 cancel', '1 close', '2 execute select 1'])
+  await wb.closeAll()
+})
+
 test('an idle metadata session is closed, the next introspection opens a new one', async () => {
   const { wb, log } = fakeWorkbench()
   jest.useFakeTimers()

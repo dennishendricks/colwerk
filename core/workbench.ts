@@ -358,6 +358,8 @@ export class Workbench {
   ): Promise<T> {
     let tab = this.tabs.get(tabId)
     if (tab && (tab.connectionId !== connectionId || tab.database !== database)) {
+      // Closing the session alone does not stop a running statement on every server (see `cancel`).
+      if (tab.busy) await (await tab.session).cancel().catch(() => {})
       await this.closeTab(tabId)
       tab = undefined
     }
