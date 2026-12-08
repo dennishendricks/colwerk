@@ -366,9 +366,9 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       [[1]],
     )
     // Long cells are cut, and the answer stops at its size limit.
-    const large = JSON.parse(
-      (await tool('run-query', { connectionId: conn.id, sql: `select repeat('x', 300000) as v from range(20)` })).text,
-    )
+    const sql = `with recursive r(n) as (select 1 union all select n + 1 from r where n < 20)
+      select replace(hex(zeroblob(150000)), '0', 'x') as v from r`
+    const large = JSON.parse((await tool('run-query', { connectionId: conn.id, sql })).text)
     assert(large.rows.length < 20 && large.truncated)
     assertStringIncludes(large.rows[0][0], '[cut, 300000 characters in all]')
     assertStringIncludes(large.note, 'size limit')

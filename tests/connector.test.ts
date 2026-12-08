@@ -3,6 +3,7 @@ import { afterAll, beforeAll, test } from 'bun:test'
 import { join } from 'node:path'
 import { type Connection, Server, utils } from 'ssh2'
 import { Connector } from '../core/connector.ts'
+import { trustHostKey } from '../core/ssh-tunnel.ts'
 import { AppError, type ConnectionConfig } from '../core/types.ts'
 import { freePort } from '../launcher/common.ts'
 import { assertEquals, assertRejects } from './assert.ts'
@@ -29,6 +30,10 @@ beforeAll(async () => {
   })
   port = await freePort()
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+  // Confirms the unknown host key the way the UI does: with the fingerprint the first connect was refused with.
+  const refused = await new Connector(async () => {}).connect(config('trust'), 'trust', false).catch((e) => e)
+  assertEquals(refused.key, 'sshHostKeyUnknown')
+  assertEquals(trustHostKey('127.0.0.1', port, refused.params.fingerprint), true)
 })
 
 afterAll(() => {
