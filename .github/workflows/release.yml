@@ -103,7 +103,7 @@ jobs:
       # Software bill of materials (CycloneDX) of both lockfiles: the npm packages of bun.lock without dev
       # dependencies (bundled into the client and the sidecar) and the crates of src-tauri/Cargo.lock. One file for
       # all targets; it lists every crate in Cargo.lock, including those of other systems and build tools.
-      - uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         id: syft
       - name: SBOM
         id: sbom
