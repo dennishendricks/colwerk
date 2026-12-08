@@ -43,7 +43,7 @@ test('windows are saved side by side, in a file only the user can read', async (
   assertEquals(await getWorkspace(), {
     windows: { main: { tabs: [{ id: 'a' }], activeTabId: 'a' }, w2: { tabs: [{ id: 'b' }] } },
   })
-  assertEquals((await stat(join(dir, 'workspace.json'))).mode & 0o777, 0o600)
+  if (process.platform !== 'win32') assertEquals((await stat(join(dir, 'workspace.json'))).mode & 0o777, 0o600)
   assertEquals(await readdir(dir), ['workspace.json'])
 })
 

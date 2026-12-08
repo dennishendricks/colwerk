@@ -287,11 +287,13 @@ function files(c: ConnectionConfig): Lake {
       ]),
     ],
     setup: async () => fileSecrets(c),
-    // A source with wildcards may read any file below the folder before its first wildcard.
+    // A source with wildcards may read any file below the folder before its first wildcard (`\` on Windows).
     sandbox: {
       directories: known.flatMap((s) => {
         const wildcard = s.source.search(/[*?[{]/)
-        return wildcard === -1 ? [] : [s.source.slice(0, s.source.lastIndexOf('/', wildcard) + 1)]
+        if (wildcard === -1) return []
+        const slash = Math.max(s.source.lastIndexOf('/', wildcard), s.source.lastIndexOf('\\', wildcard))
+        return [s.source.slice(0, slash + 1)]
       }),
       paths: known.flatMap((s) => (/[*?[{]/.test(s.source) ? [] : [s.source])),
     },
