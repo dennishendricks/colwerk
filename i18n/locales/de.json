@@ -1174,7 +1174,7 @@
       },
       "columns": {
         "title": "Spalten sortieren und anordnen",
-        "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Das Spaltenmenü fixiert, verbirgt oder filtert eine Spalte."
+        "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Ein Rechtsklick öffnet das Spaltenmenü: Spalte fixieren, ausblenden oder filtern."
       },
       "search": {
         "title": "Ergebnis durchsuchen",
@@ -1522,7 +1522,7 @@
       "description": "Verteilung einer Spalte im Ergebnis und in ihrer Tabelle",
       "header": {
         "title": "Spaltenmenü",
-        "body": "Im Menü eines Spaltenkopfs steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
+        "body": "Rechtsklick auf einen Spaltenkopf: Im Menü steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
       },
       "profile": {
         "title": "Profil der geladenen Zeilen",

@@ -1174,7 +1174,7 @@
       },
       "columns": {
         "title": "Sort and arrange columns",
-        "body": "Click a header to sort, drag its edge to resize. The column menu pins, hides or filters a column."
+        "body": "Click a header to sort, drag its edge to resize. Right-click it for the column menu: pin, hide or filter a column."
       },
       "search": {
         "title": "Search the result",
@@ -1522,7 +1522,7 @@
       "description": "Distribution of a column in the result and in its table",
       "header": {
         "title": "Column menu",
-        "body": "The menu of a column header has Profile: the distinct values, NULL share, range and distribution of the column."
+        "body": "Right-click a column header: its menu has Profile: the distinct values, NULL share, range and distribution of the column."
       },
       "profile": {
         "title": "Profile of the loaded rows",

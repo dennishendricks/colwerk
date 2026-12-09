@@ -1,8 +1,8 @@
 // Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter.
-import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
+import type { ContextMenuItem, DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import type { ResultSet } from '#core'
 import type { Ref } from 'vue'
-import { UButton, UDropdownMenu } from '#components'
+import { UButton, UContextMenu, UDropdownMenu } from '#components'
 import { cellText } from '~~/core/values.ts'
 import type { GridEdits } from '~/composables/grid-edits'
 import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'
@@ -96,31 +96,31 @@ export function useGridColumns(
       accessorFn: (row) => row.cells[i] ?? undefined,
       sortingFn: (a, b, id) => compareCells(a.getValue(id), b.getValue(id)),
       sortUndefined: 'last',
+      sortDescFirst: false,
       filterFn: containsText,
       meta: { style: { th: sizeStyle }, class: { th: headerClass, td: cellClass } },
       header: ({ column, header }) => [
-        h(
-          UDropdownMenu,
-          { items: headerItems(column, col.name), content: { align: 'start', onCloseAutoFocus: openColumnFilter } },
-          () =>
-            h(
-              UButton,
-              {
-                color: 'neutral',
-                variant: 'ghost',
-                size: 'xs',
-                class: '-mx-1.5 -my-1 font-semibold',
-                title: col.type,
-                icon: column.getIsFiltered()
-                  ? 'i-lucide-filter'
-                  : masking?.()?.isMasked(col.name)
-                    ? 'i-lucide-shield'
-                    : undefined,
-                'data-column': column.id,
-                trailingIcon: sortIcon(column.getIsSorted()) ?? (column.getIsPinned() ? 'i-lucide-pin' : undefined),
-              },
-              () => [col.name, h('span', { class: 'font-normal text-dimmed' }, col.type)],
-            ),
+        // Click sorts, right-click opens the column menu.
+        h(UContextMenu, { items: headerItems(column, col.name), content: { onCloseAutoFocus: openColumnFilter } }, () =>
+          h(
+            UButton,
+            {
+              color: 'neutral',
+              variant: 'ghost',
+              size: 'xs',
+              class: '-mx-1.5 -my-1 font-semibold',
+              title: col.type,
+              icon: column.getIsFiltered()
+                ? 'i-lucide-filter'
+                : masking?.()?.isMasked(col.name)
+                  ? 'i-lucide-shield'
+                  : undefined,
+              'data-column': column.id,
+              onClick: column.getToggleSortingHandler(),
+              trailingIcon: sortIcon(column.getIsSorted()) ?? (column.getIsPinned() ? 'i-lucide-pin' : undefined),
+            },
+            () => [col.name, h('span', { class: 'font-normal text-dimmed' }, col.type)],
+          ),
         ),
         h('div', {
           class: [
@@ -148,7 +148,7 @@ export function useGridColumns(
     if (sorted === 'desc') return 'i-lucide-arrow-down-wide-narrow'
   }
 
-  function headerItems(column: Column, name: string): DropdownMenuItem[][] {
+  function headerItems(column: Column, name: string): ContextMenuItem[][] {
     const sorted = column.getIsSorted()
     const pinned = column.getIsPinned()
     const mask = masking?.()

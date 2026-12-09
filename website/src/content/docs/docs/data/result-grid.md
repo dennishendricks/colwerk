@@ -11,7 +11,8 @@ result was cut at the row limit; **Load more** then appends the next rows (see
 
 ## Columns
 
-Click a column name for its menu:
+Click a column name to sort by it; click again to sort descending, a third time to clear the sorting. Right-click it
+for its menu:
 
 - **Sort ascending / descending**, **Clear sorting**. Numbers stored as text (`BIGINT`, `DECIMAL`) sort as numbers,
   other text in natural order ("2" before "10"); `NULL` always goes last.
