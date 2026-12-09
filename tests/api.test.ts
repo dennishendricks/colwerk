@@ -741,6 +741,7 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       const { tools } = (await mcp('tools/list', {})).body.result
       assertEquals(tools.map((x: { name: string }) => x.name).sort(), [
         'check-query',
+        'column-stats',
         'compare-schemas',
         'describe-table',
         'explain-query',
