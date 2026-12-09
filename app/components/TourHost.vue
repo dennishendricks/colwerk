@@ -8,7 +8,7 @@ const props = defineProps<{ definition: Tour }>()
 
 const { t } = useI18n()
 const toast = useToast()
-const { running, setStatus } = useTours()
+const { running, setStatus, offerNext } = useTours()
 
 // Here, so the steps can use composables.
 const steps = props.definition.steps()
@@ -39,6 +39,7 @@ function end(status: 'completed' | 'cancelled') {
   tour.finish()
   running.value = undefined
   setStatus(props.definition.id, status).catch(() => {})
+  offerNext()
 }
 
 const next = () => (tour.hasNext.value ? show(tour.index.value + 1) : end('completed'))

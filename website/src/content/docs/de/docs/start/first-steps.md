@@ -54,8 +54,9 @@ braucht, auch erneut, nachdem du sie gelöscht hast. Lösche diese Verbindungen,
 Demodaten werden bei jedem Neustart neu erzeugt; Änderungen aus einer Tour bleiben unter Umständen bis dahin erhalten.
 
 Beim Start bieten Benachrichtigungen unten rechts die drei wichtigsten Tutorials an, die du noch nicht abgeschlossen
-hast. **Starten** beginnt eines, **Nicht mehr anzeigen** blendet es dauerhaft aus, und die Schließen-Schaltfläche
-blendet es bis zum nächsten Start aus; weitere Tutorials werden ab dem nächsten Start angeboten. Alle Tutorials findest
+hast. **Starten** beginnt eines und blendet die übrigen Angebote aus; jedes Mal, wenn ein Tutorial endet, kommt das nächste
+davon zurück. **Nicht mehr anzeigen** blendet eines dauerhaft aus, und die Schließen-Schaltfläche blendet es bis zum
+nächsten Start aus; weitere Tutorials werden ab dem nächsten Start angeboten. Alle Tutorials findest
 du unter **Hilfe → Tutorials**, nach Thema gruppiert (im Browser hinter dem Doktorhut in der Tableiste). Colwerk merkt
 sich in `tours.json` im [Datenverzeichnis](/de/docs/reference/data-directory/), welche Tutorials du abgeschlossen
 hast.

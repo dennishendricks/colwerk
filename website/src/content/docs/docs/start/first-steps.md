@@ -52,8 +52,9 @@ connections once you no longer need them. The demo data is created anew after ev
 may stay until then.
 
 On start, notifications in the bottom right corner offer the three most important tutorials you have not finished yet.
-**Start** begins one, **Don't show again** hides it for good, and the close button hides it until the next start; other
-tutorials are offered from the next start on. All tutorials are under **Help → Tutorials**, grouped by topic (in the browser behind the graduation cap in the tab bar).
+**Start** begins one and hides the other offers; each time a tutorial ends, the next of them comes back. **Don't show
+again** hides one for good, and the close button hides it until the next start; other tutorials are offered from the
+next start on. All tutorials are under **Help → Tutorials**, grouped by topic (in the browser behind the graduation cap in the tab bar).
 Colwerk remembers which tutorials you have completed in `tours.json` in the
 [data directory](/docs/reference/data-directory/).
 
