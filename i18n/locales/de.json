@@ -612,6 +612,7 @@
   "grid": {
     "noData": "Keine Daten",
     "toggleColumns": "Spalten ein-/ausblenden",
+    "columnMenu": "Spaltenmenü",
     "resize": "Breite ziehen, Doppelklick setzt zurück",
     "sortAsc": "Aufsteigend sortieren",
     "sortDesc": "Absteigend sortieren",
@@ -1174,7 +1175,7 @@
       },
       "columns": {
         "title": "Spalten sortieren und anordnen",
-        "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Ein Rechtsklick öffnet das Spaltenmenü: Spalte fixieren, ausblenden oder filtern."
+        "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Ein Rechtsklick oder der Pfeil beim Überfahren öffnet das Spaltenmenü: Spalte fixieren, ausblenden oder filtern."
       },
       "search": {
         "title": "Ergebnis durchsuchen",
@@ -1522,7 +1523,7 @@
       "description": "Verteilung einer Spalte im Ergebnis und in ihrer Tabelle",
       "header": {
         "title": "Spaltenmenü",
-        "body": "Rechtsklick auf einen Spaltenkopf: Im Menü steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
+        "body": "Rechtsklick auf einen Spaltenkopf oder sein Pfeil: Im Menü steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
       },
       "profile": {
         "title": "Profil der geladenen Zeilen",

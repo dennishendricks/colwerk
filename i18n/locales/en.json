@@ -612,6 +612,7 @@
   "grid": {
     "noData": "No data",
     "toggleColumns": "Show/hide columns",
+    "columnMenu": "Column menu",
     "resize": "Drag to resize, double-click resets",
     "sortAsc": "Sort ascending",
     "sortDesc": "Sort descending",
@@ -1174,7 +1175,7 @@
       },
       "columns": {
         "title": "Sort and arrange columns",
-        "body": "Click a header to sort, drag its edge to resize. Right-click it for the column menu: pin, hide or filter a column."
+        "body": "Click a header to sort, drag its edge to resize. Right-click it or use the arrow on hover for the column menu: pin, hide or filter a column."
       },
       "search": {
         "title": "Search the result",
@@ -1522,7 +1523,7 @@
       "description": "Distribution of a column in the result and in its table",
       "header": {
         "title": "Column menu",
-        "body": "Right-click a column header: its menu has Profile: the distinct values, NULL share, range and distribution of the column."
+        "body": "Right-click a column header or use its arrow: the menu has Profile: the distinct values, NULL share, range and distribution of the column."
       },
       "profile": {
         "title": "Profile of the loaded rows",

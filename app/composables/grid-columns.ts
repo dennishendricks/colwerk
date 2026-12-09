@@ -27,7 +27,7 @@ export function useGridColumns(
 
   const sizeStyle = ({ column }: { column: Column }) => ({ width: `${column.getSize()}px` })
   // Pinned headers are sticky, which already positions the resize handle.
-  const headerClass = ({ column }: { column: Column }) => (column.getIsPinned() ? '' : 'relative')
+  const headerClass = ({ column }: { column: Column }) => (column.getIsPinned() ? 'group' : 'group relative')
   const pinnedClass = ({ column }: { column: Column }) => (column.getIsPinned() ? 'bg-default' : '')
   // Important, so the row hover does not hide it; mixed with the page background, as pinned cells must stay opaque.
   const cellClass = ({ column, row }: { column: Column; row: { original: Row } }) =>
@@ -100,7 +100,7 @@ export function useGridColumns(
       filterFn: containsText,
       meta: { style: { th: sizeStyle }, class: { th: headerClass, td: cellClass } },
       header: ({ column, header }) => [
-        // Click sorts, right-click opens the column menu.
+        // Click sorts, right-click or the menu button shown on hover opens the column menu.
         h(UContextMenu, { items: headerItems(column, col.name), content: { onCloseAutoFocus: openColumnFilter } }, () =>
           h(
             UButton,
@@ -121,6 +121,23 @@ export function useGridColumns(
             },
             () => [col.name, h('span', { class: 'font-normal text-dimmed' }, col.type)],
           ),
+        ),
+        h(
+          UDropdownMenu,
+          { items: headerItems(column, col.name), content: { align: 'end', onCloseAutoFocus: openColumnFilter } },
+          () =>
+            h(UButton, {
+              icon: 'i-lucide-chevron-down',
+              color: 'neutral',
+              variant: 'ghost',
+              size: 'xs',
+              class: [
+                'absolute top-1/2 right-1.5 -translate-y-1/2 bg-elevated opacity-0',
+                'group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100',
+              ],
+              title: t('grid.columnMenu'),
+              'aria-label': t('grid.columnMenu'),
+            }),
         ),
         h('div', {
           class: [

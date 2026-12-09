@@ -12,7 +12,7 @@ Ergebnis am Zeilenlimit abgeschnitten wurde; **Mehr laden** hängt dann die näc
 ## Spalten
 
 Ein Klick auf einen Spaltennamen sortiert nach der Spalte, ein zweiter absteigend, ein dritter hebt die Sortierung auf.
-Ein Rechtsklick öffnet ihr Menü:
+Ein Rechtsklick oder der Pfeil, der beim Überfahren rechts im Spaltenkopf erscheint, öffnet ihr Menü:
 
 - **Aufsteigend sortieren** / **Absteigend sortieren**, **Sortierung aufheben**. Zahlen, die als Text gespeichert sind
   (`BIGINT`, `DECIMAL`), werden als Zahlen sortiert, anderer Text in natürlicher Reihenfolge („2“ vor „10“); `NULL`
