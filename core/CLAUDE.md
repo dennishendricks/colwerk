@@ -5,6 +5,8 @@
 - `atomic-file.ts`: Files of the data directory written atomically (temporary file renamed over them, mode 0600), one access at a time
 - `audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
+- `column-profile.ts`: Profile of one column over the rows at hand (the rows loaded, a sample): distinct values, NULL share, min/max, most frequent values and a histogram
+- `column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
 - `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **20 KB: grep, then read in parts**
 - `compare/index.ts`: exports compareSchemas
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots
@@ -44,7 +46,7 @@
 - `history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most the limit of the settings
 - `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `import.ts`: Data import: one session reads the source and another writes the target
-- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./atomic-file.ts, ./mcp-token.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./ssh-tunnel.ts, ./mcp-session.ts, ./mcp-limits.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./atomic-file.ts, ./mcp-token.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./column-stats.ts, ./ssh-tunnel.ts, ./mcp-session.ts, ./mcp-limits.ts, ./login.ts, ./sql-split.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
 - `introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
 - `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
 - `login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
@@ -72,4 +74,4 @@
 - `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **24 KB: grep, then read in parts**
 - `values.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells
-- `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **24 KB: grep, then read in parts**
+- `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **25 KB: grep, then read in parts**

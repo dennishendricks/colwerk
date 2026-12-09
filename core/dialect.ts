@@ -1,5 +1,6 @@
 // Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers
 // that work on a dialect object. Imports nothing but types, so the engines can import it without a cycle.
+import type { CatalogStats, StatsContext } from './column-stats.ts'
 import type { Scan } from './plan-check.ts'
 import type { CellValue, QueryResult, Session, TableInfo } from './types.ts'
 
@@ -155,6 +156,13 @@ export interface SqlDialect {
    * the column profile of the result grid; undefined: the profile covers only the rows loaded.
    */
   summarize?(query: string): string
+  // Column statistics (core/column-stats.ts)
+  /** The optimizer's column statistics of a table, from the catalog only; undefined: the sample stands in. */
+  columnStats?(ctx: StatsContext): Promise<CatalogStats>
+  /** Clause after a table name that reads a random `percent` (0-100) of its pages, not every row (TABLESAMPLE SYSTEM). */
+  tableSample?(percent: number): string
+  /** Statement that gathers the statistics of a table, shown to the user, never run. */
+  gatherStats?(schema: string, table: string): string
   /** Plan check: tables the plan of a statement reads completely; `dml`: INSERT, UPDATE and DELETE are checked too. */
   planCheck?: {
     scans(ctx: Omit<ExplainContext, 'analyze'>): Promise<Scan[]>

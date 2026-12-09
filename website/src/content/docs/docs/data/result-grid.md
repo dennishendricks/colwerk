@@ -81,7 +81,9 @@ The arrow button in the status line swaps rows and columns: each column becomes 
 - the five most frequent values with their counts,
 - a histogram of numbers, dates and timestamps.
 
-If the result was cut at the row limit, these figures cover only the rows loaded. On DuckDB (and the files and
+If the result was cut at the row limit, these figures cover only the rows loaded. When the query reads a single table
+or materialized view, the dialog adds the column's statistics in that table, from the catalog or a small sample (see
+[Column statistics](/docs/data/statistics/)). On DuckDB (and the files and
 lakehouse connections, which run on it) the dialog also runs the statement again under `SUMMARIZE`, in a session of its
 own, and shows its statistics of the whole result: approximate distinct count, `NULL` percentage, min, max, average,
 standard deviation and quartiles.

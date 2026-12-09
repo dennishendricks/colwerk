@@ -83,7 +83,9 @@ Spalten. Es funktioniert für Ergebnisse mit bis zu 200 Zeilen; ein transponiert
 - die fünf häufigsten Werte mit ihrer Anzahl,
 - ein Histogramm von Zahlen, Datumswerten und Zeitstempeln.
 
-Wurde das Ergebnis am Zeilenlimit abgeschnitten, beziehen sich diese Zahlen nur auf die geladenen Zeilen. Auf DuckDB
+Wurde das Ergebnis am Zeilenlimit abgeschnitten, beziehen sich diese Zahlen nur auf die geladenen Zeilen. Liest die
+Abfrage eine einzige Tabelle oder materialisierte View, ergänzt der Dialog die Statistik der Spalte in dieser Tabelle,
+aus dem Katalog oder einer kleinen Stichprobe (siehe [Spaltenstatistik](/de/docs/data/statistics/)). Auf DuckDB
 (und den Datei- und Lakehouse-Verbindungen, die darauf laufen) führt der Dialog die Anweisung zusätzlich unter
 `SUMMARIZE` erneut aus, in einer eigenen Sitzung, und zeigt dessen Statistik über das gesamte Ergebnis: ungefähre
 Anzahl verschiedener Werte, `NULL`-Anteil, Minimum, Maximum, Mittelwert, Standardabweichung und Quartile.

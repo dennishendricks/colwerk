@@ -2,6 +2,7 @@
 import { boundedDecimal, literal, qualified, type SqlDialect, standard } from '../../core/dialect.ts'
 import { mssqlScans } from '../../core/plan-check.ts'
 import { AppError, type QueryResult } from '../../core/types.ts'
+import { mssqlStats } from './stats.ts'
 
 const SHOWPLAN_COLUMN = 'Microsoft SQL Server 2005 XML Showplan'
 
@@ -108,5 +109,7 @@ export const mssqlSql: SqlDialect = {
     },
     dml: true,
   },
+  columnStats: mssqlStats,
+  tableSample: (percent) => `tablesample (${percent} percent)`,
   lint: { checkNames: true, systemTablePrefix: 'sys' },
 }

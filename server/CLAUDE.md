@@ -14,6 +14,7 @@
 - `api/connections/[id]/sessions/[session]/stop.post.ts`: POST /api/connections/:id/sessions/:session/stop
 - `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions; Closes the monitor's session when the monitor is closed
 - `api/connections/[id]/sessions/index.get.ts`: GET /api/connections/:id/sessions
+- `api/connections/[id]/stats.post.ts`: POST /api/connections/:id/stats; Column statistics of a table from the catalog, or from a sample of limited size where it has none
 - `api/connections/export.post.ts`: POST /api/connections/export
 - `api/connections/import/index.get.ts`: GET /api/connections/import
 - `api/connections/import/index.post.ts`: POST /api/connections/import
@@ -64,6 +65,7 @@
 - `mcp/resources/connections.ts`: Resource colwerk://connections: the connections configured in Colwerk, without connecting to them
 - `mcp/resources/schema.ts`: Resource template colwerk://connections/{connectionId}/schemas/{schema}: tables, columns and foreign keys of a schema as Markdown, to put a whole schema into the context at once
 - `mcp/tools/check-query.ts`: MCP tool check-query: the plan check of the editor (full scans of large tables) for a read-only query
+- `mcp/tools/column-stats.ts`: MCP tool column-stats: NULL share, distinct values, min/max and most frequent values of a table's columns, from the catalog statistics or a small sample
 - `mcp/tools/compare-schemas.ts`: MCP tool compare-schemas: differences between two schemas and the script that aligns the target
 - `mcp/tools/describe-table.ts`: MCP tool describe-table: columns, keys, indexes and comments of up to 20 tables, with masked columns flagged
 - `mcp/tools/explain-query.ts`: MCP tool explain-query: execution plan of a read-only query, without running it

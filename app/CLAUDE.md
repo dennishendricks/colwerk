@@ -7,6 +7,7 @@
 - `components/AboutModal.vue`: About dialog: version and links to the website and the repository
 - `components/AuditModal.vue`: Audit log of MCP tool calls: filters, entries with their SQL, retention and clearing
 - `components/CloseTabsModal.vue`: Confirms closing tabs that would lose an unsaved query or roll back an open transaction
+- `components/ColumnStatsSource.vue`: Badge of where a column's statistics come from: the catalog, a sample or both, with the reading as tooltip
 - `components/CompareData.vue`: Data compare of two tables: choice of sides and key columns, the differing rows and the sync script
 - `components/CompareModal.vue`: Compare dialog with the tabs schema compare and data compare
 - `components/CompareSchema.vue`: Schema compare of two schemas: choice of sides, the differences and the deploy script
@@ -34,7 +35,7 @@
 - `components/GridCellDetail.vue`: Modal with the full value of one grid cell and a button to copy it
 - `components/GridCellEditor.vue`: Popover editor of one grid cell at a time, anchored at the cell
 - `components/GridColumnFilter.vue`: Popover with the text filter of one grid column, anchored at the column's header button
-- `components/GridColumnProfile.vue`: Profile of a result column: distinct values, NULL share, min/max, most frequent values and a histogram of the loaded rows, and where the dialect can summarize (DuckDB) the statistics of the whole result
+- `components/GridColumnProfile.vue`: Profile of a result column: distinct values, NULL share, min/max, most frequent values and a histogram of the loaded rows, the column's statistics in its table when the result reads one table, and where the dialect can summarize (DuckDB) the statistics of the whole result
 - `components/GridRecordView.vue`: Slideover with one row of the result grid as a form, with previous and next row
 - `components/GridReviewModal.vue`: Review of a grid's pending edits as SQL; the reviewed statements are exactly the ones that run on save
 - `components/GridSearchPanel.vue`: Search panel above the result grid: query, options as in the editor's search, hit count and next/previous hit
@@ -50,7 +51,7 @@
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaChangeModal.vue`: Truncate, rename or drop a table or view of the schema tree: shows the statement to open in a tab or run
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
-- `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them
+- `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them; **21 KB: grep, then read in parts**
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
@@ -59,6 +60,7 @@
 - `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
 - `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
+- `components/TableStatsModal.vue`: Column statistics of a table of the schema tree: NULL share, distinct values, min/max and the most frequent values per column, from the catalog statistics or a small sample; never reads the whole table
 - `components/TourHost.vue`: Runs a guided tour: the popover of the current step over the spotlight
 - `components/TourSpotlight.vue`: Dims the window around the element a tour step points to
 - `components/UnlockModal.vue`: Asks for the master password (or access token) of a locked password manager
@@ -92,6 +94,7 @@
 - `composables/zoom.ts`: Font size of the editor and the result grid, kept in a cookie
 - `plugins/i18n.ts`: UI strings (app/composables/i18n.ts) as `$i18n`, `$t` and `<i18n-t>`; applies the language chosen in the application menu, without one the detected system language stays
 - `plugins/motion.client.ts`: Lets modals grow from the element that opened them (`.modal-motion` in main.css): the last pointer press is recorded and forgotten on any key, so modals opened by shortcut scale in place
+- `tours/column-profile.ts`: Tour: profile of a result column with the column's statistics in its table, on the demo table `customers` (docs: data/statistics)
 - `tours/data-compare.ts`: Tour: compare schemas and data of two connections (docs: data/compare)
 - `tours/edit-rows.ts`: Tour: edit rows in the result grid, on the demo table `orders` (docs: data/editing)
 - `tours/editor-power.ts`: Tour: write SQL faster: completion, join suggestions, lint and formatting, on the demo tables (docs: editor/index)
@@ -106,6 +109,7 @@
 - `tours/result-grid.ts`: Tour: sort, filter, search and export a result, on the in-memory demo database (docs: data/result-grid, data/export)
 - `tours/results-advanced.ts`: Tour: scripts with several results, pinning and comparing them, on the demo tables (docs: editor/running-queries, data/result-grid)
 - `tours/schema-tree.ts`: Tour: find tables and generate SQL in the schema tree, on the demo tables (docs: data/schema-tree, editor/tabs)
+- `tours/table-stats.ts`: Tour: column statistics of a demo table from the schema tree, from the catalog or a small sample (docs: data/statistics)
 - `tours/tabs-files.ts`: Tour: tabs, query files and windows (docs: editor/tabs)
 - `tours/transactions.ts`: Tour: one session per tab and its transactions, on the demo database (docs: editor/transactions)
 - `tours/variables.ts`: Tour: queries with `${variables}`, on the demo tables (docs: editor/running-queries#variables)
@@ -113,7 +117,7 @@
 - `utils/api.ts`: Calls to /api with the session token, error messages in the UI's language and server-sent events
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
 - `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
-- `utils/column-profile.ts`: Profile of one result column over the rows loaded: distinct values, NULL share, min/max, most frequent values and a histogram
+- `utils/column-profile.ts`: The column profile lives in core (the table statistics profile their sample on the server); re-exported for the app's auto-imports
 - `utils/compare.ts`: Constants of the compare from core, re-exported for the app's auto-imports
 - `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one

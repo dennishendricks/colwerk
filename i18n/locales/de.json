@@ -685,6 +685,32 @@
     "summary": "Gesamtes Ergebnis (SUMMARIZE)",
     "summarizing": "Ergebnis wird zusammengefasst …"
   },
+  "stats": {
+    "open": "Spaltenstatistik",
+    "title": "Statistik von {name}",
+    "loading": "Statistik wird gelesen …",
+    "rows": "etwa {n} Zeilen",
+    "analyzedAt": "Statistik vom {date}",
+    "sample": {
+      "pages": "Stichprobe von {n} Zeilen aus zufälligen Seiten",
+      "first": "Stichprobe der ersten {n} Zeilen"
+    },
+    "noCatalog": "Die Datenbank führt für diese Tabelle keine Statistik",
+    "gatherHint": "Alle Werte stammen aus einer Stichprobe. Statistiken erhebt ein Datenbankadministrator, Colwerk tut das nie:",
+    "column": "Spalte",
+    "sourceTitle": "Quelle",
+    "source": {
+      "catalog": "Katalog",
+      "mixed": "Katalog + Stichprobe",
+      "sample": "Stichprobe"
+    },
+    "sourceHint": {
+      "catalog": "Die Statistik des Optimizers: Schätzwerte für die ganze Tabelle, Stand ihrer letzten Aktualisierung",
+      "mixed": "Die Statistik des Optimizers, und die Stichprobe für die Werte, die ihr fehlen",
+      "sample": "Aus einer Stichprobe der Tabelle: verschiedene Werte zählen nur die in der Stichprobe"
+    },
+    "inTable": "In der Tabelle {name}"
+  },
   "gridSearch": {
     "open": "Ergebnis durchsuchen",
     "placeholder": "Suchen …",
@@ -926,7 +952,8 @@
     "secretFailed": "{name}: {detail}",
     "importNotFound": "Datei nicht gefunden: {path}",
     "importUnreadable": "Die Datei konnte nicht gelesen werden: {detail}",
-    "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern."
+    "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern.",
+    "statsTable": "Statistiken gibt es nur für Tabellen und materialisierte Views."
   },
   "connectionImport": {
     "title": "Verbindungen importieren",
@@ -1472,6 +1499,38 @@
       "sync": {
         "title": "Von Unterschieden zum Skript",
         "body": "Wähle Quelle und Ziel. Das Ergebnis listet die Unterschiede, und das Skript zum Angleichen öffnet sich in einem neuen Tab, damit du es prüfst und ausführst."
+      }
+    },
+    "table-stats": {
+      "title": "Spaltenstatistik einer Tabelle",
+      "description": "Überblick über eine Tabelle, ohne sie zu lesen",
+      "menu": {
+        "title": "Spaltenstatistik",
+        "body": "Rechtsklick auf eine Tabelle, dann Spaltenstatistik: NULL-Anteil, verschiedene Werte, Minimum, Maximum und die häufigsten Werte jeder Spalte."
+      },
+      "overview": {
+        "title": "Alle Spalten auf einen Blick",
+        "body": "Die Werte stammen aus der Statistik, die die Datenbank für ihren Optimizer führt. Fehlt sie, liest Colwerk eine Stichprobe von höchstens 10.000 Zeilen, nie die ganze Tabelle."
+      },
+      "source": {
+        "title": "Woher die Werte kommen",
+        "body": "Katalog: Schätzwerte für die ganze Tabelle, eventuell veraltet. Stichprobe: nur die gelesenen Zeilen. Die Demo-Datenbank führt keine Statistik, deshalb stammt hier alles aus einer Stichprobe."
+      }
+    },
+    "column-profile": {
+      "title": "Eine Ergebnisspalte profilieren",
+      "description": "Verteilung einer Spalte im Ergebnis und in ihrer Tabelle",
+      "header": {
+        "title": "Spaltenmenü",
+        "body": "Im Menü eines Spaltenkopfs steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
+      },
+      "profile": {
+        "title": "Profil der geladenen Zeilen",
+        "body": "Der obere Teil bezieht sich auf die Zeilen, die das Ergebnis geladen hat, hier die Stadt jedes Kunden."
+      },
+      "table": {
+        "title": "Statistik in der Tabelle",
+        "body": "Liest die Abfrage eine einzige Tabelle, ergänzt das Profil die Statistik der Spalte in dieser Tabelle, aus dem Katalog oder einer kleinen Stichprobe."
       }
     }
   }

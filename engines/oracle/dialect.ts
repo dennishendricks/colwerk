@@ -1,6 +1,7 @@
 // Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans.
 import { type Canonical, literal, qualified, type SqlDialect, standard } from '../../core/dialect.ts'
 import type { QueryResult } from '../../core/types.ts'
+import { oracleStats } from './stats.ts'
 
 const lines = (r: QueryResult) => r.resultSets.flatMap((set) => set.rows.map((row) => String(row[0] ?? '')))
 
@@ -120,6 +121,11 @@ export const oracleSql: SqlDialect = {
     } finally {
       await s.execute(`delete from plan_table where statement_id = '${id}'`, { rowLimit: 1 }).catch(() => {})
     }
+  },
+  columnStats: oracleStats,
+  tableSample: (percent) => `sample block (${percent})`,
+  gatherStats(schema, table) {
+    return `begin dbms_stats.gather_table_stats(${this.stringLiteral(schema)}, ${this.stringLiteral(table)}); end;`
   },
   lint: { checkNames: false },
 }
