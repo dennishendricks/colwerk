@@ -129,8 +129,11 @@ defineMenuHandlers(() =>
         commit: () => run(props.tab, 'COMMIT'),
         rollback: () => run(props.tab, 'ROLLBACK'),
         export: download,
+        // Guided tours (runMenuAction): the profile of the first column of the shown result.
+        'column-profile': () => shown.value?.columns.length && profileColumn(0),
         // Guided tours (runMenuAction): closes the dialogs a run opened.
         'close-dialogs': () => {
+          profiled.value = undefined
           pending.value = undefined
           pendingUnfiltered.value = undefined
           planWarning.value = undefined

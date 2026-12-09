@@ -383,6 +383,24 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
         ['note', false],
       ],
     )
+    // Column statistics leave out the values of masked columns; SQLite keeps none, so they come from a sample.
+    const stats = JSON.parse(
+      (await tool('column-stats', { connectionId: conn.id, schema: 'main', table: 'customers' })).text,
+    )
+    assertEquals(stats.sampleRows, 1)
+    assertEquals(stats.columns[1], {
+      name: 'email',
+      type: 'TEXT',
+      source: 'sample',
+      nullFraction: 0,
+      distinct: 1,
+      masked: true,
+    })
+    assertEquals(stats.columns[2].top, [{ value: 'vip', fraction: 1 }])
+    const routeStats = await json(
+      await post(`/api/connections/${conn.id}/stats`, { schema: 'main', table: 'customers' }),
+    )
+    assertEquals(routeStats.columns[1].min, 'jane.doe@example.com')
     // The other tools mark or refuse masked columns too, and work without a plan check or foreign keys.
     const found = JSON.parse((await tool('search-schema', { connectionId: conn.id, text: 'mail' })).text)
     assertEquals(found.tables[0].columns, [{ name: 'email', type: 'TEXT', comment: null, masked: true }])

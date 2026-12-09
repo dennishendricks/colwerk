@@ -1,5 +1,6 @@
 // SAP HANA's SQL: one row per INSERT, UPSERT … WITH PRIMARY KEY and the plan from EXPLAIN_PLAN_TABLE.
 import { boundedDecimal, insertRows, qualified, type SqlDialect, standard, utcText } from '../../core/dialect.ts'
+import { hanaStats } from './stats.ts'
 
 export const hanaSql: SqlDialect = {
   ...standard,
@@ -68,5 +69,7 @@ export const hanaSql: SqlDialect = {
     }
   },
   analyze: false,
+  columnStats: hanaStats,
+  tableSample: (percent) => `tablesample system (${percent})`,
   lint: { checkNames: false },
 }

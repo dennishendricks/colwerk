@@ -1,6 +1,7 @@
 // PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans.
-import { type SqlDialect, standard } from '../../core/dialect.ts'
+import { qualified, type SqlDialect, standard } from '../../core/dialect.ts'
 import { postgresScans } from '../../core/plan-check.ts'
+import { postgresStats } from './stats.ts'
 
 export const postgresSql: SqlDialect = {
   ...standard,
@@ -50,6 +51,11 @@ export const postgresSql: SqlDialect = {
       return set ? postgresScans(set.rows[0]![0]!) : []
     },
     dml: true,
+  },
+  columnStats: postgresStats,
+  tableSample: (percent) => `tablesample system (${percent})`,
+  gatherStats(schema, table) {
+    return `analyze ${qualified(this, [schema, table])}`
   },
   lint: { checkNames: true, systemTablePrefix: 'pg_' },
 }

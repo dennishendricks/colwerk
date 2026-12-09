@@ -46,6 +46,7 @@ Double-clicking a table writes a `SELECT` of all its columns and runs it in a ne
 Right-click a table or view:
 
 - **Query**, **Query in new tab**, **Count rows**
+- **Column statistics** (tables and materialized views): see [Column statistics](/docs/data/statistics/)
 - **Generate SQL**: `SELECT`, `INSERT`, `UPDATE` and `DELETE` templates in a new tab, not run. Views and read-only
   connections offer `SELECT` only. `SELECT` has `limit 100` (SQL Server `top 100`, Oracle `fetch first 100 rows only`); parameters use the
   engine's style (`$1`, `?`, `@p1`, `:p1`, `{p1:String}`), and `UPDATE` and `DELETE` match on the primary key, or all columns without one.

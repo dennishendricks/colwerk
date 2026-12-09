@@ -21,6 +21,7 @@ import {
 import { editDialects } from './table-edit.ts'
 import type { PlanFormat } from './dialect.ts'
 import { type Page, PageCursor } from './page-cursor.ts'
+import { tableStats, type TableStats } from './column-stats.ts'
 import { explainPlan, planScans } from './plans.ts'
 import { CONNECTION_LOST, withTimeout } from './session-utils.ts'
 import { sqlDialect, sqlDialects } from '../engines/index.ts'
@@ -497,6 +498,22 @@ export class Workbench {
   /** Runs `fn` on the metadata session of the connection (serially with introspection), e.g. for catalog queries. */
   metadata<T>(connectionId: string, database: string | undefined, fn: (s: Session) => Promise<T>): Promise<T> {
     return this.runMeta(connectionId, database, fn)
+  }
+
+  /**
+   * Column statistics of a table or materialized view (core/column-stats.ts), on the metadata session: from the catalog,
+   * and a sample of limited size where it has none.
+   */
+  async tableStats(connectionId: string, schema: string, table: string, database?: string): Promise<TableStats> {
+    const info = (await this.introspect(connectionId, { kind: 'tables', schema }, false, database)).find(
+      (t) => t.name === table,
+    )
+    if (!info || info.kind === 'view') {
+      throw new AppError('statsTable', 'Statistics are available for tables and materialized views only.')
+    }
+    const columns = await this.introspect(connectionId, { kind: 'columns', schema, table }, false, database)
+    const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
+    return this.runMeta(connectionId, database, (s) => tableStats(s, dialect, schema, table, columns, info.rowEstimate))
   }
 
   /** Closes every session of a connection and drops its cache (after edit/delete). */

@@ -37,5 +37,6 @@ export const duckdbSql: SqlDialect = {
   explain: async (ctx) => ({ plan: await explainLines(ctx, ctx.analyze ? 'explain analyze' : 'explain') }),
   // As a subquery, so CTEs and ORDER BY work too; a trailing semicolon would end it early.
   summarize: (query) => `summarize select * from (${query.trim().replace(/;$/, '')})`,
+  tableSample: (percent) => `tablesample ${percent}%`,
   lint: { checkNames: false },
 }

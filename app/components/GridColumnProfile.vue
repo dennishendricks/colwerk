@@ -1,7 +1,8 @@
 <!-- Profile of a result column: distinct values, NULL share, min/max, most frequent values and a histogram of the
-     loaded rows, and where the dialect can summarize (DuckDB) the statistics of the whole result -->
+     loaded rows, the column's statistics in its table when the result reads one table, and where the dialect can
+     summarize (DuckDB) the statistics of the whole result -->
 <script setup lang="ts">
-import type { CellValue, QueryResult, ResultSet } from '#core'
+import type { CellValue, ColumnStats, QueryResult, ResultSet, TableStats } from '#core'
 import { isSelectStatement } from '~~/core/sql-split.ts'
 import { cellText } from '~~/core/values.ts'
 import type { QueryTab } from '~/composables/tabs'
@@ -12,6 +13,7 @@ const props = defineProps<{ set: ResultSet; column: number; source?: QueryTab['s
 
 const { t, locale } = useI18n()
 const { driverOf } = useConnections()
+const { loadSchemas, loadTables, defaultSchema, state } = useSchema()
 
 const name = computed(() => props.set.columns[props.column]!.name)
 const profile = computed(() => profileColumn(props.set.rows.map((row) => row[props.column] ?? null)))
@@ -21,6 +23,45 @@ const percent = (n: number, of: number) =>
 const text = (v: CellValue) => (v === null ? 'NULL' : cellText(v))
 const edge = (n: number) => (profile.value.temporal ? new Date(n).toISOString() : number(n))
 const peak = computed(() => Math.max(1, ...(profile.value.histogram ?? []).map((b) => b.count)))
+
+// Statistics of the column in its table (catalog or a small sample, never the whole table), when the result reads a
+// single table or materialized view.
+const tableStats = ref<{ table: string; sample: TableStats['sample']; column: ColumnStats }>()
+const tableStatsError = ref<string>()
+watch(
+  open,
+  async (v) => {
+    const { source, set } = props
+    const driver = driverOf(source?.connectionId)
+    if (!v || !source || !set.statement || !driver) return
+    const ref = singleTableSource(source.sql.slice(set.statement.from, set.statement.to), sqlDialect(driver.dialect))
+    if (!ref) return
+    const target = { connectionId: source.connectionId, database: source.database }
+    try {
+      if (!state(target).schemas) await loadSchemas(target)
+      const schema = ref.schema ?? defaultSchema(target)
+      if (!schema) return
+      if (!state(target).tables[schema]) await loadTables(target, schema)
+      const tables = state(target).tables[schema] ?? []
+      const table =
+        tables.find((x) => x.name === ref.name) ?? tables.find((x) => x.name.toLowerCase() === ref.name.toLowerCase())
+      if (!table || table.kind === 'view') return
+      const stats = await api<TableStats>(`/api/connections/${source.connectionId}/stats`, {
+        method: 'POST',
+        body: { schema, table: table.name, database: source.database },
+      })
+      const column =
+        stats.columns.find((c) => c.name === name.value) ??
+        stats.columns.find((c) => c.name.toLowerCase() === name.value.toLowerCase())
+      if (column) tableStats.value = { table: table.name, sample: stats.sample, column }
+    } catch (e) {
+      tableStatsError.value = errorMessage(e)
+    }
+  },
+  { immediate: true },
+)
+const share = (n: number | null) =>
+  n === null ? '–' : `${(n * 100).toLocaleString(locale.value, { maximumFractionDigits: 1 })} %`
 
 // Statistics of the whole result: the statement runs again under the dialect's SUMMARIZE, in a session of its own.
 const summary = ref<{ name: string; value: CellValue }[]>()
@@ -123,6 +164,37 @@ watch(
             <span>{{ edge(profile.histogram[0]!.from) }}</span>
             <span>{{ edge(profile.histogram.at(-1)!.to) }}</span>
           </div>
+        </section>
+
+        <section v-if="tableStats || tableStatsError" data-tour="profile-table-stats">
+          <h3 class="mb-1 flex items-center gap-2 font-semibold">
+            {{ t('stats.inTable', { name: tableStats?.table ?? '' }) }}
+            <ColumnStatsSource v-if="tableStats" :source="tableStats.column.source" />
+          </h3>
+          <p v-if="tableStatsError" class="text-error">{{ tableStatsError }}</p>
+          <dl v-else-if="tableStats" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+            <dt class="text-muted">{{ t('profile.distinct') }}</dt>
+            <dd>{{ tableStats.column.distinct === null ? '–' : number(tableStats.column.distinct) }}</dd>
+            <dt class="text-muted">NULL</dt>
+            <dd>{{ share(tableStats.column.nullFraction) }}</dd>
+            <dt class="text-muted">{{ t('profile.min') }}</dt>
+            <dd class="truncate font-mono text-xs" :title="text(tableStats.column.min)">
+              {{ text(tableStats.column.min) }}
+            </dd>
+            <dt class="text-muted">{{ t('profile.max') }}</dt>
+            <dd class="truncate font-mono text-xs" :title="text(tableStats.column.max)">
+              {{ text(tableStats.column.max) }}
+            </dd>
+            <template v-if="tableStats.column.top.length">
+              <dt class="text-muted">{{ t('profile.top') }}</dt>
+              <dd class="truncate font-mono text-xs">
+                {{ tableStats.column.top.map((e) => `${text(e.value)} (${share(e.fraction)})`).join(', ') }}
+              </dd>
+            </template>
+          </dl>
+          <p v-if="tableStats?.sample && tableStats.column.source !== 'catalog'" class="mt-1 text-xs text-muted">
+            {{ t(`stats.sample.${tableStats.sample.method}`, { n: number(tableStats.sample.rows) }) }}
+          </p>
         </section>
 
         <section v-if="statement">

@@ -685,6 +685,32 @@
     "summary": "Whole result (SUMMARIZE)",
     "summarizing": "Summarizing the result …"
   },
+  "stats": {
+    "open": "Column statistics",
+    "title": "Statistics of {name}",
+    "loading": "Reading the statistics …",
+    "rows": "about {n} rows",
+    "analyzedAt": "statistics of {date}",
+    "sample": {
+      "pages": "sample of {n} rows from random pages",
+      "first": "sample of the first {n} rows"
+    },
+    "noCatalog": "The database keeps no statistics for this table",
+    "gatherHint": "All values come from a sample. A database administrator can gather statistics, Colwerk never does:",
+    "column": "Column",
+    "sourceTitle": "Source",
+    "source": {
+      "catalog": "Catalog",
+      "mixed": "Catalog + sample",
+      "sample": "Sample"
+    },
+    "sourceHint": {
+      "catalog": "The optimizer's statistics: estimates of the whole table, as of their last update",
+      "mixed": "The optimizer's statistics, and the sample for the values they lack",
+      "sample": "From a sample of the table: distinct counts only the values in the sample"
+    },
+    "inTable": "In table {name}"
+  },
   "gridSearch": {
     "open": "Search result",
     "placeholder": "Search …",
@@ -926,7 +952,8 @@
     "secretFailed": "{name}: {detail}",
     "importNotFound": "File not found: {path}",
     "importUnreadable": "The file could not be read: {detail}",
-    "readOnly": "The connection is read-only: the statement may change data or structures."
+    "readOnly": "The connection is read-only: the statement may change data or structures.",
+    "statsTable": "Statistics are available for tables and materialized views only."
   },
   "connectionImport": {
     "title": "Import connections",
@@ -1472,6 +1499,38 @@
       "sync": {
         "title": "From differences to a script",
         "body": "Pick source and target. The result lists the differences, and the script to align them opens in a new tab for you to review and run."
+      }
+    },
+    "table-stats": {
+      "title": "Column statistics of a table",
+      "description": "Get an overview of a table without reading it",
+      "menu": {
+        "title": "Column statistics",
+        "body": "Right-click a table and choose Column statistics: NULL share, distinct values, minimum, maximum and the most frequent values of every column."
+      },
+      "overview": {
+        "title": "All columns at a glance",
+        "body": "The values come from the statistics the database keeps for its optimizer. Where it has none, Colwerk reads a sample of at most 10,000 rows, never the whole table."
+      },
+      "source": {
+        "title": "Where the values come from",
+        "body": "Catalog: estimates for the whole table, possibly outdated. Sample: only the rows read. The demo database keeps no statistics, so everything here comes from a sample."
+      }
+    },
+    "column-profile": {
+      "title": "Profile a result column",
+      "description": "Distribution of a column in the result and in its table",
+      "header": {
+        "title": "Column menu",
+        "body": "The menu of a column header has Profile: the distinct values, NULL share, range and distribution of the column."
+      },
+      "profile": {
+        "title": "Profile of the loaded rows",
+        "body": "The upper part covers the rows the result loaded, here the city of every customer."
+      },
+      "table": {
+        "title": "Statistics in the table",
+        "body": "When the query reads one table, the profile adds the column's statistics in that table, from the catalog or a small sample."
       }
     }
   }

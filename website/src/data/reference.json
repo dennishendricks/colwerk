@@ -328,6 +328,42 @@
       ]
     },
     {
+      "name": "column-stats",
+      "title": "Column statistics",
+      "description": "Returns statistics of every column of a table or materialized view: share of NULL values, number of\ndistinct values, minimum, maximum and the most frequent values with their share of the rows.\n\nWHEN TO USE: To get an overview of a table's data before writing queries (value ranges, codes, how selective a\nfilter is, which columns are mostly empty), without reading the whole table.\nValues come from the optimizer statistics in the catalog (`source: catalog`, estimates that may be outdated, see\nanalyzedAt) or, for columns without them, from a sample of at most a few thousand rows (`source: sample`: distinct\ncounts only the values in the sample; `mixed`: both). The tool never reads the whole table and never gathers\nstatistics. Masked columns (personal data) have no values: min, max and top are left out.\nWHEN NOT TO USE: For exact counts or aggregates; use run-query.",
+      "readOnly": true,
+      "parameters": [
+        {
+          "name": "connectionId",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "connectionId from list-connections"
+        },
+        {
+          "name": "database",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "One of the connection's databases from list-connections; defaults to the connection's own"
+        },
+        {
+          "name": "schema",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Schema name from list-schemas"
+        },
+        {
+          "name": "table",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Table or materialized view name from list-tables"
+        }
+      ]
+    },
+    {
       "name": "compare-schemas",
       "title": "Compare schemas",
       "description": "Compares the structure of two schemas of the same engine (PostgreSQL, MySQL/MariaDB or SQL Server), e.g.\nstaging and production: which tables, views, columns, constraints and indexes are only in the source (\"added\"), only\nin the target (\"removed\") or different (\"changed\"). Returns the script that would make the target equal to the\nsource; it is not run.\n\nWHEN TO USE: To find out how two databases or schemas differ. Hand the script to the user with open-query on the\ntarget connection if they want to apply it; never run it yourself.",

@@ -111,6 +111,8 @@ const menuTarget = shallowRef<
 // ER diagram of a schema, or of a table and its neighbors.
 const er = ref<{ schema: string; table?: string }>()
 const openEr = (schema: string, table?: string) => (er.value = { schema, table })
+// Column statistics of a table or materialized view.
+const stats = ref<{ schema: string; table: string }>()
 // Truncate, rename or drop of a table or view, confirmed in a dialog.
 const change = shallowRef<{ change: TableChange; schema: string; table: TableInfo }>()
 // Guided tours (runMenuAction): the ER diagram of the first schema, as from its context menu.
@@ -119,7 +121,16 @@ defineMenuHandlers(() => ({
     const schema = shownSchemas.value?.[0]
     if (schema) openEr(schema.name)
   },
-  'close-dialogs': () => (er.value = undefined),
+  // The statistics of the first table of the first schema.
+  'table-stats': () => {
+    const schema = shownSchemas.value?.[0]
+    const table = schema && s.value.tables[schema.name]?.find((x) => x.kind === 'table')
+    if (table) stats.value = { schema: schema.name, table: table.name }
+  },
+  'close-dialogs': () => {
+    er.value = undefined
+    stats.value = undefined
+  },
 }))
 
 const menuItems = computed((): ContextMenuItem[][] => {
@@ -160,6 +171,15 @@ const menuItems = computed((): ContextMenuItem[][] => {
       { label: t('schema.query'), icon: 'i-lucide-play', onSelect: () => selectTable(schema, name) },
       { label: t('schema.queryNewTab'), icon: 'i-lucide-square-plus', onSelect: () => selectTable(schema, name, true) },
       { label: t('schema.countRows'), icon: 'i-lucide-hash', onSelect: () => countRows(schema, name) },
+      ...(kind === 'view'
+        ? []
+        : [
+            {
+              label: t('stats.open'),
+              icon: 'i-lucide-chart-column',
+              onSelect: () => (stats.value = { schema, table: name }),
+            },
+          ]),
     ],
     [
       {
@@ -480,6 +500,14 @@ function tableTitle(table: TableInfo) {
       :database="database"
       :scope="er"
       @update:open="(v: boolean) => !v && (er = undefined)"
+    />
+    <LazyTableStatsModal
+      v-if="stats"
+      :open="!!stats"
+      :connection-id="connectionId"
+      :database="database"
+      v-bind="stats"
+      @update:open="(v: boolean) => !v && (stats = undefined)"
     />
     <LazySchemaChangeModal
       v-if="change"

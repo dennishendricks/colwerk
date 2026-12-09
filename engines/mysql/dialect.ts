@@ -12,6 +12,7 @@ import {
 import { mysqlScans } from '../../core/plan-check.ts'
 import { referencedTables } from '../../core/sql-tables.ts'
 import { AppError, type Session } from '../../core/types.ts'
+import { mysqlStats } from './stats.ts'
 
 // The session runs in UTC and MySQL rejects the T/Z form for DATETIME.
 const ISO_TIMESTAMP = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d(?:\.\d+)?)Z?$/
@@ -89,6 +90,10 @@ export const mysqlSql: SqlDialect = {
     dml: true,
   },
   checkDryRun: checkTransactional,
+  columnStats: mysqlStats,
+  gatherStats(schema, table) {
+    return `analyze table ${qualified(this, [schema, table])} update histogram on <columns>`
+  },
   lint: { checkNames: true },
 }
 
