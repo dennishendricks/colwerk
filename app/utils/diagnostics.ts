@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 
 /**
  * Desktop app only (Help menu): the shell asks where to save and writes version, system, sidecar state and its
- * log files there (`export_diagnostics` in src-tauri/src/main.rs), for attaching to a bug report.
+ * log files there (`export_diagnostics` in src-tauri/src/logs.rs), for attaching to a bug report.
  */
 export async function exportDiagnostics() {
   const toast = useToast()
