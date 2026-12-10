@@ -662,7 +662,7 @@
       "connection": "Die Verbindung ist schreibgeschützt.",
       "dialect": "Bearbeiten braucht Transaktionen, die diese Datenbank nicht bietet.",
       "query": "Bearbeitet werden kann nur das Ergebnis eines SELECT aus einer einzelnen Tabelle (ohne Joins, Gruppierung oder Mengenoperationen).",
-      "view": "Sichten können nicht bearbeitet werden.",
+      "view": "Views können nicht bearbeitet werden.",
       "noKey": "Die Tabelle hat keinen Primärschlüssel und keinen eindeutigen Schlüssel.",
       "keyMissing": "Das Ergebnis enthält nicht alle Schlüsselspalten ({columns})."
     },
@@ -1203,7 +1203,7 @@
       },
       "options": {
         "title": "Weitere Optionen",
-        "body": "SSH-Tunnel und TLS, eine Farbe für die Verbindung, Nur-Lese-Zugriff und Schutz vor unbeabsichtigtem Schreiben."
+        "body": "Hier findest du SSH-Tunnel und TLS, eine Farbe für die Verbindung, den Schreibschutz und Schutzfunktionen gegen versehentliches Schreiben."
       },
       "save": {
         "title": "Testen und speichern",
@@ -1263,7 +1263,7 @@
       },
       "more": {
         "title": "Weitere Schutzfunktionen",
-        "body": "Nur-Lese-Verbindungen lehnen jedes Schreiben ab. Auf PostgreSQL, MySQL, SQL Server und ClickHouse warnt zusätzlich eine Planprüfung, bevor eine Abfrage eine große Tabelle komplett liest. Alles findest du unter Weitere Optionen einer Verbindung."
+        "body": "Schreibgeschützte Verbindungen lehnen jede schreibende Anweisung ab. Auf PostgreSQL, MySQL, SQL Server und ClickHouse warnt zusätzlich eine Planprüfung, bevor eine Abfrage eine große Tabelle vollständig liest. Du findest alles im Verbindungsdialog unter Weitere Optionen."
       }
     },
     "edit-rows": {
@@ -1278,12 +1278,12 @@
         "body": "Ein Doppelklick auf eine Zelle bearbeitet sie. Geänderte Zellen werden markiert."
       },
       "rows": {
-        "title": "Zeilen hinzufügen, klonen, löschen",
-        "body": "Zeile hinzufügen hängt eine leere Zeile an; das Menü einer Zeile klont oder löscht sie."
+        "title": "Zeilen hinzufügen, duplizieren, löschen",
+        "body": "Zeile hinzufügen hängt eine leere Zeile an; über das Menü einer Zeile duplizierst oder löschst du sie."
       },
       "review": {
         "title": "Prüfen und speichern",
-        "body": "Sobald es Änderungen gibt, zeigt Prüfen die INSERT-, UPDATE- und DELETE-Anweisungen und führt sie in einer Transaktion aus. Verwerfen nimmt alle Änderungen zurück."
+        "body": "Sobald es Änderungen gibt, zeigt dir Speichern … die INSERT-, UPDATE- und DELETE-Anweisungen zur Prüfung und führt sie dann in einer Transaktion aus. Verwerfen nimmt alle Änderungen zurück."
       },
       "read-only": {
         "title": "Wenn ein Ergebnis nur lesbar ist",
@@ -1363,15 +1363,15 @@
       },
       "buttons": {
         "title": "Datendatei abfragen",
-        "body": "Ein leerer Tab bietet Datendatei abfragen … und URL abfragen …; beides gibt es auch im Menü Datei."
+        "body": "Ein leerer Tab bietet Datendatei abfragen … und URL abfragen … an; beides findest du auch im Menü Ablage."
       },
       "url": {
         "title": "Entfernte Dateien",
         "body": "Dateien auf https, S3 oder Google Cloud Storage fragst du über ihre URL ab, z. B. s3://bucket/data.parquet."
       },
       "connection": {
-        "title": "Die Verbindung „Files“",
-        "body": "Jede Datei wird zu einer View der Verbindung „Files“ und öffnet sich in einem neuen Tab. Tabellen, die du dort anlegst, leben nur im Arbeitsspeicher."
+        "title": "Die Verbindung „Dateien“",
+        "body": "Jede Datei wird zu einer View der Verbindung „Dateien“ und öffnet sich in einem neuen Tab. Tabellen, die du dort anlegst, liegen nur im Arbeitsspeicher."
       }
     },
     "variables": {
@@ -1426,7 +1426,7 @@
         "body": "Kopiere die Konfiguration für deinen Client: Claude Desktop, Claude Code oder Codex. Andere MCP-Clients nutzen denselben Befehl."
       },
       "audit": {
-        "title": "Audit-Log",
+        "title": "MCP-Protokoll",
         "body": "Jeder Aufruf eines Assistenten wird protokolliert, ohne Ergebnisdaten. Eine protokollierte Abfrage öffnet sich in einem neuen Tab."
       },
       "login": {
