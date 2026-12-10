@@ -1,5 +1,5 @@
 // PostgreSQL's column statistics from pg_stats, as ANALYZE (or autovacuum) gathered them
-import type { CatalogStats, StatsContext } from '../../core/column-stats.ts'
+import type { CatalogStats, StatsContext } from '../../core/analysis/column-stats.ts'
 
 /** Elements of a PostgreSQL array literal (`{a,"b c",NULL}`) as text; a quoted `"NULL"` stays text. */
 export function parsePgArray(text: string | null): (string | null)[] {

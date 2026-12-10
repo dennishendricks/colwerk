@@ -1,7 +1,12 @@
 // Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory
 // database per connection; their SQL is DuckDB's.
-import { defineEngine } from '../../core/engine.ts'
-import { type ConnectionAuth, type ConnectionForm, type DriverCapabilities, entraAuths } from '../../core/types.ts'
+import { defineEngine } from '../../core/engine/manifest.ts'
+import {
+  type ConnectionAuth,
+  type ConnectionForm,
+  type DriverCapabilities,
+  entraAuths,
+} from '../../core/types/index.ts'
 
 export const lakehouseDialects = ['iceberg', 'delta', 'unity', 'onelake', 'files'] as const
 export type LakehouseDialect = (typeof lakehouseDialects)[number]

@@ -90,10 +90,10 @@
 - `utils/exports.ts`: Writes exports to the path chosen in the save dialog, through a temporary file; cancelling and option parsing
 - `utils/history.ts`: Query history in history.json: reading, recording and clearing, one write at a time
 - `utils/imports.ts`: Running data imports by id (progress and cancel) and validation of an import's source
-- `utils/masking.ts`: Masking options (core/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
+- `utils/masking.ts`: Masking options (core/mcp/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
 - `utils/mcp-inputs.ts`: Input fields and texts shared by the MCP tools; imported explicitly, since scripts/docs-data.ts loads the tools outside Nitro
 - `utils/mcp-server.ts`: MCP server (JSON-RPC over Streamable HTTP, stateless, JSON answers only): the definitions of server/mcp and the dispatch of one request to them
 - `utils/mcp.ts`: Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read-only query guard
-- `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/settings.ts)
-- `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/tours.ts)
+- `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/data/settings.ts)
+- `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/data/tours.ts)
 - `utils/workspace.ts`: Open editor tabs per window in a file, restored on the next start

@@ -1,4 +1,4 @@
-// Masking options (core/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
+// Masking options (core/mcp/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store
 import { createHmac } from 'node:crypto'
 import type { ConnectionConfig, MaskOptions } from '#core'
 

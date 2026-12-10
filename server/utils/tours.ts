@@ -1,4 +1,4 @@
-// Progress of the guided tours in `tours.json` in the data directory (see core/tours.ts)
+// Progress of the guided tours in `tours.json` in the data directory (see core/data/tours.ts)
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {

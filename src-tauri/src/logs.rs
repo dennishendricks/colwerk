@@ -1,5 +1,5 @@
 // Logging and diagnostics. Everything the sidecar prints (stdout and stderr) and the shell's own events go to a
-// rotating log file in `logs/` of the data directory (core/data-dir.ts), without the session token.
+// rotating log file in `logs/` of the data directory (core/data/dir.ts), without the session token.
 // `export_diagnostics` (Help menu) writes the app version, system, sidecar state and log files to one text file, for
 // bug reports.
 
@@ -29,7 +29,7 @@ pub fn plugin(app: &AppHandle) -> tauri::plugin::TauriPlugin<tauri::Wry> {
         .build()
 }
 
-/// The data directory of core/data-dir.ts: `COLWERK_DATA_DIR`, otherwise `colwerk` in the platform's config
+/// The data directory of core/data/dir.ts: `COLWERK_DATA_DIR`, otherwise `colwerk` in the platform's config
 /// directory (`~/Library/Application Support`, `%APPDATA%`, `$XDG_CONFIG_HOME` or `~/.config`).
 fn data_dir(app: &AppHandle) -> PathBuf {
     std::env::var_os("COLWERK_DATA_DIR")

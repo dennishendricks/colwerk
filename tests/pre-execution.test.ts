@@ -1,9 +1,9 @@
 // Dry run of data-modifying statements and the checks before running a query.
 import { test } from 'bun:test'
-import { AppError, type CellValue, type ConnectionConfig, type ResultSet } from '../core/types.ts'
-import { clickhouseScans, mssqlScans, mysqlScans, postgresScans } from '../core/plan-check.ts'
-import { dmlKind } from '../core/sql-dml.ts'
-import { Workbench } from '../core/workbench.ts'
+import { AppError, type CellValue, type ConnectionConfig, type ResultSet } from '../core/types/index.ts'
+import { clickhouseScans, mssqlScans, mysqlScans, postgresScans } from '../core/analysis/plan-check.ts'
+import { dmlKind } from '../core/sql/dml.ts'
+import { Workbench } from '../core/session/workbench.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 

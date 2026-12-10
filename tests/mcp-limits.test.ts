@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assert, assertEquals } from './assert.ts'
-import { limitRows, MCP_ANSWER_CHARS, MCP_CELL_CHARS } from '../core/mcp-limits.ts'
+import { limitRows, MCP_ANSWER_CHARS, MCP_CELL_CHARS } from '../core/mcp/limits.ts'
 
 test('mcp limits: long cells are cut, short ones and other values stay', () => {
   const long = 'x'.repeat(MCP_CELL_CHARS + 5)

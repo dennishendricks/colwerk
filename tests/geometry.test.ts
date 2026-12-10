@@ -9,7 +9,7 @@ import {
   mysqlGeometryToText,
   spatialiteToText,
   wkbToText,
-} from '../core/geometry.ts'
+} from '../core/values/geometry.ts'
 
 const bytes = (hex: string) => Uint8Array.from(hex.match(/../g)!, (h) => Number.parseInt(h, 16))
 

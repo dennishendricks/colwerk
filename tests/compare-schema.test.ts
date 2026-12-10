@@ -10,7 +10,7 @@ import type {
   SnapshotIndex,
   SnapshotTable,
 } from '../core/compare/types.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
 import { assertEquals } from './assert.ts'
 
 const column = (name: string, type: string, extra: Partial<SnapshotColumn> = {}): SnapshotColumn => ({

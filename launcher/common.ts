@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import process from 'node:process'
-import { childEnv } from '../core/child-env.ts'
-import { defaultDataDir } from '../core/data-dir.ts'
+import { childEnv } from '../core/platform/child-env.ts'
+import { defaultDataDir } from '../core/data/dir.ts'
 
 export function createToken(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')

@@ -4,7 +4,7 @@
 import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
-import { mcpProof, mcpToken } from '../core/mcp-token.ts'
+import { mcpProof, mcpToken } from '../core/mcp/token.ts'
 import { createToken, readInstance } from './common.ts'
 
 const NOT_RUNNING = 'Colwerk is not running. Start the app and try again.'

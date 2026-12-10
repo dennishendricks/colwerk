@@ -2,7 +2,7 @@ import { secrets } from '#core'
 
 const PROVIDERS = ['bitwarden', 'bitwarden-sm', 'keepassxc'] as const
 
-// Unlocks a password manager for secret references (core/secrets.ts); the secret is kept in memory until Colwerk quits.
+// Unlocks a password manager for secret references (core/connections/secrets.ts); the secret is kept in memory until Colwerk quits.
 export default defineEventHandler(async (event) => {
   const b = (await readBody(event)) ?? {}
   const provider = PROVIDERS.find((p) => p === b.provider)

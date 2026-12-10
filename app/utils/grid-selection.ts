@@ -1,6 +1,6 @@
 // Pure helpers of the grid's range selection: TSV for copying to and pasting from spreadsheets, Count/Sum/Average.
-import type { CellValue } from '../../core/types.ts'
-import { cellText } from '../../core/values.ts'
+import type { CellValue } from '../../core/types/index.ts'
+import { cellText } from '../../core/values/model.ts'
 
 /** Tab-separated rows as spreadsheets copy them: NULL is empty, fields with tabs or line breaks or a leading quote are quoted. */
 export const toTsv = (rows: CellValue[][]) =>

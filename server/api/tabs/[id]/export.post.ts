@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
     columns?: ResultColumn[]
     rows?: CellValue[][]
     insert?: { table: string[]; batchSize: number }
-    /** Mask PII columns (core/masking.ts); the connection's column lists apply if `connectionId` is given. */
+    /** Mask PII columns (core/mcp/masking.ts); the connection's column lists apply if `connectionId` is given. */
     mask?: boolean
   }>(event)
   const format = parseFormat(body.format)

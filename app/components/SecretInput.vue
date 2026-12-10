@@ -3,7 +3,7 @@
 import type { SecretProvider, SecretRef } from '#core'
 
 // A secret field of the connection dialog: a value stored by Colwerk, or a reference to a password manager that is
-// read on every connect (core/secrets.ts).
+// read on every connect (core/connections/secrets.ts).
 defineProps<{ label: string; stored: boolean; clearLabel: string }>()
 const value = defineModel<string>('value', { default: '' })
 const reference = defineModel<SecretRef | undefined>('reference')

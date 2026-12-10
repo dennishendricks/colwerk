@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { bindParams, findVariables, jsValue, type QueryParams } from '../core/sql-params.ts'
+import { bindParams, findVariables, jsValue, type QueryParams } from '../core/sql/params.ts'
 
 const params: QueryParams = { id: { type: 'number', value: '7' }, day: { type: 'date', value: '2024-01-02' } }
 

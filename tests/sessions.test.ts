@@ -1,8 +1,8 @@
 // Session monitor against the containers of docker-compose.yml (skipped when not reachable): blocking relations,
 // cancelling and terminating, and what each engine cannot do.
 import { test } from 'bun:test'
-import { drivers, loadDriver } from '../core/registry.ts'
-import { AppError, type ConnectionConfig, type ServerSession, type Session } from '../core/types.ts'
+import { drivers, loadDriver } from '../core/engine/registry.ts'
+import { AppError, type ConnectionConfig, type ServerSession, type Session } from '../core/types/index.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 

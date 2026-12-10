@@ -1,4 +1,4 @@
-import type { CellValue } from '../types.ts'
+import type { CellValue } from '../types/index.ts'
 
 /** Engines of the schema compare (ALTER covers everything) and of the data compare. */
 export const schemaCompareDialects = ['postgres', 'mysql', 'mssql'] as const

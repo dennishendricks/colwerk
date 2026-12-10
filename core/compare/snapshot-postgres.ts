@@ -1,4 +1,4 @@
-import { AppError, type Session } from '../types.ts'
+import { AppError, type Session } from '../types/index.ts'
 import { flag, query, stringLiteral } from './sql.ts'
 import { buildTables, groupByTable, type Snapshot, toViews } from './snapshot.ts'
 import type { SnapshotConstraint } from './types.ts'

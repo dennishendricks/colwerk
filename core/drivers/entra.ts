@@ -1,8 +1,8 @@
 // Microsoft Entra ID login for Azure databases: credentials (secret, default chain, browser) cached per login, and
 // their access tokens
 import type { TokenCredential } from '@azure/identity'
-import { isLoginForbidden } from '../login.ts'
-import { AppError, type ConnectionConfig } from '../types.ts'
+import { isLoginForbidden } from '../mcp/login.ts'
+import { AppError, type ConnectionConfig } from '../types/index.ts'
 
 /** OAuth scopes of Azure SQL and of Azure Database for PostgreSQL / MySQL. */
 export const ENTRA_SCOPE = {

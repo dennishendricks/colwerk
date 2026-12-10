@@ -1,7 +1,7 @@
 // Name resolution for the editor: which tables, CTEs and derived tables a query names, and with which columns
 import { identifier } from './sql-ident.ts'
 import { literalEnd, splitStatements, type SplitDialect } from './sql-split.ts'
-import type { ForeignKeyInfo } from '../../core/types.ts'
+import type { ForeignKeyInfo } from '../../core/types/index.ts'
 import { sqlDialects } from '../../engines/index.ts'
 
 // Name resolution for the editor: which tables, CTEs and derived tables a query names, and with which columns.

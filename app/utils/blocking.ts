@@ -1,5 +1,5 @@
 // Lock waits of the session monitor as trees below the blocking session
-import type { ServerSession } from '../../core/types.ts'
+import type { ServerSession } from '../../core/types/index.ts'
 
 export interface BlockingNode {
   session: ServerSession

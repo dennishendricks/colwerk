@@ -1,5 +1,5 @@
 // Transposed result for wide results with few rows: one row per column, one column per row
-import type { ResultSet } from '../../core/types.ts'
+import type { ResultSet } from '../../core/types/index.ts'
 
 /** Rows up to which a result can be transposed: each becomes a column of the grid. */
 export const TRANSPOSE_LIMIT = 200

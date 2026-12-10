@@ -2,9 +2,9 @@
 import { afterAll, beforeAll, test } from 'bun:test'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { ExportOptions } from '../core/export/index.ts'
-import type { MaskOptions } from '../core/masking.ts'
-import { AppError, type RowSink } from '../core/types.ts'
+import type { ExportOptions } from '../core/transfer/export/index.ts'
+import type { MaskOptions } from '../core/mcp/masking.ts'
+import { AppError, type RowSink } from '../core/types/index.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { httpErrorOf, serverGlobals, tempDir } from './helpers.ts'
 

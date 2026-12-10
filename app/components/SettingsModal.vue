@@ -2,8 +2,8 @@
 <script setup lang="ts">
 // Settings chosen once and kept in the data directory; each change is saved at once
 import type { CsvOptions } from '#core'
-import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/masking.ts'
-import { HISTORY_LIMITS } from '~~/core/history.ts'
+import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/mcp/masking.ts'
+import { HISTORY_LIMITS } from '~~/core/data/history.ts'
 import { type SettingsSection, settingsSections } from '~/composables/settings'
 import {
   type EditorOptions,
@@ -12,7 +12,7 @@ import {
   type Settings,
   sqlExpressionWidths,
   type SqlFormatOptions,
-} from '~~/core/settings.ts'
+} from '~~/core/data/settings.ts'
 
 const open = defineModel<boolean>('open', { default: false })
 const section = defineModel<SettingsSection>('section', { default: 'editor' })

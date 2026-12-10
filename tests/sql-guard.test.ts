@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { unfilteredWrites, writingStatement } from '../core/sql-guard.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
+import { unfilteredWrites, writingStatement } from '../core/sql/guard.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
 
 const writes = (sql: string, d: SplitDialect) => writingStatement(sql, d) !== undefined
 const kinds = (sql: string, d: SplitDialect) => unfilteredWrites(sql, d).map((r) => r.kind)

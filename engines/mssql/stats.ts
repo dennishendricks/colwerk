@@ -1,6 +1,6 @@
 // SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
-import type { CatalogStats, StatsContext } from '../../core/column-stats.ts'
-import type { CellValue } from '../../core/types.ts'
+import type { CatalogStats, StatsContext } from '../../core/analysis/column-stats.ts'
+import type { CellValue } from '../../core/types/index.ts'
 
 interface Step {
   key: CellValue

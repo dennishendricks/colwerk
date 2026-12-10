@@ -1,9 +1,9 @@
 // ClickHouse driver against the container of docker-compose.yml (skipped when not reachable). ClickHouse has no
 // foreign keys, unique keys or transactions, so it gets its own cases instead of the contract in drivers.test.ts.
 import { afterAll, test } from 'bun:test'
-import { loadDriver } from '../core/registry.ts'
-import type { QueryParams } from '../core/sql-params.ts'
-import { DbError, type QueryResult, type Session } from '../core/types.ts'
+import { loadDriver } from '../core/engine/registry.ts'
+import type { QueryParams } from '../core/sql/params.ts'
+import { DbError, type QueryResult, type Session } from '../core/types/index.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 

@@ -2,8 +2,8 @@
 // schemas are compared, the deploy script is applied to the target, and a second compare finds no differences.
 import { test } from 'bun:test'
 import { compareData, compareSchemas } from '../core/compare/index.ts'
-import type { ConnectionConfig } from '../core/types.ts'
-import { Workbench } from '../core/workbench.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
+import { Workbench } from '../core/session/workbench.ts'
 import { assert, assertEquals } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 

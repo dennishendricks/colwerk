@@ -1,7 +1,7 @@
 // Page cursor on a fake session: pages and offsets, holding the stream back, closing, idle timeout and errors
 import { test } from 'bun:test'
-import { PageCursor } from '../core/page-cursor.ts'
-import { type CellValue, DbError, type RowSink, type Session } from '../core/types.ts'
+import { PageCursor } from '../core/session/page-cursor.ts'
+import { type CellValue, DbError, type RowSink, type Session } from '../core/types/index.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

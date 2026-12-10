@@ -4,7 +4,7 @@ import { spyOn, test } from 'bun:test'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
-import { loadDriver } from '../core/registry.ts'
+import { loadDriver } from '../core/engine/registry.ts'
 import { engines, sqlDialect, sqlDialects } from '../engines/index.ts'
 import {
   AppError,
@@ -13,8 +13,8 @@ import {
   type ForeignKeyInfo,
   type QueryResult,
   type Session,
-} from '../core/types.ts'
-import type { QueryParams } from '../core/sql-params.ts'
+} from '../core/types/index.ts'
+import type { QueryParams } from '../core/sql/params.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 /** Rows of the only result set. */

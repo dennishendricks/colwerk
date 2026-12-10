@@ -6,9 +6,9 @@ import {
   qualified,
   type SqlDialect,
   standard,
-} from '../../core/dialect.ts'
-import type { QueryParam } from '../../core/sql-params.ts'
-import { clickhouseScans } from '../../core/plan-check.ts'
+} from '../../core/engine/dialect.ts'
+import type { QueryParam } from '../../core/sql/params.ts'
+import { clickhouseScans } from '../../core/analysis/plan-check.ts'
 
 const HUGE: Canonical = { kind: 'decimal', precision: 38, scale: 0 }
 

@@ -1,5 +1,5 @@
 // Identifiers as written in SQL: plain where possible, otherwise quoted by the dialect
-import { quoteIdent } from '../../core/sql-literals.ts'
+import { quoteIdent } from '../../core/sql/literals.ts'
 import { sqlDialects } from '../../engines/index.ts'
 import type { SplitDialect } from './sql-split.ts'
 

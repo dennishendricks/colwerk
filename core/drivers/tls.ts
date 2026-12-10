@@ -1,6 +1,6 @@
 // Node TLS options of a connection (CA file, certificate check, server name), shared by the drivers
 import { readFile } from 'node:fs/promises'
-import { AppError, type ConnectionConfig } from '../types.ts'
+import { AppError, type ConnectionConfig } from '../types/index.ts'
 
 /** Node TLS options shared by the drivers; undefined without TLS. */
 export async function tlsOptions(

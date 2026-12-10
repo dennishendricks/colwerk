@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { decodeText } from '../core/text-file.ts'
+import { decodeText } from '../core/transfer/text-file.ts'
 import { isShowplan, parseShowplan } from '../app/utils/showplan.ts'
 import { assertEquals } from './assert.ts'
 

@@ -1,9 +1,9 @@
 import mysql from 'mysql2'
 import type { Connection, ConnectionOptions, FieldPacket, ResultSetHeader, TypeCast } from 'mysql2'
-import { mysqlGeometryToText } from '../../core/geometry.ts'
+import { mysqlGeometryToText } from '../../core/values/geometry.ts'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
-import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../../core/sql-params.ts'
-import { mysqlServerScript, splitStatements, type StatementRange } from '../../core/sql-split.ts'
+import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../../core/sql/params.ts'
+import { mysqlServerScript, splitStatements, type StatementRange } from '../../core/sql/split.ts'
 import {
   AppError,
   type ColumnInfo,
@@ -24,8 +24,8 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../../core/types.ts'
-import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values.ts'
+} from '../../core/types/index.ts'
+import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values/model.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
 
@@ -558,7 +558,7 @@ export const mysqlDriver: Driver = {
     const conn = await connect(config)
     try {
       await conn.promise().query(`set time_zone = '+00:00'`)
-      // The splitter and the string literals assume backslash escapes (core/sql-split.ts).
+      // The splitter and the string literals assume backslash escapes (core/sql/split.ts).
       await conn
         .promise()
         .query(

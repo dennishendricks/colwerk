@@ -1,6 +1,6 @@
 // `bun run dev [--desktop]`: Nuxt dev server on 127.0.0.1 with a random port and a fresh session token.
 // With `--desktop` the Tauri shell (src-tauri, debug build) shows it instead of the browser.
-import { mcpToken } from '../core/mcp-token.ts'
+import { mcpToken } from '../core/mcp/token.ts'
 import { appUrl, createToken, freePort, onExit, removeInstance, writeInstance } from '../launcher/common.ts'
 
 const token = createToken()

@@ -1,5 +1,5 @@
 // Oracle's column statistics from ALL_TAB_COLUMNS, as DBMS_STATS (usually the nightly maintenance job) gathered them
-import type { CatalogStats, StatsContext } from '../../core/column-stats.ts'
+import type { CatalogStats, StatsContext } from '../../core/analysis/column-stats.ts'
 
 // LOW_VALUE and HIGH_VALUE are the internal bytes of the value: decoded for numbers and character types only.
 const decoded = (raw: string) => `case

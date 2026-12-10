@@ -4,11 +4,17 @@ import { afterAll, beforeAll, test } from 'bun:test'
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
-import { createTableSql, targetType } from '../core/import-sql.ts'
-import { type ImportPlan, type ImportProgress, type ImportSource, previewImport, runImport } from '../core/import.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
-import { AppError, type ConnectionConfig } from '../core/types.ts'
-import { Workbench } from '../core/workbench.ts'
+import { createTableSql, targetType } from '../core/transfer/import-sql.ts'
+import {
+  type ImportPlan,
+  type ImportProgress,
+  type ImportSource,
+  previewImport,
+  runImport,
+} from '../core/transfer/import.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
+import { AppError, type ConnectionConfig } from '../core/types/index.ts'
+import { Workbench } from '../core/session/workbench.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 

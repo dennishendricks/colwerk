@@ -9,8 +9,8 @@ import {
   targetType,
   truncateSql,
   upsertSql,
-} from '../core/import-sql.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
+} from '../core/transfer/import-sql.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
 import { assertEquals, assertRejects, assertStringIncludes } from './assert.ts'
 
 const dialects: SplitDialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite', 'clickhouse']

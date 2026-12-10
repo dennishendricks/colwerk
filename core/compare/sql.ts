@@ -1,6 +1,6 @@
-import { quoteIdent } from '../sql-literals.ts'
-import type { SplitDialect } from '../sql-split.ts'
-import { AppError, type Session } from '../types.ts'
+import { quoteIdent } from '../sql/literals.ts'
+import type { SplitDialect } from '../sql/split.ts'
+import { AppError, type Session } from '../types/index.ts'
 
 export { quoteIdent }
 

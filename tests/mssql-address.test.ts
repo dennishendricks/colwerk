@@ -1,6 +1,6 @@
 // SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's fields
 import { test } from 'bun:test'
-import { splitMssqlBackslashes } from '../core/mssql-address.ts'
+import { splitMssqlBackslashes } from '../core/connections/mssql-address.ts'
 import { assertEquals } from './assert.ts'
 
 test('splits host\\instance into host and named instance', () => {

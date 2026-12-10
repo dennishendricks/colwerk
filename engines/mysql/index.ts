@@ -1,6 +1,6 @@
 // MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts).
-import { defineEngine } from '../../core/engine.ts'
-import { entraAuths } from '../../core/types.ts'
+import { defineEngine } from '../../core/engine/manifest.ts'
+import { entraAuths } from '../../core/types/index.ts'
 
 export const mysql = defineEngine({
   dialect: 'mysql',

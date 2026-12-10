@@ -1,8 +1,8 @@
 // Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
 import type { ComputedRef, ShallowRef } from 'vue'
 import type { CellValue, ExportFormat, ResultColumn, ResultSet } from '#core'
-import { insertSql, maxInsertRows } from '~~/core/sql-literals.ts'
-import { markdownTable, uniqueNames } from '~~/core/values.ts'
+import { insertSql, maxInsertRows } from '~~/core/sql/literals.ts'
+import { markdownTable, uniqueNames } from '~~/core/values/model.ts'
 import type { PinnedResult, QueryTab } from './tabs'
 
 export function useResultExport(
@@ -18,7 +18,7 @@ export function useResultExport(
 
   const exportFormat = ref<ExportFormat>('csv')
   const exportScope = ref<'shown' | 'full'>('shown')
-  // PII masking of the export (core/masking.ts): the columns it would mask, as a preview next to the checkbox.
+  // PII masking of the export (core/mcp/masking.ts): the columns it would mask, as a preview next to the checkbox.
   const exportMask = ref(false)
   const { isMasked } = useMasking()
   // Target of INSERT statements (export, copy): the only table of the shown statement, else a placeholder.

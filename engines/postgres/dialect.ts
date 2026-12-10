@@ -1,6 +1,6 @@
 // PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans.
-import { qualified, type SqlDialect, standard } from '../../core/dialect.ts'
-import { postgresScans } from '../../core/plan-check.ts'
+import { qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import { postgresScans } from '../../core/analysis/plan-check.ts'
 import { postgresStats } from './stats.ts'
 
 export const postgresSql: SqlDialect = {

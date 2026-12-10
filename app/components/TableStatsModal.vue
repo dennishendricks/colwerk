@@ -2,7 +2,7 @@
      values per column, from the catalog statistics or a small sample; never reads the whole table -->
 <script setup lang="ts">
 import type { CellValue, TableStats } from '#core'
-import { cellText } from '~~/core/values.ts'
+import { cellText } from '~~/core/values/model.ts'
 
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ connectionId: string; database?: string; schema: string; table: string }>()

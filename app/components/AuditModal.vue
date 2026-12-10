@@ -1,6 +1,6 @@
 <!-- Audit log of MCP tool calls: filters, entries with their SQL, retention and clearing -->
 <script setup lang="ts">
-import { type AuditEntry, auditRetentions } from '../../core/audit.ts'
+import { type AuditEntry, auditRetentions } from '../../core/mcp/audit.ts'
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ select: [entry: AuditEntry] }>()

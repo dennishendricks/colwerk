@@ -1,6 +1,6 @@
 // Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs. The page is served
 // by the sidecar on 127.0.0.1, which src-tauri/capabilities allows to use them. In the browser (dev server,
-// self-hosted binary) there are no native menus, and file dialogs open through the server (core/dialog.ts).
+// self-hosted binary) there are no native menus, and file dialogs open through the server (core/platform/dialog.ts).
 import { isTauri } from '@tauri-apps/api/core'
 import { LogicalPosition } from '@tauri-apps/api/dpi'
 import {

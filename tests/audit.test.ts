@@ -1,5 +1,12 @@
 import { test } from 'bun:test'
-import { AUDIT_LIMIT, AUDIT_SQL_LIMIT, type AuditEntry, auditSql, parseAuditLog, pruneAudit } from '../core/audit.ts'
+import {
+  AUDIT_LIMIT,
+  AUDIT_SQL_LIMIT,
+  type AuditEntry,
+  auditSql,
+  parseAuditLog,
+  pruneAudit,
+} from '../core/mcp/audit.ts'
 import { assertEquals } from './assert.ts'
 
 const now = Date.parse('2026-06-30T12:00:00Z')

@@ -1,8 +1,8 @@
 // Decoders of DuckDB vectors: read in place from the vectors' memory and converted to the unified value model.
 import type * as Bindings from '@duckdb/node-bindings'
-import { wkbToText } from '../../core/geometry.ts'
-import { type CellValue, DbError } from '../../core/types.ts'
-import { toHex } from '../../core/values.ts'
+import { wkbToText } from '../../core/values/geometry.ts'
+import { type CellValue, DbError } from '../../core/types/index.ts'
+import { toHex } from '../../core/values/model.ts'
 import { duckdb } from './bindings.ts'
 
 type Vector = Bindings.Vector

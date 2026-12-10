@@ -1,7 +1,7 @@
 // Server only: how the driver of each engine is loaded and, where it needs a download first, installed. Drivers are
 // imported on first use, so that e.g. DuckDB's native library is only loaded when needed; the app never imports this
 // file, so no driver ends up in its bundle.
-import type { Driver } from '../core/types.ts'
+import type { Driver } from '../core/types/index.ts'
 import { duckdbInstalled, installDuckdb } from './duckdb/install.ts'
 import type { Dialect } from './index.ts'
 import type { LakehouseDialect } from './lakehouse/index.ts'

@@ -26,7 +26,7 @@ import {
   Workbench,
 } from '#core'
 import { isAbsolute } from 'node:path'
-import { isRemote } from '~~/core/file-formats.ts'
+import { isRemote } from '~~/core/transfer/file-formats.ts'
 
 export const store = new ConnectionStore()
 // MCP sessions have ids `mcp:<connectionId>` where they log in differently, and for queries (server/utils/mcp.ts).
@@ -70,7 +70,7 @@ export function parseDatabase(database: unknown): string | undefined {
   return database
 }
 
-/** Bound variables of a query (core/sql-params.ts): by name, each with a type and a string value or null. */
+/** Bound variables of a query (core/sql/params.ts): by name, each with a type and a string value or null. */
 export function parseParams(value: unknown): QueryParams | undefined {
   if (value === undefined || value === null) return undefined
   const invalid = () => createError({ statusCode: 400, message: 'Invalid params' })

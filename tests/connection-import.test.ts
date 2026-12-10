@@ -5,12 +5,12 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { assertEquals, assertRejects } from './assert.ts'
 import { tempDir } from './helpers.ts'
-import type { ConnectionSummary } from '../core/store.ts'
-import { AppError } from '../core/types.ts'
-import { DBEAVER_CREDENTIALS_KEY } from '../core/connection-import/dbeaver.ts'
-import { BEEKEEPER_DEFAULT_KEY } from '../core/connection-import/beekeeper.ts'
-import { importPaths, previewImport, readImport, sameConnection } from '../core/connection-import/index.ts'
-import { exportConnections } from '../core/connection-import/colwerk.ts'
+import type { ConnectionSummary } from '../core/connections/store.ts'
+import { AppError } from '../core/types/index.ts'
+import { DBEAVER_CREDENTIALS_KEY } from '../core/connections/import/dbeaver.ts'
+import { BEEKEEPER_DEFAULT_KEY } from '../core/connections/import/beekeeper.ts'
+import { importPaths, previewImport, readImport, sameConnection } from '../core/connections/import/index.ts'
+import { exportConnections } from '../core/connections/import/colwerk.ts'
 
 const fixtures = join(import.meta.dir, 'fixtures', 'connection-import')
 const fixture = (name: string) => join(fixtures, name)

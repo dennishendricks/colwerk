@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { addToHistory, HISTORY_LIMIT, type HistoryEntry } from '../core/history.ts'
+import { addToHistory, HISTORY_LIMIT, type HistoryEntry } from '../core/data/history.ts'
 
 const entry = (id: string, sql: string, connectionId = 'c1'): HistoryEntry => ({
   id,

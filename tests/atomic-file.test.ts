@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { tempDir } from './helpers.ts'
 import { assertEquals, assertRejects } from './assert.ts'
-import { serializer, writeAtomic } from '../core/atomic-file.ts'
+import { serializer, writeAtomic } from '../core/data/atomic-file.ts'
 
 async function withDir(fn: (dir: string) => Promise<void>) {
   const dir = await tempDir()

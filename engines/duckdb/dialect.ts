@@ -1,5 +1,5 @@
 // DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse).
-import { boundedDecimal, explainLines, type SqlDialect, standard } from '../../core/dialect.ts'
+import { boundedDecimal, explainLines, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const duckdbSql: SqlDialect = {
   ...standard,

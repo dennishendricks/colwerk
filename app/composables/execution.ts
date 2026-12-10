@@ -22,7 +22,7 @@ export const variablePrompt = ref<
   }
 >()
 
-// Not taken from core/export/, which pulls in `node:fs`.
+// Not taken from core/transfer/export/, which pulls in `node:fs`.
 const extensions: Record<ExportFormat, string> = {
   csv: 'csv',
   parquet: 'parquet',
