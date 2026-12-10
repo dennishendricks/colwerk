@@ -3,7 +3,16 @@
 import { editDialects, sqlDialects } from '../../engines/index.ts'
 import { quoteIdent } from '../sql/literals.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from '../sql/split.ts'
-import type { CellValue, ColumnInfo, ConnectionConfig, IndexInfo, ResultColumn } from '../types/index.ts'
+import {
+  AppError,
+  type CellValue,
+  type ColumnInfo,
+  type ConnectionConfig,
+  type IndexInfo,
+  type ResultColumn,
+  type Session,
+} from '../types/index.ts'
+import { withTimeout } from './utils.ts'
 
 // Engines with `supportsEditing` in their manifests.
 export { editDialects } from '../../engines/index.ts'
@@ -188,4 +197,36 @@ export function editStatements(target: EditTarget, rows: CellValue[][], changes:
     )
   }
   return statements
+}
+
+/**
+ * Runs the statements of the changes in one transaction in `s`; a statement that changes no row (changed or deleted
+ * meanwhile) rolls back all.
+ */
+export async function saveEdits(
+  s: Session,
+  dialect: SplitDialect,
+  statements: string[],
+  timeoutSeconds: number,
+): Promise<{ affectedRows: number; durationMs: number }> {
+  const started = performance.now()
+  const run = (sql: string) => withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit: 1 }))
+  let affectedRows = 0
+  try {
+    await s.execute(sqlDialects[dialect].transaction!.begin, { rowLimit: 1 })
+    for (const [i, sql] of statements.entries()) {
+      const changed = (await run(sql)).affectedRows ?? 0
+      if (!changed) {
+        throw new AppError('editRowCount', `Statement ${i + 1} changed no row; nothing was saved.`, {
+          params: { n: i + 1 },
+        })
+      }
+      affectedRows += changed
+    }
+    await run('commit')
+  } catch (e) {
+    await s.execute('rollback', { rowLimit: 1 }).catch(() => {})
+    throw e
+  }
+  return { affectedRows, durationMs: performance.now() - started }
 }

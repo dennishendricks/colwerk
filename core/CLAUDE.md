@@ -73,6 +73,12 @@
 - `transfer/import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `transfer/import.ts`: Data import: one session reads the source and another writes the target
 - `transfer/text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
-- `types/index.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **24 KB: grep, then read in parts**
+- `types/connection.ts`: Connections as stored and edited: logins, SSH, secrets from password managers and every field of a connection
+- `types/engine.ts`: Engine manifests (engines/<name>/index.ts): capabilities, the connection dialog's form and the driver info
+- `types/errors.ts`: Errors of statements: from the database (DbError) or raised by Colwerk itself with a UI text (AppError)
+- `types/index.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI, one file per topic
+- `types/introspection.ts`: Introspection: the requests a session answers about databases, schemas, tables and other objects, and their results
+- `types/results.ts`: Results of statements in the unified value model, and the options of executing them
+- `types/session.ts`: The driver contract: a driver opens sessions, a session runs statements, streams, introspects and monitors
 - `values/geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText, spatialiteToText, ClrGeometry, clrGeometryToText
 - `values/model.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells

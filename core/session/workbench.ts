@@ -18,7 +18,7 @@ import {
   type SessionAction,
   type TransactionState,
 } from '../types/index.ts'
-import { editDialects } from './table-edit.ts'
+import { editDialects, saveEdits } from './table-edit.ts'
 import type { PlanFormat } from '../engine/dialect.ts'
 import { type Page, PageCursor } from './page-cursor.ts'
 import type { QueryParams } from '../sql/params.ts'
@@ -336,28 +336,9 @@ export class Workbench {
     }
     const id = `edit:${tabId}`
     try {
-      return await this.runTab(id, connectionId, database, async (s) => {
-        const started = performance.now()
-        const run = (sql: string) => withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit: 1 }))
-        let affectedRows = 0
-        try {
-          await s.execute(sqlDialects[sqlDialect(config.dialect)].transaction!.begin, { rowLimit: 1 })
-          for (const [i, sql] of statements.entries()) {
-            const changed = (await run(sql)).affectedRows ?? 0
-            if (!changed) {
-              throw new AppError('editRowCount', `Statement ${i + 1} changed no row; nothing was saved.`, {
-                params: { n: i + 1 },
-              })
-            }
-            affectedRows += changed
-          }
-          await run('commit')
-        } catch (e) {
-          await s.execute('rollback', { rowLimit: 1 }).catch(() => {})
-          throw e
-        }
-        return { affectedRows, durationMs: performance.now() - started }
-      })
+      return await this.runTab(id, connectionId, database, (s) =>
+        saveEdits(s, sqlDialect(config.dialect), statements, timeoutSeconds),
+      )
     } finally {
       await this.closeTab(id)
     }
