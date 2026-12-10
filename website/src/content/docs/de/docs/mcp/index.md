@@ -19,7 +19,7 @@ Die Beispiele unten verwenden den Platzhalter `<path-to-colwerk-server>`. Der ec
 davon, wo du Colwerk installiert hast. Colwerk zeigt die fertige Konfiguration mit dem richtigen Pfad zum Kopieren an:
 
 - **Desktop-App:** Menü **Colwerk → MCP einrichten …**
-- **Browser-Version:** die Schaltfläche mit den Funken am rechten Ende der Tableiste
+- **Browser-Version:** der Button mit den Funken am rechten Ende der Tableiste
 
 Beide öffnen den Abschnitt MCP der [Einstellungen](/de/docs/reference/data-directory/#einstellungen). Dort gibt es je
 einen Eintrag für Claude Desktop, Claude Code und Codex. Ein Klick auf einen Codeblock markiert ihn vollständig, dann

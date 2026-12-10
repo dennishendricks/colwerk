@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Colwerk hält jeden Werkzeugaufruf eines KI-Assistenten fest, auch fehlgeschlagene. Du öffnest das Protokoll mit
-**Colwerk → MCP-Protokoll …** oder mit der Schaltfläche **Protokoll** im Abschnitt MCP der Einstellungen.
+**Colwerk → MCP-Protokoll …** oder mit dem Button **Protokoll** im Abschnitt MCP der Einstellungen.
 
 ## Was festgehalten wird
 

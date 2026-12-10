@@ -48,7 +48,7 @@ Abschnitts direkt dort. Jede Änderung wird sofort in `settings.json` gespeicher
 | SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                  |
 | PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                      |
 | Abfrageverlauf  | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
-| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und die Schaltfläche zum Protokoll.                                        |
+| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und der Button zum Protokoll.                                              |
 
 Andere Einstellungen liegen dort, wo sie gelten:
 

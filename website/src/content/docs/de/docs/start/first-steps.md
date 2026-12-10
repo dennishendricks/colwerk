@@ -34,12 +34,12 @@ Tabs stehen im Abschnitt **Editor** der Einstellungen.
 
 - **Seitenleiste:** die Verbindungsliste, die Datenbankauswahl und der [Schemabaum](/de/docs/data/schema-tree/).
   :kbd[meta+B] blendet sie ein oder aus.
-- **Tableiste:** ein Tab pro Abfrage, jeder mit seiner eigenen Datenbanksitzung. Die Schaltflächen rechts öffnen den
+- **Tableiste:** ein Tab pro Abfrage, jeder mit seiner eigenen Datenbanksitzung. Die Buttons rechts öffnen den
   [Vergleich](/de/docs/data/compare/), den [Verlauf](/de/docs/editor/tabs/#abfrageverlauf), die Designauswahl und
-  die Übersicht der Tastenkürzel. Im Browser gibt es dort außerdem Schaltflächen für die [MCP-Einrichtung](/de/docs/mcp/),
+  die Übersicht der Tastenkürzel. Im Browser gibt es dort außerdem Buttons für die [MCP-Einrichtung](/de/docs/mcp/),
   die [Tutorials](#tutorials), die [Einstellungen](/de/docs/reference/data-directory/#einstellungen) und den Dialog
   „Über Colwerk“; in der Desktop-App stehen sie im Menü.
-- **Werkzeugleiste:** die Verbindung des Tabs, die Schaltflächen **Ausführen**, **Formatieren** und **Abbrechen** sowie
+- **Werkzeugleiste:** die Verbindung des Tabs, die Buttons **Ausführen**, **Formatieren** und **Abbrechen** sowie
   rechts Zeilenlimit und Timeout (bei einer offenen Transaktion außerdem **Commit** und **Rollback**).
 - **Editor** oben, **[Ergebnisgrid](/de/docs/data/result-grid/)** unten.
 
@@ -55,7 +55,7 @@ Demodaten werden bei jedem Neustart neu erzeugt; Änderungen aus einer Tour blei
 
 Beim Start bieten Benachrichtigungen unten rechts die drei wichtigsten Tutorials an, die du noch nicht abgeschlossen
 hast. **Starten** beginnt eines und blendet die übrigen Angebote aus; nach jedem beendeten Tutorial erscheint das
-nächste davon wieder. **Nicht mehr anzeigen** blendet eines dauerhaft aus, die Schließen-Schaltfläche nur bis zum
+nächste davon wieder. **Nicht mehr anzeigen** blendet eines dauerhaft aus, der Schließen-Button nur bis zum
 nächsten Start; weitere Tutorials werden ab dem nächsten Start angeboten. Alle Tutorials findest du unter
 **Hilfe → Tutorials**, nach Thema gruppiert (im Browser hinter dem Doktorhut in der Tableiste). Colwerk merkt sich in
 `tours.json` im [Datenverzeichnis](/de/docs/reference/data-directory/), welche Tutorials du abgeschlossen hast.
@@ -63,6 +63,6 @@ nächsten Start; weitere Tutorials werden ab dem nächsten Start angeboten. Alle
 ## Sprache und Darstellung
 
 Colwerk gibt es auf Englisch und Deutsch. Es folgt der Systemsprache; im Menü **Darstellung** kannst du sie wechseln.
-Das Design (wie System, hell oder dunkel) wählst du im selben Menü oder über die Sonne/Mond-Schaltfläche in der
+Das Design (wie System, hell oder dunkel) wählst du im selben Menü oder über den Sonne/Mond-Button in der
 Tableiste. :kbd[meta++] und :kbd[meta+−] ändern die Schriftgröße von Editor und Ergebnisgrid, :kbd[meta+0] setzt sie
 zurück.
