@@ -21,6 +21,7 @@ import {
 import { editDialects } from './table-edit.ts'
 import type { PlanFormat } from './dialect.ts'
 import { type Page, PageCursor } from './page-cursor.ts'
+import type { QueryParams } from './sql-params.ts'
 import { tableStats, type TableStats } from './column-stats.ts'
 import { explainPlan, planScans } from './plans.ts'
 import { CONNECTION_LOST, withTimeout } from './session-utils.ts'
@@ -124,6 +125,7 @@ export class Workbench {
     rowLimit: number,
     timeoutSeconds: number,
     database?: string,
+    params?: QueryParams,
   ): Promise<QueryResult> {
     await this.refuseWrites(connectionId, sql)
     return this.runTab(tabId, connectionId, database, async (s, tab) => {
@@ -132,7 +134,7 @@ export class Workbench {
       tab.reconnected = undefined
       try {
         return {
-          ...(await withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit }))),
+          ...(await withTimeout(s, timeoutSeconds, () => s.execute(sql, { rowLimit, params }))),
           transaction: await transaction(),
           ...(reconnected && { reconnected }),
         }
@@ -155,6 +157,7 @@ export class Workbench {
     analyze: boolean,
     timeoutSeconds: number,
     database?: string,
+    params?: QueryParams,
   ): Promise<{ plan: string; durationMs: number; format?: PlanFormat }> {
     const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
     // Checked here, not only in the UI: Postgres and DuckDB would run a second statement as such.
@@ -168,7 +171,7 @@ export class Workbench {
       )
     }
     return this.runTab(tabId, connectionId, database, (s) =>
-      explainPlan(s, dialect, statement, analyze, timeoutSeconds, () => this.closeTab(tabId)),
+      explainPlan(s, dialect, statement, analyze, timeoutSeconds, () => this.closeTab(tabId), params),
     )
   }
 
@@ -183,6 +186,7 @@ export class Workbench {
     sql: string,
     timeoutSeconds: number,
     database?: string,
+    params?: QueryParams,
   ): Promise<{ affectedRows: number | null; durationMs: number }> {
     const config = await this.resolveConfig(connectionId)
     if (config.readOnly) throw new AppError('dryRunReadOnly', 'The connection is read-only.')
@@ -203,7 +207,7 @@ export class Workbench {
         await d.checkDryRun?.(s, statement)
         await s.execute(d.transaction!.begin, { rowLimit: 1 })
         try {
-          const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1 }))
+          const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1, params }))
           return { affectedRows: r.affectedRows ?? (r.resultSets.length ? null : 0), durationMs: r.durationMs }
         } finally {
           // Closing the session below also rolls back if this fails.
@@ -220,7 +224,13 @@ export class Workbench {
    * connection's `scanRowThreshold` rows. Runs in the tab's session (same temp tables and search path as `execute`);
    * a statement whose EXPLAIN fails is skipped.
    */
-  async planWarnings(tabId: string, connectionId: string, sql: string, database?: string): Promise<PlanWarning[]> {
+  async planWarnings(
+    tabId: string,
+    connectionId: string,
+    sql: string,
+    database?: string,
+    params?: QueryParams,
+  ): Promise<PlanWarning[]> {
     const config = await this.resolveConfig(connectionId)
     const d = sqlDialect(config.dialect)
     if (!planCheckDialects.includes(d)) return []
@@ -229,7 +239,7 @@ export class Workbench {
       .map((r) => sql.slice(r.from, r.to))
       .filter((text) => isSelectStatement(text, d) || (sqlDialects[d].planCheck!.dml && dmlKind(text, d)))
     const scans = await this.runTab(tabId, connectionId, database, (s) =>
-      planScans(s, d, candidates, () => this.closeTab(tabId)),
+      planScans(s, d, candidates, () => this.closeTab(tabId), params),
     )
     const threshold = config.scanRowThreshold ?? DEFAULT_SCAN_ROWS
     const warnings = new Map<string, PlanWarning>()
@@ -255,9 +265,16 @@ export class Workbench {
   }
 
   /** Streams the full result through the tab's session (same session state as `execute`). */
-  async stream(tabId: string, connectionId: string, sql: string, sink: RowSink, database?: string): Promise<void> {
+  async stream(
+    tabId: string,
+    connectionId: string,
+    sql: string,
+    sink: RowSink,
+    database?: string,
+    params?: QueryParams,
+  ): Promise<void> {
     await this.refuseWrites(connectionId, sql)
-    return this.runTab(tabId, connectionId, database, (s) => s.stream(sql, sink))
+    return this.runTab(tabId, connectionId, database, (s) => s.stream(sql, sink, params))
   }
 
   /**
@@ -273,6 +290,7 @@ export class Workbench {
     rowLimit: number,
     timeoutSeconds: number,
     database?: string,
+    params?: QueryParams,
   ): Promise<Page> {
     // Running the statement again must not repeat side effects.
     if (!isReadOnlyStatement(sql, sqlDialect((await this.resolveConfig(connectionId)).dialect))) {
@@ -283,7 +301,7 @@ export class Workbench {
       connectionId,
       database,
       async (s, tab, kept) => {
-        const cursor = kept ?? new PageCursor(s, sql, offset, rowLimit)
+        const cursor = kept ?? new PageCursor(s, sql, offset, rowLimit, params)
         try {
           const page = await withTimeout(s, timeoutSeconds, () => cursor.next(rowLimit))
           if (page.truncated) {
@@ -296,7 +314,7 @@ export class Workbench {
           throw e
         }
       },
-      (c) => !c.closed && c.sql === sql && c.offset === offset,
+      (c) => !c.closed && c.sql === sql && c.offset === offset && JSON.stringify(c.params) === JSON.stringify(params),
     )
   }
 

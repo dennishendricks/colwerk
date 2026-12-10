@@ -1,4 +1,5 @@
 // DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
 import { lineStart, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -8,6 +9,7 @@ import {
   type DatabaseInfo,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type ForeignKeyInfo,
   type IndexInfo,
   type IntrospectRequest,
@@ -45,6 +47,12 @@ function errorPosition(sql: string, message: string): number | undefined {
   const token = /at or near "(.*)"/.exec(message)?.[1]
   const snapped = token ? text.indexOf(token, col) : -1
   return start + (snapped === -1 ? col : snapped)
+}
+
+/** A bound value with its type: DuckDB cannot pick an operator for `? + 1` with a VARCHAR. */
+function duckdbValue(p: QueryParam) {
+  const value = jsValue(p)
+  return typeof value === 'number' && Number.isInteger(value) ? BigInt(value) : value
 }
 
 const SQL = {
@@ -130,16 +138,16 @@ export class DuckDBSession implements Session {
   }
 
   // Scripts run statement by statement, so every result set is returned and limited on its own.
-  execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     return this.serial(async () => {
       const started = performance.now()
       const ranges = splitStatements(sql, 'duckdb')
       const resultSets: ResultSet[] = []
       let affectedRows: number | undefined
       for (const [i, { from, to }] of ranges.entries()) {
-        const statement = sql.slice(from, to)
+        const bound = bindParams(sql.slice(from, to), 'duckdb', params)
         try {
-          const result = await this.conn.query(statement)
+          const result = await this.conn.query(bound.sql, bound.values.map(duckdbValue))
           try {
             if (result.rowsChanged) affectedRows = (affectedRows ?? 0) + result.rowsChanged
             // DML reports its count as a single column `Count`, DDL returns nothing; only queries become result sets.
@@ -157,8 +165,8 @@ export class DuckDBSession implements Session {
           }
         } catch (e) {
           const err = wrap(e)
-          const at = errorPosition(statement, err.message)
-          if (at !== undefined) err.position = from + at
+          const at = errorPosition(bound.sql, err.message)
+          if (at !== undefined) err.position = from + bound.offset(at)
           if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
           throw err
         }
@@ -171,10 +179,11 @@ export class DuckDBSession implements Session {
     })
   }
 
-  stream(sql: string, sink: RowSink): Promise<void> {
+  stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     return this.serial(async () => {
       try {
-        const result = await this.conn.query(sql)
+        const bound = bindParams(sql, 'duckdb', params)
+        const result = await this.conn.query(bound.sql, bound.values.map(duckdbValue))
         try {
           sink.columns(result.columns)
           for (let chunk; (chunk = await result.next());) await sink.rows(chunk)

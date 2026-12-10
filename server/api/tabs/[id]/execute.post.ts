@@ -1,14 +1,17 @@
+import type { QueryParams } from '#core'
+
 const MAX_ROW_LIMIT = 100_000
 const MAX_TIMEOUT = 86_400
 
 export default defineEventHandler(async (event) => {
   const tabId = getRouterParam(event, 'id')!
-  const { connectionId, database, sql, rowLimit, timeout } = await readBody<{
+  const { connectionId, database, sql, rowLimit, timeout, params } = await readBody<{
     connectionId: string
     database?: string
     sql: string
     rowLimit?: number
     timeout?: number
+    params?: QueryParams
   }>(event)
   if (typeof connectionId !== 'string' || typeof sql !== 'string' || !sql.trim()) {
     throw createError({ statusCode: 400, message: 'connectionId and sql are required' })
@@ -18,7 +21,9 @@ export default defineEventHandler(async (event) => {
   const db = parseDatabase(database)
   const executedAt = new Date().toISOString()
   try {
-    const result = await dbCall(() => workbench.execute(tabId, connectionId, sql, limit, seconds, db))
+    const result = await dbCall(() =>
+      workbench.execute(tabId, connectionId, sql, limit, seconds, db, parseParams(params)),
+    )
     const { durationMs, affectedRows, resultSets } = result
     recordHistory({
       connectionId,

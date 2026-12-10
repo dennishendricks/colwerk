@@ -95,12 +95,21 @@ export class Connection {
     private onClose: () => void = () => {},
   ) {}
 
-  /** Runs one statement; the result streams and must be closed. `params` are bound as VARCHAR. */
-  async query(sql: string, params: string[] = []): Promise<Result> {
+  /**
+   * Runs one statement; the result streams and must be closed. `params` are bound by their JavaScript type: strings as
+   * VARCHAR (DuckDB casts them to the type the statement expects there), bigints as BIGINT, numbers as DOUBLE.
+   */
+  async query(sql: string, params: (string | bigint | number | boolean | null)[] = []): Promise<Result> {
     const d = duckdb()
     const prepared = await call(d.prepare(this.conn, sql))
     try {
-      params.forEach((p, i) => d.bind_varchar(prepared, i + 1, p))
+      for (const [i, p] of params.entries()) {
+        if (p === null) d.bind_null(prepared, i + 1)
+        else if (typeof p === 'bigint') d.bind_int64(prepared, i + 1, p)
+        else if (typeof p === 'number') d.bind_double(prepared, i + 1, p)
+        else if (typeof p === 'boolean') d.bind_boolean(prepared, i + 1, p)
+        else d.bind_varchar(prepared, i + 1, p)
+      }
       const result = await call(d.execute_prepared_streaming(prepared))
       // An open result blocks the connection (DuckDB 2.0), so it is destroyed if a column type is unsupported.
       try {

@@ -14,6 +14,7 @@ export { mcpConfig, ownMcpSessions } from './mcp-session.ts'
 export { limitRows } from './mcp-limits.ts'
 export { withoutLogin } from './login.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql-split.ts'
+export { type ParamType, paramTypes, type QueryParam, type QueryParams } from './sql-params.ts'
 export {
   engines,
   isLakehouse,

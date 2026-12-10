@@ -1,17 +1,26 @@
 // Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
-import type { CellValue, ExportFormat, PlanFormat, QueryResult, TransactionState } from '#core'
+import type { CellValue, ExportFormat, ParamType, PlanFormat, QueryParams, QueryResult, TransactionState } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'
 
 // Running statements in a tab's server-side session.
 
-/** Open variables dialog (rendered by the tab's QueryPanel): resolves with the entered values, `undefined` if cancelled. */
-export const variablePrompt = ref<{
-  tabId: string
-  names: string[]
+/** How a variable goes into the SQL: inserted as text (`sql`) or bound as a parameter of a type. */
+export type VariableMode = 'sql' | ParamType
+
+interface VariableInput {
   values: Record<string, string>
-  done: (values?: Record<string, string>) => void
-}>()
+  modes: Record<string, VariableMode>
+}
+
+/** Open variables dialog (rendered by the tab's QueryPanel): resolves with the entries, `undefined` if cancelled. */
+export const variablePrompt = ref<
+  VariableInput & {
+    tabId: string
+    names: string[]
+    done: (input?: VariableInput) => void
+  }
+>()
 
 // Not taken from core/export/, which pulls in `node:fs`.
 const extensions: Record<ExportFormat, string> = {
@@ -32,40 +41,61 @@ export function useExecution() {
   const toast = useToast()
 
   /**
-   * Asks for the values of the `${name}` variables in `sql` (prefilled from the tab's last ones) and substitutes them.
-   * `offset` maps a position in the substituted SQL back to `sql`; `undefined` result: cancelled.
+   * Asks for the values of the `${name}` variables in `sql` (prefilled from the tab's last ones) and substitutes those
+   * inserted as SQL text. Bound ones stay in the SQL and come as `params` (their uses inside a string literal are
+   * substituted, as text there). `offset` maps a position in the substituted SQL back to `sql`; `undefined`: cancelled.
    */
-  async function withVariables(tab: QueryTab, sql: string) {
+  async function withVariables(
+    tab: QueryTab,
+    sql: string,
+  ): Promise<{ sql: string; offset: (position: number) => number; params?: QueryParams } | undefined> {
     const dialect = driverOf(tab.connectionId)?.dialect
     const uses = dialect ? findVariables(sql, sqlDialect(dialect)) : []
     if (!uses.length) return { sql, offset: (position: number) => position }
     const names = variableNames(uses)
-    const values = await new Promise<Record<string, string> | undefined>((done) => {
+    const input = await new Promise<VariableInput | undefined>((done) => {
       variablePrompt.value = {
         tabId: tab.id,
         names,
         values: Object.fromEntries(names.map((n) => [n, tab.variables?.[n] ?? ''])),
+        modes: Object.fromEntries(names.map((n) => [n, tab.variableTypes?.[n] ?? 'sql'])),
         done,
       }
     })
-    if (!values) return undefined
+    if (!input) return undefined
+    const { values, modes } = input
     tab.variables = { ...tab.variables, ...values }
+    const types = Object.entries({ ...tab.variableTypes, ...modes }).filter(([, mode]) => mode !== 'sql')
+    tab.variableTypes = types.length ? (Object.fromEntries(types) as Record<string, ParamType>) : undefined
+    const inserted = uses.filter((u) => u.quoted || modes[u.name] === 'sql')
+    // An empty value binds NULL.
+    const bound = names.filter((n) => modes[n] !== 'sql' && uses.some((u) => u.name === n && !u.quoted))
     return {
-      sql: substituteVariables(sql, uses, values),
-      offset: (position: number) => originalOffset(uses, values, position),
+      sql: substituteVariables(sql, inserted, values),
+      offset: (position: number) => originalOffset(inserted, values, position),
+      params: bound.length
+        ? Object.fromEntries(bound.map((n) => [n, { type: modes[n] as ParamType, value: values[n] || null }]))
+        : undefined,
     }
   }
 
   /**
    * `from`: document offset where `sql` starts in the editor, to place the error position.
-   * `offset`: `sql` is already substituted (see `withVariables`) and `offset` maps its positions back.
+   * `offset`: `sql` is already substituted (see `withVariables`) and `offset` maps its positions back; `params` are
+   * then its bound variables.
    */
-  async function run(tab: QueryTab, sql: string, from = 0, offset?: (position: number) => number) {
+  async function run(
+    tab: QueryTab,
+    sql: string,
+    from = 0,
+    offset?: (position: number) => number,
+    params?: QueryParams,
+  ) {
     if (!tab.connectionId || !sql.trim() || tab.running || tab.exporting) return
     if (!offset) {
       const substituted = await withVariables(tab, sql)
       if (!substituted) return
-      ;({ sql, offset } = substituted)
+      ;({ sql, offset, params } = substituted)
     }
     tab.running = true
     tab.error = undefined
@@ -80,6 +110,7 @@ export function useExecution() {
             connectionId: tab.connectionId,
             database: tab.database,
             sql,
+            params,
             rowLimit: tab.rowLimit,
             timeout: tab.timeout,
           },
@@ -89,7 +120,7 @@ export function useExecution() {
       tab.executedAt = Date.now()
       if (!tab.compare) tab.viewPin = undefined
       tab.resultIndex = Math.max(0, tab.result.resultSets.length - 1)
-      tab.source = { connectionId: tab.connectionId, database: tab.database, sql }
+      tab.source = { connectionId: tab.connectionId, database: tab.database, sql, params }
       tab.transaction = openTransaction(tab.result.transaction)
       if (tab.result.reconnected) {
         toast.add({
@@ -128,6 +159,7 @@ export function useExecution() {
             connectionId: source.connectionId,
             database: source.database,
             sql: source.sql.slice(set.statement.from, set.statement.to),
+            params: source.params,
             offset: set.rows.length,
             rowLimit: tab.rowLimit,
             timeout: tab.timeout,
@@ -142,11 +174,18 @@ export function useExecution() {
     }
   }
 
-  /** `analyze` executes the statement; the server only accepts it for read-only statements. */
-  async function explain(tab: QueryTab, sql: string, analyze = false) {
+  /**
+   * `analyze` executes the statement; the server only accepts it for read-only statements. `substituted`: `sql` has
+   * been through `withVariables` already, with these bound variables.
+   */
+  async function explain(tab: QueryTab, sql: string, analyze = false, substituted?: { params?: QueryParams }) {
     if (!tab.connectionId || !sql.trim() || tab.running || tab.exporting) return
-    sql = (await withVariables(tab, sql))?.sql ?? ''
-    if (!sql) return
+    let params = substituted?.params
+    if (!substituted) {
+      const s = await withVariables(tab, sql)
+      if (!s) return
+      ;({ sql, params } = s)
+    }
     tab.running = true
     tab.error = undefined
     tab.errorAt = undefined
@@ -160,7 +199,7 @@ export function useExecution() {
         `/api/tabs/${tab.id}/explain`,
         {
           method: 'POST',
-          body: { connectionId: tab.connectionId, database: tab.database, sql, analyze, timeout: tab.timeout },
+          body: { connectionId: tab.connectionId, database: tab.database, sql, params, analyze, timeout: tab.timeout },
         },
       )
       tab.plan = { text: plan, durationMs, executedAt: Date.now(), format }
@@ -172,13 +211,13 @@ export function useExecution() {
   }
 
   /** Runs one DML statement in a transaction of its own that is always rolled back; resolves with the affected rows (null: not reported). */
-  async function dryRun(tab: QueryTab, sql: string): Promise<number | null> {
+  async function dryRun(tab: QueryTab, sql: string, params?: QueryParams): Promise<number | null> {
     tab.running = true
     tab.error = undefined
     try {
       const { affectedRows } = await api<{ affectedRows: number | null }>(`/api/tabs/${tab.id}/dry-run`, {
         method: 'POST',
-        body: { connectionId: tab.connectionId, database: tab.database, sql, timeout: tab.timeout },
+        body: { connectionId: tab.connectionId, database: tab.database, sql, params, timeout: tab.timeout },
       })
       return affectedRows
     } finally {
@@ -187,10 +226,10 @@ export function useExecution() {
   }
 
   /** Plan check before running; never fails: no warnings when the check is not possible. */
-  async function planWarnings(tab: QueryTab, sql: string): Promise<PlanWarning[]> {
+  async function planWarnings(tab: QueryTab, sql: string, params?: QueryParams): Promise<PlanWarning[]> {
     const { warnings } = await api<{ warnings: PlanWarning[] }>(`/api/tabs/${tab.id}/plan-check`, {
       method: 'POST',
-      body: { connectionId: tab.connectionId, database: tab.database, sql },
+      body: { connectionId: tab.connectionId, database: tab.database, sql, params },
     }).catch(() => ({ warnings: [] }))
     return warnings
   }
@@ -248,7 +287,12 @@ export function useExecution() {
       }
       const body =
         full && source && statement
-          ? { ...common, database: source.database, sql: source.sql.slice(statement.from, statement.to) }
+          ? {
+              ...common,
+              database: source.database,
+              sql: source.sql.slice(statement.from, statement.to),
+              params: source.params,
+            }
           : { ...common, columns: shown?.columns, rows: shown?.rows }
       const { masked } = await api<{ masked: string[] }>(`/api/tabs/${tab.id}/export`, { method: 'POST', body })
       return { path, masked }

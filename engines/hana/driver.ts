@@ -4,9 +4,10 @@
 /// <reference path="./hdb.d.ts" />
 import { readFile } from 'node:fs/promises'
 import hdb from 'hdb'
-import type { Client, ColumnMetadata, Lob, ResultSet } from 'hdb'
+import type { Client, ColumnMetadata, Lob, ResultSet, Statement } from 'hdb'
 import { wkbToText } from '../../core/geometry.ts'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { bindParams, jsValue, type QueryParams } from '../../core/sql-params.ts'
 import { maskLiterals, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -15,6 +16,7 @@ import {
   type ConnectionConfig,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
@@ -254,9 +256,24 @@ class HanaSession implements Session {
     )
   }
 
+  /** `raw` with bound values: a prepared statement, to drop once its result sets are read. */
+  private prepared(sql: string, values: unknown[]): Promise<{ results: unknown[]; statement: Statement }> {
+    return new Promise((resolve, reject) =>
+      this.client.prepare(sql, (e, statement) => {
+        if (e) return reject(e)
+        statement.execute(values, { rowsAsArray: true }, (e, ...results) => {
+          if (!e) return resolve({ results, statement })
+          statement.drop()
+          reject(e)
+        })
+      }),
+    )
+  }
+
   /** Runs the statements of `sql` one by one; `onResult` gets each result set and closes it. */
   private async run(
     sql: string,
+    params: QueryParams | undefined,
     onResult: (rs: ResultSet, range: { from: number; to: number }) => Promise<void>,
   ): Promise<number | undefined> {
     let affected: number | undefined
@@ -269,19 +286,29 @@ class HanaSession implements Session {
           this.client.setAutoCommit(false)
           this.inTransaction = true
         }
+        const bound = bindParams(text, 'hana', params)
         let results: unknown[]
+        let statement: Statement | undefined
         try {
-          results = await this.raw(text)
+          if (bound.values.length) ({ results, statement } = await this.prepared(bound.sql, bound.values.map(jsValue)))
+          else results = await this.raw(text)
         } catch (e) {
-          throw wrap(e, range.from)
+          const err = wrap(e, 0)
+          if (err.position !== undefined) err.position = range.from + bound.offset(err.position)
+          throw err
         }
         if (TRANSACTION_END.test(code) && this.inTransaction) {
           this.client.setAutoCommit(true)
           this.inTransaction = false
         }
-        for (const r of results) {
-          if (typeof r === 'number') affected = (affected ?? 0) + r
-          else if (r && typeof (r as ResultSet).createArrayStream === 'function') await onResult(r as ResultSet, range)
+        try {
+          for (const r of results) {
+            if (typeof r === 'number') affected = (affected ?? 0) + r
+            else if (r && typeof (r as ResultSet).createArrayStream === 'function')
+              await onResult(r as ResultSet, range)
+          }
+        } finally {
+          statement?.drop()
         }
       }
     } catch (e) {
@@ -307,10 +334,10 @@ class HanaSession implements Session {
     }
   }
 
-  async execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     const started = performance.now()
     const sets: ColwerkResultSet[] = []
-    const affectedRows = await this.run(sql, async (rs, statement) => {
+    const affectedRows = await this.run(sql, params, async (rs, statement) => {
       const set: ColwerkResultSet = { columns: columns(rs), rows: [], truncated: false, statement }
       sets.push(set)
       await this.read(rs, async (rows) => {
@@ -328,9 +355,9 @@ class HanaSession implements Session {
     }
   }
 
-  async stream(sql: string, sink: RowSink): Promise<void> {
+  async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     let first = true
-    await this.run(sql, async (rs) => {
+    await this.run(sql, params, async (rs) => {
       if (!first) return this.read(rs, async () => false)
       first = false
       sink.columns(columns(rs))

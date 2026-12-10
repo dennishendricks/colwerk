@@ -1,5 +1,6 @@
 import sql from 'mssql'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { bindParams, jsValue, type QueryParams } from '../../core/sql-params.ts'
 import { lineStart, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -9,6 +10,7 @@ import {
   type DatabaseInfo,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
@@ -47,6 +49,27 @@ function wrap(e: unknown, batch?: string): DbError {
     err.code ?? (err.number ? String(err.number) : undefined),
     position,
   )
+}
+
+/**
+ * Sends a batch as it is, or with bound values through sp_executesql: temporary tables and SET options the batch
+ * creates end with it. Strings, dates and timestamps go as nvarchar, which converts to the type it is compared with.
+ */
+function send(request: sql.Request, text: string, params?: QueryParams) {
+  const bound = bindParams(text, 'mssql', params)
+  if (!bound.values.length) return request.batch(text)
+  for (const [i, v] of bound.values.entries()) {
+    const type =
+      v.type === 'boolean'
+        ? sql.Bit
+        : v.type !== 'number'
+          ? sql.NVarChar(sql.MAX)
+          : /^\s*-?\d+\s*$/.test(v.value ?? '')
+            ? sql.BigInt
+            : sql.Decimal(38, (v.value ?? '').split('.')[1]?.trim().length ?? 0)
+    request.input(`p${i + 1}`, type, jsValue(v))
+  }
+  return request.query(bound.sql)
 }
 
 function typeName(col: ColumnMeta): string {
@@ -313,7 +336,7 @@ class MssqlSession implements Session {
   }
 
   // `GO` is a client-side separator: the batches are sent one after another (variables do not survive a `GO`).
-  async execute(text: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(text: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     const started = performance.now()
     this.stopReason = null
     const batches = splitStatements(text, 'mssql', { semicolons: false })
@@ -326,6 +349,7 @@ class MssqlSession implements Session {
           rowLimit,
           resultSets,
           batches.length === 1 ? from : undefined,
+          params,
         )
         if (n !== undefined) affectedRows = (affectedRows ?? 0) + n
       } catch (e) {
@@ -349,6 +373,7 @@ class MssqlSession implements Session {
     resultSets: ResultSet[],
     /** Offset of the batch in the script, when it is the only batch: then a single statement is located. */
     offset?: number,
+    params?: QueryParams,
   ): Promise<number | undefined> {
     if (this.stopReason === 'cancel') {
       return Promise.reject(new AppError('cancelled', 'Query was cancelled', { code: 'ECANCEL' }))
@@ -399,11 +424,11 @@ class MssqlSession implements Session {
         }
         resolve(affectedRows)
       })
-      request.batch(text)
+      send(request, text, params)
     })
   }
 
-  stream(text: string, sink: RowSink): Promise<void> {
+  stream(text: string, sink: RowSink, params?: QueryParams): Promise<void> {
     const request = new sql.Request(this.pool)
     request.stream = true
     request.arrayRowMode = true
@@ -458,7 +483,7 @@ class MssqlSession implements Session {
         else if (error) reject(wrap(error))
         else resolve()
       })
-      request.batch(text)
+      send(request, text, params)
     })
   }
 

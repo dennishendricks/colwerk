@@ -2,6 +2,7 @@
 import pg from 'pg'
 import Cursor from 'pg-cursor'
 import { hexEwkbToText } from '../../core/geometry.ts'
+import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql-params.ts'
 import { splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -10,6 +11,7 @@ import {
   type ConnectionConfig,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type IntrospectRequest,
   type IntrospectResult,
   type QueryResult,
@@ -281,6 +283,9 @@ const sqlFor = (v: number) => ({
 // Functions and procedures, without aggregates and window functions.
 const isRoutine = (v: number) => (v >= 110000 ? `p.prokind in ('f', 'p')` : 'not p.proisagg and not p.proiswindow')
 
+// Bound values go as text: the server infers each parameter's type from where it is used.
+const values = (bound: BoundStatement) => (bound.values.length ? bound.values.map((v) => v.value) : undefined)
+
 class PostgresSession implements Session {
   private typeNames = new Map<number, string>()
   // A cursor is open: only then does `cancel` open a connection to stop it.
@@ -298,14 +303,15 @@ class PostgresSession implements Session {
 
   // The extended protocol (cursor) accepts one statement only, so scripts run statement by statement,
   // each reading at most `rowLimit + 1` rows. Every statement commits on its own (no implicit transaction).
-  async execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     const started = performance.now()
     const ranges = splitStatements(sql, 'postgres')
     const resultSets: ResultSet[] = []
     let affectedRows: number | undefined
     for (const [i, { from, to }] of ranges.entries()) {
+      const bound = bindParams(sql.slice(from, to), 'postgres', params)
       try {
-        const { rows: read, result } = await this.readCursor(sql.slice(from, to), rowLimit + 1)
+        const { rows: read, result } = await this.readCursor(bound.sql, values(bound), rowLimit + 1)
         const fields = result.fields ?? []
         if (fields.length) {
           const truncated = read.length > rowLimit
@@ -321,7 +327,7 @@ class PostgresSession implements Session {
         }
       } catch (e) {
         const err = wrap(e)
-        if (err.position !== undefined) err.position += from
+        if (err.position !== undefined) err.position = from + bound.offset(err.position)
         if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
         throw err
       }
@@ -333,8 +339,9 @@ class PostgresSession implements Session {
     }
   }
 
-  async stream(sql: string, sink: RowSink): Promise<void> {
-    const cursor = this.client.query(new Cursor<unknown[]>(sql, undefined, { rowMode: 'array' }))
+  async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
+    const bound = bindParams(sql, 'postgres', params)
+    const cursor = this.client.query(new Cursor<unknown[]>(bound.sql, values(bound), { rowMode: 'array' }))
     this.running = true
     const read = () =>
       new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
@@ -364,8 +371,8 @@ class PostgresSession implements Session {
     }
   }
 
-  private readCursor(sql: string, maxRows: number) {
-    const cursor = this.client.query(new Cursor<unknown[]>(sql, undefined, { rowMode: 'array' }))
+  private readCursor(sql: string, params: (string | null)[] | undefined, maxRows: number) {
+    const cursor = this.client.query(new Cursor<unknown[]>(sql, params, { rowMode: 'array' }))
     this.running = true
     return new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
       cursor.read(maxRows, (err, rows, result) => {

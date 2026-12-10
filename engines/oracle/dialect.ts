@@ -26,7 +26,13 @@ export const oracleSql: SqlDialect = {
   },
   // One row per INSERT before 23ai.
   maxInsertRows: 1,
-  param: (n) => `:p${n}`,
+  // Strings convert to dates by the session's NLS format: bound dates and timestamps name theirs.
+  param: (n, bound) =>
+    bound?.type === 'date'
+      ? `to_date(:p${n}, 'YYYY-MM-DD')`
+      : bound?.type === 'timestamp'
+        ? `to_timestamp(:p${n}, 'YYYY-MM-DD HH24:MI:SS.FF')`
+        : `:p${n}`,
   // No LIMIT: the row limiting clause of 12c.
   selectFirst: (columns, from, n) => `select ${columns} from ${from} fetch first ${n} rows only;`,
   // No BEGIN: `set transaction` starts one, and the driver stops committing after every statement until COMMIT or

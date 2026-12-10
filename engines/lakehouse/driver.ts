@@ -7,6 +7,7 @@ import { basename, join } from 'node:path'
 import {
   AppError,
   type ConnectionConfig,
+  type ExecuteOptions,
   type DatabaseInfo,
   DbError,
   type Driver,
@@ -19,6 +20,7 @@ import {
 import { connect, type Connection } from '../duckdb/native.ts'
 import type { LakehouseDialect } from './index.ts'
 import { DuckDBSession } from '../duckdb/driver.ts'
+import type { QueryParams } from '../../core/sql-params.ts'
 import { entraToken } from '../../core/drivers/entra.ts'
 import { extensionsFor, fileFormat, isRemote, scanSql } from '../../core/file-formats.ts'
 
@@ -409,14 +411,14 @@ class LakehouseSession extends DuckDBSession {
     }
   }
 
-  override async execute(sql: string, options: { rowLimit: number }): Promise<QueryResult> {
+  override async execute(sql: string, options: ExecuteOptions): Promise<QueryResult> {
     await this.prepare().catch((e) => Promise.reject(wrap(e)))
     return super.execute(sql, options)
   }
 
-  override async stream(sql: string, sink: RowSink): Promise<void> {
+  override async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     await this.prepare().catch((e) => Promise.reject(wrap(e)))
-    return super.stream(sql, sink)
+    return super.stream(sql, sink, params)
   }
 
   override async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {

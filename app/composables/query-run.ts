@@ -1,15 +1,16 @@
 // Running a query tab's SQL: variables, write confirmation, unfiltered writes, plan check and dry run
 import type { ComputedRef, ShallowRef } from 'vue'
-import type { ConnectionSummary } from '#core'
+import type { ConnectionSummary, QueryParams } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { SplitDialect } from '~/utils/sql-split'
 import type { QueryTab } from './tabs'
 
-/** SQL ready to run; `offset` maps a position in it back to the editor content from `from`. */
+/** SQL ready to run with its bound variables; `offset` maps a position in it back to the editor content from `from`. */
 export interface PendingRun {
   sql: string
   from: number
   offset: (position: number) => number
+  params?: QueryParams
 }
 
 export function useQueryRun(
@@ -65,22 +66,22 @@ export function useQueryRun(
     tab.mcp = undefined
     if (checksPlan.value) {
       checking.value = true
-      const warnings = await planWarnings(tab, next.sql).finally(() => (checking.value = false))
+      const warnings = await planWarnings(tab, next.sql, next.params).finally(() => (checking.value = false))
       if (warnings.length) return void (planWarning.value = { ...next, warnings })
     }
-    run(tab, next.sql, next.from, next.offset)
+    run(tab, next.sql, next.from, next.offset, next.params)
   }
 
   function runWarned() {
     const w = planWarning.value
     planWarning.value = undefined
-    if (w) run(tab, w.sql, w.from, w.offset)
+    if (w) run(tab, w.sql, w.from, w.offset, w.params)
   }
 
   function showWarnedPlan() {
     const w = planWarning.value
     planWarning.value = undefined
-    if (w) explain(tab, w.warnings[0]!.statement)
+    if (w) explain(tab, w.warnings[0]!.statement, false, w)
   }
 
   function confirmRun() {
@@ -92,7 +93,7 @@ export function useQueryRun(
   function confirmUnfiltered() {
     const p = pendingUnfiltered.value
     tab.mcp = undefined
-    if (p) run(tab, p.sql, p.from, p.offset)
+    if (p) run(tab, p.sql, p.from, p.offset, p.params)
     pendingUnfiltered.value = undefined
   }
 
@@ -122,7 +123,7 @@ export function useQueryRun(
       return
     }
     try {
-      const n = await dryRun(tab, substituted.sql)
+      const n = await dryRun(tab, substituted.sql, substituted.params)
       toast.add({
         title: dryRunTitle(n),
         description: t('query.dryRunHint'),
@@ -146,7 +147,7 @@ export function useQueryRun(
   async function dryRunPending() {
     if (!pending.value) return
     try {
-      pendingDryRun.value = { rows: await dryRun(tab, pending.value.sql) }
+      pendingDryRun.value = { rows: await dryRun(tab, pending.value.sql, pending.value.params) }
     } catch (e) {
       pendingDryRun.value = { error: errorMessage(e) }
     }

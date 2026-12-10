@@ -62,6 +62,26 @@ code and inside single-quoted strings, but not in comments, quoted identifiers o
 placeholders such as `$1`, `:name` or ClickHouse's `{x:Type}` are left alone. Variables also work for execution plans
 and dry runs.
 
+### Parameters
+
+Next to each value the dialog has a mode. **As SQL**, the default, inserts the value as described above. The
+**Parameter** modes (text, number, boolean, date, timestamp) bind it instead: Colwerk sends the value to the database
+apart from the SQL, so it is never read as SQL, and the database can reuse the statement's plan.
+
+```sql
+select * from orders
+where customer_id = ${customer} and created_at >= ${since}
+```
+
+- Write a parameter without quotes. Inside a string literal, as in `'${status}'`, a variable is always inserted as SQL.
+- An empty value binds `NULL`. Dates are written `YYYY-MM-DD`, timestamps `YYYY-MM-DD HH:MM:SS`, booleans `true` or
+  `false`.
+- A parameter stands for a value. For table and column names or other parts of the SQL, use **As SQL**.
+- The tab keeps each variable's mode. Parameters also apply when loading more rows, exporting the full result, to
+  execution plans, the plan check and dry runs.
+- SQL Server runs a batch with parameters through `sp_executesql`, so temporary tables and `SET` options it creates end
+  with it. Its estimated plan is the one for an unknown value.
+
 ## Before a query runs
 
 Depending on the connection's [guard rails](/docs/connections/#guard-rails), Colwerk checks in this order: variables,

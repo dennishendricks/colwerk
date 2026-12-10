@@ -2,6 +2,7 @@
 import oracledb from 'oracledb'
 import type { Connection, ExecuteOptions, Metadata, Result, ResultSet } from 'oracledb'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
 import { maskLiterals, splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -238,6 +239,10 @@ const SQL = {
 const TRANSACTION_START = /^(?:set\s+transaction|savepoint)\b/
 const TRANSACTION_END = /^(?:commit|rollback)\b(?!\s+(?:work\s+)?to\b)/
 
+// Booleans as 1 and 0: before 23ai SQL has no BOOLEAN to bind to.
+const bindValue = (p: QueryParam) =>
+  p.type === 'boolean' && p.value !== null ? (p.value === 'true' ? 1 : 0) : jsValue(p)
+
 class OracleSession implements Session {
   private running = false
   /** Inside a transaction started by `set transaction` or `savepoint`; otherwise every statement commits. */
@@ -251,6 +256,7 @@ class OracleSession implements Session {
    */
   private async run(
     sql: string,
+    params: QueryParams | undefined,
     onResult: (rs: ResultSet<unknown[]>, range: { from: number; to: number }) => Promise<void>,
   ): Promise<number | undefined> {
     let affected: number | undefined
@@ -260,16 +266,19 @@ class OracleSession implements Session {
         const text = sql.slice(range.from, range.to)
         const code = maskLiterals(text, 'oracle').trim().toLowerCase()
         if (TRANSACTION_START.test(code)) this.inTransaction = true
+        const bound = bindParams(text, 'oracle', params)
         let result: Result<unknown[]>
         try {
-          result = await this.conn.execute<unknown[]>(text, [], {
+          result = await this.conn.execute<unknown[]>(bound.sql, bound.values.map(bindValue), {
             resultSet: true,
             outFormat: oracledb.OUT_FORMAT_ARRAY,
             autoCommit: !this.inTransaction,
             fetchTypeHandler,
           })
         } catch (e) {
-          throw wrap(e, range.from)
+          const err = wrap(e, 0)
+          if (err.position !== undefined) err.position = range.from + bound.offset(err.position)
+          throw err
         }
         if (TRANSACTION_END.test(code)) this.inTransaction = false
         if (result.resultSet) await onResult(result.resultSet, range)
@@ -284,10 +293,10 @@ class OracleSession implements Session {
     return affected
   }
 
-  async execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: { rowLimit: number; params?: QueryParams }): Promise<QueryResult> {
     const started = performance.now()
     const sets: ColwerkResultSet[] = []
-    const affectedRows = await this.run(sql, async (rs, statement) => {
+    const affectedRows = await this.run(sql, params, async (rs, statement) => {
       try {
         const rows = await rs.getRows(rowLimit + 1)
         sets.push({
@@ -308,9 +317,9 @@ class OracleSession implements Session {
     }
   }
 
-  async stream(sql: string, sink: RowSink): Promise<void> {
+  async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     let first = true
-    await this.run(sql, async (rs) => {
+    await this.run(sql, params, async (rs) => {
       try {
         if (!first) return
         first = false
@@ -336,7 +345,10 @@ class OracleSession implements Session {
 
   private async query<T>(sql: string, binds: Record<string, string | null> = {}): Promise<T[]> {
     try {
-      const result = await this.conn.execute<T>(sql, binds, { outFormat: oracledb.OUT_FORMAT_OBJECT, fetchTypeHandler })
+      const result = await this.conn.execute<T>(sql, binds, {
+        outFormat: oracledb.OUT_FORMAT_OBJECT,
+        fetchTypeHandler,
+      })
       return result.rows ?? []
     } catch (e) {
       throw wrap(e)

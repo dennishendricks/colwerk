@@ -1,5 +1,12 @@
 import { isAbsolute } from 'node:path'
-import { type CellValue, type ExportOptions, isReadOnlyStatement, type ResultColumn, sqlDialect } from '#core'
+import {
+  type CellValue,
+  type ExportOptions,
+  isReadOnlyStatement,
+  type QueryParams,
+  type ResultColumn,
+  sqlDialect,
+} from '#core'
 
 // Two scopes: with `rows` the rows already shown in the grid are encoded as they are; otherwise
 // the statement runs again in the tab's session and its full result is written (no row limit).
@@ -13,6 +20,7 @@ export default defineEventHandler(async (event) => {
     connectionId?: string
     database?: string
     sql?: string
+    params?: QueryParams
     columns?: ResultColumn[]
     rows?: CellValue[][]
     insert?: { table: string[]; batchSize: number }
@@ -67,12 +75,13 @@ export default defineEventHandler(async (event) => {
     })
   }
   const database = parseDatabase(body.database)
+  const params = parseParams(body.params)
   const masked = await dbCall(() =>
     writeExport(
       tabId,
       format,
       path,
-      (sink) => workbench.stream(tabId, connectionId, sql, sink, database),
+      (sink) => workbench.stream(tabId, connectionId, sql, sink, database, params),
       options,
       csv,
       mask,

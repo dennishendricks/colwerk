@@ -2,6 +2,7 @@
 // foreign keys, unique keys or transactions, so it gets its own cases instead of the contract in drivers.test.ts.
 import { afterAll, test } from 'bun:test'
 import { loadDriver } from '../core/registry.ts'
+import type { QueryParams } from '../core/sql-params.ts'
 import { DbError, type QueryResult, type Session } from '../core/types.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
@@ -91,6 +92,28 @@ test.skipIf(ignore)('clickhouse: errors and their position', async () => {
   const long = await assertRejects(() => s.execute(`select \`${'x'.repeat(200_000)}\``, { rowLimit: 1 }), DbError)
   assert(long.message.length <= 64 * 1024, `${long.message.length} characters`)
   assertEquals(rows(await s.execute('select 1 as x', { rowLimit: 1 })), [[1]])
+})
+
+test.skipIf(ignore)('clickhouse: bound parameters', async () => {
+  const s = await session()
+  const params: QueryParams = {
+    t: { type: 'text', value: "it's ${t}" },
+    n: { type: 'number', value: '41' },
+    f: { type: 'number', value: '1.5' },
+    z: { type: 'text', value: null },
+    b: { type: 'boolean', value: 'true' },
+    d: { type: 'date', value: '2024-01-02' },
+    ts: { type: 'timestamp', value: '2024-01-02T03:04:05.5' },
+  }
+  const sql = "select ${t} as t, ${n} + 1 as n, ${f} as f, ${z} as z, ${b} as b, ${d} as d, ${ts} as ts, '${t}' as q"
+  assertEquals(rows(await s.execute(sql, { rowLimit: 1, params })), [
+    ["it's ${t}", '42', 1.5, null, true, '2024-01-02', '2024-01-02T03:04:05.500000Z', '${t}'],
+  ])
+  const streamed: unknown[][] = []
+  await s.stream('select ${n} as n', { columns() {}, rows: async (r) => void streamed.push(...r) }, params)
+  assertEquals(streamed, [['41']])
+  const err = await assertRejects(() => s.execute('select ${n} frm x', { rowLimit: 1, params }), DbError)
+  assertEquals(err.position, 'select ${n} frm x'.length - 1)
 })
 
 test.skipIf(ignore)('clickhouse: stream and cancel', async () => {

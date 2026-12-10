@@ -567,7 +567,16 @@
     "unfilteredDescription": "Diese Anweisungen haben keine WHERE-Klausel und ändern alle Zeilen ihrer Tabelle in „{connection}“.",
     "unfilteredRun": "Trotzdem ausführen",
     "variablesTitle": "Abfragevariablen",
-    "variablesHint": "Wird unverändert eingesetzt, ohne Anführungszeichen. Für Text '{'${name}'}' in die Abfrage schreiben.",
+    "variablesHint": "Als SQL: unverändert eingesetzt, ohne Anführungszeichen (für Text '{'${name}'}' in die Abfrage schreiben). Als Parameter: getrennt von der SQL gesendet und nie als SQL gelesen; leer ist NULL.",
+    "variableMode": "Wie {name} in die Abfrage kommt",
+    "variableModes": {
+      "sql": "Als SQL",
+      "text": "Parameter: Text",
+      "number": "Parameter: Zahl",
+      "boolean": "Parameter: Boolean",
+      "date": "Parameter: Datum",
+      "timestamp": "Parameter: Zeitstempel"
+    },
     "switchConnectionTitle": "Verbindung wechseln?",
     "switchConnectionDescription": "Die offene Transaktion dieses Tabs wird dabei zurückgerollt.",
     "switchConnection": "Wechseln",
@@ -1387,7 +1396,7 @@
       },
       "quotes": {
         "title": "Anführungszeichen",
-        "body": "Colwerk setzt Werte genau so ein, wie du sie eingibst. Text musst du deshalb selbst in Anführungszeichen setzen, etwa '{'${city}'}'."
+        "body": "Werte „Als SQL“ setzt Colwerk genau so ein, wie du sie eingibst. Text musst du deshalb selbst in Anführungszeichen setzen, etwa '{'${city}'}'. Ein Parameter braucht keine: Schreib {'${city}'} und wähle im Dialog „Parameter: Text“, dann geht der Wert getrennt von der SQL an die Datenbank."
       }
     },
     "tabs-files": {

@@ -64,7 +64,7 @@
 - `components/TourHost.vue`: Runs a guided tour: the popover of the current step over the spotlight
 - `components/TourSpotlight.vue`: Dims the window around the element a tour step points to
 - `components/UnlockModal.vue`: Asks for the master password (or access token) of a locked password manager
-- `components/VariablesModal.vue`: Dialog for the values of a query's `${name}` variables before it runs
+- `components/VariablesModal.vue`: Dialog for the values of a query's `${name}` variables before it runs, each inserted as SQL or bound as a parameter
 - `composables/connection-form.ts`: State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the payload to save
 - `composables/connections.ts`: Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
 - `composables/data-files.ts`: Data files and URLs queried through a files connection (DuckDB), each opened in a new tab

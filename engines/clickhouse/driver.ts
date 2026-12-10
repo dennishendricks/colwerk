@@ -2,6 +2,7 @@
 // a `session_id` keeps temporary tables and SET options per Colwerk session.
 import { type IncomingMessage, request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
+import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql-params.ts'
 import { splitStatements } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -10,6 +11,7 @@ import {
   type ConnectionConfig,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type ForeignKeyInfo,
   type IndexInfo,
   type IntrospectRequest,
@@ -224,6 +226,10 @@ const SQL = {
 // Identifiers of an expression, e.g. of a data skipping index.
 const identifiers = (expr: string): string[] => expr.match(/[A-Za-z_]\w*/g) ?? []
 
+// Bound values as query parameters `p1`, `p2`, … of the placeholders (engines/clickhouse/dialect.ts); `\N` is NULL.
+const queryParams = (bound: BoundStatement) =>
+  Object.fromEntries(bound.values.map((v, i) => [`p${i + 1}`, v.value ?? '\\N']))
+
 class ClickHouseSession implements Session {
   private readonly sessionId = crypto.randomUUID()
   private running?: { queryId: string; abort: () => void }
@@ -254,17 +260,17 @@ class ClickHouseSession implements Session {
     }
   }
 
-  async execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     const started = performance.now()
     const ranges = splitStatements(sql, 'clickhouse')
     const resultSets: ResultSet[] = []
     let affectedRows: number | undefined
     for (const [i, { from, to }] of ranges.entries()) {
-      const statement = sql.slice(from, to)
+      const bound = bindParams(sql.slice(from, to), 'clickhouse', params)
       let set: ResultSet | undefined
       try {
         const { written } = await this.run(
-          statement,
+          bound.sql,
           (columns) => resultSets.push((set = { columns, rows: [], truncated: false, statement: { from, to } })),
           async (rows) => {
             const room = rowLimit - set!.rows.length
@@ -272,11 +278,12 @@ class ClickHouseSession implements Session {
             set!.truncated = rows.length > room
             return !set!.truncated
           },
+          queryParams(bound),
         )
         if (!set) affectedRows = (affectedRows ?? 0) + written
       } catch (e) {
         const err = wrap(e)
-        if (err.position !== undefined) err.position += from
+        if (err.position !== undefined) err.position = from + bound.offset(err.position)
         if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
         throw err
       }
@@ -288,10 +295,11 @@ class ClickHouseSession implements Session {
     }
   }
 
-  async stream(sql: string, sink: RowSink): Promise<void> {
+  async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     let failed: unknown
+    const bound = bindParams(sql, 'clickhouse', params)
     await this.run(
-      sql,
+      bound.sql,
       (columns) => sink.columns(columns),
       (rows) =>
         sink.rows(rows).then(
@@ -301,6 +309,7 @@ class ClickHouseSession implements Session {
             return false
           },
         ),
+      queryParams(bound),
     )
     if (failed) throw failed
   }

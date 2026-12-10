@@ -7,9 +7,19 @@ import {
   type SqlDialect,
   standard,
 } from '../../core/dialect.ts'
+import type { QueryParam } from '../../core/sql-params.ts'
 import { clickhouseScans } from '../../core/plan-check.ts'
 
 const HUGE: Canonical = { kind: 'decimal', precision: 38, scale: 0 }
+
+const clickhouseParamType = ({ type, value }: QueryParam) =>
+  ({
+    text: 'String',
+    number: /^\s*-?\d+\s*$/.test(value ?? '') ? 'Int64' : 'Float64',
+    boolean: 'Bool',
+    date: 'Date32',
+    timestamp: 'DateTime64(6)',
+  })[type]
 
 export const clickhouseSql: SqlDialect = {
   ...standard,
@@ -28,7 +38,8 @@ export const clickhouseSql: SqlDialect = {
   timestampLiteral(value, digits) {
     return `parseDateTime64BestEffort(${this.stringLiteral(value)}, ${Math.min(digits, 9)})`
   },
-  param: (n) => `{p${n}:String}`,
+  // Query parameters carry their type; bound values may be NULL (the driver sends them as `\N`).
+  param: (n, bound) => (bound ? `{p${n}:Nullable(${clickhouseParamType(bound)})}` : `{p${n}:String}`),
   transaction: undefined,
   transactionalDdl: false,
   // `readonly = 2` refuses writes for the rest of the session but still accepts the settings Colwerk sends with

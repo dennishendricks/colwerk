@@ -15,8 +15,11 @@ import {
   importSources,
   mcpConfig,
   mcpLoginAuths,
+  type ParamType,
+  paramTypes,
   parseColumnList,
   parseSecretRef,
+  type QueryParams,
   type SshAuth,
   splitMssqlBackslashes,
   sshAuths,
@@ -65,6 +68,20 @@ export function parseDatabase(database: unknown): string | undefined {
   if (database === undefined || database === null || database === '') return undefined
   if (typeof database !== 'string') throw createError({ statusCode: 400, message: 'Invalid database' })
   return database
+}
+
+/** Bound variables of a query (core/sql-params.ts): by name, each with a type and a string value or null. */
+export function parseParams(value: unknown): QueryParams | undefined {
+  if (value === undefined || value === null) return undefined
+  const invalid = () => createError({ statusCode: 400, message: 'Invalid params' })
+  if (typeof value !== 'object' || Array.isArray(value)) throw invalid()
+  const params: QueryParams = {}
+  for (const [name, p] of Object.entries(value)) {
+    const { type, value: v } = (p ?? {}) as { type?: unknown; value?: unknown }
+    if (!paramTypes.includes(type as ParamType) || (v !== null && typeof v !== 'string')) throw invalid()
+    params[name] = { type: type as ParamType, value: v }
+  }
+  return params
 }
 
 /** Sources of a files connection: absolute paths or s3://, gs://, https:// URLs. */

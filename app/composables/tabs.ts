@@ -1,18 +1,26 @@
 // Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 import type { Ref } from 'vue'
-import type { PlanFormat, QueryResult, ResultSet } from '#core'
+import type { ParamType, PlanFormat, QueryParams, QueryResult, ResultSet } from '#core'
 import { invoke } from '@tauri-apps/api/core'
 import { emitTo } from '@tauri-apps/api/event'
 import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window'
 
 // Editor tabs: each tab owns a dedicated server-side session (keyed by tab id).
 
+/** A script as it ran: with its bound variables, whose `${name}` uses are still in `sql`. */
+export interface QuerySource {
+  connectionId: string
+  database?: string
+  sql: string
+  params?: QueryParams
+}
+
 /** A result set kept in the tab while new executions replace `result`. In memory only, like `result`. */
 export interface PinnedResult {
   id: string
   set: ResultSet
   /** Script that produced `set`, whose `statement` points into it (for exporting the full result). */
-  source: { connectionId: string; database?: string; sql: string }
+  source: QuerySource
   executedAt: number
   durationMs: number
 }
@@ -31,6 +39,8 @@ export interface QueryTab {
   timeout: number
   /** Last values entered for the query's `${name}` variables. */
   variables?: Record<string, string>
+  /** Variables bound as parameters of this type; the others are inserted as SQL text. */
+  variableTypes?: Record<string, ParamType>
   running: boolean
   result?: QueryResult
   /** When `result` arrived (ms since epoch). */
@@ -42,7 +52,7 @@ export interface QueryTab {
   viewPin?: string
   compare?: boolean
   /** Connection and script that produced `result` (for exporting the full result of one of its statements). */
-  source?: { connectionId: string; database?: string; sql: string }
+  source?: QuerySource
   /**
    * Execution plan shown instead of `result` (cleared by the next execute and vice versa). With a `format` (Showplan
    * XML, JSON of PostgreSQL or MySQL) it is shown as a tree; `file`: the name of the .sqlplan file it was opened from.
@@ -71,7 +81,17 @@ let tabCounter = 0
 // Editor content and settings of the open tabs are saved on the server per window (results are not).
 type SavedTab = Pick<
   QueryTab,
-  'id' | 'title' | 'connectionId' | 'database' | 'sql' | 'path' | 'rowLimit' | 'timeout' | 'variables' | 'mcp'
+  | 'id'
+  | 'title'
+  | 'connectionId'
+  | 'database'
+  | 'sql'
+  | 'path'
+  | 'rowLimit'
+  | 'timeout'
+  | 'variables'
+  | 'variableTypes'
+  | 'mcp'
 >
 interface SavedWorkspace {
   tabs: SavedTab[]
@@ -91,6 +111,7 @@ const saved = ({
   rowLimit,
   timeout,
   variables,
+  variableTypes,
   mcp,
 }: QueryTab): SavedTab => ({
   id,
@@ -102,6 +123,7 @@ const saved = ({
   rowLimit,
   timeout,
   variables,
+  variableTypes,
   mcp,
 })
 
@@ -182,6 +204,7 @@ export function useTabs() {
       rowLimit: tab.rowLimit,
       timeout: tab.timeout,
       variables: tab.variables && { ...tab.variables },
+      variableTypes: tab.variableTypes && { ...tab.variableTypes },
     })
   }
 

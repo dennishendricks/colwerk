@@ -567,7 +567,16 @@
     "unfilteredDescription": "These statements have no WHERE clause and change every row of their table in “{connection}”.",
     "unfilteredRun": "Run anyway",
     "variablesTitle": "Query variables",
-    "variablesHint": "Inserted as typed, without quotes. Write '{'${name}'}' in the query for a text value.",
+    "variablesHint": "As SQL: inserted as typed, without quotes (write '{'${name}'}' in the query for a text value). As a parameter: sent apart from the SQL and never read as SQL; empty is NULL.",
+    "variableMode": "How {name} goes into the query",
+    "variableModes": {
+      "sql": "As SQL",
+      "text": "Parameter: text",
+      "number": "Parameter: number",
+      "boolean": "Parameter: boolean",
+      "date": "Parameter: date",
+      "timestamp": "Parameter: timestamp"
+    },
     "switchConnectionTitle": "Switch connection?",
     "switchConnectionDescription": "The open transaction of this tab is rolled back.",
     "switchConnection": "Switch",
@@ -1387,7 +1396,7 @@
       },
       "quotes": {
         "title": "Quoting",
-        "body": "Values are inserted as typed, so put quotes around text yourself, as in '{'${city}'}'."
+        "body": "Values “As SQL” are inserted as typed, so put quotes around text yourself, as in '{'${city}'}'. A parameter needs no quotes: write {'${city}'} and pick “Parameter: text” in the dialog, and the value goes to the database apart from the SQL."
       }
     },
     "tabs-files": {

@@ -66,6 +66,28 @@ Anführungszeichen. Variablen werden im Code und in Strings in einfachen Anführ
 Kommentaren, Bezeichnern in Anführungszeichen oder Dollar-Quoting-Rümpfen. Andere Platzhalter wie `$1`, `:name` oder
 `{x:Type}` von ClickHouse bleiben unverändert. Variablen funktionieren auch bei Ausführungsplänen und Probeläufen.
 
+### Parameter
+
+Neben jedem Wert hat der Dialog einen Modus. **Als SQL**, die Voreinstellung, setzt den Wert wie oben beschrieben ein.
+Die Modi **Parameter** (Text, Zahl, Boolean, Datum, Zeitstempel) binden ihn stattdessen: Colwerk schickt den Wert
+getrennt von der SQL an die Datenbank. So wird er nie als SQL gelesen, und die Datenbank kann den Plan der Anweisung
+wiederverwenden.
+
+```sql
+select * from orders
+where customer_id = ${customer} and created_at >= ${since}
+```
+
+- Schreibe einen Parameter ohne Anführungszeichen. In einem String wie `'${status}'` wird eine Variable immer als SQL
+  eingesetzt.
+- Ein leerer Wert bindet `NULL`. Datumswerte schreibst du als `YYYY-MM-DD`, Zeitstempel als `YYYY-MM-DD HH:MM:SS`,
+  Boolean-Werte als `true` oder `false`.
+- Ein Parameter steht für einen Wert. Für Tabellen- und Spaltennamen oder andere Teile der SQL nimmst du **Als SQL**.
+- Der Tab merkt sich den Modus jeder Variable. Parameter gelten auch bei **Mehr laden**, beim Export des
+  vollständigen Ergebnisses, für Ausführungspläne, die Planprüfung und Probeläufe.
+- SQL Server führt einen Batch mit Parametern über `sp_executesql` aus. Temporäre Tabellen und `SET`-Optionen, die er
+  anlegt, enden deshalb mit ihm. Sein geschätzter Plan ist der für einen unbekannten Wert.
+
 ## Bevor eine Abfrage läuft
 
 Je nach den [Schutzfunktionen](/de/docs/connections/#schutzfunktionen) der Verbindung prüft Colwerk in dieser
