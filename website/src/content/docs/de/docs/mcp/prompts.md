@@ -34,7 +34,7 @@ Der Assistent prüft Abfragen auf großen Tabellen mit `check-query` und probier
 Antwort hat. Jede Abfrage läuft in einer lesenden Transaktion, die zurückgerollt wird, mit einem Timeout von 30
 Sekunden und höchstens 1000 Zeilen (siehe [Wie Abfragen geschützt sind](/de/docs/mcp/#wie-abfragen-geschützt-sind)).
 
-## Eine Abfrage zum selbst Ausführen bekommen
+## Eine Abfrage zum Selbstausführen bekommen
 
 - „Schreib eine Abfrage für den monatlichen Umsatz pro Land und öffne sie in Colwerk.“
 - „Öffne in einem neuen Tab eine Abfrage, die alle Bestellungen ohne Rechnung auflistet, mit einem erklärenden
@@ -70,7 +70,7 @@ Colwerk bietet auch eigene [Prompts](/de/docs/mcp/tools/#prompts) an: `explore-d
 ## Tipps
 
 - **Bitte um SQL im Dialekt deiner Datenbank.** Colwerk teilt dem Assistenten mit, welche Datenbank eine Verbindung
-  nutzt, aber sie zu nennen („für ClickHouse“, „für T-SQL“) hilft bei den Details.
+  nutzt, trotzdem hilft es bei den Details, sie zu nennen („für ClickHouse“, „für T-SQL“).
 - **Gib ihm eine eigene Anmeldung.** Richte für Produktionsdatenbanken eine
   [eigene Anmeldung für KI-Assistenten](/de/docs/mcp/#eine-eigene-anmeldung) mit reinen Leserechten ein.
 - **Personenbezogene Daten bleiben maskiert.** Spalten mit E-Mail-Adressen, Namen und anderen personenbezogenen Daten
