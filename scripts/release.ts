@@ -1,8 +1,9 @@
-// `bun run release`: bumps the version in package.json and pushes the commit with the tag `v<version>`.
-// The tag starts .github/workflows/release.yml, which builds all desktop targets and creates a draft GitHub
-// release with the contents of `dist` (including the signed update packages and their `latest.json`), their SHA-256
-// sums and build provenance attestations. The draft is not visible to the update check (app/utils/update.ts) and
-// the auto update until it is published on GitHub.
+// `bun run release`: bumps the version in package.json, pushes the commit to main and starts
+// .github/workflows/release.yml there (needs the GitHub CLI `gh`). The workflow builds and tests all desktop targets
+// and creates a draft GitHub release `v<version>` for that commit with the contents of `dist` (including the signed
+// update packages and their `latest.json`), their SHA-256 sums and build provenance attestations. The tag is created
+// when the draft is published on GitHub; until then neither the update check (app/utils/update.ts) nor the auto update
+// sees it. If the workflow fails, fix main and start it again (`gh workflow run release.yml`): the version stays.
 
 async function exec(cmd: string, args: string[]) {
   console.log(`$ ${cmd} ${args.join(' ')}`)
@@ -46,7 +47,7 @@ if (!confirm(`Release ${tag}?`)) process.exit(0)
 await Bun.write('package.json', packageJson.replace(`"version": "${current}"`, `"version": "${version}"`))
 
 if (!(await exec('git', ['commit', '-m', `Release ${tag}`, 'package.json']))) fail('Commit failed.')
-if (!(await exec('git', ['tag', '-a', tag, '-m', `Release ${tag}`]))) fail('Tagging failed.')
-if (!(await exec('git', ['push', '--atomic', 'origin', 'main', tag]))) fail('Push failed.')
+if (!(await exec('git', ['push', 'origin', 'main']))) fail('Push failed.')
+if (!(await exec('gh', ['workflow', 'run', 'release.yml', '--ref', 'main']))) fail('Starting the workflow failed.')
 
 console.log(`${tag} pushed. The release workflow builds it and creates a draft release; publish it on GitHub.`)

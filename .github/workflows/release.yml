@@ -1,19 +1,40 @@
 name: Release
 
-# Started by the tag that `bun run release` pushes. Builds every desktop target on its own system and creates a
-# draft release. Started by hand (workflow_dispatch), it only builds and tests, to check the packaging before a tag.
+# Started on main by `bun run release` (or by hand in the Actions tab). Builds and tests every desktop target on its own
+# system and, if all of them pass, creates a draft release of the version in package.json for the tested commit. The
+# tag `v<version>` is created only when the draft is published, so a failed run needs no new version and no moved tag:
+# fix main and start the workflow again. On another branch it only builds and tests, to check the packaging.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run per branch: a second start would draft the same version twice.
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
+  # The version to release; on main, fails at once when its tag exists, i.e. the version was already published.
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        run: |
+          tag="v$(jq -r .version package.json)"
+          if [ "$GITHUB_REF" = refs/heads/main ] && git ls-remote --exit-code --tags origin "refs/tags/$tag"; then
+            echo "::error::$tag is already released. Bump the version with bun run release."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   # Builds and tests every target in one job, so the tests run against the shipped server executable (the sidecar)
   # and nothing is built twice. A failing test on any system stops the release.
   build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +61,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev
       - run: bun install --frozen-lockfile
+      # Chromium for the browser smoke test (tests/browser.test.ts).
+      - run: bunx playwright install --with-deps chromium
       # hdiutil sometimes cannot eject the DMG ("Resource busy") because Spotlight or XProtect still holds the
       # mounted image, a known flaw of the GitHub macOS runners.
       - if: runner.os == 'macOS'
@@ -51,9 +74,12 @@ jobs:
       - run: bun run desktop --verbose
       - if: matrix.os == 'ubuntu-24.04'
         run: docker compose up -d --wait postgres mariadb mssql clickhouse && docker compose run --rm mssql-init
-      # `.output` comes from the build above; the binary tests use the sidecar it built.
+      # `.output` comes from the build above; the binary and browser tests use the sidecar it built. COLWERK_E2E: the
+      # test of the embedded DuckDB library (tests/duckdb-archive.test.ts), which downloads it from npm.
       - shell: bash
         run: COLWERK_BINARY="$(ls src-tauri/binaries/colwerk-server-*)" bun run test
+        env:
+          COLWERK_E2E: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.os }}
@@ -61,15 +87,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The embedded DuckDB library on every system (e2e.yml): a release whose DuckDB does not load is not drafted.
-  e2e:
-    uses: ./.github/workflows/e2e.yml
-
   release:
-    needs: [build, e2e]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, build]
+    if: github.ref == 'refs/heads/main'
     # Holds the updater signing key (secrets of the environment, not of the repository). Its deployment rule admits
-    # only tags `v*`, which tag rulesets protect, so a run on a branch or by workflow_dispatch never gets the key.
+    # only the branch main, which a ruleset protects, so a run on another branch never gets the key.
     environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -77,6 +99,8 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -98,7 +122,7 @@ jobs:
       # Manifest of the auto update; the app reads it once the release is published.
       # The signatures are embedded in latest.json, so their files are not uploaded.
       - run: |
-          bun scripts/update-manifest.ts dist "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+          bun scripts/update-manifest.ts dist "$TAG" "$GITHUB_REPOSITORY"
           rm dist/*.sig
       # Software bill of materials (CycloneDX) of both lockfiles: the npm packages of bun.lock without dev
       # dependencies (bundled into the client and the sidecar) and the crates of src-tauri/Cargo.lock. One file for
@@ -108,9 +132,9 @@ jobs:
       - name: SBOM
         id: sbom
         run: |
-          sbom="dist/Colwerk-${GITHUB_REF_NAME#v}.cdx.json"
+          sbom="dist/Colwerk-${TAG#v}.cdx.json"
           ${{ steps.syft.outputs.cmd }} scan dir:. --exclude './.github/**' --exclude './dist/**' \
-            --source-name colwerk --source-version "${GITHUB_REF_NAME#v}" --output "cyclonedx-json=$sbom"
+            --source-name colwerk --source-version "${TAG#v}" --output "cyclonedx-json=$sbom"
           echo "path=$sbom" >> "$GITHUB_OUTPUT"
       - name: Checksums
         working-directory: dist
@@ -127,5 +151,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
-          --title "Colwerk ${GITHUB_REF_NAME#v}" --generate-notes dist/*
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA"
+          --title "Colwerk ${TAG#v}" --generate-notes dist/*

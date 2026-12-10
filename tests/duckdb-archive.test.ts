@@ -1,6 +1,6 @@
 // End-to-end check of the DuckDB library embedded in packaged builds: scripts/duckdb-archive.ts builds the archive of
 // this system from the npm registry (and verifies it), launcher/native.ts unpacks it, the driver queries it. Runs on
-// every system in .github/workflows/e2e.yml; needs the network, so it only runs with COLWERK_E2E=1:
+// every system in .github/workflows/release.yml; needs the network, so it only runs with COLWERK_E2E=1:
 //   COLWERK_E2E=1 bun test ./tests/duckdb-archive.test.ts
 // Each start of the app is a process of its own (duckdb-archive.child.ts) with the same data directory.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'

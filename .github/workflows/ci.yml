@@ -23,7 +23,6 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
-      duckdb: ${{ steps.duckdb.outputs.duckdb }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -34,22 +33,6 @@ jobs:
             app:
               - '**'
               - '!website/**'
-      # What the DuckDB archive test (e2e.yml) exercises; a step of its own, as any of these paths counts.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: duckdb
-        with:
-          filters: |
-            duckdb:
-              - '.github/workflows/e2e.yml'
-              - 'package.json'
-              - 'bun.lock'
-              - 'scripts/duckdb-archive.ts'
-              - 'launcher/native.ts'
-              - 'core/data-dir.ts'
-              - 'core/registry.ts'
-              - 'engines/drivers.ts'
-              - 'engines/duckdb/**'
-              - 'tests/duckdb-archive*.ts'
 
   check:
     needs: changes
@@ -75,8 +58,8 @@ jobs:
       - run: bun run docs-data --check
       - run: bun run lint
       - run: bun run typecheck
-      # Contract of the MCP tools, prompts and resources; needs no build or database.
-      - run: bun test tests/mcp-contract.test.ts
+      # Without the test databases and a build: their tests are skipped and run in the release (release.yml).
+      - run: bun run test
 
   # The desktop shell (src-tauri); its packages are only built for a release.
   shell:
@@ -96,10 +79,3 @@ jobs:
           workspaces: src-tauri
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml -- -D warnings
-
-  # Downloads DuckDB on every system (e2e.yml); after the checks, so a broken commit does not start five runners.
-  # In a pull request only when it touches what the test covers; always on main (and before every release).
-  e2e:
-    needs: [changes, check]
-    if: needs.changes.outputs.duckdb == 'true' || github.event_name == 'push'
-    uses: ./.github/workflows/e2e.yml
