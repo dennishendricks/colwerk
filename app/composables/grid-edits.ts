@@ -1,6 +1,6 @@
 // Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save".
 import type { ResultSet } from '#core'
-import { cellText } from '~~/core/values.ts'
+import { cellText } from '~~/core/values/model.ts'
 import type { Changes, EditTarget, EditValue } from '~/utils/table-edit'
 
 /** Set when a result can be edited (see QueryPanel); `save` runs the reviewed statements. */

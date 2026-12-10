@@ -1,4 +1,4 @@
-import type { SplitDialect } from '../sql-split.ts'
+import type { SplitDialect } from '../sql/split.ts'
 import { MSSQL_VIEW_HEAD, normalize } from './sql.ts'
 import type {
   DiffStatus,

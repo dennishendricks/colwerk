@@ -6,7 +6,7 @@ import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { assert, assertEquals, assertStringIncludes } from './assert.ts'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { drivers } from '../core/registry.ts'
+import { drivers } from '../core/engine/registry.ts'
 import { freePort } from '../launcher/common.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 

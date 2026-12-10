@@ -1,8 +1,8 @@
 // Introspection cache of the workbench: which entries a refresh drops, failed loads and the size limit
 import { test } from 'bun:test'
 import { assertEquals, assertRejects } from './assert.ts'
-import { IntrospectionCache } from '../core/introspection-cache.ts'
-import type { IntrospectRequest } from '../core/types.ts'
+import { IntrospectionCache } from '../core/session/introspection-cache.ts'
+import type { IntrospectRequest } from '../core/types/index.ts'
 
 const requests: IntrospectRequest[] = [
   { kind: 'databases' },

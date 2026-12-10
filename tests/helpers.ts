@@ -1,8 +1,8 @@
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadDriver } from '../core/registry.ts'
-import type { ConnectionConfig } from '../core/types.ts'
+import { loadDriver } from '../core/engine/registry.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
 
 /** Connections to the databases from docker-compose.yml. */
 export const testConnections: Record<'postgres' | 'mysql' | 'mssql' | 'clickhouse' | 'oracle', ConnectionConfig> = {

@@ -2,8 +2,8 @@
 import oracledb from 'oracledb'
 import type { Connection, ExecuteOptions, Metadata, Result, ResultSet } from 'oracledb'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
-import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
-import { maskLiterals, splitStatements } from '../../core/sql-split.ts'
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
+import { maskLiterals, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
   type CellValue,
@@ -24,8 +24,8 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../../core/types.ts'
-import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
+} from '../../core/types/index.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 
 const CANCELLED = 'ORA-01013'
 

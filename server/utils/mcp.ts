@@ -242,7 +242,7 @@ export async function guarded<T>(
 /**
  * Runs one SELECT/WITH statement (see checkRead) in a session of its own, closed afterwards. Masked columns of the
  * result are replaced; `source` is the table a generated statement reads (sample-rows). Long cells are cut, and rows
- * past the size limit of an answer left out (`sizeLimited`, core/mcp-limits.ts).
+ * past the size limit of an answer left out (`sizeLimited`, core/mcp/limits.ts).
  */
 export async function readQuery(
   connection: ConnectionSummary,

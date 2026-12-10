@@ -1,5 +1,5 @@
 // SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns.
-import { explainLines, type SqlDialect, standard } from '../../core/dialect.ts'
+import { explainLines, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const sqliteSql: SqlDialect = {
   ...standard,

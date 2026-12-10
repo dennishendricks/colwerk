@@ -1,5 +1,5 @@
 // Switches for the editor's checks (names, writes without WHERE), kept in the settings (section Editor)
-import type { EditorOptions } from '~~/core/settings.ts'
+import type { EditorOptions } from '~~/core/data/settings.ts'
 
 /** The checks as writable refs: the toolbar's menu and the settings dialog change the same setting. */
 export function useLintSettings() {

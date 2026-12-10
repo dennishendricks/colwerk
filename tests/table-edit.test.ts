@@ -8,9 +8,15 @@ import {
   type EditTarget,
   singleTableSource,
   sqlLiteral,
-} from '../core/table-edit.ts'
-import { AppError, type ConnectionConfig, type CellValue, type ColumnInfo, type IndexInfo } from '../core/types.ts'
-import { Workbench } from '../core/workbench.ts'
+} from '../core/session/table-edit.ts'
+import {
+  AppError,
+  type ConnectionConfig,
+  type CellValue,
+  type ColumnInfo,
+  type IndexInfo,
+} from '../core/types/index.ts'
+import { Workbench } from '../core/session/workbench.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 

@@ -7,4 +7,4 @@ export {
   splitStatements,
   statementAt,
   type StatementRange,
-} from '../../core/sql-split.ts'
+} from '../../core/sql/split.ts'

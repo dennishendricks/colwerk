@@ -1,5 +1,5 @@
-import type { SplitDialect } from '../sql-split.ts'
-import type { Workbench } from '../workbench.ts'
+import type { SplitDialect } from '../sql/split.ts'
+import type { Workbench } from '../session/workbench.ts'
 import { diffSnapshots } from './schema-diff.ts'
 import { deployScript } from './schema-script.ts'
 import { snapshotMysql } from './snapshot-mysql.ts'

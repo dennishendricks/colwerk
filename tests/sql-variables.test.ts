@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
 import { findVariables, originalOffset, substituteVariables, variableNames } from '../app/utils/sql-variables.ts'
 
 const names = (sql: string, dialect: SplitDialect = 'postgres') => findVariables(sql, dialect).map((u) => u.name)

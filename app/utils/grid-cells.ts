@@ -1,7 +1,7 @@
 // Pure helpers of the result grid: row and column types, cell sorting, filtering, sizing and display text.
 import type { TableRow } from '@nuxt/ui'
 import type { CellValue, ResultSet } from '#core'
-import { cellText } from '~~/core/values.ts'
+import { cellText } from '~~/core/values/model.ts'
 
 export type GridRow = { index: number; cells: CellValue[] }
 export type GridColumn = ReturnType<TableRow<GridRow>['getVisibleCells']>[number]['column']

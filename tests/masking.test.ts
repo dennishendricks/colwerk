@@ -1,4 +1,4 @@
-// PII masking of result columns (core/masking.ts): rules, column lists, methods and the reference check of MCP queries
+// PII masking of result columns (core/mcp/masking.ts): rules, column lists, methods and the reference check of MCP queries
 import { test } from 'bun:test'
 import { assert, assertEquals } from './assert.ts'
 import {
@@ -12,8 +12,8 @@ import {
   normalizeName,
   parseMaskRules,
   rowReferences,
-} from '../core/masking.ts'
-import type { CellValue, ResultColumn } from '../core/types.ts'
+} from '../core/mcp/masking.ts'
+import type { CellValue, ResultColumn } from '../core/types/index.ts'
 
 const options = (extra: Partial<MaskOptions> = {}): MaskOptions => ({
   rules: defaultMaskRules,

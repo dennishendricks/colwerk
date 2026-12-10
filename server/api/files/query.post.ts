@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { addFileSources, AppError, secrets } from '#core'
-import { isRemote } from '~~/core/file-formats.ts'
+import { isRemote } from '~~/core/transfer/file-formats.ts'
 
 // Adds data files and URLs to a files connection (the one given, otherwise the first; none yet: one is created) as
 // views of its in-memory database, and saves them with the connection. Files that cannot be read are reported, not saved.
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   const config = await store.get(id)
-  // The S3/GCS secret may come from a password manager (core/secrets.ts).
+  // The S3/GCS secret may come from a password manager (core/connections/secrets.ts).
   const { added, failed } = await dbCall(async () =>
     addFileSources(await secrets.resolveConfig(config), sources as string[]),
   )

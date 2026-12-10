@@ -1,9 +1,9 @@
 // PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values
 import pg from 'pg'
 import Cursor from 'pg-cursor'
-import { hexEwkbToText } from '../../core/geometry.ts'
-import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql-params.ts'
-import { splitStatements } from '../../core/sql-split.ts'
+import { hexEwkbToText } from '../../core/values/geometry.ts'
+import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql/params.ts'
+import { splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
   type CellValue,
@@ -23,8 +23,8 @@ import {
   type SessionAction,
   type TableInfo,
   type TransactionState,
-} from '../../core/types.ts'
-import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values.ts'
+} from '../../core/types/index.ts'
+import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values/model.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
 

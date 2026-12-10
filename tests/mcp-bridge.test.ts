@@ -4,7 +4,7 @@ import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { assert, assertEquals } from './assert.ts'
-import { mcpProof } from '../core/mcp-token.ts'
+import { mcpProof } from '../core/mcp/token.ts'
 import { tempDir } from './helpers.ts'
 
 const token = 'd'.repeat(64)

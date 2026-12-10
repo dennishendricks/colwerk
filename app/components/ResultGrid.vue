@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import type { TableRow } from '@nuxt/ui'
 import type { CellValue, ResultColumn, ResultSet } from '#core'
-import { insertSql } from '~~/core/sql-literals.ts'
-import { cellText, csvLine, markdownRow } from '~~/core/values.ts'
+import { insertSql } from '~~/core/sql/literals.ts'
+import { cellText, csvLine, markdownRow } from '~~/core/values/model.ts'
 import type { GridEdit } from '~/composables/grid-edits'
 import type { EditColumn, EditValue } from '~/utils/table-edit'
 import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'

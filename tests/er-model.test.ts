@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import { assert, assertEquals } from './assert.ts'
 import { buildErModel, type ErLayout, layoutEr, toDbml, toMermaid } from '../app/utils/er-model.ts'
-import type { ColumnInfo, ForeignKeyInfo } from '../core/types.ts'
+import type { ColumnInfo, ForeignKeyInfo } from '../core/types/index.ts'
 
 const col = (name: string, type: string, o: Partial<ColumnInfo> = {}): ColumnInfo => ({
   name,

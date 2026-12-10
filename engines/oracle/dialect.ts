@@ -1,6 +1,6 @@
 // Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans.
-import { type Canonical, literal, qualified, type SqlDialect, standard } from '../../core/dialect.ts'
-import type { QueryResult } from '../../core/types.ts'
+import { type Canonical, literal, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import type { QueryResult } from '../../core/types/index.ts'
 import { oracleStats } from './stats.ts'
 
 const lines = (r: QueryResult) => r.resultSets.flatMap((set) => set.rows.map((row) => String(row[0] ?? '')))

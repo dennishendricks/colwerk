@@ -26,7 +26,7 @@
 - `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **23 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
 - `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML
-- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **29 KB: grep, then read in parts**
+- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **30 KB: grep, then read in parts**
 - `mssql/editor.ts`: SQL Server in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)

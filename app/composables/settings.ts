@@ -1,5 +1,5 @@
 // Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
-import { defaultSettings, type Settings } from '~~/core/settings.ts'
+import { defaultSettings, type Settings } from '~~/core/data/settings.ts'
 
 /** Sections of the settings dialog; the command palette opens the dialog at one of them. */
 export const settingsSections = [

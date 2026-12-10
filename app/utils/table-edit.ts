@@ -13,4 +13,4 @@ export {
   type EditValue,
   singleTableSource,
   sqlLiteral,
-} from '../../core/table-edit.ts'
+} from '../../core/session/table-edit.ts'

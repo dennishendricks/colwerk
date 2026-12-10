@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises'
 import process from 'node:process'
 import { tempDir } from './helpers.ts'
 import { assertEquals } from './assert.ts'
-import { parseTourStates, withTourStatus } from '../core/tours.ts'
+import { parseTourStates, withTourStatus } from '../core/data/tours.ts'
 
 test('tours: keeps only valid states', () => {
   assertEquals(parseTourStates(null), {})

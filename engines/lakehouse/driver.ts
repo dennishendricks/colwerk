@@ -16,13 +16,13 @@ import {
   type QueryResult,
   type RowSink,
   type TableInfo,
-} from '../../core/types.ts'
+} from '../../core/types/index.ts'
 import { connect, type Connection } from '../duckdb/native.ts'
 import type { LakehouseDialect } from './index.ts'
 import { DuckDBSession } from '../duckdb/driver.ts'
-import type { QueryParams } from '../../core/sql-params.ts'
+import type { QueryParams } from '../../core/sql/params.ts'
 import { entraToken } from '../../core/drivers/entra.ts'
-import { extensionsFor, fileFormat, isRemote, scanSql } from '../../core/file-formats.ts'
+import { extensionsFor, fileFormat, isRemote, scanSql } from '../../core/transfer/file-formats.ts'
 
 /** Extensions each format needs; installed from DuckDB's extension repository into `~/.duckdb/extensions`. */
 export const EXTENSIONS: Record<LakehouseDialect, string[]> = {

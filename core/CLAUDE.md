@@ -2,11 +2,10 @@
 
 # core/ file index
 
-- `atomic-file.ts`: Files of the data directory written atomically (temporary file renamed over them, mode 0600), one access at a time
-- `audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
-- `child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
-- `column-profile.ts`: Profile of one column over the rows at hand (the rows loaded, a sample): distinct values, NULL share, min/max, most frequent values and a histogram
-- `column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
+- `analysis/column-profile.ts`: Profile of one column over the rows at hand (the rows loaded, a sample): distinct values, NULL share, min/max, most frequent values and a histogram
+- `analysis/column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
+- `analysis/plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
+- `analysis/plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
 - `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **20 KB: grep, then read in parts**
 - `compare/index.ts`: exports compareSchemas
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots
@@ -17,62 +16,69 @@
 - `compare/snapshot.ts`: exports Snapshot, group, groupByTable, append, buildTables, toViews
 - `compare/sql.ts`: exports qualified, stringLiteral, replaceSchema, query, normalize, flag, MSSQL_VIEW_HEAD
 - `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
-- `connection-import/ads.ts`: Connection import from Azure Data Studio: its settings.json (JSON with comments), connections and their groups
-- `connection-import/beekeeper.ts`: Connection import from Beekeeper Studio: the connections in its `app.db`, passwords decrypted with the key of its `.key` file
-- `connection-import/colwerk.ts`: Colwerk's own connection file: exported to share connections with a team, read again as an import source
-- `connection-import/dbeaver.ts`: Connection import from DBeaver: its data-sources*.json files, user and password decrypted from credentials-config.json
-- `connection-import/dbt.ts`: Connection import from dbt: each output of each profile in `profiles.yml`; `env_var` templates are left unresolved
-- `connection-import/index.ts`: Import of connections from other database tools
-- `connection-import/pgpass.ts`: Connection import from a PostgreSQL `.pgpass` file, one connection per line
-- `connector.ts`: Opens driver sessions for the workbench: secrets resolved on every connect, SSH tunnels shared per connection
-- `data-dir.ts`: Default data directory per platform (connections, settings, history), overridable with COLWERK_DATA_DIR
+- `connections/import/ads.ts`: Connection import from Azure Data Studio: its settings.json (JSON with comments), connections and their groups
+- `connections/import/beekeeper.ts`: Connection import from Beekeeper Studio: the connections in its `app.db`, passwords decrypted with the key of its `.key` file
+- `connections/import/colwerk.ts`: Colwerk's own connection file: exported to share connections with a team, read again as an import source
+- `connections/import/dbeaver.ts`: Connection import from DBeaver: its data-sources*.json files, user and password decrypted from credentials-config.json
+- `connections/import/dbt.ts`: Connection import from dbt: each output of each profile in `profiles.yml`; `env_var` templates are left unresolved
+- `connections/import/index.ts`: Import of connections from other database tools
+- `connections/import/pgpass.ts`: Connection import from a PostgreSQL `.pgpass` file, one connection per line
+- `connections/mssql-address.ts`: SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's separate fields
+- `connections/secrets.ts`: Reads secrets through the CLIs of password managers (1Password, Bitwarden, KeePassXC)
+- `connections/ssh-tunnel.ts`: SSH tunnel to a database: forwards a local port through the SSH server, after checking its host key
+- `connections/store.ts`: Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
+- `data/atomic-file.ts`: Files of the data directory written atomically (temporary file renamed over them, mode 0600), one access at a time
+- `data/dir.ts`: Default data directory per platform (connections, settings, history), overridable with COLWERK_DATA_DIR
+- `data/history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most the limit of the settings
+- `data/settings.ts`: Settings the user chooses once (settings dialog), stored in `settings.json` in the data directory
+- `data/tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
 - `demo.ts`: Demo database of the guided tours (app/tours): DuckDB in memory, its tables generated by SQL instead of shipped data
-- `dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
-- `dialog.ts`: Native file dialogs through the platform's command line tools: macOS `osascript`, Windows PowerShell with Windows Forms, Linux `zenity` or `kdialog`
 - `drivers/entra.ts`: Microsoft Entra ID login for Azure databases: credentials (secret, default chain, browser) cached per login, and their access tokens
 - `drivers/foreign-keys.ts`: Groups the per-column foreign key rows of catalog queries into one entry per foreign key, for the drivers
 - `drivers/tls.ts`: Node TLS options of a connection (CA file, certificate check, server name), shared by the drivers
-- `duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
-- `engine.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
-- `export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
-- `export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
-- `export/parquet.ts`: Parquet export through DuckDB's `COPY … (FORMAT parquet)`
-- `export/text.ts`: Text formats that write every batch as it arrives: CSV, JSON, NDJSON, Markdown and INSERT statements
-- `export/timestamp.ts`: Parsing of ISO dates and timestamps for the typed export formats (Parquet, XLSX)
-- `export/xlsx.ts`: XLSX: one sheet with inline strings (no shared-strings table, so a single pass is enough), written through a streaming deflate into a minimal ZIP container
-- `export/zip.ts`: Minimal streaming ZIP writer (deflate, data descriptors, no ZIP64), used by the XLSX export
-- `file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it and the extensions that needs
-- `geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText, spatialiteToText, ClrGeometry, clrGeometryToText
-- `history.ts`: Query history entries: newest first, a repeated query replaces its previous entry, at most the limit of the settings
-- `import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
-- `import.ts`: Data import: one session reads the source and another writes the target
-- `index.ts`: re-exports ./types.ts, ./registry.ts, ./store.ts, ./mssql-address.ts, ./data-dir.ts, ./atomic-file.ts, ./mcp-token.ts, ./history.ts, ./audit.ts, ./workbench.ts, ./column-stats.ts, ./ssh-tunnel.ts, ./mcp-session.ts, ./mcp-limits.ts, ./login.ts, ./sql-split.ts, ./sql-params.ts, ../engines/index.ts, ./export/index.ts, ./dialog.ts, ./settings.ts, ./masking.ts, ./demo.ts, ./tours.ts, ./values.ts, ./secrets.ts, ./text-file.ts, ./connection-import/index.ts, ./connection-import/colwerk.ts, ./import.ts, ./duckdb-save.ts, ./compare/index.ts
-- `introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
-- `keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
-- `login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
-- `masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
-- `mcp-limits.ts`: Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
-- `mcp-session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
-- `mcp-token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
-- `mssql-address.ts`: SQL Server notation `host\instance` and `DOMAIN\user`, split into the connection's separate fields
-- `page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
-- `plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
-- `plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
-- `registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
-- `secrets.ts`: Reads secrets through the CLIs of password managers (1Password, Bitwarden, KeePassXC)
-- `session-utils.ts`: Helpers around an open database session, shared by the workbench and the plan queries
-- `settings.ts`: Settings the user chooses once (settings dialog), stored in `settings.json` in the data directory
-- `sql-dml.ts`: Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
-- `sql-guard.ts`: Text checks against unintended writes, on top of the statement splitter
-- `sql-literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)
-- `sql-params.ts`: Query variables `${name}` and bound parameters: the uses in a statement and their dialect's placeholders
-- `sql-split.ts`: Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or SELECT
-- `sql-tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
-- `ssh-tunnel.ts`: SSH tunnel to a database: forwards a local port through the SSH server, after checking its host key
-- `store.ts`: Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
-- `table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
-- `text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
-- `tours.ts`: Progress of the guided tours (app/tours), stored in `tours.json` in the data directory
-- `types.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI; **24 KB: grep, then read in parts**
-- `values.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells
-- `workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **25 KB: grep, then read in parts**
+- `engine/dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
+- `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
+- `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
+- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./data/dir.ts, ./data/atomic-file.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
+- `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
+- `mcp/limits.ts`: Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
+- `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
+- `mcp/masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
+- `mcp/session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
+- `mcp/token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
+- `platform/child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
+- `platform/dialog.ts`: Native file dialogs through the platform's command line tools: macOS `osascript`, Windows PowerShell with Windows Forms, Linux `zenity` or `kdialog`
+- `platform/keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
+- `session/connector.ts`: Opens driver sessions for the workbench: secrets resolved on every connect, SSH tunnels shared per connection
+- `session/introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
+- `session/page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
+- `session/table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
+- `session/utils.ts`: Helpers around an open database session, shared by the workbench and the plan queries
+- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **25 KB: grep, then read in parts**
+- `sql/dml.ts`: Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
+- `sql/guard.ts`: Text checks against unintended writes, on top of the statement splitter
+- `sql/literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)
+- `sql/params.ts`: Query variables `${name}` and bound parameters: the uses in a statement and their dialect's placeholders
+- `sql/split.ts`: Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or SELECT
+- `sql/tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
+- `transfer/duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
+- `transfer/export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
+- `transfer/export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
+- `transfer/export/parquet.ts`: Parquet export through DuckDB's `COPY … (FORMAT parquet)`
+- `transfer/export/text.ts`: Text formats that write every batch as it arrives: CSV, JSON, NDJSON, Markdown and INSERT statements
+- `transfer/export/timestamp.ts`: Parsing of ISO dates and timestamps for the typed export formats (Parquet, XLSX)
+- `transfer/export/xlsx.ts`: XLSX: one sheet with inline strings (no shared-strings table, so a single pass is enough), written through a streaming deflate into a minimal ZIP container
+- `transfer/export/zip.ts`: Minimal streaming ZIP writer (deflate, data descriptors, no ZIP64), used by the XLSX export
+- `transfer/file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it and the extensions that needs
+- `transfer/import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
+- `transfer/import.ts`: Data import: one session reads the source and another writes the target
+- `transfer/text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
+- `types/connection.ts`: Connections as stored and edited: logins, SSH, secrets from password managers and every field of a connection
+- `types/engine.ts`: Engine manifests (engines/<name>/index.ts): capabilities, the connection dialog's form and the driver info
+- `types/errors.ts`: Errors of statements: from the database (DbError) or raised by Colwerk itself with a UI text (AppError)
+- `types/index.ts`: Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI, one file per topic
+- `types/introspection.ts`: Introspection: the requests a session answers about databases, schemas, tables and other objects, and their results
+- `types/results.ts`: Results of statements in the unified value model, and the options of executing them
+- `types/session.ts`: The driver contract: a driver opens sessions, a session runs statements, streams, introspects and monitors
+- `values/geometry.ts`: exports wkbToText, hexEwkbToText, mysqlGeometryToText, spatialiteToText, ClrGeometry, clrGeometryToText
+- `values/model.ts`: Unified value model: conversion of driver values, hex and ISO timestamps, and the CSV, Markdown and JSON text of cells

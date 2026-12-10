@@ -3,7 +3,7 @@
 // the message names the seed and the script.
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { maskLiterals, type SplitDialect, splitStatements } from '../core/sql-split.ts'
+import { maskLiterals, type SplitDialect, splitStatements } from '../core/sql/split.ts'
 
 const DIALECTS: SplitDialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite', 'clickhouse', 'oracle', 'hana']
 const RUNS = 1500

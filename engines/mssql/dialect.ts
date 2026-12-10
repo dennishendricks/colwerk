@@ -1,8 +1,8 @@
 // Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML.
-import { boundedDecimal, literal, qualified, type SqlDialect, standard } from '../../core/dialect.ts'
-import { mssqlScans } from '../../core/plan-check.ts'
-import { bindParams, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
-import { AppError, type QueryResult } from '../../core/types.ts'
+import { boundedDecimal, literal, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import { mssqlScans } from '../../core/analysis/plan-check.ts'
+import { bindParams, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
+import { AppError, type QueryResult } from '../../core/types/index.ts'
 import { mssqlStats } from './stats.ts'
 
 const SHOWPLAN_COLUMN = 'Microsoft SQL Server 2005 XML Showplan'

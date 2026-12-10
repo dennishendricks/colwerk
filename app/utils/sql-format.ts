@@ -1,7 +1,7 @@
 // Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
 import { format } from 'sql-formatter'
 import { editorDialects } from '../../engines/editor.ts'
-import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/settings.ts'
+import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/data/settings.ts'
 import { maskLiterals, type SplitDialect } from './sql-split.ts'
 
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i

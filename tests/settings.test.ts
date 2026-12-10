@@ -1,7 +1,7 @@
 // Validation of the settings stored in settings.json
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { defaultEditorOptions, defaultSettings, defaultSqlFormatOptions, parseSettings } from '../core/settings.ts'
+import { defaultEditorOptions, defaultSettings, defaultSqlFormatOptions, parseSettings } from '../core/data/settings.ts'
 
 test('settings: keeps valid values and replaces missing or invalid ones by the default', () => {
   assertEquals(parseSettings(null), defaultSettings)

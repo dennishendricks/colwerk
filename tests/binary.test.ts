@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, test } from 'bun:test'
 import { stat } from 'node:fs/promises'
 import { assertEquals } from './assert.ts'
-import type { ConnectionConfig } from '../core/types.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 // COLWERK_BINARY: another build of the same executable, e.g. the sidecar of `bun run desktop` in the release.

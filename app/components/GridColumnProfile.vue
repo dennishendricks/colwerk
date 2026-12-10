@@ -3,8 +3,8 @@
      summarize (DuckDB) the statistics of the whole result -->
 <script setup lang="ts">
 import type { CellValue, ColumnStats, QueryResult, ResultSet, TableStats } from '#core'
-import { isSelectStatement } from '~~/core/sql-split.ts'
-import { cellText } from '~~/core/values.ts'
+import { isSelectStatement } from '~~/core/sql/split.ts'
+import { cellText } from '~~/core/values/model.ts'
 import type { QueryTab } from '~/composables/tabs'
 import { profileColumn } from '~/utils/column-profile'
 

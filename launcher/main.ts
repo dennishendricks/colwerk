@@ -7,7 +7,7 @@
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import process from 'node:process'
-import { mcpToken } from '../core/mcp-token.ts'
+import { mcpToken } from '../core/mcp/token.ts'
 import { appUrl, createToken, onExit, openInBrowser, removeInstance, removeOpenFile, writeInstance } from './common.ts'
 import { duckdbGlobals } from './native.ts'
 

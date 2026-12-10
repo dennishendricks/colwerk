@@ -3,7 +3,7 @@
 // unified value model (see `CellValue`) in one pass.
 import { existsSync } from 'node:fs'
 import type * as Bindings from '@duckdb/node-bindings'
-import { AppError, type CellValue } from '../../core/types.ts'
+import { AppError, type CellValue } from '../../core/types/index.ts'
 import { call, duckdb } from './bindings.ts'
 import { type Decoder, describe } from './vectors.ts'
 

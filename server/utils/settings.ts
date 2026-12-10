@@ -1,4 +1,4 @@
-// Settings of the settings dialog in `settings.json` in the data directory (see core/settings.ts)
+// Settings of the settings dialog in `settings.json` in the data directory (see core/data/settings.ts)
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { defaultDataDir, parseSettings, serializer, type Settings, writeAtomic } from '#core'

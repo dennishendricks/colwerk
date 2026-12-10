@@ -1,6 +1,6 @@
 // State and actions of the data import wizard (DataImportModal and its step components), one instance per modal
 import type { CellValue, ImportSource, ImportSummary, ResultColumn, ImportProgress } from '#core'
-import { fileFormat } from '~~/core/file-formats.ts'
+import { fileFormat } from '~~/core/transfer/file-formats.ts'
 import {
   beginSql,
   createTableSql,
@@ -8,10 +8,10 @@ import {
   targetType,
   truncateSql,
   type ImportStrategy,
-} from '~~/core/import-sql.ts'
-import { qualifiedName } from '~~/core/sql-literals.ts'
+} from '~~/core/transfer/import-sql.ts'
+import { qualifiedName } from '~~/core/sql/literals.ts'
 
-// Wizard: source → target and mapping → load. The server runs the import (core/import.ts) and reports its progress.
+// Wizard: source → target and mapping → load. The server runs the import (core/transfer/import.ts) and reports its progress.
 
 export type DataImport = ReturnType<typeof useDataImport>
 

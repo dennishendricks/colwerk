@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { mcpConfig, ownMcpSessions } from '../core/mcp-session.ts'
-import type { ConnectionConfig } from '../core/types.ts'
+import { mcpConfig, ownMcpSessions } from '../core/mcp/session.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
 
 const pg: ConnectionConfig = { id: 'c1', name: 'c', dialect: 'postgres', user: 'main', password: 'main-secret' }
 const duck: ConnectionConfig = { id: 'd1', name: 'd', dialect: 'duckdb', file: 'x.duckdb' }

@@ -1,6 +1,6 @@
 <!-- Dialog for the URL of a remote data file to query (opened through `urlPromptOpen` of composables/data-files.ts) -->
 <script setup lang="ts">
-import { fileFormat, isRemote } from '~~/core/file-formats.ts'
+import { fileFormat, isRemote } from '~~/core/transfer/file-formats.ts'
 import { urlPromptOpen, useDataFiles } from '~/composables/data-files'
 
 const { queryUrl } = useDataFiles()

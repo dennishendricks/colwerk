@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { markdownField, markdownRow } from '../core/values.ts'
+import { markdownField, markdownRow } from '../core/values/model.ts'
 
 test('escapes pipes, backslashes and line breaks in markdown cells', () => {
   assertEquals(markdownField('a|b\\c'), 'a\\|b\\\\c')

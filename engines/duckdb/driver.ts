@@ -1,6 +1,6 @@
 // DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
-import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
-import { lineStart, splitStatements } from '../../core/sql-split.ts'
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
+import { lineStart, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
   type CellValue,
@@ -23,7 +23,7 @@ import {
   type Session,
   type TableInfo,
   type TransactionState,
-} from '../../core/types.ts'
+} from '../../core/types/index.ts'
 import { connect, type Connection } from './native.ts'
 
 function wrap(e: unknown): DbError {

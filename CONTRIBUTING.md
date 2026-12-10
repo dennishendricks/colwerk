@@ -32,21 +32,21 @@ checks.
 
 Tests against Postgres, MariaDB, MSSQL, ClickHouse and the Iceberg REST catalog are skipped when their container is not
 reachable, so start them with `docker compose up -d` when you touch a driver. A change to the SQL splitter
-(`core/sql-split.ts`) or to a dialect's `split` rules needs tests for the dialect cases it affects: a wrong split runs
+(`core/sql/split.ts`) or to a dialect's `split` rules needs tests for the dialect cases it affects: a wrong split runs
 the wrong statements.
 
 ## Engines
 
 Each database engine is a folder `engines/<name>/`:
 
-| File                      | Contents                                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------- |
-| `index.ts`                | Manifest: label, ports, logins, SQL dialect, capabilities, connection dialog (`form`)          |
-| `driver.ts`               | The `Driver`; loaded on first use, server only                                                 |
-| `dialect.ts`              | The SQL dialect (`core/dialect.ts`): splitter rules, literals, types, upserts, plans; optional |
-| `editor.ts`               | CodeMirror dialect, formatter language, built-in functions; app only; optional                 |
-| `locales/{en,de}.json`    | UI strings of the engine, merged into `i18n/locales` at build time                             |
-| `compose.yml`, `init.sql` | Test database, included by `docker-compose.yml`                                                |
+| File                      | Contents                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `index.ts`                | Manifest: label, ports, logins, SQL dialect, capabilities, connection dialog (`form`)                 |
+| `driver.ts`               | The `Driver`; loaded on first use, server only                                                        |
+| `dialect.ts`              | The SQL dialect (`core/engine/dialect.ts`): splitter rules, literals, types, upserts, plans; optional |
+| `editor.ts`               | CodeMirror dialect, formatter language, built-in functions; app only; optional                        |
+| `locales/{en,de}.json`    | UI strings of the engine, merged into `i18n/locales` at build time                                    |
+| `compose.yml`, `init.sql` | Test database, included by `docker-compose.yml`                                                       |
 
 A new engine is listed in `engines/index.ts`, `engines/drivers.ts` and, with a dialect of its own, `engines/editor.ts`;
 the compiler points out a missing entry. It is added to the contract test in `tests/drivers.test.ts`. `connect()` must

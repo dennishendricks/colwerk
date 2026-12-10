@@ -1,6 +1,6 @@
 // Execution plans on a fake session: the statements sent, the timeout, and which errors the plan check skips
 import { test } from 'bun:test'
-import { explainPlan, planScans } from '../core/plans.ts'
+import { explainPlan, planScans } from '../core/analysis/plans.ts'
 import {
   AppError,
   type CellValue,
@@ -8,7 +8,7 @@ import {
   type ExecuteOptions,
   type QueryResult,
   type Session,
-} from '../core/types.ts'
+} from '../core/types/index.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 
 type Answer = (sql: string) => CellValue[][] | Promise<CellValue[][]>

@@ -1,5 +1,5 @@
 // Data files and URLs queried through a files connection (DuckDB), each opened in a new tab
-import { fileFormat, isRemote } from '~~/core/file-formats.ts'
+import { fileFormat, isRemote } from '~~/core/transfer/file-formats.ts'
 import { forgetSchemas } from './schema'
 
 // Data files (CSV, TSV, Parquet, JSON, Excel) and URLs: each becomes a view of a files connection (DuckDB), queried

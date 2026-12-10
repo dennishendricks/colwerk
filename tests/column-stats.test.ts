@@ -1,7 +1,7 @@
 // Column statistics: the sample where the catalog has none, and the catalog readers of the engines
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { SAMPLE_ROWS, tableStats } from '../core/column-stats.ts'
+import { SAMPLE_ROWS, tableStats } from '../core/analysis/column-stats.ts'
 import { duckdbDriver } from '../engines/duckdb/driver.ts'
 import { histogramStats } from '../engines/mssql/stats.ts'
 import { mysqlHistogramStats } from '../engines/mysql/stats.ts'

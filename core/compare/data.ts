@@ -1,8 +1,8 @@
 import { createReadStream } from 'node:fs'
 import { type FileHandle, open, rm } from 'node:fs/promises'
-import type { SplitDialect } from '../sql-split.ts'
-import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types.ts'
-import type { Workbench } from '../workbench.ts'
+import type { SplitDialect } from '../sql/split.ts'
+import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types/index.ts'
+import type { Workbench } from '../session/workbench.ts'
 import { flag, qualified, query, quoteIdent, stringLiteral } from './sql.ts'
 import { type DataCompareRequest, type DataCompareResult, SAMPLE_LIMIT, SCRIPT_LIMIT, type TableRef } from './types.ts'
 

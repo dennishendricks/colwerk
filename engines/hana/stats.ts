@@ -1,5 +1,5 @@
 // SAP HANA's column statistics: the distinct count of a column store table's dictionary (M_CS_COLUMNS)
-import type { CatalogStats, StatsContext } from '../../core/column-stats.ts'
+import type { CatalogStats, StatsContext } from '../../core/analysis/column-stats.ts'
 
 export async function hanaStats({ schema, table, literal, run }: StatsContext): Promise<CatalogStats> {
   // One row per partition; the largest dictionary is a lower bound of the table's distinct values.

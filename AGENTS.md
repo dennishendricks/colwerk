@@ -9,8 +9,12 @@ needs (`grep -n '^#' README.md`, then read that range).
 Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLAUDE.md`, `server/CLAUDE.md`,
 `app/CLAUDE.md`, one line per file). Use it instead of listing directories or opening files to find your way.
 
-- `core/`: runtime-agnostic TypeScript on `node:` APIs (sessions, export, import, compare, store, secrets).
-  No Nuxt dependencies. Public API in `core/index.ts`, imported elsewhere as `#core`.
+- `core/`: runtime-agnostic TypeScript on `node:` APIs, one folder per area: `types/` (shared contracts), `engine/`
+  (dialect contract, manifests, registry), `sql/` (splitter, parameters, guards), `session/` (workbench, open sessions,
+  grid edits), `analysis/` (plans, statistics), `connections/` (store, SSH, secrets, connection import), `mcp/`,
+  `data/` (files of the data directory), `values/`, `transfer/` (import, export, files), `compare/`, `platform/`
+  (keychain, dialogs), `drivers/` (helpers of the drivers). No Nuxt dependencies. Public API in `core/index.ts`,
+  imported elsewhere as `#core`.
 - `engines/`: one folder per database engine (see "Engines" below); file index in `engines/CLAUDE.md`.
 - `server/`: thin Nitro layer (security middleware, `/api/*` routes, MCP tools in `server/mcp/`). No database logic.
 - `app/`: Nuxt UI frontend, talks to `/api/*` only. Tauri menus and dialogs through `app/utils/desktop.ts`.
@@ -38,13 +42,13 @@ Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLA
 - One session (database connection) per editor tab; introspection uses a separate metadata session per connection.
 - Unified value model: `BIGINT`/`DECIMAL` as strings, timestamps as ISO 8601, binary as `0x` hex, the rest as JSON.
 - Engines: `engines/<name>/index.ts` (manifest: capabilities, connection dialog `form`), `driver.ts` (server only),
-  `dialect.ts` (SQL dialect, contract in `core/dialect.ts`), `editor.ts` (app only), `locales/{en,de}.json` (UI
+  `dialect.ts` (SQL dialect, contract in `core/engine/dialect.ts`), `editor.ts` (app only), `locales/{en,de}.json` (UI
   strings, merged at build time), `compose.yml` and `init.sql` (test database). Listed in `engines/index.ts`,
   `engines/drivers.ts` and `engines/editor.ts`, added to `tests/drivers.test.ts`. Code outside `engines/` asks the
   manifest or dialect, never compares engine names (exceptions: compare, connection import, features tied to one
   engine such as the DuckDB demo). `connect()` opens exactly one connection (no pool); `cancel()` works during
   `execute()`.
-- A change to `core/sql-split.ts` or a dialect's `split` rules needs tests for the dialect cases it affects.
+- A change to `core/sql/split.ts` or a dialect's `split` rules needs tests for the dialect cases it affects.
 - Code style: no semicolons, single quotes, 120 columns. Comments and commit messages in English; commit subjects in
   the imperative ("Add …", "Fix …").
 

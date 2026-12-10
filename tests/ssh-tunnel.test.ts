@@ -4,9 +4,9 @@ import { createHmac } from 'node:crypto'
 import { resolve } from 'node:path'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { tlsOptions } from '../core/drivers/tls.ts'
-import { hostKeyFingerprint, knownHostKey, trustHostKey } from '../core/ssh-tunnel.ts'
-import { AppError, type ConnectionConfig } from '../core/types.ts'
-import { Workbench } from '../core/workbench.ts'
+import { hostKeyFingerprint, knownHostKey, trustHostKey } from '../core/connections/ssh-tunnel.ts'
+import { AppError, type ConnectionConfig } from '../core/types/index.ts'
+import { Workbench } from '../core/session/workbench.ts'
 import { reachable } from './helpers.ts'
 
 const ssh = { host: '127.0.0.1', port: 52222 }

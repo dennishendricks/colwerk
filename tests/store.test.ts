@@ -3,9 +3,9 @@ import { readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tempDir } from './helpers.ts'
 import { assertEquals, assertRejects, assertStringIncludes } from './assert.ts'
-import { type Keychain, KeychainUnavailable } from '../core/keychain.ts'
-import { ConnectionStore } from '../core/store.ts'
-import type { ConnectionConfig } from '../core/types.ts'
+import { type Keychain, KeychainUnavailable } from '../core/platform/keychain.ts'
+import { ConnectionStore } from '../core/connections/store.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
 
 class FakeKeychain implements Keychain {
   value?: string

@@ -8,10 +8,10 @@ import {
   type SqlDialect,
   standard,
   utcText,
-} from '../../core/dialect.ts'
-import { mysqlScans } from '../../core/plan-check.ts'
-import { referencedTables } from '../../core/sql-tables.ts'
-import { AppError, type Session } from '../../core/types.ts'
+} from '../../core/engine/dialect.ts'
+import { mysqlScans } from '../../core/analysis/plan-check.ts'
+import { referencedTables } from '../../core/sql/tables.ts'
+import { AppError, type Session } from '../../core/types/index.ts'
 import { mysqlStats } from './stats.ts'
 
 // The session runs in UTC and MySQL rejects the T/Z form for DATETIME.

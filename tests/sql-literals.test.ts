@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { insertSql, maxInsertRows, qualifiedName, quoteIdent, sqlLiteral, stringLiteral } from '../core/sql-literals.ts'
-import type { SplitDialect } from '../core/sql-split.ts'
+import { insertSql, maxInsertRows, qualifiedName, quoteIdent, sqlLiteral, stringLiteral } from '../core/sql/literals.ts'
+import type { SplitDialect } from '../core/sql/split.ts'
 
 const dialects: SplitDialect[] = ['postgres', 'mysql', 'mssql', 'duckdb', 'sqlite', 'clickhouse']
 const pick = <T>(d: SplitDialect, byDialect: Partial<Record<SplitDialect, T>>, fallback: T) => byDialect[d] ?? fallback

@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { Worker } from 'node:worker_threads'
 import { groupForeignKeys } from '../../core/drivers/foreign-keys.ts'
-import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
-import { maskLiterals, splitStatements, type StatementRange } from '../../core/sql-split.ts'
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
+import { maskLiterals, splitStatements, type StatementRange } from '../../core/sql/split.ts'
 import {
   AppError,
   type ColumnInfo,
@@ -24,9 +24,9 @@ import {
   type Session,
   type TableInfo,
   type TransactionState,
-} from '../../core/types.ts'
-import { normalizeValue, STREAM_BATCH } from '../../core/values.ts'
-import { spatialiteToText } from '../../core/geometry.ts'
+} from '../../core/types/index.ts'
+import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
+import { spatialiteToText } from '../../core/values/geometry.ts'
 
 type Request =
   | { op: 'open'; path: string; readOnly: boolean }

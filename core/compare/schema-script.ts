@@ -1,4 +1,4 @@
-import type { SplitDialect } from '../sql-split.ts'
+import type { SplitDialect } from '../sql/split.ts'
 import type { Change, SchemaDiff, TableDiff } from './schema-diff.ts'
 import { MSSQL_VIEW_HEAD, normalize, qualified, quoteIdent } from './sql.ts'
 import type {

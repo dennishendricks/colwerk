@@ -1,4 +1,4 @@
-import type { Session } from '../types.ts'
+import type { Session } from '../types/index.ts'
 import { append, buildTables, group, groupByTable, type Snapshot, toViews } from './snapshot.ts'
 import { flag, query, quoteIdent, stringLiteral } from './sql.ts'
 import type { SnapshotColumn, SnapshotConstraint, SnapshotIndex } from './types.ts'

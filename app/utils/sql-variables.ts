@@ -1,8 +1,8 @@
 // Query variables `${name}`: finding and substituting them before a query runs
-import type { VariableUse } from '../../core/sql-params.ts'
+import type { VariableUse } from '../../core/sql/params.ts'
 
 // Finding them lives in core (the drivers bind variables as parameters); re-exported for the app's auto-imports.
-export { findVariables, paramTypes, type VariableUse } from '../../core/sql-params.ts'
+export { findVariables, paramTypes, type VariableUse } from '../../core/sql/params.ts'
 
 /** The distinct names in order of first use. */
 export const variableNames = (uses: VariableUse[]) => [...new Set(uses.map((u) => u.name))]

@@ -1,5 +1,5 @@
 import { test } from 'bun:test'
-import { extensionsFor, fileFormat, isRemote, scanSql } from '../core/file-formats.ts'
+import { extensionsFor, fileFormat, isRemote, scanSql } from '../core/transfer/file-formats.ts'
 import { assertEquals } from './assert.ts'
 
 test('fileFormat: by extension, also of URLs; compressed binary formats and Excel 97 are not supported', () => {

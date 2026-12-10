@@ -1,8 +1,8 @@
 // Read-only enforcement by the database itself (the workbench's statement check is tested in workbench.test.ts).
 import { test } from 'bun:test'
 import { assertMatch, assertRejects } from './assert.ts'
-import { loadDriver } from '../core/registry.ts'
-import type { ConnectionConfig } from '../core/types.ts'
+import { loadDriver } from '../core/engine/registry.ts'
+import type { ConnectionConfig } from '../core/types/index.ts'
 import { reachable, testConnections } from './helpers.ts'
 
 const options = { rowLimit: 10 }

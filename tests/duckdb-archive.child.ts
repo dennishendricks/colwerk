@@ -10,7 +10,7 @@ const unpacked = !(await globals.colwerkDuckdb.installed())
 Object.assign(globalThis, globals)
 // Like launcher/main.ts: the start unpacks in the background, the driver's first use waits for the same run.
 void globals.colwerkDuckdb.install().catch(() => {})
-const { loadDriver } = await import('../core/registry.ts')
+const { loadDriver } = await import('../core/engine/registry.ts')
 
 try {
   const driver = await loadDriver('duckdb')

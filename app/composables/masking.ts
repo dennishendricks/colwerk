@@ -1,7 +1,7 @@
 // PII masking in the UI: which result columns a connection masks (patterns of the settings, its column lists) and
 // changing its column lists from the grid's column menu
 import type { ConnectionSummary } from '#core'
-import { maskMethodOf } from '~~/core/masking.ts'
+import { maskMethodOf } from '~~/core/mcp/masking.ts'
 
 export function useMasking() {
   const { settings } = useSettings()

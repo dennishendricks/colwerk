@@ -1,0 +1,25 @@
+// Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
+import { maskLiterals, type SplitDialect, splitStatements } from './split.ts'
+
+export type DmlKind = 'insert' | 'update' | 'delete' | 'merge'
+
+// Engines with `supportsDryRun` in their manifests.
+export { dryRunDialects } from '../../engines/index.ts'
+
+const MAIN = ['select', 'insert', 'update', 'delete', 'merge']
+
+/** Kind of exactly one data-modifying statement (also behind a WITH); undefined for anything else, also scripts. */
+export function dmlKind(sql: string, dialect: SplitDialect): DmlKind | undefined {
+  const ranges = splitStatements(sql, dialect)
+  if (ranges.length !== 1) return undefined
+  const code = maskLiterals(sql.slice(ranges[0]!.from, ranges[0]!.to), dialect).toLowerCase()
+  let depth = 0
+  const words: string[] = []
+  for (const [token] of code.matchAll(/[()]|[a-z_][a-z0-9_$]*/g)) {
+    if (token === '(') depth++
+    else if (token === ')') depth--
+    else if (depth === 0) words.push(token)
+  }
+  const kind = words[0] === 'with' ? words.slice(1).find((w) => MAIN.includes(w)) : words[0]
+  return kind === 'insert' || kind === 'update' || kind === 'delete' || kind === 'merge' ? kind : undefined
+}

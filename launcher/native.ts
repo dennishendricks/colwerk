@@ -6,7 +6,7 @@
 import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import process from 'node:process'
-import { defaultDataDir } from '../core/data-dir.ts'
+import { defaultDataDir } from '../core/data/dir.ts'
 
 export interface DuckdbArchive {
   /** Version of `@duckdb/node-bindings`. */
@@ -97,7 +97,7 @@ export function duckdbGlobals(archive: DuckdbArchive, file: string) {
     }
   }
 
-  // Started by the launcher and awaited by DuckDB's first use (core/registry.ts), which share one run.
+  // Started by the launcher and awaited by DuckDB's first use (core/engine/registry.ts), which share one run.
   let running: Promise<void> | undefined
   const install = () =>
     (running ??= installed()

@@ -7,7 +7,7 @@ import {
   type SplitDialect,
   splitStatements,
   statementAt,
-} from '../core/sql-split.ts'
+} from '../core/sql/split.ts'
 
 const texts = (sql: string, d: SplitDialect) => splitStatements(sql, d).map((r) => sql.slice(r.from, r.to))
 

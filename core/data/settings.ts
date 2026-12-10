@@ -1,0 +1,136 @@
+// Settings the user chooses once (settings dialog), stored in `settings.json` in the data directory
+import { HISTORY_LIMIT, HISTORY_LIMITS } from './history.ts'
+import { type MaskRule, parseMaskRules } from '../mcp/masking.ts'
+import {
+  csvDelimiters,
+  csvEncodings,
+  csvEscapes,
+  type CsvOptions,
+  csvQuotes,
+  defaultCsvOptions,
+} from '../values/model.ts'
+
+export const sqlCases = ['preserve', 'upper', 'lower'] as const
+export const sqlIndents = ['spaces4', 'spaces2', 'tab'] as const
+export const sqlLogicalNewlines = ['before', 'after'] as const
+export const sqlCommas = ['leading', 'trailing'] as const
+export const sqlExpressionWidths = { min: 20, max: 1000 } as const
+export const queryRowLimits = { min: 1, max: 100_000 } as const
+export const queryTimeouts = { min: 1, max: 86_400 } as const
+
+/** Options of Format SQL (app/utils/sql-format.ts); most are passed on to sql-formatter. */
+export interface SqlFormatOptions {
+  keywordCase: (typeof sqlCases)[number]
+  functionCase: (typeof sqlCases)[number]
+  dataTypeCase: (typeof sqlCases)[number]
+  identifierCase: (typeof sqlCases)[number]
+  indent: (typeof sqlIndents)[number]
+  logicalOperatorNewline: (typeof sqlLogicalNewlines)[number]
+  /** Parenthesized expressions up to this length stay on one line. */
+  expressionWidth: number
+  commas: (typeof sqlCommas)[number]
+  /** `<>` becomes `!=`. */
+  bangNotEqual: boolean
+}
+
+export const defaultSqlFormatOptions: SqlFormatOptions = {
+  keywordCase: 'preserve',
+  functionCase: 'preserve',
+  dataTypeCase: 'preserve',
+  identifierCase: 'preserve',
+  indent: 'spaces4',
+  logicalOperatorNewline: 'before',
+  expressionWidth: 200,
+  commas: 'leading',
+  bangNotEqual: true,
+}
+
+/** Defaults of the SQL editor: its checks, and the row limit and timeout (s) of new tabs. */
+export interface EditorOptions {
+  lintNames: boolean
+  lintWrites: boolean
+  rowLimit: number
+  timeout: number
+}
+
+export const defaultEditorOptions: EditorOptions = { lintNames: true, lintWrites: true, rowLimit: 200, timeout: 60 }
+
+export interface Settings {
+  editor: EditorOptions
+  csv: CsvOptions
+  sqlFormat: SqlFormatOptions
+  /** PII masking of exports and MCP answers (core/mcp/masking.ts). */
+  masking: { rules: readonly MaskRule[] }
+  /** Number of queries the history keeps. */
+  history: { limit: number }
+}
+
+export const defaultSettings: Settings = {
+  editor: defaultEditorOptions,
+  csv: defaultCsvOptions,
+  sqlFormat: defaultSqlFormatOptions,
+  masking: { rules: parseMaskRules(undefined) },
+  history: { limit: HISTORY_LIMIT },
+}
+
+const pick = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
+  allowed.includes(value as T) ? (value as T) : fallback
+
+const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
+const int = (value: unknown, range: { min: number; max: number }, fallback: number) =>
+  Number.isInteger(value) && (value as number) >= range.min && (value as number) <= range.max
+    ? (value as number)
+    : fallback
+
+const section = (value: unknown, key: string) =>
+  ((value as Record<string, unknown> | null)?.[key] ?? {}) as Record<string, unknown>
+
+/** The known settings of `value`; missing or invalid ones get their default. */
+export function parseSettings(value: unknown): Settings {
+  const csv = section(value, 'csv')
+  const d = defaultCsvOptions
+  const sql = section(value, 'sqlFormat')
+  const s = defaultSqlFormatOptions
+  const width = sql.expressionWidth
+  const limit = section(value, 'history').limit
+  const editor = section(value, 'editor')
+  const e = defaultEditorOptions
+  return {
+    editor: {
+      lintNames: bool(editor.lintNames, e.lintNames),
+      lintWrites: bool(editor.lintWrites, e.lintWrites),
+      rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
+      timeout: int(editor.timeout, queryTimeouts, e.timeout),
+    },
+    csv: {
+      delimiter: pick(csvDelimiters, csv.delimiter, d.delimiter),
+      quote: pick(csvQuotes, csv.quote, d.quote),
+      escape: pick(csvEscapes, csv.escape, d.escape),
+      encoding: pick(csvEncodings, csv.encoding, d.encoding),
+      escapeFormulas: bool(csv.escapeFormulas, d.escapeFormulas),
+    },
+    sqlFormat: {
+      keywordCase: pick(sqlCases, sql.keywordCase, s.keywordCase),
+      functionCase: pick(sqlCases, sql.functionCase, s.functionCase),
+      dataTypeCase: pick(sqlCases, sql.dataTypeCase, s.dataTypeCase),
+      identifierCase: pick(sqlCases, sql.identifierCase, s.identifierCase),
+      indent: pick(sqlIndents, sql.indent, s.indent),
+      logicalOperatorNewline: pick(sqlLogicalNewlines, sql.logicalOperatorNewline, s.logicalOperatorNewline),
+      expressionWidth:
+        Number.isInteger(width) &&
+        (width as number) >= sqlExpressionWidths.min &&
+        (width as number) <= sqlExpressionWidths.max
+          ? (width as number)
+          : s.expressionWidth,
+      commas: pick(sqlCommas, sql.commas, s.commas),
+      bangNotEqual: typeof sql.bangNotEqual === 'boolean' ? sql.bangNotEqual : s.bangNotEqual,
+    },
+    masking: { rules: parseMaskRules(section(value, 'masking').rules) },
+    history: {
+      limit:
+        Number.isInteger(limit) && (limit as number) >= HISTORY_LIMITS.min && (limit as number) <= HISTORY_LIMITS.max
+          ? (limit as number)
+          : HISTORY_LIMIT,
+    },
+  }
+}

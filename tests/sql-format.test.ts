@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import { formatSql } from '../app/utils/sql-format.ts'
-import { defaultSqlFormatOptions } from '../core/settings.ts'
+import { defaultSqlFormatOptions } from '../core/data/settings.ts'
 
 test('formats with leading commas, indented joins and on on its own line', () => {
   const sql = `select a.id, b.name as n, count(*) -- cnt

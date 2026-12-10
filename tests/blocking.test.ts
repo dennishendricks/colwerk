@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import type { ServerSession } from '../core/types.ts'
+import type { ServerSession } from '../core/types/index.ts'
 import { blockers, blockingChains, type BlockingNode } from '../app/utils/blocking.ts'
 
 const session = (id: string, blockedBy: string[] = []): ServerSession => ({

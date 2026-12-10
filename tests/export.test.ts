@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { tempDir } from './helpers.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { duckdbDriver } from '../engines/duckdb/driver.ts'
-import { createExporter, type ExportFormat, type ExportOptions } from '../core/export/index.ts'
-import type { AppError, CellValue, ResultColumn } from '../core/types.ts'
-import { type CsvOptions, defaultCsvOptions } from '../core/values.ts'
+import { createExporter, type ExportFormat, type ExportOptions } from '../core/transfer/export/index.ts'
+import type { AppError, CellValue, ResultColumn } from '../core/types/index.ts'
+import { type CsvOptions, defaultCsvOptions } from '../core/values/model.ts'
 
 const columns: ResultColumn[] = [
   { name: 'id', type: 'integer' },

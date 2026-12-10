@@ -1,6 +1,6 @@
 // Server only: DuckDB's native library. Packaged builds embed it and the launcher unpacks it at the first start of a
 // build (launcher/native.ts); without the launcher (running from source) it comes from node_modules.
-import { AppError } from '../../core/types.ts'
+import { AppError } from '../../core/types/index.ts'
 
 /**
  * The launcher offers this hook through globalThis, because the bundled server does not share module instances with

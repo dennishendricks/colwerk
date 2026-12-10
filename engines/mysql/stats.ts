@@ -1,7 +1,7 @@
 // Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of
 // ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
-import type { CatalogColumnStats, CatalogStats, StatsContext } from '../../core/column-stats.ts'
-import { type CellValue, DbError } from '../../core/types.ts'
+import type { CatalogColumnStats, CatalogStats, StatsContext } from '../../core/analysis/column-stats.ts'
+import { type CellValue, DbError } from '../../core/types/index.ts'
 
 // Strings come as `base64:type254:<base64>`.
 const value = (v: unknown): CellValue => {

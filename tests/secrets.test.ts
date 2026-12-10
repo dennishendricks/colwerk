@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { assert, assertEquals, assertRejects } from './assert.ts'
-import { type CliResult, type CliRunner, createSecrets, parseSecretRef, runCli } from '../core/secrets.ts'
-import { AppError, type ConnectionConfig } from '../core/types.ts'
+import { type CliResult, type CliRunner, createSecrets, parseSecretRef, runCli } from '../core/connections/secrets.ts'
+import { AppError, type ConnectionConfig } from '../core/types/index.ts'
 
 type Call = { cli: string; args: string[]; options?: { input?: string; env?: Record<string, string> } }
 
