@@ -1,10 +1,29 @@
 // Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML.
 import { boundedDecimal, literal, qualified, type SqlDialect, standard } from '../../core/dialect.ts'
 import { mssqlScans } from '../../core/plan-check.ts'
+import { bindParams, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
 import { AppError, type QueryResult } from '../../core/types.ts'
 import { mssqlStats } from './stats.ts'
 
 const SHOWPLAN_COLUMN = 'Microsoft SQL Server 2005 XML Showplan'
+
+/**
+ * Under SHOWPLAN nothing sent through sp_executesql is compiled, so bound variables are declared without a value
+ * instead: the plan is the one for an unknown value, as for a local variable.
+ */
+function declared(statement: string, params?: QueryParams): string {
+  const bound = bindParams(statement, 'mssql', params)
+  if (!bound.values.length) return statement
+  const type = ({ type, value }: QueryParam) =>
+    type === 'boolean'
+      ? 'bit'
+      : type !== 'number'
+        ? 'nvarchar(max)'
+        : /^\s*-?\d+\s*$/.test(value ?? '')
+          ? 'bigint'
+          : `decimal(38, ${(value ?? '').split('.')[1]?.trim().length ?? 0})`
+  return `declare ${bound.values.map((v, i) => `@p${i + 1} ${type(v)}`).join(', ')};\n${bound.sql}`
+}
 
 export const mssqlSql: SqlDialect = {
   ...standard,
@@ -76,7 +95,7 @@ export const mssqlSql: SqlDialect = {
   // `timestamp` is the row version, written by the server.
   readOnlyType: /^timestamp$/i,
   updateToDefault: true,
-  async explain({ session: s, statement, analyze, run, dropSession }) {
+  async explain({ session: s, statement, analyze, run, dropSession, params }) {
     // SHOWPLAN_XML must be alone in its batch; while it is on, statements return plans instead of running, so a
     // session that cannot switch it off again is dropped. STATISTICS XML runs the statement and sends the actual
     // plan as a result set after its rows: as one batch of several statements the driver reads past the row
@@ -88,7 +107,7 @@ export const mssqlSql: SqlDialect = {
         result = await run(`set statistics xml on;\n${statement}\n;\nset statistics xml off`, 1)
       } else {
         await run('set showplan_xml on')
-        result = await run(statement)
+        result = await run(declared(statement, params))
       }
     } finally {
       await s.execute(`set ${option} off`, { rowLimit: 1 }).catch(dropSession)
@@ -99,10 +118,10 @@ export const mssqlSql: SqlDialect = {
   },
   planCheck: {
     // SHOWPLAN must be alone in its batch; see `explain`.
-    async scans({ session: s, statement, run, dropSession }) {
+    async scans({ session: s, statement, run, dropSession, params }) {
       try {
         await run('set showplan_all on')
-        return (await run(statement)).resultSets.flatMap(mssqlScans)
+        return (await run(declared(statement, params))).resultSets.flatMap(mssqlScans)
       } finally {
         await s.execute('set showplan_all off', { rowLimit: 1 }).catch(dropSession)
       }

@@ -31,6 +31,16 @@ declare module 'hdb' {
     close(cb?: (err: Error | null) => void): void
   }
 
+  /** A prepared statement; `values` bind its `?` parameters in order. */
+  export interface Statement {
+    execute(
+      values: unknown[],
+      options: { rowsAsArray?: boolean },
+      cb: (err: Error | null, ...results: unknown[]) => void,
+    ): void
+    drop(cb?: (err: Error | null) => void): void
+  }
+
   export interface Client {
     connect(cb: (err: Error | null) => void): void
     on(event: 'error', listener: (err: Error) => void): this
@@ -41,6 +51,7 @@ declare module 'hdb' {
       options: { rowsAsArray?: boolean },
       cb: (err: Error | null, ...results: unknown[]) => void,
     ): void
+    prepare(sql: string, cb: (err: Error | null, statement: Statement) => void): void
     setAutoCommit(autoCommit: boolean): void
     end(): void
     readyState: string

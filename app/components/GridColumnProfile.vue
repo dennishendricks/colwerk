@@ -85,10 +85,10 @@ watch(
     summarizing.value = true
     const id = crypto.randomUUID()
     try {
-      const { connectionId, database } = props.source!
+      const { connectionId, database, params } = props.source!
       const result = await api<QueryResult>(`/api/tabs/${id}/execute`, {
         method: 'POST',
-        body: { connectionId, database, sql, rowLimit: 10_000 },
+        body: { connectionId, database, sql, params, rowLimit: 10_000 },
       })
       const set = result.resultSets[0]!
       const names = set.columns.map((c) => c.name)

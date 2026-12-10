@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { Worker } from 'node:worker_threads'
 import { groupForeignKeys } from '../../core/drivers/foreign-keys.ts'
+import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql-params.ts'
 import { maskLiterals, splitStatements, type StatementRange } from '../../core/sql-split.ts'
 import {
   AppError,
@@ -11,6 +12,7 @@ import {
   type ConnectionConfig,
   DbError,
   type Driver,
+  type ExecuteOptions,
   type IndexInfo,
   type IntrospectRequest,
   type IntrospectResult,
@@ -28,8 +30,8 @@ import { spatialiteToText } from '../../core/geometry.ts'
 
 type Request =
   | { op: 'open'; path: string; readOnly: boolean }
-  | { op: 'execute'; statements: string[]; rowLimit: number }
-  | { op: 'stream'; sql: string; batch: number }
+  | { op: 'execute'; statements: { sql: string; values: SqliteValue[] }[]; rowLimit: number }
+  | { op: 'stream'; sql: string; values: SqliteValue[]; batch: number }
   | { op: 'rows'; sql: string; params: string[] }
   | { op: 'transaction' }
   | { op: 'close' }
@@ -85,17 +87,17 @@ async function workerMain() {
       case 'execute': {
         const result: ExecuteResult = { resultSets: [], changes: 0 }
         const before = totalChanges()
-        for (const [i, sql] of req.statements.entries()) {
+        for (const [i, { sql, values }] of req.statements.entries()) {
           try {
             const st = prepare(sql)
             const cols = columns(st)
             if (!cols.length) {
-              st.run()
+              st.run(...values)
               continue
             }
             const rows: unknown[][] = []
             // Leaving the loop resets the statement, so a truncated query does not read the rest.
-            for (const row of st.iterate() as Iterable<unknown[]>) {
+            for (const row of st.iterate(...values) as Iterable<unknown[]>) {
               rows.push(row.map(value))
               if (rows.length > req.rowLimit) break
             }
@@ -121,7 +123,7 @@ async function workerMain() {
           batch = []
           return (await new Promise((resolve) => (ack = resolve))) === 'next'
         }
-        for (const row of st.iterate() as Iterable<unknown[]>) {
+        for (const row of st.iterate(...req.values) as Iterable<unknown[]>) {
           batch.push(row.map(value))
           if (batch.length >= req.batch && !(await flush())) return
         }
@@ -171,6 +173,18 @@ function failure(e: unknown, sql?: string, ranges: StatementRange[] = []): Error
   if (at !== -1) err.position = range!.from + at
   if (ranges.length > 1 && statement !== undefined) err.message = `Statement ${statement + 1}: ${err.message}`
   return err
+}
+
+type SqliteValue = string | number | null
+
+/** A statement with its bound values; node:sqlite binds no booleans, SQLite has 1 and 0 for them. */
+function bind(sql: string, params?: QueryParams): { sql: string; values: SqliteValue[] } {
+  const bound = bindParams(sql, 'sqlite', params)
+  const value = (v: QueryParam) => {
+    const js = jsValue(v)
+    return typeof js === 'boolean' ? Number(js) : js
+  }
+  return { sql: bound.sql, values: bound.values.map(value) }
 }
 
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`
@@ -238,13 +252,13 @@ class SqliteSession implements Session {
   }
 
   // Each statement of a script is run on its own, so every result set is returned and limited on its own.
-  async execute(sql: string, { rowLimit }: { rowLimit: number }): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     const started = performance.now()
     const ranges = statements(sql)
     try {
       const result = await this.request<ExecuteResult>({
         op: 'execute',
-        statements: ranges.map((r) => sql.slice(r.from, r.to)),
+        statements: ranges.map((r) => bind(sql.slice(r.from, r.to), params)),
         rowLimit,
       })
       return {
@@ -261,12 +275,13 @@ class SqliteSession implements Session {
     }
   }
 
-  async stream(sql: string, sink: RowSink): Promise<void> {
+  async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {
     const range = statements(sql)[0]
     if (!range) throw new DbError('No statement to run')
     let failed: unknown
+    const statement = bind(sql.slice(range.from, range.to), params)
     try {
-      await this.request({ op: 'stream', sql: sql.slice(range.from, range.to), batch: STREAM_BATCH }, async (data) => {
+      await this.request({ op: 'stream', ...statement, batch: STREAM_BATCH }, async (data) => {
         if ('columns' in data) return sink.columns(data.columns)
         const worker = this.worker
         try {

@@ -14,6 +14,7 @@ import {
   type QueryResult,
   type Session,
 } from '../core/types.ts'
+import type { QueryParams } from '../core/sql-params.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 /** Rows of the only result set. */
@@ -372,6 +373,42 @@ for (const c of cases) {
       const err = await assertRejects(() => s.execute(sql, { rowLimit: 1 }), DbError)
       assertEquals(err.position, sql.length - rest.length, sql)
     }
+  })
+
+  test.skipIf(ignore)(`${name}: bound parameters`, async () => {
+    const s = await session()
+    const params: QueryParams = {
+      t: { type: 'text', value: "it's ${t}" },
+      n: { type: 'number', value: '41' },
+      z: { type: 'text', value: null },
+      d1: { type: 'date', value: '2024-01-02' },
+      d2: { type: 'date', value: '2024-01-03' },
+    }
+    const dual = name === 'mysql' || name === 'oracle' ? ' from dual' : ''
+    const values = rows(
+      await s.execute(`select \${t} as t, \${n} + 1 as n, \${z} as z, '\${t}' as q${dual}`, { rowLimit: 1, params }),
+    )
+    assertEquals(
+      values[0]!.map((v) => (v === null ? null : String(v))),
+      ["it's ${t}", '42', null, '${t}'],
+    )
+    const script = await s.execute(`select \${n} as a${dual}; select 1 as b${dual} where \${d1} < \${d2}`, {
+      rowLimit: 1,
+      params,
+    })
+    assertEquals(
+      script.resultSets.map((r) => String(r.rows[0]?.[0])),
+      ['41', '1'],
+    )
+    const streamed: unknown[][] = []
+    await s.stream(`select \${n} as n${dual}`, { columns() {}, rows: async (r) => void streamed.push(...r) }, params)
+    assertEquals(
+      streamed.map((r) => String(r[0])),
+      ['41'],
+    )
+    const sql = `select \${n} frm x`
+    const err = await assertRejects(() => s.execute(sql, { rowLimit: 1, params }), DbError)
+    assertEquals(err.position, name === 'mssql' ? 0 : sql.length - 1)
   })
 
   test.skipIf(ignore)(`${name}: transaction state`, async () => {

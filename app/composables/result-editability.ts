@@ -64,7 +64,7 @@ export function useResultEditability(
     })
     const { source } = tab
     const st = currentSet.value?.statement
-    if (source && st) run(tab, source.sql.slice(st.from, st.to), 0, (p) => p)
+    if (source && st) run(tab, source.sql.slice(st.from, st.to), 0, (p) => p, source.params)
   }
 
   return { edit, sourceConnection, saveEdits }

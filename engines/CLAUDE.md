@@ -17,7 +17,7 @@
 - `duckdb/vectors.ts`: Decoders of DuckDB vectors: read in place from the vectors' memory and converted to the unified value model
 - `editor.ts`: App only: the editor support of each SQL dialect (engines/<name>/editor.ts): CodeMirror's dialect for syntax highlighting, sql-formatter's language and the built-in functions for completion
 - `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT, UPSERT … WITH PRIMARY KEY and the plan from EXPLAIN_PLAN_TABLE
-- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`
+- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **20 KB: grep, then read in parts**
 - `hana/editor.ts`: SAP HANA in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `hana/hdb.d.ts`: Types of the parts of the SAP HANA client `hdb` that ./driver.ts uses (the package ships none)
 - `hana/index.ts`: SAP HANA: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
@@ -26,26 +26,26 @@
 - `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **23 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
 - `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML
-- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **28 KB: grep, then read in parts**
+- `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **29 KB: grep, then read in parts**
 - `mssql/editor.ts`: SQL Server in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
-- `mysql/driver.ts`: exports mysqlDriver; **22 KB: grep, then read in parts**
+- `mysql/driver.ts`: exports mysqlDriver; **25 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mysql/stats.ts`: Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
 - `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans
-- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **23 KB: grep, then read in parts**
+- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **24 KB: grep, then read in parts**
 - `oracle/editor.ts`: Oracle in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `oracle/stats.ts`: Oracle's column statistics from ALL_TAB_COLUMNS, as DBMS_STATS (usually the nightly maintenance job) gathered them
 - `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans
-- `postgres/driver.ts`: PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values; **24 KB: grep, then read in parts**
+- `postgres/driver.ts`: PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values; **25 KB: grep, then read in parts**
 - `postgres/editor.ts`: PostgreSQL in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `postgres/index.ts`: PostgreSQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `postgres/stats.ts`: PostgreSQL's column statistics from pg_stats, as ANALYZE (or autovacuum) gathered them
 - `sqlite/dialect.ts`: SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns
-- `sqlite/driver.ts`: exports sqliteDriver; **21 KB: grep, then read in parts**
+- `sqlite/driver.ts`: exports sqliteDriver; **22 KB: grep, then read in parts**
 - `sqlite/editor.ts`: SQLite in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `sqlite/index.ts`: SQLite database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)

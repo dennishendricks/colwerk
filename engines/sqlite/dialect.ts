@@ -10,7 +10,8 @@ export const sqliteSql: SqlDialect = {
     routine: /^create\s+(temp\s+|temporary\s+)?trigger\b/,
   },
   booleanLiteral: (value) => (value ? '1' : '0'),
-  param: (n) => `$${n}`,
+  // node:sqlite binds values by position to anonymous parameters only.
+  param: (n, bound) => (bound ? '?' : `$${n}`),
   transaction: { begin: 'begin', commit: 'commit', rollback: 'rollback' },
   // The session's connection refuses writes.
   readOnlyGuard: 'pragma query_only = on',

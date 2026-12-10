@@ -1,5 +1,6 @@
 // Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where
 // the last page ended instead of running the statement again
+import type { QueryParams } from './sql-params.ts'
 import type { CellValue, Session } from './types.ts'
 
 export interface Page {
@@ -29,25 +30,30 @@ export class PageCursor {
     readonly sql: string,
     offset: number,
     private pageSize: number,
+    readonly params?: QueryParams,
   ) {
     this.offset = offset
     let skip = offset
     this.done = s
-      .stream(sql, {
-        columns() {},
-        rows: async (chunk) => {
-          if (this.closed) throw new Error('cursor closed')
-          const start = Math.min(skip, chunk.length)
-          skip -= start
-          for (let i = start; i < chunk.length; i++) this.buffer.push(chunk[i]!)
-          while (this.buffer.length > this.pageSize) {
-            if (this.waiting) this.deliver()
-            // Closed while reading ahead after a page: nobody waits for the rows.
-            else if (this.closed) throw new Error('cursor closed')
-            else await new Promise<void>((resolve, reject) => (this.resume = { resolve, reject }))
-          }
+      .stream(
+        sql,
+        {
+          columns() {},
+          rows: async (chunk) => {
+            if (this.closed) throw new Error('cursor closed')
+            const start = Math.min(skip, chunk.length)
+            skip -= start
+            for (let i = start; i < chunk.length; i++) this.buffer.push(chunk[i]!)
+            while (this.buffer.length > this.pageSize) {
+              if (this.waiting) this.deliver()
+              // Closed while reading ahead after a page: nobody waits for the rows.
+              else if (this.closed) throw new Error('cursor closed')
+              else await new Promise<void>((resolve, reject) => (this.resume = { resolve, reject }))
+            }
+          },
         },
-      })
+        params,
+      )
       .then(
         () => {
           this.ended = true

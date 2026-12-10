@@ -1,5 +1,6 @@
 // Runtime-agnostic contracts shared by drivers, the server layer and (type-only) the UI.
 import type { Dialect, SplitDialect } from '../engines/index.ts'
+import type { QueryParams } from './sql-params.ts'
 
 /** An engine (engines/<name>/index.ts); `SplitDialect` names the SQL it speaks. */
 export type { Dialect }
@@ -324,6 +325,8 @@ export type TransactionState = 'idle' | 'open' | 'failed'
 
 export interface ExecuteOptions {
   rowLimit: number
+  /** Bound variables: each statement's `${name}` uses go to the database as parameters (core/sql-params.ts). */
+  params?: QueryParams
 }
 
 export interface DatabaseInfo {
@@ -488,8 +491,8 @@ export interface RowSink {
 /** One dedicated database connection. */
 export interface Session {
   execute(sql: string, options: ExecuteOptions): Promise<QueryResult>
-  /** Streams every row of the first result set to `sink`, without row limit. */
-  stream(sql: string, sink: RowSink): Promise<void>
+  /** Streams every row of the first result set to `sink`, without row limit; `params` as in `ExecuteOptions`. */
+  stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void>
   /** Aborts the statement currently running in this session (no-op if idle). */
   cancel(): Promise<void>
   /** Whether the session is inside a transaction; undefined if the driver cannot tell. Called between statements only. */

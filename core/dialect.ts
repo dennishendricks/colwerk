@@ -2,6 +2,7 @@
 // that work on a dialect object. Imports nothing but types, so the engines can import it without a cycle.
 import type { CatalogStats, StatsContext } from './column-stats.ts'
 import type { Scan } from './plan-check.ts'
+import type { QueryParam, QueryParams } from './sql-params.ts'
 import type { CellValue, QueryResult, Session, TableInfo } from './types.ts'
 
 /** How the statement splitter (core/sql-split.ts) reads the dialect's scripts. */
@@ -88,6 +89,8 @@ export interface ExplainContext {
   run: (sql: string, rowLimit?: number) => Promise<QueryResult>
   /** The session can no longer be used (an option could not be switched off again). */
   dropSession: () => Promise<void>
+  /** Bound variables of the statement (core/sql-params.ts); `run` binds them. */
+  params?: QueryParams
 }
 
 export interface SqlDialect {
@@ -107,8 +110,11 @@ export interface SqlDialect {
   editText?(text: string): string
   /** Rows a single INSERT … VALUES may hold. */
   maxInsertRows: number
-  /** The n-th positional parameter (1-based) of a statement template. */
-  param(n: number): string
+  /**
+   * The n-th positional parameter (1-based) of a statement template, or of a statement with bound variables
+   * (core/sql-params.ts), then with the `bound` value, for dialects whose placeholder carries a type.
+   */
+  param(n: number, bound?: QueryParam): string
   /** SELECT of the first `n` rows. */
   selectFirst(columns: string, from: string, n: number): string
   /** Statements of a transaction; undefined: the database has none. */
