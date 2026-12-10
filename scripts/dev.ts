@@ -20,7 +20,7 @@ const nuxt = spawn(['nuxt', 'dev', '--host', '127.0.0.1', '--port', String(port)
   COLWERK_PORT: String(port),
   COLWERK_MCP_TOKEN: (await mcpToken({ create: true }))!,
 })
-// The shell opens COLWERK_URL instead of starting the sidecar (debug builds only, see src-tauri/src/main.rs).
+// The shell opens COLWERK_URL instead of starting the sidecar (debug builds only, see src-tauri/src/server.rs).
 const desktop = process.argv.includes('--desktop')
   ? spawn(['tauri', 'dev', '--no-watch'], { COLWERK_URL: url })
   : undefined
