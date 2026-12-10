@@ -1199,7 +1199,7 @@
       },
       "details": {
         "title": "Verbindungsdaten",
-        "body": "Serverdatenbanken brauchen Host, Port, Datenbank, Benutzer und Passwort, DuckDB und SQLite nur eine Datei. Mit Name und Ordner ordnest du die Verbindung in der Liste ein. Passwörter kann Colwerk auch aus einem Passwortmanager lesen."
+        "body": "Serverdatenbanken brauchen Host, Port, Datenbank, Benutzer und Passwort, DuckDB und SQLite nur eine Datei. Mit Name und Ordner ordnest du die Verbindung in der Liste ein. Passwörter kann Colwerk auch aus einem Passwort-Manager lesen."
       },
       "options": {
         "title": "Weitere Optionen",
