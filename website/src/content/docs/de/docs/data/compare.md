@@ -19,7 +19,7 @@ Verfügbar für PostgreSQL 12+, MySQL/MariaDB und SQL Server.
 Check- und Fremdschlüssel-Constraints, Indizes und Views.
 
 **Nicht verglichen werden**: Sequenzen außer serial und identity, Routinen, Trigger, Typen und Enums, Kommentare,
-Berechtigungen, Partitionierung, Tabellenoptionen, materialisierte Views und die Reihenfolge der Spalten. Objekte, die
+Berechtigungen, Partitionierung, Tabellenoptionen, Materialized Views und die Reihenfolge der Spalten. Objekte, die
 Colwerk nicht vergleichen kann, etwa funktionale Indizes, werden als solche aufgeführt.
 
 Filtere das Ergebnis nach Unterschieden, Objekten nur in Quelle oder Ziel, unterschiedlichen oder identischen Objekten.

@@ -69,7 +69,7 @@ Anweisungen helfen, wenn du dich auch mit der Produktion verbindest.
 - Eine schreibgeschützte Verbindung setzt `default_transaction_read_only`, was eine Sitzung mit `SET` wieder abschalten
   kann. Für echten Schutz nimm einen Login, der nur Leserechte hat.
 - Der Schemavergleich braucht PostgreSQL 12 oder neuer und lässt Sequenzen außer serial und identity, Routinen,
-  Trigger, Typen, Kommentare, Berechtigungen und materialisierte Views aus.
+  Trigger, Typen, Kommentare, Berechtigungen und Materialized Views aus.
 - Ohne `pg_read_all_stats` zeigt der Sitzungsmonitor nur deine eigenen Sitzungen.
 - macOS-Builds gibt es nur für Apple Silicon; Linux nur als `.deb`-Pakete.
 

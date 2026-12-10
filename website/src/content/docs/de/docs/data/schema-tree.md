@@ -12,9 +12,9 @@ Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du 
 
 - **Schemas**, ohne Systemschemas (`pg_*`, `information_schema`, `mysql`, `sys`, `performance_schema`, ClickHouse
   `system`). MySQL zeigt die Tabellen der Datenbank direkt.
-- **Tabellen, Views und materialisierte Views** mit ihrer ungefähren Zeilenzahl aus der Statistik (kein `COUNT(*)`) und
+- **Tabellen, Views und Materialized Views** mit ihrer ungefähren Zeilenzahl aus der Statistik (kein `COUNT(*)`) und
   einem **PART**-Badge für partitionierte Tabellen. Der Tooltip zeigt Kommentar, Partitionierung und Clustering.
-  Materialisierte Views (PostgreSQL, Oracle, ClickHouse) haben ein eigenes Symbol und werden wie Views abgefragt.
+  Materialized Views (PostgreSQL, Oracle, ClickHouse) haben ein eigenes Symbol und werden wie Views abgefragt.
 - **Spalten** mit Typ und `not null`; Primärschlüsselspalten fett. Badges markieren den Primärschlüssel (**PK**),
   Fremdschlüssel (**FK →** Zieltabelle) und indizierte Spalten (**IDX**).
 - **Indizes** einer Tabelle mit ihren Spalten, Primär- und Unique-Indizes markiert.
@@ -47,7 +47,7 @@ Ein Doppelklick auf eine Tabelle schreibt ein `SELECT` aller ihrer Spalten und f
 Rechtsklick auf eine Tabelle oder View:
 
 - **Abfragen**, **In neuem Tab abfragen**, **Zeilen zählen**
-- **Spaltenstatistik** (Tabellen und materialisierte Views): siehe [Spaltenstatistik](/de/docs/data/statistics/)
+- **Spaltenstatistik** (Tabellen und Materialized Views): siehe [Spaltenstatistik](/de/docs/data/statistics/)
 - **SQL erzeugen**: Vorlagen für `SELECT`, `INSERT`, `UPDATE` und `DELETE` in einem neuen Tab, nicht ausgeführt. Views
   und schreibgeschützte Verbindungen bieten nur `SELECT`. `SELECT` hat `limit 100` (SQL Server `top 100`, Oracle
   `fetch first 100 rows only`); Parameter folgen dem Stil der Engine (`$1`, `?`, `@p1`, `:p1`, `{p1:String}`), und

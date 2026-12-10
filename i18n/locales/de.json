@@ -954,7 +954,7 @@
     "importNotFound": "Datei nicht gefunden: {path}",
     "importUnreadable": "Die Datei konnte nicht gelesen werden: {detail}",
     "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern.",
-    "statsTable": "Statistiken gibt es nur für Tabellen und materialisierte Views."
+    "statsTable": "Statistiken gibt es nur für Tabellen und Materialized Views."
   },
   "connectionImport": {
     "title": "Verbindungen importieren",

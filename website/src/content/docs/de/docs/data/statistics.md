@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-Rechtsklick auf eine Tabelle oder materialisierte View im Schemabaum, dann **Spaltenstatistik**. Je Spalte zeigt eine
+Rechtsklick auf eine Tabelle oder Materialized View im Schemabaum, dann **Spaltenstatistik**. Je Spalte zeigt eine
 Zeile:
 
 - den Anteil der `NULL`-Werte,
