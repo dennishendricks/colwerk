@@ -23,7 +23,7 @@ Dateien der Datei-Verbindung des aktuellen Tabs hinzu, sonst der ersten Datei-Ve
 **Dateien**. Gelesen werden die Dateien mit dem enthaltenen
 [DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber).
 
-Der Name der View ist der Dateiname ohne Endung, in Kleinbuchstaben, andere Zeichen werden durch `_` ersetzt (eine
+Der Name der View ist der Dateiname ohne Endung in Kleinbuchstaben, wobei andere Zeichen durch `_` ersetzt werden (eine
 führende Ziffer bekommt das Präfix `t_`, Duplikate bekommen `_2`, `_3` …).
 
 ## Die Datei-Verbindung
@@ -40,8 +40,8 @@ Um private Buckets oder geschützte URLs zu lesen, wähle eine **Anmeldung**:
 | Google-Cloud-Storage-HMAC-Schlüssel | HMAC-Schlüssel-ID und HMAC-Secret.                                             |
 | Zugriffstoken                       | Wird als Bearer-Token an `https://`-Quellen gesendet.                          |
 
-Der **Endpunkt** verweist auf S3-kompatiblen Speicher wie MinIO (`minio.example.com:9000`); leer bedeutet AWS. Eine
-Datei-Verbindung enthält einen Satz Zugangsdaten.
+Der **Endpunkt** verweist auf S3-kompatiblen Speicher wie MinIO (`minio.example.com:9000`); leer bedeutet AWS. Pro
+Datei-Verbindung gibt es einen Satz Zugangsdaten.
 
 :::note
 Tabellen, die du in einer Datei-Verbindung anlegst, liegen im Speicher und sind weg, wenn Colwerk beendet wird oder sich

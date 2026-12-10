@@ -38,8 +38,8 @@ dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Compu
 ## Einstellungen
 
 **Einstellungen** (Zahnrad in der Tableiste; in der Desktop-App **Colwerk → Einstellungen …**) enthält die Optionen, die
-überall gelten. Die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnet sie über den Namen direkt bei einem
-Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
+überall gelten. Über die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnest du sie mit dem Namen eines
+Abschnitts direkt dort. Jede Änderung wird sofort in `settings.json` gespeichert.
 
 | Abschnitt       | Inhalt                                                                                                                        |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
 | SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                  |
 | PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                      |
 | Abfrageverlauf  | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
-| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und die Schaltfläche zum Protokoll.                                        |
+| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und der Button zum Protokoll.                                              |
 
 Andere Einstellungen liegen dort, wo sie gelten:
 
@@ -65,7 +65,7 @@ Andere Einstellungen liegen dort, wo sie gelten:
 | `COLWERK_MCP_TOKEN`    | Dieses MCP-Token statt des gespeicherten verwenden.                                                |
 
 Colwerk gibt außerdem Variablen weiter, die andere Werkzeuge lesen: `SSH_AUTH_SOCK` für den SSH-Agent, `AZURE_*` für
-Anmeldungen über Entra und `OP_SERVICE_ACCOUNT_TOKEN`, `BW_SESSION` und `BWS_ACCESS_TOKEN` für Passwortmanager.
+Anmeldungen über Entra und `OP_SERVICE_ACCOUNT_TOKEN`, `BW_SESSION` und `BWS_ACCESS_TOKEN` für Passwort-Manager.
 
 ## Diagnose
 

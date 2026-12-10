@@ -14,7 +14,7 @@ Excel-Dateien, auf der Festplatte, in S3, in Google Cloud Storage oder im Web.
 
 - **Zieh** die Datei ins Colwerk-Fenster,
 - wähle **Ablage → Datendatei abfragen …** oder
-- doppelklicke sie unter macOS und Linux: Colwerk registriert sich für CSV-, TSV-, Parquet-, JSON- und Excel-Dateien
+- doppelklicke unter macOS und Linux auf die Datei: Colwerk registriert sich für CSV-, TSV-, Parquet-, JSON- und Excel-Dateien
   ([Installieren und aktualisieren](/de/docs/start/install/#nach-der-installation)).
 
 Die Datei öffnet sich in einem neuen Tab mit `select * from "<view>"`, das sofort ausgeführt wird. Die View heißt wie
@@ -31,12 +31,12 @@ für Google Cloud Storage oder ein Zugriffstoken; S3-kompatibler Speicher wie Mi
 
 Das [Ergebnisgrid](/de/docs/data/result-grid/) zeigt die Zeilen:
 
-- Spalten sortieren, anheften, ausblenden und filtern oder alle sichtbaren Spalten auf einmal durchsuchen, bei Bedarf
+- Spalten sortieren, fixieren, ausblenden und filtern oder alle sichtbaren Spalten auf einmal durchsuchen, bei Bedarf
   mit regulären Ausdrücken,
-- eine Zelle doppelklicken, um den vollständigen Wert zu sehen, verschachtelte Structs und Arrays als JSON formatiert,
+- auf eine Zelle doppelklicken, um den vollständigen Wert zu sehen, verschachtelte Structs und Arrays als JSON formatiert,
 - Zeilen als JSON, CSV, Markdown oder SQL-`INSERT` kopieren.
 
-Colwerk liest nur bis zum Zeilenlimit des Tabs (standardmäßig 200 Zeilen) und bricht den Rest ab
+Colwerk liest nur bis zum Zeilenlimit des Tabs (standardmäßig 200 Zeilen) und bricht danach ab
 ([Zeilenlimit und Timeout](/de/docs/editor/running-queries/#zeilenlimit-und-timeout)).
 
 ## Parquet mit SQL abfragen
@@ -87,7 +87,7 @@ Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Update
 ### Parquet-Viewer für Windows
 
 Unter Windows (x64) installiert sich Colwerk mit einem Setup-Programm und aktualisiert sich selbst. Es braucht die
-WebView2 Runtime, die in Windows 11 enthalten ist. Zieh Parquet- oder CSV-Dateien ins Fenster oder nutze
+WebView2-Runtime, die in Windows 11 enthalten ist. Zieh Parquet- oder CSV-Dateien ins Fenster oder nutze
 **Ablage → Datendatei abfragen …**; Windows bietet Colwerk für diese Dateitypen nicht an.
 
 ### Parquet-Viewer für Linux
@@ -118,7 +118,7 @@ Siehe [Bekannte Einschränkungen](/de/docs/reference/limitations/).
 ### Wie öffne ich eine Parquet-Datei?
 
 Zieh sie ins Colwerk-Fenster oder wähle **Ablage → Datendatei abfragen …**. Colwerk öffnet sie in einem neuen Tab und
-zeigt ihre Zeilen mit `select * from` auf die View der Datei.
+zeigt ihre Zeilen mit einem `select * from` auf die View der Datei.
 
 ### Kann ich eine Parquet-Datei in S3 öffnen, ohne sie herunterzuladen?
 

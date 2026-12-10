@@ -26,7 +26,7 @@ In Strings und Kommentaren gibt es keine Vorschläge.
 
 ## Prüfungen
 
-Colwerk unterstreicht wahrscheinliche Fehler kurz nachdem du aufhörst zu tippen:
+Colwerk unterstreicht wahrscheinliche Fehler, kurz nachdem du mit dem Tippen aufhörst:
 
 - **Unbekannte Namen**: „Unbekannte Tabelle …“, „… hat keine Spalte …“ (PostgreSQL, MySQL, SQL Server und SQLite)
   sowie mehrdeutige Spalten, die es in mehreren Tabellen der Abfrage gibt (alle Engines). Geprüft werden nur Schemas,
@@ -69,8 +69,8 @@ die Abfrage bezieht.
 
 Der [Schemabaum](/de/docs/data/schema-tree/) schreibt SQL für dich: Ein Doppelklick auf eine Tabelle fragt alle ihre
 Spalten ab, ein Rechtsklick bietet **SQL erzeugen** mit Vorlagen für `SELECT`, `INSERT`, `UPDATE` und `DELETE`. Die
-Vorlagen verwenden die Platzhalter der Engine (`$1`, `?`, `@p1`, `{p1:String}`), und `UPDATE` und `DELETE` filtern auf
-den Primärschlüssel.
+Vorlagen verwenden die Platzhalter der Engine (`$1`, `?`, `@p1`, `{p1:String}`), und `UPDATE` und `DELETE` filtern nach
+dem Primärschlüssel.
 
 ## Mehrere Cursor und Auswahl
 

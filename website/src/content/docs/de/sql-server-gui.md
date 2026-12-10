@@ -67,7 +67,7 @@ Downloads und Voraussetzungen findest du unter [Installieren und aktualisieren](
 
 ## Eine Alternative zu Azure Data Studio
 
-Microsoft hat Azure Data Studio am 28.02.2026 eingestellt; es bekommt keine Updates und Sicherheitskorrekturen mehr
+Microsoft hat Azure Data Studio am 28. Februar 2026 eingestellt; es bekommt keine Updates und Sicherheitskorrekturen mehr
 ([Microsoft Learn](https://learn.microsoft.com/en-us/sql/tools/whats-happening-azure-data-studio)). Als Nachfolger
 empfiehlt Microsoft Visual Studio Code mit der MSSQL-Erweiterung.
 
@@ -79,7 +79,7 @@ Anmeldedatenspeicher des Systems, daher fragt der Import danach ([Verbindungen i
 ## Für wen
 
 Für Entwickler und Analysten, die T-SQL für SQL Server oder Azure SQL schreiben und in derselben App auch mit PostgreSQL,
-MySQL, Oracle, SAP HANA, ClickHouse, DuckDB oder SQLite arbeiten, auf jedem der drei Systeme.
+MySQL, Oracle, SAP HANA, ClickHouse, DuckDB oder SQLite arbeiten, auf allen drei Betriebssystemen.
 
 ## Grenzen
 
@@ -99,8 +99,8 @@ nutzen oder Visual Studio Code mit der MSSQL-Erweiterung, die Microsoft empfiehl
 
 ### Kann ich SQL Server auf einem Mac betreiben?
 
-Nicht nativ. Du kannst SQL Server in einem Docker-Container betreiben oder dich mit einem Server im Netzwerk oder in
-Azure verbinden und Colwerk dann damit verbinden.
+Nicht nativ. Du kannst SQL Server in einem Docker-Container betreiben oder einen Server im Netzwerk oder in Azure nutzen
+und Colwerk damit verbinden.
 
 ### Funktioniert Colwerk mit Azure SQL und Microsoft Entra?
 

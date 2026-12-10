@@ -17,7 +17,7 @@ das SQL, bevor es ausgeführt wird.
 - Die Tabelle ist keine View und hat einen Primärschlüssel oder einen eindeutigen Schlüssel auf `NOT NULL`-Spalten, und
   das Ergebnis enthält alle Schlüsselspalten.
 
-Andernfalls zeigt die Exportleiste **Nur lesen**, der Grund steht im Tooltip.
+Andernfalls zeigt die Exportleiste **Nur lesen**; den Grund nennt der Tooltip.
 
 Spalten, die Ausdrücke sind oder vom Typ Binär, Geometrie, Array, verschachtelt, `hierarchyid`, `sql_variant` oder
 `rowversion`, lassen sich nicht bearbeiten.

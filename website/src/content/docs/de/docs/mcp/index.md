@@ -19,11 +19,11 @@ Die Beispiele unten verwenden den Platzhalter `<path-to-colwerk-server>`. Der ec
 davon, wo du Colwerk installiert hast. Colwerk zeigt die fertige Konfiguration mit dem richtigen Pfad zum Kopieren an:
 
 - **Desktop-App:** Menü **Colwerk → MCP einrichten …**
-- **Browser-Version:** die Schaltfläche mit den Funken am rechten Ende der Tableiste
+- **Browser-Version:** der Button mit den Funken am rechten Ende der Tableiste
 
-Beide öffnen den Abschnitt MCP der [Einstellungen](/de/docs/reference/data-directory/#einstellungen). Dort gibt es
-einen Eintrag für Claude Desktop, Claude Code und Codex. Ein Klick auf einen Codeblock markiert ihn ganz, dann kopierst
-du ihn.
+Beide öffnen den Abschnitt MCP der [Einstellungen](/de/docs/reference/data-directory/#einstellungen). Dort gibt es je
+einen Eintrag für Claude Desktop, Claude Code und Codex. Ein Klick auf einen Codeblock markiert ihn vollständig, dann
+kannst du ihn kopieren.
 :::
 
 Der Client startet `colwerk-server mcp`, eine kleine Brücke, die seine Anfragen an die laufende App weiterleitet. Sie
@@ -68,7 +68,7 @@ args = ["mcp"]
 
 ### Andere Clients
 
-Cursor, VS Code und andere Clients nehmen denselben Befehl als stdio-Server: den Pfad zu `colwerk-server` mit dem
+Cursor, VS Code und andere Clients binden denselben Befehl als stdio-Server ein: den Pfad zu `colwerk-server` mit dem
 Argument `mcp`.
 
 ## Was der Assistent kann
@@ -78,7 +78,7 @@ Routinen und Fremdschlüssel auflisten, das Schema nach Namen durchsuchen, Tabel
 und Routinen lesen, Beispielzeilen lesen, sich den Ausführungsplan einer Abfrage ansehen und ihn auf vollständige
 Tabellenscans prüfen, ein `SELECT` ausführen, zwei Schemas vergleichen und eine Abfrage in einem neuen Tab öffnen. Auf
 Servern mit mehreren Datenbanken (PostgreSQL, SQL Server, MySQL/MariaDB, ClickHouse, Unity Catalog, OneLake) kann er in
-jeder Datenbank arbeiten, auf die die Anmeldung Zugriff hat, nicht nur in der aus der Verbindung.
+jeder Datenbank arbeiten, auf die die Anmeldung Zugriff hat, nicht nur in der, die in der Verbindung eingetragen ist.
 
 Clients, die sie unterstützen, bekommen außerdem [Prompts und Ressourcen](/de/docs/mcp/tools/#prompts): fertige
 Aufgaben wie „Erkläre die Beziehungen eines Schemas“ und eine Schemaübersicht, die der Assistent auf einmal lesen kann.
@@ -156,7 +156,8 @@ Assistenten fragen sie genauso ab wie der Editor.
 :::caution
 Abfrageergebnisse können Text von anderen enthalten, der dem Assistenten Anweisungen zu geben versucht. Der reine
 Lesezugriff hindert den Assistenten nicht daran, mit seinen anderen Werkzeugen danach zu handeln, etwa mit Zugriff auf
-Dateien, Shell oder Web. Verbinde nur Daten, denen du vertraust, und prüfe, was der Assistent tut.
+Dateien, Shell oder Web. Gib dem Assistenten nur Zugriff auf Daten, denen du vertraust, und prüfe, was der Assistent
+tut.
 :::
 
 Jeder Werkzeugaufruf wird im [MCP-Protokoll](/de/docs/mcp/audit-log/) festgehalten.
@@ -164,7 +165,7 @@ Jeder Werkzeugaufruf wird im [MCP-Protokoll](/de/docs/mcp/audit-log/) festgehalt
 ## Das MCP-Token
 
 Die Brücke authentifiziert sich mit einem Token, das Colwerk beim ersten Start erzeugt und behält, damit die
-Client-Konfiguration auch nach Updates gültig bleibt. Es liegt im Schlüsselbund des Betriebssystems (ohne einen solchen
+Client-Konfiguration auch nach Updates gültig bleibt. Es liegt im Schlüsselbund des Betriebssystems (gibt es keinen,
 in der Datei `mcp-token` im [Datenverzeichnis](/de/docs/reference/data-directory/)). Die Umgebungsvariable
 `COLWERK_MCP_TOKEN` setzt ein eigenes Token.
 

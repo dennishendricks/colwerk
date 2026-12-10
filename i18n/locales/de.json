@@ -662,7 +662,7 @@
       "connection": "Die Verbindung ist schreibgeschützt.",
       "dialect": "Bearbeiten braucht Transaktionen, die diese Datenbank nicht bietet.",
       "query": "Bearbeitet werden kann nur das Ergebnis eines SELECT aus einer einzelnen Tabelle (ohne Joins, Gruppierung oder Mengenoperationen).",
-      "view": "Sichten können nicht bearbeitet werden.",
+      "view": "Views können nicht bearbeitet werden.",
       "noKey": "Die Tabelle hat keinen Primärschlüssel und keinen eindeutigen Schlüssel.",
       "keyMissing": "Das Ergebnis enthält nicht alle Schlüsselspalten ({columns})."
     },
@@ -954,7 +954,7 @@
     "importNotFound": "Datei nicht gefunden: {path}",
     "importUnreadable": "Die Datei konnte nicht gelesen werden: {detail}",
     "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern.",
-    "statsTable": "Statistiken gibt es nur für Tabellen und materialisierte Views."
+    "statsTable": "Statistiken gibt es nur für Tabellen und Materialized Views."
   },
   "connectionImport": {
     "title": "Verbindungen importieren",
@@ -1111,27 +1111,27 @@
       "description": "Die Bereiche des Fensters im Überblick",
       "welcome": {
         "title": "Willkommen bei Colwerk",
-        "body": "Diese Tour zeigt in unter einer Minute die Bereiche des Fensters. Du kannst sie jederzeit beenden und findest sie unter Hilfe → Tutorials wieder."
+        "body": "In weniger als einer Minute zeigt dir diese Tour die Bereiche des Fensters. Du kannst sie jederzeit beenden und später unter Hilfe → Tutorials erneut starten."
       },
       "connections": {
         "title": "Verbindungen",
-        "body": "Hier wählst du eine Verbindung oder legst eine neue an, darunter die Datenbank. ⌘B blendet die Seitenleiste ein und aus."
+        "body": "Hier wählst du eine Verbindung oder legst eine neue an; darunter wählst du die Datenbank. ⌘B blendet die Seitenleiste ein und aus."
       },
       "schema": {
         "title": "Schemabaum",
-        "body": "Schemas, Tabellen, Views und ihre Spalten. Ein Doppelklick fragt eine Tabelle ab; ⌘P findet jede Tabelle über ihren Namen."
+        "body": "Hier siehst du Schemas, Tabellen, Views und ihre Spalten. Ein Doppelklick auf eine Tabelle fragt sie ab, mit ⌘P findest du jede Tabelle über ihren Namen."
       },
       "tabs": {
         "title": "Tabs",
-        "body": "Jeder Tab hat seine eigene Datenbanksitzung. ⌘T öffnet einen neuen; die Buttons rechts öffnen Vergleich, Verlauf, Darstellung und die Tastenkürzel."
+        "body": "Jeder Tab hat seine eigene Datenbanksitzung. ⌘T öffnet einen neuen Tab. Über die Buttons rechts erreichst du Vergleich, Verlauf, Design und Tastenkürzel."
       },
       "toolbar": {
         "title": "Werkzeugleiste",
-        "body": "Die Verbindung des Tabs, die Buttons Ausführen, Formatieren und Abbrechen, rechts Zeilenlimit und Timeout."
+        "body": "Hier stehen die Verbindung des Tabs und die Buttons Ausführen, Formatieren und Abbrechen, rechts daneben Zeilenlimit und Timeout."
       },
       "editor": {
         "title": "Editor",
-        "body": "Hier schreibst du SQL, mit Vervollständigung für deine Tabellen und Spalten. ⌘Enter führt die Anweisung unter dem Cursor oder die Auswahl aus."
+        "body": "Hier schreibst du SQL; der Editor vervollständigt dabei deine Tabellen und Spalten. ⌘Enter führt die Anweisung unter dem Cursor oder die Auswahl aus."
       },
       "results": {
         "title": "Ergebnisse",
@@ -1147,19 +1147,19 @@
       "description": "Eine Abfrage auf der Demo-Datenbank schreiben und ausführen",
       "editor": {
         "title": "Eine Demo-Datenbank",
-        "body": "Dieser Tab nutzt „Colwerk Demo“, eine DuckDB-Datenbank im Arbeitsspeicher mit Beispielkunden, -produkten und -bestellungen. Du brauchst also keine eigenen Daten."
+        "body": "Dieser Tab nutzt „Colwerk Demo“, eine DuckDB-Datenbank im Arbeitsspeicher mit Beispieldaten zu Kunden, Produkten und Bestellungen. So kannst du alles ausprobieren, ohne eigene Daten zu brauchen."
       },
       "run": {
         "title": "Ausführen",
-        "body": "Ausführen startet die Anweisung unter dem Cursor oder die Auswahl; im Editor geht das auch mit ⌘Enter. Weiter führt die Abfrage für dich aus."
+        "body": "Ausführen startet die Anweisung unter dem Cursor oder die Auswahl; im Editor geht das auch mit ⌘Enter. Ein Klick auf Weiter führt die Abfrage für dich aus."
       },
       "results": {
         "title": "Das Ergebnis",
-        "body": "Über dem Grid stehen Zeilenzahl, Dauer und Zeitpunkt. Die Abfrage lief in der eigenen Sitzung dieses Tabs."
+        "body": "Über dem Grid stehen Zeilenzahl, Dauer und Zeitpunkt der Ausführung. Die Abfrage lief in der eigenen Sitzung dieses Tabs."
       },
       "limits": {
         "title": "Zeilenlimit und Timeout",
-        "body": "Neue Tabs holen höchstens 200 Zeilen und brechen nach 60 Sekunden ab, damit eine große Abfrage den Server nicht belastet. Beides lässt sich je Tab ändern."
+        "body": "Neue Tabs holen höchstens 200 Zeilen und brechen nach 60 Sekunden ab, damit eine große Abfrage den Server nicht belastet. Beides kannst du für jeden Tab einzeln ändern."
       },
       "history": {
         "title": "Verlauf",
@@ -1171,15 +1171,15 @@
       "description": "Ergebnisse sortieren, filtern und exportieren",
       "grid": {
         "title": "Das Ergebnisgrid",
-        "body": "Auf der In-Memory-Datenbank lief eine Demo-Abfrage. Ein Doppelklick auf eine Zelle zeigt ihren vollen Wert oder bearbeitet sie, wenn die Tabelle das erlaubt."
+        "body": "Auf der Demo-Datenbank im Arbeitsspeicher lief eine Beispielabfrage. Ein Doppelklick auf eine Zelle zeigt ihren vollständigen Wert oder öffnet sie zum Bearbeiten, wenn die Tabelle das erlaubt."
       },
       "columns": {
         "title": "Spalten sortieren und anordnen",
-        "body": "Ein Klick auf den Kopf sortiert, am Rand ziehen ändert die Breite. Ein Rechtsklick oder der Pfeil beim Überfahren öffnet das Spaltenmenü: Spalte fixieren, ausblenden oder filtern."
+        "body": "Ein Klick auf den Spaltenkopf sortiert, Ziehen am Rand ändert die Breite. Ein Rechtsklick oder der Pfeil, der beim Darüberfahren erscheint, öffnet das Spaltenmenü: Dort fixierst, filterst oder blendest du die Spalte aus."
       },
       "search": {
         "title": "Ergebnis durchsuchen",
-        "body": "⌘F im Grid oder die Lupe öffnet die Suche: mit Groß-/Kleinschreibung, ganzen Wörtern oder regulären Ausdrücken. Treffer werden hervorgehoben, Enter springt zum nächsten. Auf Wunsch zeigt das Grid nur Zeilen mit Treffern."
+        "body": "⌘F im Grid oder die Lupe öffnet die Suche, wahlweise mit Groß-/Kleinschreibung, nach ganzen Wörtern oder mit regulären Ausdrücken. Treffer werden hervorgehoben, Enter springt zum nächsten. Auf Wunsch zeigt das Grid nur die Zeilen mit Treffern."
       },
       "export": {
         "title": "Exportieren und kopieren",
@@ -1188,22 +1188,22 @@
     },
     "new-connection": {
       "title": "Eigene Datenbank verbinden",
-      "description": "Die eigene Datenbank verbinden",
+      "description": "Eine Verbindung zu deiner Datenbank anlegen",
       "list": {
         "title": "Deine Verbindungen",
-        "body": "Öffne die Verbindungsliste und klicke auf Neu, oder nutze Ablage → Neue Verbindung …. Auch die Demo-Verbindungen der Tutorials stehen hier; lösche sie, wenn du sie nicht mehr brauchst."
+        "body": "Öffne die Verbindungsliste und klicke auf Neu, oder wähle Ablage → Neue Verbindung … aus. Hier stehen auch die Demo-Verbindungen der Tutorials; lösche sie, sobald du sie nicht mehr brauchst."
       },
       "engine": {
         "title": "Datenbanksystem",
-        "body": "PostgreSQL, MySQL, SQL Server, ClickHouse, DuckDB, SQLite oder ein Lakehouse. Die Felder darunter passen sich an."
+        "body": "Wähle PostgreSQL, MySQL, SQL Server, ClickHouse, DuckDB, SQLite oder ein Lakehouse. Die Felder darunter passen sich deiner Wahl an."
       },
       "details": {
         "title": "Verbindungsdaten",
-        "body": "Server-Datenbanken brauchen Host, Port, Datenbank, Benutzer und Passwort, DuckDB und SQLite eine Datei. Name und Ordner sortieren die Verbindung in der Liste; Passwörter können auch aus einem Passwortmanager kommen."
+        "body": "Serverdatenbanken brauchen Host, Port, Datenbank, Benutzer und Passwort, DuckDB und SQLite nur eine Datei. Mit Name und Ordner ordnest du die Verbindung in der Liste ein. Passwörter kann Colwerk auch aus einem Passwort-Manager lesen."
       },
       "options": {
         "title": "Weitere Optionen",
-        "body": "SSH-Tunnel und TLS, eine Farbe für die Verbindung, Nur-Lese-Zugriff und Schutz vor unbeabsichtigtem Schreiben."
+        "body": "Hier findest du SSH-Tunnel und TLS, eine Farbe für die Verbindung, den Schreibschutz und Schutzfunktionen gegen versehentliches Schreiben."
       },
       "save": {
         "title": "Testen und speichern",
@@ -1211,7 +1211,7 @@
       },
       "import": {
         "title": "Oder importieren",
-        "body": "Du nutzt schon DBeaver, Beekeeper Studio, Azure Data Studio, eine .pgpass-Datei oder dbt? Ablage → Verbindungen importieren … übernimmt deine Verbindungen."
+        "body": "Du nutzt bereits DBeaver, Beekeeper Studio, Azure Data Studio, eine .pgpass-Datei oder dbt? Mit Ablage → Verbindungen importieren … übernimmst du deine vorhandenen Verbindungen."
       }
     },
     "schema-tree": {
@@ -1219,15 +1219,15 @@
       "description": "Tabellen finden und SQL daraus erzeugen",
       "tree": {
         "title": "Der Schemabaum",
-        "body": "Schemas, Tabellen und Views der oben gewählten Verbindung, hier der Demo-Datenbank."
+        "body": "Hier stehen die Schemas, Tabellen und Views der oben gewählten Verbindung, in diesem Fall der Demo-Datenbank."
       },
       "table": {
         "title": "Tabellen und Views",
-        "body": "Wo die Datenbank sie kennt, steht neben einer Tabelle ihre geschätzte Zeilenzahl, ohne COUNT(*). Ein Klick zeigt die Spalten."
+        "body": "Neben einer Tabelle steht ihre geschätzte Zeilenzahl, sofern die Datenbank sie kennt; ein COUNT(*) ist dafür nicht nötig. Ein Klick auf die Tabelle zeigt ihre Spalten."
       },
       "columns": {
         "title": "Spalten und Schlüssel",
-        "body": "Typen, NOT NULL und Badges für Primärschlüssel (PK), Fremdschlüssel (FK → Tabelle) und Indizes (IDX)."
+        "body": "Zu jeder Spalte siehst du Typ, NOT NULL und Badges für Primärschlüssel (PK), Fremdschlüssel (FK → Tabelle) und Indizes (IDX)."
       },
       "query": {
         "title": "Tabelle abfragen",
@@ -1235,35 +1235,35 @@
       },
       "menu": {
         "title": "Kontextmenü",
-        "body": "Ein Rechtsklick auf eine Tabelle bietet SQL erzeugen, DDL anzeigen, Zeilen zählen, das ER-Diagramm und mehr."
+        "body": "Mit einem Rechtsklick auf eine Tabelle erreichst du SQL erzeugen, DDL anzeigen, Zeilen zählen, das ER-Diagramm und mehr."
       },
       "quick-open": {
         "title": "Befehlspalette",
-        "body": "⌘P findet jede Tabelle und View über den Namen und fragt sie im aktuellen Tab ab. Außerdem führt sie Menübefehle aus und öffnet die Einstellungen."
+        "body": "⌘P öffnet die Befehlspalette. Sie findet jede Tabelle und View über ihren Namen und fragt sie im aktuellen Tab ab, führt Menübefehle aus und öffnet die Einstellungen."
       }
     },
     "guard-rails": {
-      "title": "Sicher auf Produktion arbeiten",
+      "title": "Sicher mit Produktivdatenbanken arbeiten",
       "description": "Wie Colwerk Produktivdatenbanken schützt",
       "color": {
-        "title": "Eine Produktionsverbindung",
+        "title": "Eine Produktivverbindung",
         "body": "„Colwerk Demo (Production)“ ist eine zweite Demo-Verbindung mit aktivierten Schutzfunktionen. Ihre Farbe markiert Werkzeugleiste, Tabs und Verbindungsliste, damit du immer siehst, wo du arbeitest."
       },
       "lint": {
         "title": "Warnungen beim Tippen",
-        "body": "Der Editor unterstreicht UPDATE und DELETE ohne WHERE, bevor du sie ausführst. Weiter versucht, dieses DELETE auszuführen."
+        "body": "Der Editor unterstreicht UPDATE und DELETE ohne WHERE, bevor du sie ausführst. Mit Weiter versucht die Tour, dieses DELETE auszuführen."
       },
       "unfiltered": {
-        "title": "Gestoppt ohne WHERE",
-        "body": "Eine Anweisung, die alle Zeilen ändern würde, hält hier an und läuft erst nach ausdrücklicher Bestätigung. Weiter bricht sie ab."
+        "title": "Ohne WHERE gestoppt",
+        "body": "Eine Anweisung, die alle Zeilen ändern würde, hält hier an und läuft erst nach ausdrücklicher Bestätigung. Mit Weiter wird sie abgebrochen."
       },
       "confirm": {
-        "title": "Schreiben bestätigen, Probelauf",
-        "body": "Auf dieser Verbindung fragt jede Anweisung, die schreiben kann, vorher nach. Der Probelauf führt sie in einer Transaktion aus, die zurückgerollt wird, und zeigt, wie viele Zeilen sie ändern würde."
+        "title": "Schreiben bestätigen, Probelauf nutzen",
+        "body": "Auf dieser Verbindung fragt Colwerk vor jeder Anweisung nach, die Daten ändern kann. Der Probelauf führt sie in einer Transaktion aus, rollt diese wieder zurück und zeigt, wie viele Zeilen sie geändert hätte."
       },
       "more": {
         "title": "Weitere Schutzfunktionen",
-        "body": "Nur-Lese-Verbindungen lehnen jedes Schreiben ab. Auf PostgreSQL, MySQL, SQL Server und ClickHouse warnt zusätzlich eine Planprüfung, bevor eine Abfrage eine große Tabelle komplett liest. Alles findest du unter Weitere Optionen einer Verbindung."
+        "body": "Schreibgeschützte Verbindungen lehnen jede schreibende Anweisung ab. Auf PostgreSQL, MySQL, SQL Server und ClickHouse warnt zusätzlich eine Planprüfung, bevor eine Abfrage eine große Tabelle vollständig liest. Du findest alles im Verbindungsdialog unter Weitere Optionen."
       }
     },
     "edit-rows": {
@@ -1271,23 +1271,23 @@
       "description": "Zeilen im Grid ändern, hinzufügen und löschen",
       "editable": {
         "title": "Ein bearbeitbares Ergebnis",
-        "body": "Diese Abfrage liest eine einzelne Tabelle mit Primärschlüssel, deshalb kann das Grid ihre Zeilen ändern. Geschrieben wird erst beim Speichern."
+        "body": "Diese Abfrage liest eine einzelne Tabelle mit Primärschlüssel, deshalb kannst du ihre Zeilen direkt im Grid ändern. In die Datenbank geschrieben wird erst beim Speichern."
       },
       "cell": {
         "title": "Werte ändern",
         "body": "Ein Doppelklick auf eine Zelle bearbeitet sie. Geänderte Zellen werden markiert."
       },
       "rows": {
-        "title": "Zeilen hinzufügen, klonen, löschen",
-        "body": "Zeile hinzufügen hängt eine leere Zeile an; das Menü einer Zeile klont oder löscht sie."
+        "title": "Zeilen hinzufügen, duplizieren, löschen",
+        "body": "Zeile hinzufügen hängt eine leere Zeile an; über das Menü einer Zeile duplizierst oder löschst du sie."
       },
       "review": {
         "title": "Prüfen und speichern",
-        "body": "Sobald es Änderungen gibt, zeigt Prüfen die INSERT-, UPDATE- und DELETE-Anweisungen und führt sie in einer Transaktion aus. Verwerfen nimmt alle Änderungen zurück."
+        "body": "Sobald es Änderungen gibt, zeigt dir Speichern … die INSERT-, UPDATE- und DELETE-Anweisungen zur Prüfung und führt sie dann in einer Transaktion aus. Verwerfen nimmt alle Änderungen zurück."
       },
       "read-only": {
-        "title": "Wenn ein Ergebnis nur lesbar ist",
-        "body": "Joins, Aggregate oder Tabellen ohne Primärschlüssel lassen sich nicht bearbeiten; ein Schloss in dieser Leiste nennt den Grund."
+        "title": "Wenn sich ein Ergebnis nicht bearbeiten lässt",
+        "body": "Ergebnisse mit Joins oder Aggregaten und Tabellen ohne Primärschlüssel lassen sich nicht bearbeiten; ein Schloss in dieser Leiste nennt den Grund."
       }
     },
     "transactions": {
@@ -1295,7 +1295,7 @@
       "description": "Eine Sitzung pro Tab und ihre Transaktionen",
       "session": {
         "title": "Eine Sitzung pro Tab",
-        "body": "Jeder Tab hat seine eigene Datenbanksitzung. Dieses Skript startet eine Transaktion und ändert eine Zeile; Weiter führt es aus."
+        "body": "Jeder Tab hat seine eigene Datenbanksitzung. Dieses Skript startet eine Transaktion und ändert eine Zeile; mit Weiter führst du es aus."
       },
       "open": {
         "title": "Transaktion offen",
@@ -1303,7 +1303,7 @@
       },
       "tab": {
         "title": "Markierter Tab",
-        "body": "Auch der Tab zeigt eine Warnung, damit eine offene Transaktion beim Wechseln nicht vergessen wird."
+        "body": "Auch der Tab trägt einen Hinweis, damit du eine offene Transaktion beim Wechseln nicht vergisst."
       },
       "end": {
         "title": "Commit oder Rollback",
@@ -1311,47 +1311,47 @@
       },
       "closing": {
         "title": "Nichts bleibt offen",
-        "body": "Die Tour hat zurückgerollt, was noch offen war. Auch Tab schließen oder Verbindung wechseln fragt erst nach und rollt dann zurück."
+        "body": "Die Tour hat die offene Transaktion zurückgerollt. Auch wenn du einen Tab schließt oder seine Verbindung wechselst, fragt Colwerk erst nach und rollt dann zurück."
       }
     },
     "editor-power": {
       "title": "Schneller SQL schreiben",
-      "description": "Vervollständigung, Join-Vorschläge, Lint und Formatierung",
+      "description": "Vervollständigung, Join-Vorschläge, Prüfungen und Formatierung",
       "complete": {
         "title": "Vervollständigung",
-        "body": "Tippe oder drücke ⌃Leertaste: Der Editor schlägt Tabellen, Spalten und Funktionen vor. Nach join bietet er die verknüpfte Tabelle samt ON-Bedingung aus dem Fremdschlüssel an."
+        "body": "Beim Tippen oder mit ⌃Leertaste schlägt der Editor Tabellen, Spalten und Funktionen vor. Nach JOIN bietet er die verknüpfte Tabelle samt ON-Bedingung aus dem Fremdschlüssel an."
       },
       "lint": {
         "title": "Fehler beim Tippen",
-        "body": "id gibt es in beiden Tabellen, deshalb unterstreicht der Editor sie als mehrdeutig. Auf den meisten Datenbanken markiert er auch unbekannte Tabellen und Spalten."
+        "body": "Die Spalte id gibt es in beiden Tabellen, deshalb unterstreicht der Editor sie als mehrdeutig. Bei den meisten Datenbanken markiert er auch unbekannte Tabellen und Spalten."
       },
       "format": {
         "title": "Formatieren",
-        "body": "Formatieren (⇧⌘F) hat die Abfrage umgebrochen. Groß- und Kleinschreibung, Einrückung und mehr stellst du in den Einstellungen ein."
+        "body": "Formatieren (⇧⌘F) hat die Abfrage übersichtlich umgebrochen. Schreibweise der Schlüsselwörter, Einrückung und mehr stellst du in den Einstellungen ein."
       },
       "keys": {
         "title": "Bearbeiten",
-        "body": "⌘F sucht und ersetzt, ⌥⌘↑/↓ setzt weitere Cursor, ⌥-Ziehen markiert einen Block. Mit ? siehst du alle Tastenkürzel."
+        "body": "⌘F sucht und ersetzt, ⌥⌘↑/↓ setzt weitere Cursor, Ziehen mit gedrückter ⌥-Taste markiert einen Block. Mit ? siehst du alle Tastenkürzel."
       }
     },
     "results-advanced": {
-      "title": "Skripte, Ergebnisse und Pins",
-      "description": "Skripte mit mehreren Ergebnissen, anheften und vergleichen",
+      "title": "Skripte und angeheftete Ergebnisse",
+      "description": "Skripte mit mehreren Ergebnissen, Ergebnisse anheften und vergleichen",
       "script": {
         "title": "Ein Skript",
-        "body": "Dieses Skript hat zwei Anweisungen. Ausführen startet die unter dem Cursor oder die Auswahl; Weiter führt beide aus."
+        "body": "Dieses Skript besteht aus zwei Anweisungen. Ausführen startet die Anweisung unter dem Cursor oder die Auswahl; mit Weiter laufen beide."
       },
       "switch": {
         "title": "Mehrere Ergebnisse",
-        "body": "Jede Anweisung mit Ergebnis bekommt hier einen Button, um zwischen ihnen zu wechseln."
+        "body": "Jede Anweisung, die ein Ergebnis liefert, bekommt hier einen Button. Damit wechselst du zwischen den Ergebnissen."
       },
       "pin": {
         "title": "Anheften und vergleichen",
-        "body": "Ergebnis anheften behält das gezeigte Ergebnis, während du die Abfrage änderst und erneut ausführst. Vergleichen zeigt dann beide nebeneinander, mit gemeinsamem Filter."
+        "body": "Ergebnis anheften hält das angezeigte Ergebnis fest, während du die Abfrage änderst und erneut ausführst. Vergleichen stellt dann beide nebeneinander, mit einem gemeinsamen Filter."
       },
       "detail": {
         "title": "Volle Werte",
-        "body": "Ein Doppelklick auf eine Zelle eines nur lesbaren Ergebnisses zeigt ihren vollen Wert, etwa langen Text oder JSON, zum Kopieren."
+        "body": "In einem nicht bearbeitbaren Ergebnis zeigt ein Doppelklick auf eine Zelle ihren vollständigen Wert, etwa langen Text oder JSON, den du dann kopieren kannst."
       }
     },
     "query-files": {
@@ -1359,19 +1359,19 @@
       "description": "CSV-, Parquet-, JSON- und Excel-Dateien mit SQL abfragen",
       "drop": {
         "title": "Dateien ohne Datenbank",
-        "body": "Zieh CSV-, TSV-, Parquet-, JSON- oder Excel-Dateien aufs Fenster: Colwerk fragt sie mit DuckDB ab, eine eigene Datenbank brauchst du nicht."
+        "body": "Zieh CSV-, TSV-, Parquet-, JSON- oder Excel-Dateien ins Fenster: Colwerk fragt sie mit DuckDB ab, eine eigene Datenbank brauchst du nicht."
       },
       "buttons": {
         "title": "Datendatei abfragen",
-        "body": "Ein leerer Tab bietet Datendatei abfragen … und URL abfragen …; beides gibt es auch im Menü Datei."
+        "body": "Ein leerer Tab bietet Datendatei abfragen … und URL abfragen … an; beides findest du auch im Menü Ablage."
       },
       "url": {
         "title": "Entfernte Dateien",
-        "body": "Dateien auf https, S3 oder Google Cloud Storage fragst du über ihre URL ab, z. B. s3://bucket/data.parquet."
+        "body": "Dateien auf einem Webserver (https), S3 oder Google Cloud Storage fragst du über ihre URL ab, z. B. s3://bucket/data.parquet."
       },
       "connection": {
-        "title": "Die Verbindung „Files“",
-        "body": "Jede Datei wird zu einer View der Verbindung „Files“ und öffnet sich in einem neuen Tab. Tabellen, die du dort anlegst, leben nur im Arbeitsspeicher."
+        "title": "Die Verbindung „Dateien“",
+        "body": "Jede Datei wird zu einer View der Verbindung „Dateien“ und öffnet sich in einem neuen Tab. Tabellen, die du dort anlegst, liegen nur im Arbeitsspeicher."
       }
     },
     "variables": {
@@ -1379,15 +1379,15 @@
       "description": "Wiederverwendbare Abfragen mit Variablen",
       "syntax": {
         "title": "Variablen",
-        "body": "{'${city}'} ist eine Variable: Colwerk fragt bei jeder Ausführung nach ihrem Wert. Weiter führt die Abfrage aus."
+        "body": "{'${city}'} ist eine Variable: Colwerk fragt bei jeder Ausführung nach ihrem Wert. Mit Weiter führst du die Abfrage aus."
       },
       "prompt": {
         "title": "Werte eingeben",
-        "body": "Gib eine Stadt wie Berlin ein und klicke auf Ausführen. Der Tab merkt sich die Werte und füllt sie beim nächsten Mal vor."
+        "body": "Gib eine Stadt wie Berlin ein und klicke auf Ausführen. Der Tab merkt sich die Werte und trägt sie beim nächsten Mal schon ein."
       },
       "quotes": {
         "title": "Anführungszeichen",
-        "body": "Werte werden so eingesetzt, wie du sie eingibst. Setze Anführungszeichen um Text deshalb selbst, wie in '{'${city}'}'."
+        "body": "Colwerk setzt Werte genau so ein, wie du sie eingibst. Text musst du deshalb selbst in Anführungszeichen setzen, etwa '{'${city}'}'."
       }
     },
     "tabs-files": {
@@ -1395,22 +1395,22 @@
       "description": "Tabs, Abfragedateien und Fenster",
       "rename": {
         "title": "Umbenennen",
-        "body": "Doppelklick auf den Titel eines Tabs, oder F2 auf dem Tab, benennt ihn um."
+        "body": "Ein Doppelklick auf den Titel eines Tabs oder F2 auf dem Tab benennt ihn um."
       },
       "duplicate": {
         "title": "Duplizieren",
-        "body": "⇧⌘D dupliziert den Tab mit Abfrage, Zeilenlimit und Timeout."
+        "body": "⇧⌘D dupliziert den Tab samt Abfrage, Zeilenlimit und Timeout."
       },
       "menu": {
         "title": "Tab-Menü",
-        "body": "In der Desktop-App schließt ein Rechtsklick auf einen Tab die anderen oder verschiebt ihn in ein eigenes Fenster."
+        "body": "In der Desktop-App öffnet ein Rechtsklick auf einen Tab ein Menü: Dort schließt du die anderen Tabs oder verschiebst den Tab in ein eigenes Fenster."
       },
       "files": {
         "title": "Abfragedateien",
         "body": "⌘S speichert die Abfrage eines Tabs als .sql-Datei, ⌘O öffnet eine."
       },
       "restore": {
-        "title": "Immer da",
+        "title": "Nichts geht verloren",
         "body": "Colwerk behält deine Tabs samt Abfragen und stellt sie beim nächsten Start wieder her."
       }
     },
@@ -1419,19 +1419,19 @@
       "description": "Einen KI-Assistenten über MCP anbinden",
       "intro": {
         "title": "KI-Assistenten und MCP",
-        "body": "Über MCP lesen Assistenten wie Claude die Struktur deiner Verbindungen und führen nur lesende Abfragen darauf aus. Colwerk muss dafür laufen."
+        "body": "Über MCP lesen Assistenten wie Claude die Struktur deiner Verbindungen und führen lesende Abfragen darauf aus. Dafür muss Colwerk laufen."
       },
       "config": {
         "title": "Einrichtung",
         "body": "Kopiere die Konfiguration für deinen Client: Claude Desktop, Claude Code oder Codex. Andere MCP-Clients nutzen denselben Befehl."
       },
       "audit": {
-        "title": "Audit-Log",
-        "body": "Jeder Aufruf eines Assistenten wird protokolliert, ohne Ergebnisdaten. Eine protokollierte Abfrage öffnet sich in einem neuen Tab."
+        "title": "MCP-Protokoll",
+        "body": "Jeder Aufruf eines Assistenten wird protokolliert, ohne die Ergebnisdaten. Eine protokollierte Abfrage kannst du von dort in einem neuen Tab öffnen."
       },
       "login": {
         "title": "Eine eigene Anmeldung",
-        "body": "Unter Weitere Optionen einer Verbindung kannst du KI-Assistenten eine eigene Anmeldung geben, z. B. eine Datenbankrolle, die nur lesen darf."
+        "body": "Im Verbindungsdialog unter Weitere Optionen kannst du KI-Assistenten eine eigene Anmeldung geben, z. B. eine Datenbankrolle, die nur lesen darf."
       }
     },
     "execution-plans": {
@@ -1439,11 +1439,11 @@
       "description": "Sehen, wie die Datenbank eine Abfrage ausführt",
       "explain": {
         "title": "Plan anzeigen",
-        "body": "⌘E oder Plan im Menü neben Ausführen zeigt, wie die Datenbank die Anweisung unter dem Cursor ausführt. Analyze führt sie zusätzlich aus und misst jeden Schritt."
+        "body": "⌘E oder Plan im Menü neben Ausführen zeigt dir, wie die Datenbank die Anweisung unter dem Cursor ausführt. Analyze führt sie zusätzlich aus und misst jeden Schritt."
       },
       "plan": {
         "title": "Der Plan",
-        "body": "Der Plan ersetzt das Ergebnis: Scans, Joins und Aggregationen mit ihren geschätzten Zeilen."
+        "body": "Der Plan erscheint anstelle des Ergebnisses: Scans, Joins und Aggregationen mit ihrer geschätzten Zeilenzahl."
       },
       "copy": {
         "title": "Kopieren",
@@ -1451,7 +1451,7 @@
       },
       "graphical": {
         "title": "SQL Server",
-        "body": "Pläne von SQL Server erscheinen als grafischer Baum mit Kosten und fehlenden Indizes; gespeicherte .sqlplan-Dateien öffnen sich dort auch."
+        "body": "Pläne von SQL Server zeigt Colwerk als grafischen Baum mit Kosten und fehlenden Indizes. Auch gespeicherte .sqlplan-Dateien lassen sich so öffnen."
       }
     },
     "import-data": {
@@ -1463,27 +1463,27 @@
       },
       "source": {
         "title": "Quelle",
-        "body": "Dateien, Tabellen oder eine Abfrage beliebiger Verbindungen. Hier ist die Quelle eine Abfrage auf den Demo-Tabellen; Weiter lädt eine Vorschau."
+        "body": "Als Quelle dienen Dateien, Tabellen oder eine Abfrage auf einer beliebigen Verbindung. Hier ist es eine Abfrage auf den Demo-Tabellen; mit Weiter lädst du eine Vorschau."
       },
       "steps": {
         "title": "Ziel und Laden",
-        "body": "Wähle eine neue oder bestehende Tabelle, prüfe Spaltentypen und CREATE TABLE, dann wie geladen wird. Probier es aus: Die Tabelle landet in der Demo-Datenbank."
+        "body": "Wähle eine neue oder bestehende Tabelle, prüfe Spaltentypen und CREATE TABLE und lege dann fest, wie geladen wird. Probier es ruhig aus: Die Tabelle landet in der Demo-Datenbank."
       }
     },
     "er-diagram": {
-      "title": "Beziehungen sehen",
+      "title": "Beziehungen im ER-Diagramm",
       "description": "Tabellen und ihre Beziehungen als Diagramm",
       "open": {
         "title": "Aus dem Schemabaum",
-        "body": "Rechtsklick auf ein Schema oder eine Tabelle, dann ER-Diagramm."
+        "body": "Klicke mit der rechten Maustaste auf ein Schema oder eine Tabelle und wähle ER-Diagramm."
       },
       "diagram": {
         "title": "Das Diagramm",
-        "body": "Tabellen mit ihren Spalten, verbunden über Fremdschlüssel. Ein Doppelklick auf eine Tabelle zeigt nur sie und ihre Nachbarn."
+        "body": "Das Diagramm zeigt die Tabellen mit ihren Spalten, verbunden über ihre Fremdschlüssel. Ein Doppelklick auf eine Tabelle blendet alles außer ihr und ihren Nachbarn aus."
       },
       "toolbar": {
         "title": "Ansichten und Export",
-        "body": "Nur Schlüssel blendet die übrigen Spalten aus, die Buttons zoomen und passen ein. Mermaid und DBML zeigen das Modell als Text zum Kopieren oder Speichern."
+        "body": "Nur Schlüssel blendet alle anderen Spalten aus; mit den Buttons zoomst du oder passt das Diagramm ins Fenster ein. Mermaid und DBML zeigen das Modell als Text zum Kopieren oder Speichern."
       }
     },
     "data-compare": {
@@ -1491,7 +1491,7 @@
       "description": "Schemas und Daten zweier Verbindungen vergleichen",
       "open": {
         "title": "Vergleichen",
-        "body": "Dieser Button vergleicht zwei Verbindungen oder zwei Tabellen."
+        "body": "Über diesen Button vergleichst du zwei Verbindungen oder zwei Tabellen."
       },
       "kind": {
         "title": "Schema oder Daten",
@@ -1499,15 +1499,15 @@
       },
       "sync": {
         "title": "Von Unterschieden zum Skript",
-        "body": "Wähle Quelle und Ziel. Das Ergebnis listet die Unterschiede, und das Skript zum Angleichen öffnet sich in einem neuen Tab, damit du es prüfst und ausführst."
+        "body": "Wähle Quelle und Ziel. Das Ergebnis listet die Unterschiede auf; das Skript zum Angleichen öffnet sich in einem neuen Tab, wo du es prüfen und ausführen kannst."
       }
     },
     "table-stats": {
       "title": "Spaltenstatistik einer Tabelle",
-      "description": "Überblick über eine Tabelle, ohne sie zu lesen",
+      "description": "Eine Tabelle überblicken, ohne sie ganz zu lesen",
       "menu": {
         "title": "Spaltenstatistik",
-        "body": "Rechtsklick auf eine Tabelle, dann Spaltenstatistik: NULL-Anteil, verschiedene Werte, Minimum, Maximum und die häufigsten Werte jeder Spalte."
+        "body": "Klicke mit der rechten Maustaste auf eine Tabelle und wähle Spaltenstatistik. Sie zeigt für jede Spalte NULL-Anteil, Anzahl verschiedener Werte, Minimum, Maximum und die häufigsten Werte."
       },
       "overview": {
         "title": "Alle Spalten auf einen Blick",
@@ -1515,23 +1515,23 @@
       },
       "source": {
         "title": "Woher die Werte kommen",
-        "body": "Katalog: Schätzwerte für die ganze Tabelle, eventuell veraltet. Stichprobe: nur die gelesenen Zeilen. Die Demo-Datenbank führt keine Statistik, deshalb stammt hier alles aus einer Stichprobe."
+        "body": "Katalog: Schätzwerte für die ganze Tabelle, möglicherweise veraltet. Stichprobe: nur die gelesenen Zeilen. Die Demo-Datenbank führt keine Statistik, deshalb stammt hier alles aus einer Stichprobe."
       }
     },
     "column-profile": {
-      "title": "Eine Ergebnisspalte profilieren",
+      "title": "Profil einer Ergebnisspalte",
       "description": "Verteilung einer Spalte im Ergebnis und in ihrer Tabelle",
       "header": {
         "title": "Spaltenmenü",
-        "body": "Rechtsklick auf einen Spaltenkopf oder sein Pfeil: Im Menü steht Profil: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
+        "body": "Klicke mit der rechten Maustaste auf einen Spaltenkopf oder auf seinen Pfeil. Im Menü findest du Profil …: verschiedene Werte, NULL-Anteil, Wertebereich und Verteilung der Spalte."
       },
       "profile": {
         "title": "Profil der geladenen Zeilen",
-        "body": "Der obere Teil bezieht sich auf die Zeilen, die das Ergebnis geladen hat, hier die Stadt jedes Kunden."
+        "body": "Der obere Teil beschreibt die geladenen Zeilen des Ergebnisses, hier die Stadt jedes Kunden."
       },
       "table": {
         "title": "Statistik in der Tabelle",
-        "body": "Liest die Abfrage eine einzige Tabelle, ergänzt das Profil die Statistik der Spalte in dieser Tabelle, aus dem Katalog oder einer kleinen Stichprobe."
+        "body": "Liest die Abfrage nur eine Tabelle, ergänzt das Profil die Statistik der Spalte in dieser Tabelle, aus dem Katalog oder einer kleinen Stichprobe."
       }
     }
   }

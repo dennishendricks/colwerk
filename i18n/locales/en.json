@@ -1283,7 +1283,7 @@
       },
       "review": {
         "title": "Review and save",
-        "body": "Once there are changes, Review shows the INSERT, UPDATE and DELETE statements and runs them in one transaction. Discard drops all changes."
+        "body": "Once there are changes, Save … shows the INSERT, UPDATE and DELETE statements for review and runs them in one transaction. Discard drops all changes."
       },
       "read-only": {
         "title": "When a result is read-only",

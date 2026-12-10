@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-Rechtsklick auf eine Tabelle oder materialisierte View im Schemabaum, dann **Spaltenstatistik**. Je Spalte zeigt eine
+Rechtsklick auf eine Tabelle oder Materialized View im Schemabaum, dann **Spaltenstatistik**. Je Spalte zeigt eine
 Zeile:
 
 - den Anteil der `NULL`-Werte,
@@ -41,14 +41,14 @@ Die Spalte **Quelle** unterscheidet sie:
 
 Hat der Katalog gar keine Statistik zu der Tabelle, zeigt der Dialog die Anweisung, die sie erheben würde, etwa
 `analyze "public"."orders"`. Colwerk führt sie nicht aus: Das Erheben liest die ganze Tabelle und kann Ausführungspläne
-ändern, darüber entscheidet, wer die Datenbank betreibt.
+ändern; darüber entscheidet, wer die Datenbank betreibt.
 
-Views haben keine Statistik und fehlen deshalb, denn eine Stichprobe einer View kann bedeuten, sie ganz zu berechnen.
+Views fehlen: Sie haben keine Statistik, und eine Stichprobe einer View kann bedeuten, sie ganz zu berechnen.
 
 ## Im Spaltenprofil
 
 Liest eine Abfrage eine einzige Tabelle, ergänzt das [Spaltenprofil](/de/docs/data/result-grid/#spaltenprofil) des
-Ergebnisrasters die Statistik der Spalte in dieser Tabelle, mit denselben Quellen.
+Ergebnisgrids die Statistik der Spalte in dieser Tabelle, mit denselben Quellen.
 
 ## Für KI-Assistenten
 

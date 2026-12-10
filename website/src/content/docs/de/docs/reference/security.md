@@ -23,7 +23,7 @@ Colwerk besteht aus einem Fenster und einem lokalen Server, der mit den Datenban
 - lauscht nur auf `127.0.0.1`, auf einem zufälligen Port;
 - verlangt bei jeder API-Anfrage ein zufälliges Token, das bei jedem Start neu erzeugt wird; das Token steht weder in
   den Argumenten eines Prozesses noch in der Umgebung der Programme, die Colwerk startet;
-- lehnt Anfragen mit fremdem `Host`- oder `Origin`-Header ab, gegen DNS-Rebinding und Anfragen von Websites;
+- lehnt Anfragen mit fremdem `Host`- oder `Origin`-Header ab, zum Schutz vor DNS-Rebinding und Anfragen von Websites;
 - liefert seine Seite mit einer strengen Content Security Policy aus.
 
 Der [MCP-Server](/de/docs/mcp/) nutzt ein eigenes Token, das nur die MCP-Brücke auf deinem Computer liest. Die Brücke
@@ -43,7 +43,7 @@ PowerShell). Der Schlüsselbund fragt deshalb nicht nach, bevor er den Schlüsse
 deinem Benutzer laufen, können ihn auf demselben Weg lesen. Ein nativer Zugriff über die Desktop-App mit Zugriffsliste
 ist geplant.
 
-Mit einem [Passwortmanager](/de/docs/connections/passwords/) speichert Colwerk nur einen Verweis und hält das Geheimnis
+Mit einem [Passwort-Manager](/de/docs/connections/passwords/) speichert Colwerk nur einen Verweis und hält das Geheimnis
 im Arbeitsspeicher.
 
 KI-Assistenten sehen nie Zugangsdaten.

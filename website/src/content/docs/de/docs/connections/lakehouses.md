@@ -6,9 +6,9 @@ sidebar:
 ---
 
 Colwerk liest Lakehouses über DuckDB. Jede Lakehouse-Verbindung ist eine In-Memory-DuckDB-Datenbank mit den
-Erweiterungen ihres Formats; Abfragen schreibst du im SQL von DuckDB. Vor der ersten Verbindung einer Art zeigt der
-Dialog **Datenbanktreiber laden** statt **Testen** und **Speichern**: Das lädt die Erweiterungen herunter, die das Format
-für den enthaltenen [DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber) braucht.
+Erweiterungen ihres Formats; Abfragen schreibst du im SQL von DuckDB. Vor der ersten Verbindung eines Typs zeigt der
+Dialog **Datenbanktreiber laden** statt **Testen** und **Speichern**: Der Button lädt die Erweiterungen herunter, die
+das Format für den enthaltenen [DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber) braucht.
 
 Lakehouse-Verbindungen haben keinen TLS-Schalter: Die URL entscheidet (`https://`). Ob schreibende Anweisungen möglich
 sind, hängt davon ab, was Format und Katalog erlauben; markiere die Verbindung als schreibgeschützt, damit Colwerk sie
@@ -33,11 +33,11 @@ Tabelle. Jede Tabelle wird zu einer View im Schema `main`.
 
 ## Databricks Unity Catalog
 
-| Feld          | Hinweise                                                                     |
-| ------------- | ---------------------------------------------------------------------------- |
-| Workspace-URL | z. B. `https://adb-1234567890123456.7.azuredatabricks.net`.                  |
-| Katalog       | Der Standardkatalog; die anderen lassen sich in der Datenbankauswahl wählen. |
-| Zugriffstoken | z. B. ein Personal Access Token von Databricks.                              |
+| Feld          | Hinweise                                                         |
+| ------------- | ---------------------------------------------------------------- |
+| Workspace-URL | z. B. `https://adb-1234567890123456.7.azuredatabricks.net`.      |
+| Katalog       | Der Standardkatalog; die anderen stehen in der Datenbankauswahl. |
+| Zugriffstoken | z. B. ein Personal Access Token von Databricks.                  |
 
 Unter Weitere Optionen: die **AWS-Region** des S3-Speichers (unter Azure und Google Cloud nicht nötig).
 
@@ -46,7 +46,7 @@ Unter Weitere Optionen: die **AWS-Region** des S3-Speichers (unter Azure und Goo
 | Feld      | Hinweise                                                                                                 |
 | --------- | -------------------------------------------------------------------------------------------------------- |
 | Workspace | Name oder ID des Fabric-Workspace.                                                                       |
-| Lakehouse | Das Standard-Lakehouse; die anderen lassen sich in der Datenbankauswahl wählen.                          |
+| Lakehouse | Das Standard-Lakehouse; die anderen stehen in der Datenbankauswahl.                                      |
 | Anmeldung | Eine der Microsoft-Entra-Anmeldungen (siehe [Anmeldungen](/de/docs/connections/databases/#anmeldungen)). |
 
 Die Delta-Tabellen unter `Tables/` werden zu Views. Bei Lakehouses mit Schemas erscheinen `Tables/<schema>/<table>` als

@@ -41,7 +41,7 @@ eigenen Sitzungen. Ohne `pg_read_all_stats`, `PROCESS` oder `VIEW SERVER STATE` 
 
 ## Vergleich
 
-- Der Schemavergleich deckt PostgreSQL 12+, MySQL/MariaDB und SQL Server ab, und nicht jede Art von Objekt (siehe
+- Der Schemavergleich deckt PostgreSQL 12+, MySQL/MariaDB und SQL Server ab, aber nicht jede Objektart (siehe
   [Schemavergleich](/de/docs/data/compare/#schemavergleich)).
 - Der Datenvergleich deckt PostgreSQL, MySQL/MariaDB, SQL Server, SQLite und DuckDB ab und lehnt Array-, Geo- und
   verschachtelte Spalten ab.

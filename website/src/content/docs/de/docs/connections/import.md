@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Öffne **Importieren** in der Verbindungsliste, **Ablage → Verbindungen importieren …** oder **Verbindungen importieren**
-auf dem leeren Startbildschirm. Colwerk liest die Dateien der anderen Tools nur; dort ändert es nichts.
+auf dem leeren Startbildschirm. Colwerk liest die Dateien der anderen Tools nur und ändert nichts daran.
 
 Jede Quelle zeigt die Datei, die an ihrem Standardort gefunden wurde. **Verbindungen anzeigen** liest sie,
 **Datei wählen …** liest eine andere Datei.
@@ -26,14 +26,14 @@ DBeaver `~/.local/share`) unter Linux.
 ## Was importiert wird
 
 - **DBeaver**: PostgreSQL-, MySQL-, SQL-Server-, ClickHouse-, SQLite- und DuckDB-Verbindungen mit Ordner, Host, Port,
-  Datenbank, Benutzer und Passwort (entschlüsselt mit dem eingebauten Schlüssel von DBeaver). Windows- und
-  Azure-Anmeldungen, SSH-Tunnel (ohne Jump-Hosts) und TLS. Verbindungen vom Typ „prod“ werden rot, mit
-  **Schreibende Anweisungen bestätigen** an.
+  Datenbank, Benutzer und Passwort (entschlüsselt mit dem eingebauten Schlüssel von DBeaver), dazu Windows-
+  und Azure-Anmeldungen, SSH-Tunnel (ohne Jump-Hosts) und TLS. Verbindungen vom Typ „prod“ werden rot, und
+  **Schreibende Anweisungen bestätigen** ist eingeschaltet.
 - **Beekeeper Studio**: PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, DuckDB und ClickHouse mit Ordnern, Socket,
   TLS-Einstellungen, SSH-Tunneln (ohne Bastion-Hosts), Farbe und Passwörtern. Der Nur-Lese-Modus von Beekeeper wird zu
   **Schreibende Anweisungen bestätigen**.
 - **Azure Data Studio**: SQL-Server- und PostgreSQL-Verbindungen mit Instanz, Verschlüsselung, Application Intent,
-  Failover- und Wiederholungseinstellungen, Verbindungsgruppen werden zu Ordnern. Azure Data Studio legt Passwörter im
+  Failover- und Wiederholungseinstellungen; Verbindungsgruppen werden zu Ordnern. Azure Data Studio legt Passwörter im
   Anmeldedatenspeicher des Systems ab, daher fragt die Vorschau danach.
 - **.pgpass**: Jede Zeile wird zu einer PostgreSQL-Verbindung namens `user@host:port/db`. Zeilen mit `*` als Host werden
   übersprungen.
@@ -51,7 +51,7 @@ Colwerk TLS voraus.
 
 Die Vorschau listet jede Verbindung mit ihrem Ziel und Hinweisen auf, zum Beispiel zu Einstellungen, die nicht übernommen
 wurden. Verbindungen, die sich nicht importieren lassen, stehen mit Begründung in der Liste. Verbindungen, die es in
-Colwerk schon gibt (gleiche Engine und Datei, oder gleicher Host, Port, gleiche Datenbank und gleicher Benutzer), sind
+Colwerk schon gibt (gleiche Engine und Datei oder gleicher Host, Port, gleiche Datenbank und gleicher Benutzer), sind
 markiert und lassen sich nicht auswählen. Fehlt ein Passwort, bietet die Vorschau ein Feld dafür an; lass es leer, um
 keins zu speichern.
 
@@ -68,7 +68,7 @@ Die Datei enthält jede Einstellung einer Verbindung (Engine, Ordner, Host, Port
 SSH, Farbe, Schutzfunktionen, Maskierung), aber keine Geheimnisse: Passwörter, SSH-Passwörter und Key-Passphrasen sowie
 Passwörter von MCP-Anmeldungen bleiben draußen, ebenso der SSH-Host-Key, den Colwerk beim ersten Verbinden gespeichert
 hat. Verweise auf einen Passwort-Manager (1Password, Bitwarden, Bitwarden Secrets Manager, KeePassXC) bleiben in der
-Datei: Sie benennen das Geheimnis, enthalten es aber nicht, also liest jedes Teammitglied es mit seinem eigenen Zugang.
+Datei: Sie benennen das Geheimnis, enthalten es aber nicht; jedes Teammitglied liest es also mit seinem eigenen Zugang.
 
 Um die Datei zu importieren, wähle im Importdialog bei **Colwerk-Export** den Button **Datei wählen …**. Die Vorschau
 funktioniert wie bei den anderen Quellen: Vorhandene Verbindungen sind markiert, fehlende Passwörter kannst du direkt

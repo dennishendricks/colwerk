@@ -14,7 +14,7 @@ unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein Konto.
 - **Eine Datenbankdatei öffnen** per Doppelklick, indem du sie auf das Fenster ziehst, oder mit **Ablage → Öffnen …**.
   Colwerk legt eine Verbindung mit dem Namen der Datei an; `:memory:` gibt dir eine temporäre Datenbank. Siehe
   [Dateien direkt öffnen](/de/docs/connections/databases/#dateien-direkt-öffnen).
-- **Tabellen, Sichten, Spalten, Schlüssel und Indizes durchsehen** im Schemabaum. Ein Doppelklick auf eine Tabelle
+- **Tabellen, Views, Spalten, Schlüssel und Indizes durchsehen** im Schemabaum. Ein Doppelklick auf eine Tabelle
   zeigt ihre Zeilen, ein Rechtsklick bietet **DDL anzeigen**, **Zeilen zählen** und SQL-Vorlagen. Siehe
   [Schemabaum](/de/docs/data/schema-tree/).
 - **Sortieren, filtern und Werte ansehen** im Ergebnis und Zeilen als JSON, CSV, Markdown oder SQL-`INSERT` kopieren.
@@ -48,7 +48,7 @@ Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Update
 ### SQLite Viewer für Windows
 
 Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert und aktualisiert sich selbst. Es braucht die
-WebView2 Runtime, die in Windows 11 enthalten ist. Colwerk registriert sich für `.sqlite`- und `.sqlite3`-Dateien, sodass
+WebView2-Runtime, die in Windows 11 enthalten ist. Colwerk registriert sich für `.sqlite`- und `.sqlite3`-Dateien, sodass
 ein Doppelklick sie öffnet.
 
 ### SQLite Viewer für Linux
@@ -88,7 +88,7 @@ Tabellen erscheinen im Schemabaum; ein Doppelklick auf eine Tabelle zeigt ihre Z
 
 ### Kann ich eine SQLite-Datenbank ohne SQL bearbeiten?
 
-Ja, bei Tabellen mit Primärschlüssel. Doppelklicke auf die Tabelle, ändere Zellen, füge Zeilen hinzu, klone oder lösche
+Ja, bei Tabellen mit Primärschlüssel. Doppelklicke auf die Tabelle, ändere Zellen, füge Zeilen hinzu, dupliziere oder lösche
 sie im Ergebnis und klicke auf **Speichern …**. Colwerk zeigt dir vor dem Speichern das SQL, das ausgeführt wird.
 
 ### Kann ich eine SQLite-Tabelle nach CSV oder Excel exportieren?

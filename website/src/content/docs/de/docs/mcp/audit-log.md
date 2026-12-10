@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Colwerk hält jeden Werkzeugaufruf eines KI-Assistenten fest, auch fehlgeschlagene. Du öffnest das Protokoll mit
-**Colwerk → MCP-Protokoll …** oder mit der Schaltfläche **Protokoll** im Abschnitt MCP der Einstellungen.
+**Colwerk → MCP-Protokoll …** oder mit dem Button **Protokoll** im Abschnitt MCP der Einstellungen.
 
 ## Was festgehalten wird
 
@@ -34,8 +34,8 @@ behalten den Namen, den sie damals hatte, und lassen sich nicht öffnen.
 ## Aufbewahrung
 
 Wie lange Einträge aufbewahrt werden, wählst du in der Fußzeile: 7, 30, 90 oder 365 Tage (Standard 30). Das Protokoll
-behält höchstens 10.000 Einträge, die neuesten; an Stelle der älteren, die dabei herausfallen, nennt ein Eintrag des
-Werkzeugs `audit` ihre Zahl, damit eine Flut von Aufrufen sichtbar bleibt. **Protokoll leeren** leert es sofort, ohne
+behält höchstens 10.000 Einträge, die neuesten; anstelle der älteren, die dabei herausfallen, nennt ein Eintrag des
+Werkzeugs `audit` deren Anzahl, damit eine Flut von Aufrufen sichtbar bleibt. **Protokoll leeren** leert es sofort, ohne
 Rückfrage.
 
 Das Protokoll ist die Datei `mcp-audit.jsonl` (JSON Lines) im [Datenverzeichnis](/de/docs/reference/data-directory/),

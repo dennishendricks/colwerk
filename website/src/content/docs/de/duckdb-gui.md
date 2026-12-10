@@ -49,7 +49,7 @@ Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Update
 ### DuckDB-GUI für Windows
 
 Unter Windows (x64) installiert sich Colwerk mit einem Setup-Programm und aktualisiert sich selbst. Es braucht die
-WebView2 Runtime, die in Windows 11 enthalten ist. Colwerk registriert sich für `.duckdb`-Dateien, ein Doppelklick
+WebView2-Runtime, die in Windows 11 enthalten ist. Colwerk registriert sich für `.duckdb`-Dateien, ein Doppelklick
 öffnet sie also.
 
 ### DuckDB-GUI für Linux

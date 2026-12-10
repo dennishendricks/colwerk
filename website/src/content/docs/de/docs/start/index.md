@@ -19,15 +19,15 @@ Excel-Dateien auf der Festplatte, in S3, Google Cloud Storage oder im Web ab. Di
 ## Was es anders macht
 
 - **Eine Sitzung pro Tab.** Jeder Editor-Tab hat seine eigene Datenbankverbindung, damit Transaktionen, temporäre
-  Tabellen und `SET`-Optionen bleiben, wie du sie verlassen hast.
-- **Schonend für die Datenbank.** Colwerk liest nur bis zum Zeilenlimit, lädt den Schemabaum erst bei Bedarf und nimmt
-  Tabellengrößen aus der Statistik statt aus `COUNT(*)`.
+  Tabellen und `SET`-Optionen so bleiben, wie du sie verlassen hast.
+- **Schonend für die Datenbank.** Colwerk liest nur bis zum Zeilenlimit, lädt den Schemabaum erst bei Bedarf und
+  ermittelt Tabellengrößen aus der Statistik statt mit `COUNT(*)`.
 - **Schutzfunktionen für die Produktion.** Farbig markierte und schreibgeschützte Verbindungen, eine Bestätigung vor
   schreibenden Anweisungen, ein Stopp für `UPDATE` und `DELETE` ohne `WHERE`, Probeläufe und eine Warnung, bevor eine
   große Tabelle komplett gelesen wird.
 - **Deine eigene KI.** Colwerk enthält keine KI, aber über einen eingebauten MCP-Server kann der Assistent, den du schon
-  nutzt, Schemas erkunden und lesende Abfragen ausführen. Seine fertige Abfrage übergibt er an einen neuen Tab, und du
-  entscheidest, was ausgeführt wird.
+  nutzt, Schemas erkunden und lesende Abfragen ausführen. Seine fertige Abfrage übergibt er dir in einem neuen Tab, und
+  du entscheidest, was ausgeführt wird.
 
 ## Aufbau dieser Dokumentation
 

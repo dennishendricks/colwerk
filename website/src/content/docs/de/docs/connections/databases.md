@@ -31,14 +31,14 @@ PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA und ClickHouse haben die
 - **Windows (NTLM)** fragt nach Domäne, Benutzer und Passwort.
 - **Entra: Azure CLI / Umgebung** verwendet die Anmeldung von `az login`, Azure PowerShell, `azd` oder die
   `AZURE_*`-Umgebungsvariablen.
-- **Entra: Browser (MFA)** öffnet beim Verbinden den Browser zur Anmeldung. Die Anmeldung gilt, bis Colwerk beendet wird.
-  Bei SQL Server ist das **Konto** optional und wird bei der Anmeldung nur vorgeschlagen.
+- **Entra: Browser (MFA)** öffnet beim Verbinden den Browser zur Anmeldung. Die Anmeldung gilt, bis Colwerk beendet
+  wird. Bei SQL Server ist das **Konto** optional und wird bei der Anmeldung nur vorgeschlagen.
 - **Entra: Service Principal** meldet sich mit einer App-Registrierung an: Tenant-ID, Client-ID und Client-Secret.
 - Bei PostgreSQL und MySQL mit Entra ist der Benutzer der Entra-Benutzer oder die Entra-Gruppe, wie in der Datenbank
   angelegt. SQL Server nimmt den Benutzer aus dem Token.
 
-Unter **Weitere Optionen** nehmen Entra-Anmeldungen eine **Tenant-ID** an (leer: der Standard-Tenant des Kontos) und, bei
-der Browser-Anmeldung, eine **Client-ID** deiner eigenen App-Registrierung.
+Unter **Weitere Optionen** kannst du für Entra-Anmeldungen eine **Tenant-ID** angeben (leer: der Standard-Tenant des
+Kontos) und für die Browser-Anmeldung eine **Client-ID** deiner eigenen App-Registrierung.
 
 ### PostgreSQL
 
@@ -63,10 +63,10 @@ Colwerk sie in seine eigenen Felder:
 
 Unter Weitere Optionen:
 
-- **Benannte Instanz**, z. B. `SQLEXPRESS`: wird über den SQL Server Browser (UDP 1434) gefunden, ersetzt den Port.
+- **Benannte Instanz**, z. B. `SQLEXPRESS`: wird über den SQL Server Browser (UDP 1434) gefunden und ersetzt den Port.
 - **Verbindungsversuche** (Standard 3): Wiederholungen bei vorübergehenden Fehlern, etwa während Azure SQL Serverless
   aufwacht.
-- **Sprache** (`SET LANGUAGE`, z. B. `Deutsch`) und **Datumsformat** (nach Sprache, oder `dmy`, `mdy`, `ymd` …).
+- **Sprache** (`SET LANGUAGE`, z. B. `Deutsch`) und **Datumsformat** (nach Sprache oder `dmy`, `mdy`, `ymd` …).
 - **Nur-Lese-Zugriff anfordern** (`ApplicationIntent=ReadOnly`): leitet auf lesbare Replikate einer Availability Group
   oder von Azure SQL um.
 - **MultiSubnetFailover**: schnelleres Wiederverbinden nach einem Failover von Listenern, die sich über mehrere Subnetze
@@ -77,13 +77,13 @@ Skripte werden wie in SQL Server Management Studio an `GO` (auch `GO 5`) in Batc
 
 ### Oracle
 
-Colwerk verbindet sich über node-oracledb im Thin-Modus: Oracle Client oder Instant Client sind nicht nötig.
+Colwerk verbindet sich über node-oracledb im Thin-Modus: Weder Oracle Client noch Instant Client sind nötig.
 
 - **Servicename** (das Feld Datenbank), z. B. `FREEPDB1` oder `ORCLPDB1`. Leer: der Standardservice des Listeners.
 - **Host** nimmt auch einen vollständigen Connect-Deskriptor an, `(DESCRIPTION=(ADDRESS=…)(CONNECT_DATA=…))`, der dann
   Port und Servicename ersetzt.
-- **TLS verwenden** verbindet mit `tcps`. Das Serverzertifikat wird gegen die CAs des Systems geprüft; **Zertifikat nicht
-  prüfen** überspringt nur die Prüfung des Hostnamens. Eine CA-Datei wird nicht unterstützt.
+- **TLS verwenden** verbindet über `tcps`. Das Serverzertifikat wird gegen die CAs des Systems geprüft; **Zertifikat
+  nicht prüfen** überspringt nur die Prüfung des Hostnamens. Eine CA-Datei wird nicht unterstützt.
 - Native Netzwerkverschlüsselung (`SQLNET.ENCRYPTION_SERVER`) wird nicht unterstützt; verwende TLS.
 
 Skripte folgen SQL\*Plus: `;` beendet eine SQL-Anweisung, ein `/` allein in einer Zeile beendet einen PL/SQL-Block
@@ -95,28 +95,29 @@ Transaktion startet, die dann bis `commit` oder `rollback` dauert. DDL committet
 üblich.
 
 Datums- und Zeitwerte werden auf die Millisekunde genau angezeigt. `NUMBER`-Spalten mit Scale 0 und bis zu 15 Stellen
-sind Zahlen, alle anderen `NUMBER`-Werte werden exakt als Text angezeigt. Eine **schreibgeschützte Verbindung** macht auf
+erscheinen als Zahlen, alle anderen `NUMBER`-Werte exakt als Text. Eine **schreibgeschützte Verbindung** macht auf
 Oracle 23ai auch die Sitzung schreibgeschützt; auf älteren Versionen greift nur Colwerks Prüfung des SQL-Texts.
 
 ### SAP HANA
 
-Colwerk verbindet sich über SAPs JavaScript-Client `hdb`; eine Installation des SAP-HANA-Clients ist nicht nötig.
+Colwerk verbindet sich über den JavaScript-Client `hdb` von SAP; eine Installation des SAP-HANA-Clients ist nicht nötig.
 
 - **Port**: der SQL-Port der Datenbank, `3<instance>15` bei einer einzelnen Datenbank, oder der Port der
   Systemdatenbank (`3<instance>13`) zusammen mit einer **Tenant-Datenbank**.
-- **TLS verwenden**: von SAP HANA Cloud verlangt (Port 443). **CA-Zertifikat** und **Zertifikat nicht prüfen** gelten.
+- **TLS verwenden**: von SAP HANA Cloud verlangt (Port 443). **CA-Zertifikat** und **Zertifikat nicht prüfen** werden
+  unterstützt.
 
-Anweisungen enden an `;`; die Rümpfe von `create procedure`, `create function`, `create trigger` und
+Anweisungen enden mit `;`; die Rümpfe von `create procedure`, `create function`, `create trigger` und
 `do begin … end`-Blöcken bleiben zusammen. Wie in Oracle werden Anweisungen einzeln committet, bis `set transaction` eine
-Transaktion startet. Eine laufende Abfrage zu stoppen öffnet eine zweite Verbindung und führt
-`ALTER SYSTEM CANCEL SESSION` aus, was das Privileg `SESSION ADMIN` erfordern kann.
+Transaktion startet. Um eine laufende Abfrage zu stoppen, öffnet Colwerk eine zweite Verbindung und führt
+`ALTER SYSTEM CANCEL SESSION` aus; dafür ist eventuell das Privileg `SESSION ADMIN` nötig.
 
 Der Plan wird ohne Laufzeitstatistik angezeigt (kein **Analyze**).
 
 ### ClickHouse
 
-Colwerk spricht mit ClickHouse über dessen HTTP-Schnittstelle (Port 8123, oder 8443 mit TLS). Datenbank und Benutzer
-sind standardmäßig `default`. Jeder Tab hat seine eigene ClickHouse-Sitzung, temporäre Tabellen und `SET`-Optionen
+Colwerk spricht mit ClickHouse über dessen HTTP-Schnittstelle (Port 8123 oder 8443 mit TLS). Datenbank und Benutzer
+sind standardmäßig `default`. Jeder Tab hat seine eigene ClickHouse-Sitzung; temporäre Tabellen und `SET`-Optionen
 bleiben also pro Tab erhalten; ClickHouse vergisst sie nach einer Stunde ohne Abfrage. ClickHouse hat keine
 Transaktionen.
 
@@ -135,16 +136,16 @@ DuckDB sperrt seine Datei, solange sie geöffnet ist; **Verbindung trennen** gib
 
 ### SQLite
 
-- **Datenbankdatei**: ein absoluter Pfad, oder `:memory:` für eine temporäre Datenbank, die sich die Tabs der Verbindung
+- **Datenbankdatei**: ein absoluter Pfad oder `:memory:` für eine temporäre Datenbank, die sich die Tabs der Verbindung
   teilen und die mit dem letzten Tab gelöscht wird.
 
 SQLite kann eine laufende Anweisung nicht unterbrechen: Abbrechen beendet die Sitzung des Tabs, was eine offene
-Transaktion zurückrollt und temporäre Tabellen verwirft. SQLite hat keine Dezimal- oder Zeitstempeltypen, solche Werte
+Transaktion zurückrollt und temporäre Tabellen verwirft. SQLite hat keine Dezimal- oder Zeitstempeltypen; solche Werte
 kommen also so zurück, wie sie gespeichert sind (Text oder Zahl).
 
 ### Dateien direkt öffnen
 
-Doppelklicke eine `.duckdb`-, `.sqlite`- oder `.sqlite3`-Datei, zieh sie auf das Fenster oder öffne sie mit
+Doppelklicke auf eine `.duckdb`-, `.sqlite`- oder `.sqlite3`-Datei, zieh sie auf das Fenster oder öffne sie mit
 **Ablage → Öffnen …**. Colwerk wählt die vorhandene Verbindung zu dieser Datei aus oder legt eine neue an, benannt nach
 der Datei.
 

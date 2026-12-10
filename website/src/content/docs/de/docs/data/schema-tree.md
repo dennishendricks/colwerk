@@ -47,11 +47,11 @@ Ein Doppelklick auf eine Tabelle schreibt ein `SELECT` aller ihrer Spalten und f
 Rechtsklick auf eine Tabelle oder View:
 
 - **Abfragen**, **In neuem Tab abfragen**, **Zeilen zählen**
-- **Spaltenstatistik** (Tabellen und materialisierte Views): siehe [Spaltenstatistik](/de/docs/data/statistics/)
+- **Spaltenstatistik** (Tabellen und Materialized Views): siehe [Spaltenstatistik](/de/docs/data/statistics/)
 - **SQL erzeugen**: Vorlagen für `SELECT`, `INSERT`, `UPDATE` und `DELETE` in einem neuen Tab, nicht ausgeführt. Views
   und schreibgeschützte Verbindungen bieten nur `SELECT`. `SELECT` hat `limit 100` (SQL Server `top 100`, Oracle
   `fetch first 100 rows only`); Parameter folgen dem Stil der Engine (`$1`, `?`, `@p1`, `:p1`, `{p1:String}`), und
-  `UPDATE` und `DELETE` filtern über den Primärschlüssel oder, ohne einen, über alle Spalten.
+  `UPDATE` und `DELETE` filtern über den Primärschlüssel oder, wenn es keinen gibt, über alle Spalten.
 - **DDL anzeigen** in einem neuen Tab
 - **Daten importieren …** in die Tabelle, **In Verbindung kopieren …** aus ihr (siehe
   [Daten importieren](/de/docs/data/import/))

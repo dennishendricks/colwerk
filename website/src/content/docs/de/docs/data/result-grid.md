@@ -52,7 +52,7 @@ gehören zum aktuellen Ergebnis.
 | Geometrien            | WKT                     |
 
 Langer Text wird in der Zelle gekürzt. Doppelklicke auf eine Zelle (oder **Wert anzeigen …** im Kontextmenü), um den
-vollen Wert zu sehen, JSON formatiert, und ihn zu kopieren.
+vollständigen Wert zu sehen (JSON formatiert) und ihn zu kopieren.
 
 ## Zellen auswählen
 
@@ -85,7 +85,7 @@ Spalten. Es funktioniert für Ergebnisse mit bis zu 200 Zeilen; ein transponiert
 - ein Histogramm von Zahlen, Datumswerten und Zeitstempeln.
 
 Wurde das Ergebnis am Zeilenlimit abgeschnitten, beziehen sich diese Zahlen nur auf die geladenen Zeilen. Liest die
-Abfrage eine einzige Tabelle oder materialisierte View, ergänzt der Dialog die Statistik der Spalte in dieser Tabelle,
+Abfrage eine einzige Tabelle oder Materialized View, ergänzt der Dialog die Statistik der Spalte in dieser Tabelle,
 aus dem Katalog oder einer kleinen Stichprobe (siehe [Spaltenstatistik](/de/docs/data/statistics/)). Auf DuckDB
 (und den Datei- und Lakehouse-Verbindungen, die darauf laufen) führt der Dialog die Anweisung zusätzlich unter
 `SUMMARIZE` erneut aus, in einer eigenen Sitzung, und zeigt dessen Statistik über das gesamte Ergebnis: ungefähre

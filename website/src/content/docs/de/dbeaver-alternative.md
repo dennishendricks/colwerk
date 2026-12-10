@@ -53,7 +53,7 @@ Diese Liste beschreibt Colwerk; einige der Funktionen gibt es in DBeaver in ande
   Datenbanken sowie Lakehouses und Dateien ([Funktionsübersicht](/de/docs/reference/features/)).
 - **ER-Diagramme.** DBeaver kann Tabellen aus verschiedenen Verbindungen in eigenen Diagrammen kombinieren [7]; die
   Editionen Enterprise, Ultimate und Team bieten zusätzlich einen Bearbeitungsmodus [2]. Die
-  [ER-Diagramme](/de/docs/data/er-diagrams/) von Colwerk sind nur lesbar.
+  [ER-Diagramme](/de/docs/data/er-diagrams/) von Colwerk lassen sich nicht bearbeiten.
 - **Datenübertragung.** DBeaver überträgt Daten zwischen Tabellen derselben oder verschiedener Datenbanken und
   exportiert und importiert viele Formate [8].
 - **Verbindungsimport.** DBeaver importiert Verbindungen aus DbVisualizer, MySQL Workbench, DataGrip, Navicat, Oracle
@@ -66,7 +66,7 @@ Diese Liste beschreibt Colwerk; einige der Funktionen gibt es in DBeaver in ande
 Öffne **Ablage → Verbindungen importieren …** und wähle DBeaver. Colwerk liest `data-sources.json` und übernimmt
 PostgreSQL-, MySQL-, SQL-Server-, ClickHouse-, SQLite- und DuckDB-Verbindungen mit Ordner, Host, Port, Datenbank,
 Benutzer und Passwort, Windows- und Azure-Anmeldungen, SSH-Tunneln (ohne Jump-Hosts) und TLS. Verbindungen vom Typ
-„prod“ werden rot und bekommen **Schreibende Anweisungen bestätigen** eingeschaltet. Die Dateien von DBeaver werden
+„prod“ werden rot markiert, und **Schreibende Anweisungen bestätigen** wird für sie eingeschaltet. Die Dateien von DBeaver werden
 nur gelesen, nicht verändert ([Verbindungen importieren](/de/docs/connections/import/)).
 
 ## Grenzen

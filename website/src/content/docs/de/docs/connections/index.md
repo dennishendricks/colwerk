@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Der Verbindungs-Button oben in der Seitenleiste öffnet die Liste der Verbindungen. **Neu** legt eine an, **Importieren**
-übernimmt sie aus [anderen Tools](/de/docs/connections/import/), und der Stift-Button, der beim Überfahren erscheint,
-bearbeitet eine. Dieselben Aktionen stehen im Menü **Ablage**.
+übernimmt sie aus [anderen Tools](/de/docs/connections/import/), und der Stift-Button, der beim Darüberfahren mit der
+Maus erscheint, bearbeitet eine. Dieselben Aktionen stehen im Menü **Ablage**.
 
 ## Der Verbindungsdialog
 
@@ -19,14 +19,14 @@ von der Engine ab:
 - [Lakehouses](/de/docs/connections/lakehouses/): Iceberg, Delta Lake, Unity Catalog und OneLake.
 - [Dateien und URLs](/de/docs/connections/files/): CSV, Parquet, JSON und Excel über DuckDB.
 
-Seltener gebrauchte Einstellungen liegen unter **Weitere Optionen**, das sich von selbst öffnet, wenn eine gespeicherte
-Verbindung eine davon nutzt: [SSH-Tunnel und TLS](/de/docs/connections/ssh-tls/), Engine-spezifische Optionen, die
-[MCP-Anmeldung](/de/docs/mcp/#eine-eigene-anmeldung), die
+Seltener gebrauchte Einstellungen liegen unter **Weitere Optionen**; der Bereich klappt von selbst auf, wenn eine
+gespeicherte Verbindung eine davon nutzt: [SSH-Tunnel und TLS](/de/docs/connections/ssh-tls/), Engine-spezifische
+Optionen, die [MCP-Anmeldung](/de/docs/mcp/#eine-eigene-anmeldung), die
 [PII-Maskierung](/de/docs/data/masking/#spalten-einer-verbindung), die [Farbe](#farbe) und die
 [Schutzfunktionen](#schutzfunktionen).
 
-**Testen** versucht, mit den Werten im Dialog zu verbinden; **Speichern** (oder Enter) speichert die Verbindung.
-Passwörter werden verschlüsselt gespeichert oder bei jedem Verbinden aus einem
+**Testen** versucht, mit den Werten im Dialog eine Verbindung herzustellen; **Speichern** (oder Enter) speichert die
+Verbindung. Passwörter werden verschlüsselt gespeichert oder bei jedem Verbinden aus einem
 [Passwort-Manager](/de/docs/connections/passwords/) gelesen. Wenn du eine Verbindung bearbeitest, behält ein leeres
 Passwortfeld das gespeicherte Passwort; ein Schalter darunter entfernt es.
 
@@ -34,22 +34,23 @@ Passwortfeld das gespeicherte Passwort; ein Schalter darunter entfernt es.
 
 ### Ordner
 
-Gib einen Ordnernamen ein, um Verbindungen zu gruppieren; vorhandene Ordner werden vorgeschlagen. Ordner haben eine
+Gib einen Ordnernamen ein, um Verbindungen zu gruppieren; vorhandene Ordner werden vorgeschlagen. Ordner haben nur eine
 Ebene, stehen vor den Verbindungen ohne Ordner und lassen sich zuklappen. Lass das Feld für die oberste Ebene leer.
 
 ## Farbe
 
-Gib einer Verbindung eine Farbe, zum Beispiel Rot für Produktion. Sie markiert die Verbindung in der Liste, ihre Tabs und
-die Werkzeugleiste jedes Tabs, der sie nutzt. Zur Wahl: keine, Rot, Orange, Gelb, Grün, Blau und Lila.
+Gib einer Verbindung eine Farbe, zum Beispiel Rot für Produktion. Sie markiert die Verbindung in der Liste, ihre Tabs
+und die Werkzeugleiste jedes Tabs, der sie nutzt. Zur Wahl: keine, Rot, Orange, Gelb, Grün, Blau und Lila.
 
 ## Schutzfunktionen
 
 Diese Einstellungen stehen am Ende von **Weitere Optionen**. Sie schützen vor Versehen, nicht vor einem entschlossenen
-Benutzer: Für echten Schutz verwende eine Datenbankanmeldung mit genau den Rechten, die sie braucht, und keinen weiteren.
+Benutzer: Für echten Schutz verwende eine Datenbankanmeldung mit genau den Rechten, die sie braucht, und keinen
+weiteren.
 
 ### Schreibgeschützt
 
-Colwerk lehnt jedes Skript ab, das Daten oder Strukturen ändern könnte, bevor irgendetwas läuft, und die Werkzeugleiste
+Bevor irgendetwas läuft, lehnt Colwerk jedes Skript ab, das Daten oder Strukturen ändern könnte, und die Werkzeugleiste
 zeigt das Abzeichen **Schreibgeschützt**. Wo die Datenbank es unterstützt, schränkt Colwerk auch die Sitzung ein:
 
 | Engine     | Was „schreibgeschützt“ bewirkt                                                                                 |
@@ -64,14 +65,14 @@ zeigt das Abzeichen **Schreibgeschützt**. Wo die Datenbank es unterstützt, sch
 | SQLite     | Öffnet die Datenbankdatei schreibgeschützt.                                                                    |
 | Lakehouses | Nur Prüfung des SQL-Texts. Für echten Schutz Katalog-Zugangsdaten mit Lesezugriff verwenden.                   |
 
-Schreibgeschützte Verbindungen zeigen in der Verbindungsliste ein Schloss. Zeilen im Grid bearbeiten, Probeläufe und
-Datenimporte in sie sind nicht verfügbar.
+Schreibgeschützte Verbindungen zeigen in der Verbindungsliste ein Schloss. Das Bearbeiten von Zeilen im Grid, Probeläufe
+und Datenimporte sind für sie nicht verfügbar.
 
 ### Schreibende Anweisungen bestätigen
 
 Fragt nach, bevor eine Anweisung läuft, die Daten oder Strukturen ändern könnte, zeigt das SQL und bietet, wo verfügbar,
-einen [Probelauf](/de/docs/editor/safety/#probelauf) an. Skripte werden Anweisung für Anweisung geprüft, ein Skript nur
-aus `SELECT`s läuft also ohne Rückfrage. Standardmäßig aus.
+einen [Probelauf](/de/docs/editor/safety/#probelauf) an. Skripte werden Anweisung für Anweisung geprüft, ein Skript, das
+nur aus `SELECT`s besteht, läuft also ohne Rückfrage. Standardmäßig aus.
 
 ### UPDATE und DELETE ohne WHERE stoppen
 
@@ -98,6 +99,6 @@ Datei für andere Programme freigibt. Offene Transaktionen in ihren Tabs werden 
 
 Bei Engines mit mehreren Datenbanken (PostgreSQL, MySQL/MariaDB, SQL Server, ClickHouse sowie die Kataloge von Unity
 Catalog und die Lakehouses von OneLake) wählt die Auswahl unter der Verbindungsliste die Datenbank des Schemabaums und
-neuer Tabs. Standard ist die Datenbank, die in der Verbindung eingetragen ist. Jeder Tab kann Verbindung und Datenbank in
-seiner Werkzeugleiste wechseln; bei einer offenen Transaktion fragt Colwerk vorher nach, weil der Wechsel sie
+neuer Tabs. Standard ist die Datenbank, die in der Verbindung eingetragen ist. Jeder Tab kann Verbindung und Datenbank
+in seiner Werkzeugleiste wechseln; bei einer offenen Transaktion fragt Colwerk vorher nach, weil der Wechsel sie
 zurückrollt.
