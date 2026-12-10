@@ -63,11 +63,14 @@ unified type model: `BIGINT`/`DECIMAL` as strings, timestamps as ISO 8601, binar
 
 Maintainers release from a clean `main` that matches `origin/main`:
 
-2. `bun run release` bumps the version in package.json, commits it and pushes the tag `v<version>`.
-3. The release workflow builds and tests every target and creates a **draft** release with the packages, their
-   checksums and build provenance attestations.
-4. Check the draft and publish it on GitHub by hand. Only a published release is visible to the update check in the
-   app.
+1. `bun run release` bumps the version in package.json, pushes the commit to main and starts the release workflow
+   there (needs the GitHub CLI `gh`).
+2. The release workflow builds and tests every target, including the test databases, the compiled server and a
+   browser smoke test, and creates a **draft** release with the packages, their checksums and build provenance
+   attestations. If it fails, fix main and start it again with `gh workflow run release.yml`: the version stays, and
+   no tag needs moving.
+3. Check the draft and publish it on GitHub by hand; publishing creates the tag `v<version>`. Only a published release
+   is visible to the update check in the app.
 
 ## License
 
