@@ -56,9 +56,9 @@ werden Schlüssel, die auf ein Muster passen, ebenfalls maskiert, in jeder Tiefe
 selektiert werden (`select c from customers c`), werden immer ersetzt.
 
 Der Hash wird mit einem geheimen Schlüssel gebildet, der aus dem Schlüssel von Colwerk im Schlüsselbund des
-Betriebssystems abgeleitet ist. Er lässt sich also nicht umkehren, indem man bekannte Werte hasht, und er ist bei jedem Export von
-diesem Computer gleich. Gehashte Daten gelten als pseudonymisiert, nicht als anonymisiert: Für einen anonymen Export
-nimm **Ersetzen** oder **Leer**.
+Betriebssystems abgeleitet ist. Er lässt sich also nicht umkehren, indem man bekannte Werte hasht, und
+ist bei jedem Export von diesem Computer gleich. Gehashte Daten gelten als pseudonymisiert, nicht als anonymisiert:
+Für einen anonymen Export nimm **Ersetzen** oder **Leer**.
 
 ## Spalten einer Verbindung
 

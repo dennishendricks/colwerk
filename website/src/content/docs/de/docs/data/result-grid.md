@@ -52,7 +52,7 @@ gehören zum aktuellen Ergebnis.
 | Geometrien            | WKT                     |
 
 Langer Text wird in der Zelle gekürzt. Doppelklicke auf eine Zelle (oder **Wert anzeigen …** im Kontextmenü), um den
-vollen Wert zu sehen, JSON formatiert, und ihn zu kopieren.
+vollständigen Wert zu sehen (JSON formatiert) und ihn zu kopieren.
 
 ## Zellen auswählen
 

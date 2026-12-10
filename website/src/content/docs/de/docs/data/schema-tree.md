@@ -12,9 +12,9 @@ Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du 
 
 - **Schemas**, ohne Systemschemas (`pg_*`, `information_schema`, `mysql`, `sys`, `performance_schema`, ClickHouse
   `system`). MySQL zeigt die Tabellen der Datenbank direkt.
-- **Tabellen, Views und Materialized Views** mit ihrer ungefähren Zeilenzahl aus der Statistik (kein `COUNT(*)`) und
+- **Tabellen, Views und materialisierte Views** mit ihrer ungefähren Zeilenzahl aus der Statistik (kein `COUNT(*)`) und
   einem **PART**-Badge für partitionierte Tabellen. Der Tooltip zeigt Kommentar, Partitionierung und Clustering.
-  Materialized Views (PostgreSQL, Oracle, ClickHouse) haben ein eigenes Symbol und werden wie Views abgefragt.
+  Materialisierte Views (PostgreSQL, Oracle, ClickHouse) haben ein eigenes Symbol und werden wie Views abgefragt.
 - **Spalten** mit Typ und `not null`; Primärschlüsselspalten fett. Badges markieren den Primärschlüssel (**PK**),
   Fremdschlüssel (**FK →** Zieltabelle) und indizierte Spalten (**IDX**).
 - **Indizes** einer Tabelle mit ihren Spalten, Primär- und Unique-Indizes markiert.
@@ -51,7 +51,7 @@ Rechtsklick auf eine Tabelle oder View:
 - **SQL erzeugen**: Vorlagen für `SELECT`, `INSERT`, `UPDATE` und `DELETE` in einem neuen Tab, nicht ausgeführt. Views
   und schreibgeschützte Verbindungen bieten nur `SELECT`. `SELECT` hat `limit 100` (SQL Server `top 100`, Oracle
   `fetch first 100 rows only`); Parameter folgen dem Stil der Engine (`$1`, `?`, `@p1`, `:p1`, `{p1:String}`), und
-  `UPDATE` und `DELETE` filtern über den Primärschlüssel oder, ohne einen, über alle Spalten.
+  `UPDATE` und `DELETE` filtern über den Primärschlüssel oder, wenn es keinen gibt, über alle Spalten.
 - **DDL anzeigen** in einem neuen Tab
 - **Daten importieren …** in die Tabelle, **In Verbindung kopieren …** aus ihr (siehe
   [Daten importieren](/de/docs/data/import/))

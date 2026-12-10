@@ -26,8 +26,9 @@ daher sind Importe dorthin langsamer.
 - **Vorhandene Tabelle**: Ordne jede Quellspalte einer Zielspalte zu oder überspringe sie. Spalten mit gleichem Namen
   (ohne Beachtung der Groß-/Kleinschreibung) werden automatisch zugeordnet.
 - **Neue Tabelle**: Gib Schema und Tabellennamen ein (standardmäßig der Dateiname). Lege für jede Spalte fest, ob sie
-  importiert wird, ihren Namen, ihren Typ und ob sie zum Primärschlüssel gehört. Colwerk übersetzt die Quelltypen in
-  den Zieldialekt und zeigt die `CREATE TABLE`-Anweisung, die es ausführen wird, damit du sie vorher prüfen kannst.
+  importiert wird, wie sie heißt, welchen Typ sie hat und ob sie zum Primärschlüssel gehört. Colwerk übersetzt die
+  Quelltypen in den Zieldialekt und zeigt die `CREATE TABLE`-Anweisung, die es ausführen wird, damit du sie vorher
+  prüfen kannst.
   ClickHouse-Tabellen werden als `MergeTree` angelegt, sortiert nach dem Schlüssel.
 
 ## 3. Laden
@@ -51,8 +52,8 @@ An eine neue Tabelle wird immer angehängt.
   sie vor der Transaktion: Eine neue Tabelle bleibt dann leer, eine geleerte Tabelle ebenfalls. Für ClickHouse nicht
   angeboten, da es keine Transaktionen kennt. Ein langer Import hält seine Sperren bis zum Ende.
 
-Fragt die Zielverbindung vor schreibenden Anweisungen nach oder hast du Leeren gewählt, zeigt Colwerk, was es ausführen
-wird, und fragt vor dem Start nach.
+Fragt die Zielverbindung vor schreibenden Anweisungen nach oder hast du **Leeren und neu laden** gewählt, zeigt Colwerk,
+was es ausführen wird, und fragt vor dem Start nach.
 
 ## Fortschritt
 

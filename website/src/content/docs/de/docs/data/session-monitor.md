@@ -1,6 +1,6 @@
 ---
 title: Sitzungsmonitor
-description: Sieh laufende Abfragen und Blockierketten auf PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA und ClickHouse, brich Abfragen ab oder beende Sitzungen.
+description: Sieh dir laufende Abfragen und Blockierketten auf PostgreSQL, MySQL, SQL Server, Oracle, SAP HANA und ClickHouse an, brich Abfragen ab oder beende Sitzungen.
 sidebar:
   order: 8
 ---
