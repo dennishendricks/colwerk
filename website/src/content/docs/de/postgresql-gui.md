@@ -16,7 +16,7 @@ steht unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein 
   und [SSH-Tunnel und TLS](/de/docs/connections/ssh-tls/).
 - **Vorhandene Verbindungen importieren** aus einer `.pgpass`-Datei, DBeaver, Beekeeper Studio, Azure Data Studio oder
   einer dbt-`profiles.yml`. Siehe [Verbindungen importieren](/de/docs/connections/import/).
-- **SQL mit Autovervollständigung schreiben** für Tabellen, Spalten, Aliase und Funktionen. Nach `JOIN` schlägt Colwerk
+- **SQL mit Autovervollständigung schreiben** für Tabellen, Spalten, Aliasse und Funktionen. Nach `JOIN` schlägt Colwerk
   verknüpfte Tabellen samt vollständiger `ON`-Klausel vor und unterstreicht unbekannte Tabellen und Spalten. Siehe
   [Der Editor](/de/docs/editor/).
 - **Skripte ausführen**, die Dollar-Quoting und Funktionsrümpfe enthalten: Colwerk teilt sie so auf wie `psql`, und
@@ -24,7 +24,7 @@ steht unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein 
   [Abfragen ausführen](/de/docs/editor/running-queries/) und [Sitzungen und Transaktionen](/de/docs/editor/transactions/).
 - **Ausführungspläne lesen** als Baum, aus `EXPLAIN` oder `EXPLAIN (ANALYZE, BUFFERS)`, und eine Warnung bekommen, bevor
   eine Abfrage einen `Seq Scan` auf einer großen Tabelle macht. Siehe [Ausführungspläne](/de/docs/editor/plans/) und
-  [Schutzmechanismen](/de/docs/editor/safety/).
+  [Schutzfunktionen](/de/docs/editor/safety/).
 - **Zeilen im Ergebnis bearbeiten**, wenn es aus einer einzelnen Tabelle mit Schlüssel stammt, das erzeugte SQL prüfen
   und in einer Transaktion speichern. Ein Probelauf zählt die Zeilen, die ein `UPDATE` oder `DELETE` ändern würde. Siehe
   [Zeilen bearbeiten](/de/docs/data/editing/).
@@ -33,8 +33,8 @@ steht unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein 
 - **Schemas und Daten vergleichen** zwischen zwei PostgreSQL-Datenbanken und ein Deploy- oder Sync-Skript erhalten, das
   du selbst ausführst. Siehe [Schema- und Datenvergleich](/de/docs/data/compare/).
 
-ER-Diagramme, Export nach CSV, Parquet, Excel oder als SQL-`INSERT` und PostGIS-Geometrien als WKT gehen ebenfalls. Ein
-KI-Assistent wie Claude, Codex, Cursor oder VS Code kann die Datenbank über den [MCP-Server](/de/docs/mcp/) von Colwerk
+Außerdem gibt es ER-Diagramme, den Export nach CSV, Parquet, Excel oder als SQL-`INSERT` und PostGIS-Geometrien als WKT.
+Ein KI-Assistent wie Claude, Codex, Cursor oder VS Code kann die Datenbank über den [MCP-Server](/de/docs/mcp/) von Colwerk
 mit lesenden Abfragen erkunden.
 
 ## Auf Mac, Windows und Linux
@@ -47,7 +47,7 @@ PostgreSQL auf deinem Mac, auch über einen Unix-Socket, in Docker oder in der C
 ### PostgreSQL GUI für Windows
 
 Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert und aktualisiert sich selbst. Es braucht die
-WebView2 Runtime, die in Windows 11 enthalten ist.
+WebView2-Runtime, die in Windows 11 enthalten ist.
 
 ### PostgreSQL GUI für Linux
 
@@ -69,7 +69,7 @@ Anweisungen helfen, wenn du dich auch mit der Produktion verbindest.
 - Eine schreibgeschützte Verbindung setzt `default_transaction_read_only`, was eine Sitzung mit `SET` wieder abschalten
   kann. Für echten Schutz nimm einen Login, der nur Leserechte hat.
 - Der Schemavergleich braucht PostgreSQL 12 oder neuer und lässt Sequenzen außer serial und identity, Routinen,
-  Trigger, Typen, Kommentare, Berechtigungen und materialisierte Sichten aus.
+  Trigger, Typen, Kommentare, Berechtigungen und materialisierte Views aus.
 - Ohne `pg_read_all_stats` zeigt der Sitzungsmonitor nur deine eigenen Sitzungen.
 - macOS-Builds gibt es nur für Apple Silicon; Linux nur als `.deb`-Pakete.
 

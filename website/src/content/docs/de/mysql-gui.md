@@ -47,7 +47,7 @@ MariaDB auf deinem Mac, in Docker oder in der Cloud.
 ### MySQL-GUI für Windows
 
 Unter Windows (x64) installiert sich Colwerk mit einem Setup-Programm und aktualisiert sich selbst. Es braucht die
-WebView2 Runtime, die in Windows 11 enthalten ist.
+WebView2-Runtime, die in Windows 11 enthalten ist.
 
 ### MySQL-GUI für Linux
 
@@ -66,13 +66,14 @@ ClickHouse, DuckDB und SQLite.
 ## Grenzen
 
 - Ein Probelauf lehnt Tabellen ab, deren Storage Engine kein Rollback kann, etwa MyISAM.
-- Eine Nur-Lese-Verbindung führt `SET SESSION TRANSACTION READ ONLY` aus; temporäre Tabellen bleiben beschreibbar, und
-  eine Sitzung kann es abschalten. Für echten Schutz nutze eine Anmeldung, die nur Leserechte hat.
+- Eine schreibgeschützte Verbindung führt `SET SESSION TRANSACTION READ ONLY` aus; temporäre Tabellen bleiben
+  beschreibbar, und eine Sitzung kann die Einstellung wieder abschalten. Für echten Schutz nutze eine Anmeldung, die nur
+  Leserechte hat.
 - Ein Deploy-Skript aus dem Schemavergleich lässt sich unter MySQL nicht zurückrollen, weil MySQL Strukturänderungen
   nicht zurückrollen kann.
 - Ohne das Recht `PROCESS` zeigt der Sitzungsmonitor nur deine eigenen Sitzungen und keine Sperrbeziehungen.
-- Windows braucht die WebView2 Runtime und läuft auf x64. Die macOS-Version gibt es nur für Apple Silicon; Linux gibt es
-  als `.deb`-Pakete.
+- Die Windows-Version braucht die WebView2-Runtime und läuft auf x64. Die macOS-Version gibt es nur für Apple Silicon;
+  Linux gibt es als `.deb`-Pakete.
 
 Die vollständige Liste steht unter [Bekannte Einschränkungen](/de/docs/reference/limitations/).
 
@@ -81,7 +82,7 @@ Die vollständige Liste steht unter [Bekannte Einschränkungen](/de/docs/referen
 ### Gibt es einen kostenlosen MySQL-Client für Windows?
 
 Ja. Colwerk ist kostenlos und Open Source unter der MIT-Lizenz und hat einen Installer für Windows x64. Windows 11
-enthält die nötige WebView2 Runtime; auf den meisten Windows-10-Geräten ist sie ebenfalls vorhanden.
+enthält die nötige WebView2-Runtime; auf den meisten Windows-10-Geräten ist sie ebenfalls vorhanden.
 
 ### Funktioniert Colwerk mit MariaDB?
 
