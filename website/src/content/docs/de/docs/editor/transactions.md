@@ -9,7 +9,7 @@ sidebar:
 
 Jeder Editor-Tab hat seine eigene Datenbanksitzung. Transaktionen, temporäre Tabellen, Variablen und `SET`-Optionen
 eines Tabs bleiben bei diesem Tab, bis er geschlossen wird oder die Verbindung wechselt. Zwei Tabs auf derselben
-Verbindung sehen die nicht committeten Änderungen des anderen nicht.
+Verbindung sehen die nicht committeten Änderungen des jeweils anderen nicht.
 
 Der Schemabaum nutzt pro Verbindung eine eigene Metadaten-Sitzung, sodass das Durchsuchen nie auf Sperren eines Tabs
 wartet. Der [Sitzungsmonitor](/de/docs/data/session-monitor/) und das [Bearbeiten im Grid](/de/docs/data/editing/)
@@ -19,13 +19,13 @@ verwenden ebenfalls eigene Sitzungen.
 
 Nach jeder Ausführung fragt Colwerk die Sitzung, ob eine Transaktion offen ist. Wenn ja, zeigt die Werkzeugleiste
 **Transaktion offen**, der Tab bekommt ein Warnsymbol, und **Commit** und **Rollback** erscheinen in der Werkzeugleiste
-und im Menü **Abfrage**. Nach einem Fehler innerhalb einer Transaktion lautet das Badge **Transaktion fehlgeschlagen**,
-und nur Rollback wird angeboten.
+und im Menü **Abfrage**. Nach einem Fehler innerhalb einer Transaktion lautet die Anzeige **Transaktion fehlgeschlagen**,
+und es wird nur noch **Rollback** angeboten.
 
 Die Erkennung funktioniert auf PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, DuckDB und SQLite. ClickHouse
 hat keine Transaktionen.
 
-Transaktionen startest du selbst, mit `BEGIN`, `START TRANSACTION` oder `BEGIN TRANSACTION`; auf Oracle und SAP HANA,
+Transaktionen startest du selbst mit `BEGIN`, `START TRANSACTION` oder `BEGIN TRANSACTION`; auf Oracle und SAP HANA,
 die kein `BEGIN` kennen, mit `SET TRANSACTION` oder `SAVEPOINT`. Ohne Transaktion wird jede Anweisung direkt beim
 Ausführen committet.
 

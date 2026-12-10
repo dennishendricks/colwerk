@@ -13,7 +13,7 @@ Drücke :kbd[meta+Enter] oder klicke auf **Ausführen**:
 - Ohne Auswahl führt es die **Anweisung unter dem Cursor** aus und wählt sie aus, damit du siehst, was gelaufen ist.
   Steht der Cursor zwischen zwei Anweisungen, nimmt es die vorherige.
 
-Um ein ganzes Skript auszuführen, wähle alles aus (:kbd[meta+A]) und führe es aus. Colwerk zerlegt es so in Anweisungen wie der Client der jeweiligen Engine:
+Um ein ganzes Skript auszuführen, wähle alles aus (:kbd[meta+A]) und führe es aus. Colwerk zerlegt es so in Anweisungen, wie es der Client der jeweiligen Engine tut:
 Es kennt Strings, Kommentare, Dollar-Quoting von PostgreSQL, `DELIMITER` von MySQL, Rümpfe von Routinen und Triggern
 sowie `GO` von SQL Server. Die Anweisungen laufen nacheinander; der erste Fehler stoppt das Skript und nennt die
 Anweisung.
@@ -33,10 +33,11 @@ Jeder Tab hat in der Werkzeugleiste eigene Werte:
 - **Limit**: standardmäßig 200 Zeilen (1 bis 100.000). Colwerk liest nur so viele Zeilen und bricht den Rest ab, damit
   eine große Tabelle den Server nicht belastet. Die Statuszeile zeigt an, wenn das Ergebnis gekürzt wurde; **Mehr
   laden** daneben hängt die nächsten Zeilen an (so viele wie das Limit), und der [Export](/de/docs/data/export/) kann
-  trotzdem das vollständige Ergebnis schreiben. Das erste Mehr laden führt die Anweisung in der Sitzung des Tabs erneut
-  aus und überspringt die bereits angezeigten Zeilen; es wird deshalb nur für eine einzelne lesende Anweisung angeboten.
-  Ohne `ORDER BY` kann die Datenbank die Zeilen beim zweiten Mal in anderer Reihenfolge liefern, sodass Zeilen fehlen
-  oder doppelt vorkommen können; zwischenzeitliche Änderungen anderer erscheinen ebenfalls. Weitere Seiten lesen im
+  trotzdem das vollständige Ergebnis schreiben. Beim ersten **Mehr laden** führt Colwerk die
+  Anweisung in der Sitzung des Tabs erneut aus und überspringt die bereits angezeigten Zeilen; deshalb gibt es **Mehr
+  laden** nur für eine einzelne lesende Anweisung. Ohne `ORDER BY` kann die Datenbank die Zeilen beim zweiten Mal in
+  anderer Reihenfolge liefern, sodass Zeilen fehlen oder doppelt vorkommen können; Änderungen, die andere inzwischen
+  vorgenommen haben, erscheinen ebenfalls. Weitere Seiten lesen im
   selben Durchlauf weiter, solange im Tab nichts anderes läuft und die nächste Seite innerhalb von 20 Sekunden folgt;
   bis dahin bleibt die Anweisung auf dem Server offen. Sortierung, Filter und ausstehende Änderungen im Grid bleiben
   erhalten.
@@ -61,7 +62,7 @@ where customer_id = ${customer} and status = '${status}'
 ```
 
 Werte werden so eingesetzt, wie du sie eingibst, ohne Anführungszeichen: Für einen Textwert setzt du die Variable in
-Anführungszeichen. Variablen werden im Code und in Strings mit einfachen Anführungszeichen ersetzt, aber nicht in
+Anführungszeichen. Variablen werden im Code und in Strings in einfachen Anführungszeichen ersetzt, aber nicht in
 Kommentaren, Bezeichnern in Anführungszeichen oder Dollar-Quoting-Rümpfen. Andere Platzhalter wie `$1`, `:name` oder
 `{x:Type}` von ClickHouse bleiben unverändert. Variablen funktionieren auch bei Ausführungsplänen und Probeläufen.
 

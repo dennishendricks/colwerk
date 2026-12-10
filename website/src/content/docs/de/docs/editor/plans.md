@@ -9,7 +9,7 @@ Drücke :kbd[meta+E] im Editor (oder **Abfrage → Ausführungsplan**), um den g
 Das Menü neben **Ausführen** bietet **Plan** (geschätzt) und **Analyze** (tatsächlich).
 
 **Analyze** führt die Anweisung aus, um sie zu messen; deshalb lehnt Colwerk es für Anweisungen ab, die schreiben
-können. Pläne gibt es jeweils für eine Anweisung.
+können. Ein Plan gilt immer für genau eine Anweisung.
 
 | Engine     | Plan                           | Analyze                                                        |
 | ---------- | ------------------------------ | -------------------------------------------------------------- |
@@ -32,7 +32,7 @@ Oracle und SAP HANA schreiben den Plan in `PLAN_TABLE` bzw. `EXPLAIN_PLAN_TABLE`
 ## Pläne als Baum
 
 Pläne von PostgreSQL, MySQL, MariaDB und SQL Server werden als Baum von Operatoren angezeigt. Pro Anweisung siehst du die
-geschätzten Kosten und ob der Plan geschätzt oder tatsächlich ist. Die Operatortabelle zeigt Objekt, die eigenen Kosten
+geschätzten Kosten und ob der Plan geschätzt oder tatsächlich ist. Die Operatortabelle zeigt das Objekt, die eigenen Kosten
 des Operators (als Balken, hohe Kosten hervorgehoben), geschätzte und tatsächliche Zeilen (hervorgehoben, wenn sie um
 den Faktor zehn oder mehr abweichen), Kosten des Teilbaums und, in tatsächlichen Plänen von PostgreSQL und MariaDB, die
 Zeit in Millisekunden einschließlich der darunterliegenden Operatoren; Operatoren lassen sich einklappen.

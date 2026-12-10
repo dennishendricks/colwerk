@@ -8,15 +8,16 @@ sidebar:
 ## Tabs
 
 :kbd[meta+T] öffnet einen neuen Tab auf der Verbindung und Datenbank, die in der Seitenleiste ausgewählt ist. Jeder Tab
-hat eigene [Sitzung](/de/docs/editor/transactions/), Verbindung, SQL, Zeilenlimit, Timeout und Variablen.
+hat seine eigene [Sitzung](/de/docs/editor/transactions/) und eigene Werte für Verbindung, SQL, Zeilenlimit, Timeout
+und Variablen.
 
 - **Umbenennen**: Doppelklick auf den Titel oder F2, wenn der Tab den Fokus hat.
 - **Duplizieren**: :kbd[meta+shift+D] kopiert SQL, Limit, Timeout und Variablen in einen neuen Tab.
-- **Wechseln**: :kbd[meta+1] bis :kbd[meta+9] oder :kbd[shift+meta+\[] und :kbd[shift+meta+\]] für den vorherigen und nächsten Tab.
+- **Wechseln**: :kbd[meta+1] bis :kbd[meta+9] oder :kbd[shift+meta+\[] und :kbd[shift+meta+\]] für den vorherigen bzw. nächsten Tab.
 - **Schließen**: :kbd[meta+W]. Colwerk fragt nach, wenn der Tab eine Abfrage oder eine offene Transaktion enthält. Per
   Rechtsklick auf einen Tab schließt du die anderen oder die links bzw. rechts davon.
 
-Ein Tab zeigt einen Spinner, während er läuft, ein Warnsymbol bei offener Transaktion und die Farbe seiner Verbindung.
+Ein Tab zeigt eine Ladeanimation, während seine Abfrage läuft, ein Warnsymbol bei offener Transaktion und die Farbe seiner Verbindung.
 
 Colwerk speichert die offenen Tabs jedes Fensters und stellt sie beim nächsten Start wieder her, mit SQL, Verbindung,
 Limit, Timeout und Variablen. Ergebnisse und Transaktionen werden nicht wiederhergestellt.
@@ -26,7 +27,7 @@ Limit, Timeout und Variablen. Ergebnisse und Transaktionen werden nicht wiederhe
 In der Desktop-App klickst du mit der rechten Maustaste auf einen Tab und wählst **In neues Fenster verschieben**. Jedes
 Fenster hat eigene Tabs und ein eigenes Menü. **In Hauptfenster verschieben** holt den Tab zurück; wird ein Fenster
 geschlossen, wandern seine Tabs zurück ins Hauptfenster. Der letzte Tab eines Fensters sowie Tabs mit offener
-Transaktion oder laufender Abfrage oder laufendem Export lassen sich nicht in ein neues Fenster verschieben.
+Transaktion, laufender Abfrage oder laufendem Export lassen sich nicht in ein neues Fenster verschieben.
 
 ## Befehlspalette
 

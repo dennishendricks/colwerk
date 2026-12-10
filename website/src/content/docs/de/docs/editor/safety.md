@@ -16,7 +16,7 @@ Anweisung läuft, die Daten oder Strukturen ändern kann, und zeigt das SQL. Wä
 verfügbar, **Probelauf**. Die Prüfung liest den SQL-Text: Sie ist ein Sicherheitsnetz, kein Berechtigungssystem.
 
 Eine Abfrage, die ein KI-Assistent in einem neuen Tab geöffnet hat ([MCP](/de/docs/mcp/#was-der-assistent-kann)),
-fragt vor ihrem ersten Ausführen nach, sobald sie schreiben kann, unabhängig von dieser Einstellung.
+fragt vor der ersten Ausführung nach, wenn sie schreiben kann, unabhängig von dieser Einstellung.
 
 ## UPDATE und DELETE ohne WHERE
 
@@ -37,7 +37,7 @@ sichtbar.
 
 - Verfügbar für PostgreSQL, MySQL/MariaDB, SQL Server, DuckDB und SQLite, nicht auf schreibgeschützten Verbindungen.
 - Genau eine Anweisung, auch hinter `WITH`.
-- MySQL lehnt Tabellen ab, deren Engine kein Rollback kann (z. B. MyISAM).
+- MySQL lehnt Tabellen ab, deren Engine kein Rollback unterstützt (z. B. MyISAM).
 
 :::caution
 Trigger und Sequenzen können trotzdem Nebenwirkungen haben, und Sperren bleiben bis zum Rollback bestehen.
