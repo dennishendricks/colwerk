@@ -48,8 +48,8 @@ eigenen Sitzungen. Ohne `pg_read_all_stats`, `PROCESS` oder `VIEW SERVER STATE` 
 
 ## Import
 
-Importe committen Batch für Batch; ein gestoppter oder abgebrochener Import behält die zuvor geschriebenen Batches.
-Quelle und Ziel in derselben SQLite-Datei werden nicht unterstützt.
+Importe committen Batch für Batch; ein gestoppter oder abgebrochener Import behält die zuvor geschriebenen Batches,
+außer bei **Alles oder nichts**. Quelle und Ziel in derselben SQLite-Datei werden nicht unterstützt.
 
 ## Plattformen
 

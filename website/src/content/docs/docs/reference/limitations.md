@@ -45,8 +45,8 @@ SQL Server can only terminate sessions, ClickHouse can only cancel queries. Orac
 
 ## Import
 
-Imports commit batch by batch; a stopped or cancelled import keeps the batches written before. Source and target in the
-same SQLite file are not supported.
+Imports commit batch by batch; a stopped or cancelled import keeps the batches written before, unless the import is
+**All or nothing**. Source and target in the same SQLite file are not supported.
 
 ## Platforms
 
