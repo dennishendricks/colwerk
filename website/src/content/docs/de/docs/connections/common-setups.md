@@ -1,5 +1,5 @@
 ---
-title: Typische Einrichtungen
+title: Typische Konfigurationen
 description: Typische Verbindungen in Colwerk Schritt für Schritt einrichten und wie andere Tools dieselben Optionen nennen.
 sidebar:
   order: 8

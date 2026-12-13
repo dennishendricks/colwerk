@@ -33,9 +33,9 @@ sendet es erst, wenn der Server bewiesen hat, dass er das Token kennt; ein ander
 
 Passwörter, Client-Secrets, Tokens, SSH-Passphrasen und MCP-Passwörter werden mit AES-256-GCM verschlüsselt. Der
 Schlüssel liegt im Schlüsselbund des Betriebssystems: im macOS-Schlüsselbund, in der Windows-Anmeldeinformationsverwaltung
-oder unter Linux in libsecret (über `secret-tool`). Ohne nutzbaren Schlüsselbund, oder mit `COLWERK_KEYCHAIN=off`,
+oder unter Linux in libsecret (über `secret-tool`). Ohne nutzbaren Schlüsselbund oder mit `COLWERK_KEYCHAIN=off`
 liegt der Schlüssel in der Datei `secret.key` im [Datenverzeichnis](/de/docs/reference/data-directory/), nur für deinen
-Benutzer lesbar. Das schützt vor versehentlicher Weitergabe (Backups, Sync-Ordner), nicht vor jemandem mit Zugriff auf
+Benutzer lesbar. Das schützt vor versehentlicher Weitergabe (Backups, Sync-Ordner), aber nicht vor jemandem mit Zugriff auf
 dein Benutzerkonto.
 
 Colwerk erreicht den Schlüsselbund über die Kommandozeilenwerkzeuge des Systems (`security`, `secret-tool`,

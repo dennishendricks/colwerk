@@ -12,7 +12,7 @@ und automatischer Einrückung.
 
 Vorschläge erscheinen beim Tippen; :kbd[ctrl+Space] öffnet sie. Colwerk kennt:
 
-- **Tabellen und Spalten** der Verbindung. Ohne Qualifizierer schlägt es die Spalten der Tabellen in der Abfrage vor,
+- **Tabellen und Spalten** der Verbindung. Ohne Präfix schlägt es die Spalten der Tabellen in der Abfrage vor,
   nach `schema.` die Tabellen dieses Schemas. Noch nicht geladene Tabellen und Spalten werden geladen, sobald sie
   vorgeschlagen werden.
 - **Aliasse**: Nach `o.` schlägt es die Spalten der Tabelle, CTE oder Unterabfrage mit dem Namen `o` vor.
@@ -62,14 +62,14 @@ gespeichert und gilt auch für das SQL, das der [Schemabaum](/de/docs/data/schem
 | `<>` als `!=` schreiben | An oder aus                                                            | An              |
 
 Bezeichner in Anführungszeichen (`"MyColumn"`, `[MyColumn]`) behalten ihre Schreibweise. In ClickHouse unterscheiden
-Bezeichner ohne Anführungszeichen Groß- und Kleinschreibung; wer dort ihre Schreibweise ändert, ändert also, worauf sich
+Bezeichner ohne Anführungszeichen Groß- und Kleinschreibung. Wer dort ihre Schreibweise ändert, ändert damit, worauf sich
 die Abfrage bezieht.
 
 ## SQL aus dem Schema
 
 Der [Schemabaum](/de/docs/data/schema-tree/) schreibt SQL für dich: Ein Doppelklick auf eine Tabelle fragt alle ihre
 Spalten ab, ein Rechtsklick bietet **SQL erzeugen** mit Vorlagen für `SELECT`, `INSERT`, `UPDATE` und `DELETE`. Die
-Vorlagen verwenden die Platzhalter der Engine (`$1`, `?`, `@p1`, `{p1:String}`), und `UPDATE` und `DELETE` filtern nach
+Vorlagen verwenden die Platzhalter der Engine (`$1`, `?`, `@p1`, `{p1:String}`); `UPDATE` und `DELETE` filtern nach
 dem Primärschlüssel.
 
 ## Mehrere Cursor und Auswahl

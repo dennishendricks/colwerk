@@ -42,7 +42,7 @@ rolled back, with a timeout of 30 seconds and at most 1000 rows (see
 - "Turn this question into SQL for SQL Server and open it in Colwerk: which sessions held locks longest today?"
 
 With `open-query`, the query opens in a new tab with the assistant's explanation as a SQL comment above it. Colwerk does
-not run it: you review it, change it and run it with :kbd[meta+Enter]. This is also the way to queries that change
+not run it: you review it, change it and run it with :kbd[meta+Enter]. This is also how you get queries that change
 data, which the assistant itself cannot run.
 
 ## Check data quality

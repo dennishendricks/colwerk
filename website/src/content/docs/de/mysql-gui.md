@@ -17,12 +17,12 @@ Schemavergleich. Er steht unter der MIT-Lizenz, läuft komplett auf deinem Rechn
 - **Datenbanken wechseln** mit der Datenbankauswahl. MySQL hat keine Schemas unterhalb der Datenbank, deshalb zeigt der
   Schemabaum die Tabellen direkt, mit ungefähren Zeilenzahlen aus der Statistik statt `COUNT(*)`. Siehe
   [Schemabaum](/de/docs/data/schema-tree/).
-- **Skripte mit `DELIMITER`**, Routinen- und Trigger-Rümpfen ausführen: Colwerk teilt sie so in Anweisungen auf wie der
-  MySQL-Client. Siehe [Abfragen ausführen](/de/docs/editor/running-queries/).
+- **Skripte ausführen**, die `DELIMITER`, Routinen- oder Trigger-Rümpfe enthalten: Colwerk teilt sie so in Anweisungen
+  auf wie der MySQL-Client. Siehe [Abfragen ausführen](/de/docs/editor/running-queries/).
 - **SQL mit Autovervollständigung** für Tabellen, Spalten, Aliasse, Funktionen und Joins entlang von Fremdschlüsseln
   schreiben, mit Warnungen bei unbekannten Namen und bei `UPDATE` oder `DELETE` ohne `WHERE`. Siehe
   [Der Editor](/de/docs/editor/).
-- **Pläne lesen** als Baum, aus `EXPLAIN FORMAT=JSON` und `ANALYZE FORMAT=JSON`, und eine Warnung erhalten, bevor eine
+- **Pläne als Baum lesen**, aus `EXPLAIN FORMAT=JSON` und `ANALYZE FORMAT=JSON`, und eine Warnung erhalten, bevor eine
   Abfrage eine große Tabelle vollständig liest (Zugriffstyp `ALL`). Siehe [Ausführungspläne](/de/docs/editor/plans/)
   und [Schutzfunktionen](/de/docs/editor/safety/).
 - **Zeilen im Ergebnis bearbeiten** und in einer Transaktion speichern, oder mit einem Probelauf zählen, wie viele Zeilen
@@ -65,15 +65,15 @@ ClickHouse, DuckDB und SQLite.
 
 ## Grenzen
 
-- Ein Probelauf lehnt Tabellen ab, deren Storage Engine kein Rollback kann, etwa MyISAM.
+- Ein Probelauf lehnt Tabellen ab, deren Storage Engine kein Rollback unterstützt, etwa MyISAM.
 - Eine schreibgeschützte Verbindung führt `SET SESSION TRANSACTION READ ONLY` aus; temporäre Tabellen bleiben
   beschreibbar, und eine Sitzung kann die Einstellung wieder abschalten. Für echten Schutz nutze eine Anmeldung, die nur
   Leserechte hat.
 - Ein Deploy-Skript aus dem Schemavergleich lässt sich unter MySQL nicht zurückrollen, weil MySQL Strukturänderungen
   nicht zurückrollen kann.
 - Ohne das Recht `PROCESS` zeigt der Sitzungsmonitor nur deine eigenen Sitzungen und keine Sperrbeziehungen.
-- Die Windows-Version braucht die WebView2-Runtime und läuft auf x64. Die macOS-Version gibt es nur für Apple Silicon;
-  Linux gibt es als `.deb`-Pakete.
+- Die Windows-Version braucht die WebView2-Runtime und läuft auf x64. Die macOS-Version gibt es nur für Apple Silicon,
+  die Linux-Version nur als `.deb`-Pakete.
 
 Die vollständige Liste steht unter [Bekannte Einschränkungen](/de/docs/reference/limitations/).
 

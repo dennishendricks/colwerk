@@ -16,8 +16,8 @@ Funktionen für Dateien, Lakehouses und Import.
   **Ablage → Öffnen …** wählen. Colwerk wählt die vorhandene Verbindung zu dieser Datei aus oder legt eine an. Lass den
   Pfad leer oder nutze `:memory:` für eine In-Memory-Datenbank, die sich die Tabs der Verbindung teilen. Siehe
   [Datenbanken](/de/docs/connections/databases/#dateien-direkt-öffnen).
-- **Ohne Einrichtung starten**: Die native Bibliothek von DuckDB ist Teil von Colwerk, es muss also nichts installiert
-  werden. DuckDB lädt die Erweiterungen für Excel, HTTP, S3 und die Lakehouse-Formate bei der ersten Nutzung selbst.
+- **Ohne Einrichtung starten**: Die native Bibliothek von DuckDB ist Teil von Colwerk, du musst also nichts
+  installieren. DuckDB lädt die Erweiterungen für Excel, HTTP, S3 und die Lakehouse-Formate bei der ersten Nutzung selbst.
   Siehe [Der DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber).
 - **Datendateien mit SQL abfragen**: CSV-, TSV-, Parquet-, JSON-, NDJSON- oder Excel-Dateien ins Fenster ziehen oder
   eine URL auf S3, Google Cloud Storage oder im Web abfragen. Jede Datei wird zu einer View, die du mit anderen joinen
@@ -32,11 +32,11 @@ Funktionen für Dateien, Lakehouses und Import.
 - **Daten importieren und exportieren**: CSV-, JSON-, Excel- oder Parquet-Dateien und Tabellen anderer Verbindungen in
   DuckDB importieren und Ergebnisse als Parquet, CSV, Excel, JSON oder SQL-`INSERT` exportieren. Siehe
   [Daten importieren](/de/docs/data/import/) und [Ergebnisse exportieren](/de/docs/data/export/).
-- **Daten einer Tabelle** zwischen zwei Verbindungen vergleichen und ein Sync-Skript erhalten. Siehe
+- **Tabellendaten vergleichen** zwischen zwei Verbindungen und ein Sync-Skript erhalten. Siehe
   [Schema- und Datenvergleich](/de/docs/data/compare/).
 
 Ein KI-Assistent wie Claude, Codex oder Cursor kann eine DuckDB-Datenbank über den [MCP-Server](/de/docs/mcp/) von
-Colwerk erkunden. Standardmäßig öffnet er die Datei nur lesend, in einer eigenen DuckDB-Instanz, die keine Dateien oder
+Colwerk erkunden. Standardmäßig öffnet der MCP-Server die Datei nur lesend, in einer eigenen DuckDB-Instanz, die keine Dateien oder
 URLs lesen kann.
 
 ## Auf Mac, Windows und Linux
@@ -67,10 +67,10 @@ oder eine Iceberg-Tabelle zu lesen, ohne einen Server aufzusetzen.
 
 ## Grenzen
 
-- DuckDB sperrt seine Datei, solange sie geöffnet ist. **Verbindung trennen** gibt sie für andere Programme frei.
+- DuckDB sperrt die Datei, solange sie geöffnet ist. **Verbindung trennen** gibt sie für andere Programme frei.
 - Ein Skript committet jede Anweisung einzeln, sofern es nicht selbst eine Transaktion startet.
-- Dateien, die mit DuckDB 2 erstellt wurden, kann DuckDB 1.x nicht öffnen. Wenn Colwerk eine neue Datei anlegt, hält
-  **Neue Datei kompatibel mit DuckDB 1.x anlegen** (Weitere Optionen) sie für ältere Tools lesbar.
+- Dateien, die mit DuckDB 2 erstellt wurden, kann DuckDB 1.x nicht öffnen. Legt Colwerk eine neue Datei an, sorgt
+  **Neue Datei kompatibel mit DuckDB 1.x anlegen** (unter **Weitere Optionen**) dafür, dass ältere Tools sie lesen können.
 - Tabellen, die in einer Datei-Verbindung angelegt werden, liegen im Arbeitsspeicher und sind weg, wenn Colwerk beendet
   wird.
 - Für DuckDB gibt es in Colwerk keinen Sitzungsmonitor und keinen Schemavergleich. Excel-Dateien im Format `.xls`

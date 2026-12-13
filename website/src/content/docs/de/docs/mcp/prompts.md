@@ -34,7 +34,7 @@ Der Assistent prüft Abfragen auf großen Tabellen mit `check-query` und probier
 Antwort hat. Jede Abfrage läuft in einer lesenden Transaktion, die zurückgerollt wird, mit einem Timeout von 30
 Sekunden und höchstens 1000 Zeilen (siehe [Wie Abfragen geschützt sind](/de/docs/mcp/#wie-abfragen-geschützt-sind)).
 
-## Eine Abfrage zum Selbstausführen bekommen
+## Eine Abfrage zum Ausführen im Editor bekommen
 
 - „Schreib eine Abfrage für den monatlichen Umsatz pro Land und öffne sie in Colwerk.“
 - „Öffne in einem neuen Tab eine Abfrage, die alle Bestellungen ohne Rechnung auflistet, mit einem erklärenden
@@ -55,7 +55,7 @@ auch zu Abfragen, die Daten ändern und die der Assistent selbst nicht ausführe
 
 ## Ein Schema dokumentieren
 
-- „Schreib eine kurze Beschreibung jeder Tabelle im Schema `public`, anhand der Spalten und Beispielzeilen.“
+- „Beschreib jede Tabelle im Schema `public` kurz, anhand ihrer Spalten und Beispielzeilen.“
 - „Zeichne ein Mermaid-ER-Diagramm der Tabellen rund um `orders`.“
 - „Erkläre den Zweck der Spalte `status` in `shipments` und liste ihre Werte auf.“
 
@@ -69,8 +69,8 @@ Colwerk bietet auch eigene [Prompts](/de/docs/mcp/tools/#prompts) an: `explore-d
 
 ## Tipps
 
-- **Bitte um SQL im Dialekt deiner Datenbank.** Colwerk teilt dem Assistenten mit, welche Datenbank eine Verbindung
-  nutzt, trotzdem hilft es bei den Details, sie zu nennen („für ClickHouse“, „für T-SQL“).
+- **Bitte um SQL im Dialekt deiner Datenbank.** Colwerk teilt dem Assistenten zwar mit, welche Datenbank eine
+  Verbindung nutzt, für die Details hilft es aber, sie zu nennen („für ClickHouse“, „für T-SQL“).
 - **Gib ihm eine eigene Anmeldung.** Richte für Produktionsdatenbanken eine
   [eigene Anmeldung für KI-Assistenten](/de/docs/mcp/#eine-eigene-anmeldung) mit reinen Leserechten ein.
 - **Personenbezogene Daten bleiben maskiert.** Spalten mit E-Mail-Adressen, Namen und anderen personenbezogenen Daten

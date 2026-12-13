@@ -89,7 +89,7 @@ Colwerk for these file types.
 ### Parquet viewer for Linux
 
 On Linux (x64 and arm64), Colwerk comes as a `.deb` package; the package manager installs WebKitGTK with it. New
-versions are announced in the app and installed like any package. Like on the Mac, Colwerk is offered to open CSV, TSV,
+versions are announced in the app and installed like any package. As on the Mac, Colwerk is offered to open CSV, TSV,
 Parquet, JSON and Excel files.
 
 See [Install and update](/docs/start/install/) for downloads and requirements.

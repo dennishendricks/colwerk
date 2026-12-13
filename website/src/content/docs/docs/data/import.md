@@ -46,7 +46,8 @@ A new table is always appended to.
 - **All or nothing**: runs the whole import in one transaction instead of one per batch. An error or a cancel rolls
   back every row, so the table stays as it was; failed rows are not skipped. On PostgreSQL, SQL Server, DuckDB and
   SQLite a new table and a truncate are rolled back too. On MySQL/MariaDB, Oracle and SAP HANA `CREATE TABLE` and
-  `TRUNCATE` commit at once, so they run before the transaction: a new table then stays empty, a truncated table empty.
+  `TRUNCATE` commit at once, so they run before the transaction: a new table then remains, empty, and a truncated table
+  stays empty.
   Not offered for ClickHouse, which has no transactions. A long import holds its locks until it ends.
 
 If the target connection asks before writing statements, or you chose truncate, Colwerk shows what it will run and asks

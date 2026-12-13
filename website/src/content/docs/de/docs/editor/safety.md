@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Colwerk bietet mehrere Prüfungen gegen teure oder unbeabsichtigte Anweisungen. Die meisten stellst du pro Verbindung im
+Colwerk hat mehrere Prüfungen gegen teure oder unbeabsichtigte Anweisungen. Die meisten stellst du pro Verbindung im
 [Verbindungsdialog](/de/docs/connections/#schutzfunktionen) ein; dort findest du auch die Einstellung
 [Schreibgeschützt](/de/docs/connections/#schreibgeschützt).
 
@@ -36,7 +36,7 @@ eigene Transaktion des Tabs bleibt unberührt, seine temporären Tabellen und `S
 sichtbar.
 
 - Verfügbar für PostgreSQL, MySQL/MariaDB, SQL Server, DuckDB und SQLite, nicht auf schreibgeschützten Verbindungen.
-- Genau eine Anweisung, auch hinter `WITH`.
+- Nur für eine einzelne Anweisung, auch mit vorangestelltem `WITH`.
 - MySQL lehnt Tabellen ab, deren Engine kein Rollback unterstützt (z. B. MyISAM).
 
 :::caution
@@ -57,4 +57,4 @@ Tabellen mit ihrer ungefähren Zeilenzahl auf; wähle **Trotzdem ausführen**, *
 | ClickHouse | `EXPLAIN ESTIMATE`                           | dem Plan          |
 
 Die **Zeilenschwelle** (Standard 1.000.000) legt fest, was als groß gilt. Colwerk prüft die ersten zehn Anweisungen
-eines Skripts; schlägt ein `EXPLAIN` fehl oder dauert es länger als 10 Sekunden, wird es übersprungen.
+eines Skripts; schlägt ein `EXPLAIN` fehl oder dauert länger als 10 Sekunden, überspringt Colwerk die Prüfung dieser Anweisung.

@@ -10,15 +10,16 @@ Colwerk kann Spalten mit personenbezogenen Daten, etwa E-Mail-Adressen, Namen od
 - in **Exporten**, wenn du **PII maskieren** in der Exportleiste wählst,
 - in den Antworten an **KI-Assistenten** ([MCP](/de/docs/mcp/)), standardmäßig für jede Verbindung aktiv.
 
-Das Ergebnisgrid zeigt immer die echten Werte. Maskierte Spalten tragen ein Schild-Symbol im Kopf, und wenn du sie im
+Das Ergebnisgrid zeigt immer die echten Werte. Maskierte Spalten tragen ein Schildsymbol im Kopf, und wenn du sie im
 Grid bearbeitest, wird geschrieben, was du eintippst, nie ein maskierter Wert.
 
 ## Muster
 
 Welche Spalten maskiert werden, hängt von ihrem Namen ab. Öffne **Einstellungen → PII-Maskierung**, um die Muster zu
-sehen. Jedes Muster ist ein regulärer Ausdruck auf den Spaltennamen in Kleinbuchstaben, wobei camelCase und andere
-Trennzeichen als snake_case geschrieben werden (`firstName` wird als `first_name` geprüft, `E-Mail` als `e_mail`). Das
-erste passende Muster bestimmt die Maskierung; deine eigenen Muster werden vor den eingebauten geprüft.
+sehen. Jedes Muster ist ein regulärer Ausdruck, der auf den Spaltennamen in Kleinbuchstaben angewendet wird, wobei
+camelCase und andere Trennzeichen als snake_case geschrieben werden (`firstName` wird als `first_name` geprüft, `E-Mail`
+als `e_mail`). Das erste passende Muster bestimmt die Maskierung; deine eigenen Muster werden vor den eingebauten
+geprüft.
 
 | Eingebautes Muster                               | Beispiele                                                                               | Maskierung |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------- |
@@ -52,8 +53,8 @@ Maskierung ändern. Unter der Liste fügst du eigene Muster hinzu, zum Beispiel
 | Leer       | `NULL`                                                                                                                                                                               |
 
 `NULL` bleibt `NULL`. Eine maskierte Spalte wird als Text geschrieben, außer bei **Leer**. In JSON-Werten und Structs
-werden Schlüssel, die auf ein Muster passen, ebenfalls maskiert, in jeder Tiefe. PostgreSQL-Zeilen, die als ein Wert
-selektiert werden (`select c from customers c`), werden immer ersetzt.
+werden Schlüssel, die auf ein Muster passen, in jeder Verschachtelungstiefe ebenfalls maskiert. PostgreSQL-Zeilen, die
+als ein Wert selektiert werden (`select c from customers c`), werden immer ersetzt.
 
 Der Hash wird mit einem geheimen Schlüssel gebildet, der aus dem Schlüssel von Colwerk im Schlüsselbund des
 Betriebssystems abgeleitet ist. Er lässt sich also nicht umkehren, indem man bekannte Werte hasht, und
@@ -62,7 +63,8 @@ Für einen anonymen Export nimm **Ersetzen** oder **Leer**.
 
 ## Spalten einer Verbindung
 
-Manche Spalten brauchen eine Entscheidung pro Datenbank. Im Verbindungsdialog unter **Weitere Optionen**:
+Manche Spalten brauchen eine Entscheidung pro Datenbank. Dafür gibt es im Verbindungsdialog unter **Weitere Optionen**
+zwei Listen:
 
 - **Immer maskieren**: Spalten, die zusätzlich zu den Mustern maskiert werden, als `column`, `table.column` oder
   `schema.table.column`.
@@ -87,9 +89,9 @@ unmaskiert.
 
 Ist **PII für KI-Assistenten maskieren** aktiv (Verbindungsdialog, **Weitere Optionen**), maskiert Colwerk die Antworten
 von `run-query` und `sample-rows`; `describe-table` und `search-schema` kennzeichnen maskierte Spalten mit
-`masked: true`, die Schema-Ressource mit `masked`. `run-query`, `explain-query` und `check-query` lehnen eine Abfrage ab,
-die eine maskierte Spalte irgendwo nennt, in der Spaltenliste, in `WHERE`, `JOIN` oder `ORDER BY`, damit der Assistent
-nicht über Aliase, Ausdrücke oder Filter an die Werte kommt. Ebenso lehnen sie ganze Zeilen als einen Wert ab:
+`masked: true`, die Schema-Ressource mit `masked`. `run-query`, `explain-query` und `check-query` lehnen eine Abfrage
+ab, die eine maskierte Spalte irgendwo nennt (in der Spaltenliste, in `WHERE`, `JOIN` oder `ORDER BY`), damit der
+Assistent nicht über Aliase, Ausdrücke oder Filter an die Werte kommt. Ebenso lehnen sie ganze Zeilen als einen Wert ab:
 Funktionen wie `row_to_json` oder `FOR JSON` und eine Tabelle oder ihren Alias als Wert (`c::text`, `cast(c as
 varchar)`). Fehlermeldungen der Datenbank erreichen den Assistenten und das [MCP-Protokoll](/de/docs/mcp/audit-log/)
 nur als Fehlercode, da sie Werte zitieren können. Das Protokoll hält fest, welche Spalten maskiert wurden.
@@ -115,5 +117,5 @@ Die Maskierung kennt nur Spaltennamen, nicht ihren Inhalt oder ihre Herkunft. Ni
 ## Performance
 
 Die Maskierung läuft, während die Zeilen geschrieben werden. Auf einem typischen Computer brauchen 100.000 Zeilen mit
-fünf maskierten Spalten etwa 0,1 Sekunden, das meiste davon für den Hash; ohne gehashte Spalten sind es wenige
+fünf maskierten Spalten etwa 0,1 Sekunden, den größten Teil davon braucht der Hash; ohne gehashte Spalten sind es wenige
 Hundertstelsekunden. Spalten ohne Treffer kosten fast nichts.

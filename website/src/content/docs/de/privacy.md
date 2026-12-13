@@ -45,7 +45,7 @@ Skripte oder sonstigen Inhalte von Dritten. Das Video auf der Startseite wird vo
 
 Wenn du ein Farbschema wählst (dunkel, hell oder automatisch), speichert dein Browser diese Wahl in seinem lokalen
 Speicher (Local Storage), damit die Website das Schema beim nächsten Besuch anzeigen kann. Die Wahl wird weder an uns
-noch an andere übermittelt. Die Suche läuft vollständig in deinem Browser auf einem Index, der von dieser Website
+noch an andere übermittelt. Die Suche läuft vollständig in deinem Browser, mit einem Index, der von dieser Website
 geladen wird.
 
 ### Links zu GitHub

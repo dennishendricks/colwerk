@@ -31,7 +31,7 @@ of a deleted connection keep the name it had at the time and cannot be opened.
 
 ## Retention
 
-Choose how long entries are kept in the footer: 7, 30, 90 or 365 days (default 30). The log keeps at most 10,000
+In the footer, choose how long entries are kept: 7, 30, 90 or 365 days (default 30). The log keeps at most 10,000
 entries, the newest; in place of the older ones it pushes out, an entry of the tool `audit` gives their number, so a
 flood of calls stays visible. **Clear log** empties it at once, without asking.
 

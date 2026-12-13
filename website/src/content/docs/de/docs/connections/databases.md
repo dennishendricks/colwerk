@@ -48,14 +48,14 @@ Kontos) und für die Browser-Anmeldung eine **Client-ID** deiner eigenen App-Reg
 
 ### MySQL und MariaDB
 
-- MySQL hat keine Schemas unterhalb der Datenbank: Die Datenbankauswahl wählt die Datenbank, und der Schemabaum zeigt
-  direkt ihre Tabellen.
+- MySQL hat keine Schemas unterhalb der Datenbank: In der Datenbankauswahl wählst du die Datenbank, und der Schemabaum
+  zeigt direkt ihre Tabellen.
 - **Unix-Socket** (Weitere Optionen): der Pfad zum Socket, unter Windows die Named Pipe. Ersetzt Host und Port.
 
 ### SQL Server
 
 Host und Benutzer kannst du so eingeben, wie SQL-Server-Tools sie schreiben. Bei **Testen** und **Speichern** zerlegt
-Colwerk sie in seine eigenen Felder:
+Colwerk sie in die passenden Felder:
 
 - `10.0.0.5\SQLERP` in **Host** wird zu Host `10.0.0.5` und benannter Instanz `SQLERP`.
 - `CORP\jdoe` in **Benutzer** wird zu Benutzer `jdoe` und Domäne `CORP`, und die Anmeldung wechselt zu
@@ -72,8 +72,8 @@ Unter Weitere Optionen:
 - **MultiSubnetFailover**: schnelleres Wiederverbinden nach einem Failover von Listenern, die sich über mehrere Subnetze
   erstrecken.
 
-Skripte werden wie in SQL Server Management Studio an `GO` (auch `GO 5`) in Batches aufgeteilt. Variablen überleben ein
-`GO` nicht.
+Skripte werden wie in SQL Server Management Studio an `GO` (auch `GO 5`) in Batches aufgeteilt. Variablen gelten nicht
+über ein `GO` hinaus.
 
 ### Oracle
 
@@ -86,7 +86,7 @@ Colwerk verbindet sich über node-oracledb im Thin-Modus: Weder Oracle Client no
   nicht prüfen** überspringt nur die Prüfung des Hostnamens. Eine CA-Datei wird nicht unterstützt.
 - Native Netzwerkverschlüsselung (`SQLNET.ENCRYPTION_SERVER`) wird nicht unterstützt; verwende TLS.
 
-Skripte folgen SQL\*Plus: `;` beendet eine SQL-Anweisung, ein `/` allein in einer Zeile beendet einen PL/SQL-Block
+Skripte trennt Colwerk wie SQL\*Plus: `;` beendet eine SQL-Anweisung, ein `/` allein in einer Zeile beendet einen PL/SQL-Block
 (`begin … end;`, `declare …`) oder ein `create procedure`, `function`, `package`, `trigger` oder `type`. Mit
 `DBMS_SQL.RETURN_RESULT` zurückgegebene Ergebnisse erscheinen als Ergebnismengen. `q'[…]'`-Strings werden erkannt.
 
@@ -96,19 +96,19 @@ Transaktion startet, die dann bis `commit` oder `rollback` dauert. DDL committet
 
 Datums- und Zeitwerte werden auf die Millisekunde genau angezeigt. `NUMBER`-Spalten mit Scale 0 und bis zu 15 Stellen
 erscheinen als Zahlen, alle anderen `NUMBER`-Werte exakt als Text. Eine **schreibgeschützte Verbindung** macht auf
-Oracle 23ai auch die Sitzung schreibgeschützt; auf älteren Versionen greift nur Colwerks Prüfung des SQL-Texts.
+Oracle 23ai auch die Sitzung schreibgeschützt; auf älteren Versionen greift nur die Prüfung des SQL-Texts durch Colwerk.
 
 ### SAP HANA
 
-Colwerk verbindet sich über den JavaScript-Client `hdb` von SAP; eine Installation des SAP-HANA-Clients ist nicht nötig.
+Colwerk verbindet sich über den JavaScript-Client `hdb` von SAP; den SAP-HANA-Client musst du nicht installieren.
 
 - **Port**: der SQL-Port der Datenbank, `3<instance>15` bei einer einzelnen Datenbank, oder der Port der
   Systemdatenbank (`3<instance>13`) zusammen mit einer **Tenant-Datenbank**.
-- **TLS verwenden**: von SAP HANA Cloud verlangt (Port 443). **CA-Zertifikat** und **Zertifikat nicht prüfen** werden
+- **TLS verwenden**: SAP HANA Cloud verlangt TLS (Port 443). **CA-Zertifikat** und **Zertifikat nicht prüfen** werden
   unterstützt.
 
 Anweisungen enden mit `;`; die Rümpfe von `create procedure`, `create function`, `create trigger` und
-`do begin … end`-Blöcken bleiben zusammen. Wie in Oracle werden Anweisungen einzeln committet, bis `set transaction` eine
+`do begin … end`-Blöcken bleiben zusammen. Wie bei Oracle werden Anweisungen einzeln committet, bis `set transaction` eine
 Transaktion startet. Um eine laufende Abfrage zu stoppen, öffnet Colwerk eine zweite Verbindung und führt
 `ALTER SYSTEM CANCEL SESSION` aus; dafür ist eventuell das Privileg `SESSION ADMIN` nötig.
 
@@ -118,7 +118,7 @@ Der Plan wird ohne Laufzeitstatistik angezeigt (kein **Analyze**).
 
 Colwerk spricht mit ClickHouse über dessen HTTP-Schnittstelle (Port 8123 oder 8443 mit TLS). Datenbank und Benutzer
 sind standardmäßig `default`. Jeder Tab hat seine eigene ClickHouse-Sitzung; temporäre Tabellen und `SET`-Optionen
-bleiben also pro Tab erhalten; ClickHouse vergisst sie nach einer Stunde ohne Abfrage. ClickHouse hat keine
+bleiben also pro Tab erhalten. ClickHouse verwirft sie nach einer Stunde ohne Abfrage. ClickHouse hat keine
 Transaktionen.
 
 ## Datei-Datenbanken
@@ -146,12 +146,12 @@ kommen also so zurück, wie sie gespeichert sind (Text oder Zahl).
 ### Dateien direkt öffnen
 
 Doppelklicke auf eine `.duckdb`-, `.sqlite`- oder `.sqlite3`-Datei, zieh sie auf das Fenster oder öffne sie mit
-**Ablage → Öffnen …**. Colwerk wählt die vorhandene Verbindung zu dieser Datei aus oder legt eine neue an, benannt nach
-der Datei.
+**Ablage → Öffnen …**. Colwerk wählt die vorhandene Verbindung zu dieser Datei aus oder legt eine neue mit dem Namen
+der Datei an.
 
 ## Der DuckDB-Treiber
 
 Colwerk enthält die native Bibliothek von DuckDB in komprimierter Form. Beim ersten Start nach einer Installation oder
 einem Update entpackt Colwerk sie ins [Datenverzeichnis](/de/docs/reference/data-directory/); ein Download ist nicht
-nötig. Seine Erweiterungen für Excel, HTTP und S3 installiert DuckDB bei der ersten Verwendung selbst; die der
-Lakehouse-Formate lädst du mit **Datenbanktreiber laden** im Verbindungsdialog.
+nötig. Seine Erweiterungen für Excel, HTTP und S3 installiert DuckDB bei der ersten Verwendung selbst; die Erweiterungen für
+die Lakehouse-Formate lädst du mit **Datenbanktreiber laden** im Verbindungsdialog.

@@ -1,5 +1,5 @@
 ---
-title: SQL Server Client für Mac, Windows und Linux
+title: SQL-Server-Client für Mac, Windows und Linux
 description: Colwerk ist ein kostenloser Open-Source-SQL-Server-Client. Verbinde dich mit SQL Server und Azure SQL, führe T-SQL mit GO-Batches aus, lies grafische Pläne und bearbeite Zeilen.
 ---
 
@@ -28,13 +28,13 @@ Unter **Weitere Optionen** findest du **Verbindungsversuche** (für Azure SQL Se
 fortgesetzt wird), **Nur-Lese-Zugriff anfordern** (`ApplicationIntent=ReadOnly`) und **MultiSubnetFailover**.
 Verbindungen können TLS und SSH-Tunnel nutzen ([SSH-Tunnel und TLS](/de/docs/connections/ssh-tls/)).
 
-## Was mit SQL Server geht
+## Was Colwerk mit SQL Server kann
 
 - **T-SQL-Skripte** werden bei `GO` in Batches aufgeteilt (auch `GO 5`).
 - **Ausführungspläne** erscheinen als Baum von Operatoren mit Kosten, geschätzten und tatsächlichen Zeilen, Warnungen
   und fehlenden Indizes samt `CREATE INDEX`-Anweisung. Von SQL Server Management Studio gespeicherte `.sqlplan`-Dateien
   öffnen sich in einem neuen Tab ([Ausführungspläne](/de/docs/editor/plans/)).
-- **Zeilen bearbeiten** im Ergebnis, gespeichert in einer Transaktion ([Zeilen bearbeiten](/de/docs/data/editing/)).
+- **Zeilen bearbeiten** im Ergebnis und in einer Transaktion speichern ([Zeilen bearbeiten](/de/docs/data/editing/)).
 - **Schema- und Datenvergleich** mit einem Deploy- oder Sync-Skript, das du selbst ausführst
   ([Schema- und Datenvergleich](/de/docs/data/compare/)).
 - **Sitzungsmonitor**, um Sitzungen zu sehen und zu beenden ([Sitzungsmonitor](/de/docs/data/session-monitor/)).
@@ -44,21 +44,21 @@ Die [Funktionsübersicht](/de/docs/reference/features/) zeigt, was jede Datenban
 
 ## Auf Mac, Windows und Linux
 
-### SQL Server Client für Mac
+### SQL-Server-Client für Mac
 
 Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Updates selbst. SQL Server Management Studio
 gibt es nicht für macOS, und SQL Server selbst läuft nicht unter macOS: Auf dem Mac betreiben Entwickler ihn meist in
-einem Docker-Container oder verbinden sich mit einem Server im Netzwerk oder in Azure. Colwerk ist der Client für all
-diese Fälle.
+einem Docker-Container oder verbinden sich mit einem Server im Netzwerk oder in Azure. Colwerk verbindet sich in
+allen drei Fällen.
 
-### SQL Server Client für Windows
+### SQL-Server-Client für Windows
 
-Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert, aktualisiert sich selbst und braucht die WebView2
-Runtime, die in Windows 11 enthalten ist. Es ergänzt SQL Server Management Studio für alltägliche Abfragen über mehrere
-Datenbanken hinweg; für die Serveradministration (Agent-Jobs, Backups, Sicherheitseinstellungen) bleibt SSMS das
+Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert und aktualisiert sich selbst. Es braucht die
+WebView2-Runtime, die in Windows 11 enthalten ist. Es ergänzt SQL Server Management Studio für alltägliche Abfragen
+über mehrere Datenbanksysteme hinweg; für die Serveradministration (Agent-Jobs, Backups, Sicherheitseinstellungen) bleibt SSMS das
 Werkzeug von Microsoft.
 
-### SQL Server Client für Linux
+### SQL-Server-Client für Linux
 
 Unter Linux (x64 und arm64) kommt Colwerk als `.deb`-Paket. Es verbindet sich mit SQL Server unter Linux, in Docker oder
 auf Windows-Servern, auch mit **Windows (NTLM)**-Anmeldungen mit Domäne.
@@ -67,16 +67,16 @@ Downloads und Voraussetzungen findest du unter [Installieren und aktualisieren](
 
 ## Eine Alternative zu Azure Data Studio
 
-Microsoft hat Azure Data Studio am 28. Februar 2026 eingestellt; es bekommt keine Updates und Sicherheitskorrekturen mehr
+Microsoft hat Azure Data Studio am 28. Februar 2026 eingestellt; es bekommt weder Updates noch Sicherheitskorrekturen mehr
 ([Microsoft Learn](https://learn.microsoft.com/en-us/sql/tools/whats-happening-azure-data-studio)). Als Nachfolger
 empfiehlt Microsoft Visual Studio Code mit der MSSQL-Erweiterung.
 
-Wenn du stattdessen einen eigenständigen SQL-Client willst: Colwerk importiert Verbindungen aus Azure Data Studio,
-nämlich SQL-Server- und PostgreSQL-Verbindungen mit Instanz, Verschlüsselung, Application Intent, Failover- und
+Wenn du stattdessen einen eigenständigen SQL-Client willst: Colwerk importiert die SQL-Server- und
+PostgreSQL-Verbindungen aus Azure Data Studio mit Instanz, Verschlüsselung, Application Intent, Failover- und
 Wiederholungseinstellungen sowie Verbindungsgruppen als Ordner. Azure Data Studio speichert Passwörter im
 Anmeldedatenspeicher des Systems, daher fragt der Import danach ([Verbindungen importieren](/de/docs/connections/import/)).
 
-## Für wen
+## Für wen es gedacht ist
 
 Für Entwickler und Analysten, die T-SQL für SQL Server oder Azure SQL schreiben und in derselben App auch mit PostgreSQL,
 MySQL, Oracle, SAP HANA, ClickHouse, DuckDB oder SQLite arbeiten, auf allen drei Betriebssystemen.

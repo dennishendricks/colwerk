@@ -28,7 +28,7 @@ Abfrage (ein Klick auf eine Zeile zeigt den vollen Text). Die eigene Sitzung des
 
 - **Aktualisieren** lädt die Liste neu; **Automatisch aktualisieren** alle 2, 5, 10 oder 30 Sekunden (standardmäßig
   aus; pausiert, solange das Fenster verborgen ist).
-- **Inaktive anzeigen** nimmt inaktive Sitzungen auf; ohne diese Option erscheinen inaktive Sitzungen nur, wenn sie
+- **Inaktive anzeigen** zeigt auch inaktive Sitzungen; ohne diese Option erscheinen inaktive Sitzungen nur, wenn sie
   andere blockieren.
 - **Filtern …** durchsucht Benutzer, Datenbank, Anwendung und Abfrage.
 
@@ -47,7 +47,7 @@ Colwerk fragt bei beidem vorher nach.
 Ohne diese Berechtigungen werden nur deine eigenen Sitzungen aufgelistet:
 
 - PostgreSQL: `pg_read_all_stats`
-- MySQL/MariaDB: `PROCESS` (ohne sie gibt es auch keine Sperrbeziehungen)
+- MySQL/MariaDB: `PROCESS` (ohne sie fehlen auch die Sperrbeziehungen)
 - SQL Server: `VIEW SERVER STATE`
 
 Um Sitzungen anderer Benutzer abzubrechen oder zu beenden, brauchst du die entsprechenden Serverberechtigungen.

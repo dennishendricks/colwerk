@@ -41,10 +41,10 @@ Diese Liste beschreibt Colwerk; einige der Funktionen gibt es in DBeaver in ande
 - **Dateien und Lakehouses.** CSV-, Parquet-, JSON- und Excel-Dateien, Delta Lake, Apache Iceberg, Databricks Unity
   Catalog und Microsoft Fabric OneLake über das mitgelieferte DuckDB abfragen ([Dateien und URLs](/de/docs/connections/files/),
   [Lakehouses](/de/docs/connections/lakehouses/)).
-- **Eine Sitzung pro Tab**, Schutzfunktionen wie Probeläufe und ein Stopp für `UPDATE` ohne `WHERE`
+- **Eine Sitzung pro Tab**, Schutzfunktionen wie Probeläufe und eine Rückfrage vor `UPDATE` ohne `WHERE`
   ([Schutzfunktionen](/de/docs/editor/safety/)) und grafische Pläne für SQL Server ([Ausführungspläne](/de/docs/editor/plans/)).
 - **Schema- und Datenvergleich** mit einem Skript, das du selbst ausführst ([Schema- und Datenvergleich](/de/docs/data/compare/)).
-- **Keine Telemetrie, kein Konto** ([Sicherheit und Datenschutz](/de/docs/reference/security/)).
+- **Ohne Telemetrie und ohne Konto** ([Sicherheit und Datenschutz](/de/docs/reference/security/)).
 
 ## Wo DBeaver die bessere Wahl ist
 
@@ -91,8 +91,8 @@ Passwörter und zeigt eine Vorschau, bevor etwas gespeichert wird.
 
 ### Hat Colwerk einen KI-Assistenten wie DBeaver?
 
-Colwerk hat keine eingebaute KI. Über den eingebauten MCP-Server kann ein Assistent, den du schon nutzt, etwa Claude,
-Codex oder Cursor, Schemas erkunden und lesende Abfragen ausführen.
+Colwerk hat keine eingebaute KI. Über den eingebauten MCP-Server kann ein Assistent, den du schon nutzt (etwa Claude,
+Codex oder Cursor), Schemas erkunden und lesende Abfragen ausführen.
 
 ## Loslegen
 

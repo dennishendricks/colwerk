@@ -5,8 +5,8 @@ sidebar:
   order: 8
 ---
 
-Rechtsklick auf eine Tabelle oder Materialized View im Schemabaum, dann **Spaltenstatistik**. Je Spalte zeigt eine
-Zeile:
+Klicke mit der rechten Maustaste auf eine Tabelle oder Materialized View im Schemabaum und wähle **Spaltenstatistik**.
+Für jede Spalte zeigt eine Zeile:
 
 - den Anteil der `NULL`-Werte,
 - die Anzahl verschiedener Werte,
@@ -34,9 +34,9 @@ nicht mehr kostet als eine Schemaabfrage:
 Die Spalte **Quelle** unterscheidet sie:
 
 - **Katalog**: Schätzwerte für die ganze Tabelle, Stand der letzten Erhebung durch die Datenbank (oben angezeigt).
-- **Stichprobe**: Der Katalog hat nichts zu der Spalte. Colwerk liest höchstens 10.000 Zeilen: zufällige Seiten, wo die
-  Engine das kann (`TABLESAMPLE` bei PostgreSQL, SQL Server, SAP HANA und DuckDB, `SAMPLE BLOCK` bei Oracle), sonst die
-  ersten Zeilen. Verschiedene Werte zählen dann nur die Werte in der Stichprobe.
+- **Stichprobe**: Der Katalog enthält nichts zu der Spalte. Colwerk liest höchstens 10.000 Zeilen: zufällige Seiten, wo
+  die Engine das kann (`TABLESAMPLE` bei PostgreSQL, SQL Server, SAP HANA und DuckDB, `SAMPLE BLOCK` bei Oracle), sonst
+  die ersten Zeilen. Die Anzahl verschiedener Werte bezieht sich dann nur auf die Stichprobe.
 - **Katalog + Stichprobe**: Der Katalog hat einen Teil der Zahlen, die Stichprobe ergänzt den Rest.
 
 Hat der Katalog gar keine Statistik zu der Tabelle, zeigt der Dialog die Anweisung, die sie erheben würde, etwa

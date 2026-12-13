@@ -30,16 +30,16 @@ sidebar:
 | `secret.key`, `mcp-token` | Nur ohne nutzbaren Schlüsselbund: der Schlüssel für die Verschlüsselung und das MCP-Token.        |
 
 Dateien mit Geheimnissen sind nur für deinen Benutzer lesbar. DuckDB legt seine Erweiterungen in einem eigenen Ordner
-ab, `~/.duckdb/extensions`.
+ab (`~/.duckdb/extensions`).
 
-Um Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
+Um mit Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
 dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Computers bleibt; gib sie neu ein.
 
 ## Einstellungen
 
 **Einstellungen** (Zahnrad in der Tableiste; in der Desktop-App **Colwerk → Einstellungen …**) enthält die Optionen, die
-überall gelten. Über die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnest du sie mit dem Namen eines
-Abschnitts direkt dort. Jede Änderung wird sofort in `settings.json` gespeichert.
+überall gelten. Über die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnest du sie über den Namen eines
+Abschnitts direkt bei diesem Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
 
 | Abschnitt       | Inhalt                                                                                                                        |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ Andere Einstellungen liegen dort, wo sie gelten:
 
 - **Pro Verbindung**: Farbe, Schreibschutz und die [Schutzfunktionen](/de/docs/connections/#schutzfunktionen).
 - **Pro Tab**: Zeilenlimit, Timeout und Variablen.
-- **Menü Darstellung**: Sprache, Erscheinungsbild und Schriftgröße.
+- **Menü Darstellung**: Sprache, Design und Schriftgröße.
 
 ## Umgebungsvariablen
 

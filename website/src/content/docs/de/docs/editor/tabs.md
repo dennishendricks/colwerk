@@ -7,7 +7,7 @@ sidebar:
 
 ## Tabs
 
-:kbd[meta+T] öffnet einen neuen Tab auf der Verbindung und Datenbank, die in der Seitenleiste ausgewählt ist. Jeder Tab
+:kbd[meta+T] öffnet einen neuen Tab für die Verbindung und Datenbank, die in der Seitenleiste ausgewählt sind. Jeder Tab
 hat seine eigene [Sitzung](/de/docs/editor/transactions/) und eigene Werte für Verbindung, SQL, Zeilenlimit, Timeout
 und Variablen.
 
@@ -33,7 +33,7 @@ Transaktion, laufender Abfrage oder laufendem Export lassen sich nicht in ein ne
 
 :kbd[meta+P] (**Darstellung → Befehlspalette …**) durchsucht drei Dinge gleichzeitig:
 
-- **Tabellen und Views** aller Schemas der ausgewählten Verbindung; tippe auch einen Teil des Schemanamens, z. B.
+- **Tabellen und Views** aller Schemas der ausgewählten Verbindung; du kannst auch einen Teil des Schemanamens voranstellen, z. B.
   `sales.ord`. Enter fragt alle Spalten der Auswahl ab, wie **Abfragen** im Kontextmenü des Schemabaums.
 - **Befehle** der Menüs, z. B. `neue verb` für **Neue Verbindung …** oder `dunkel` für das dunkle Design. Ihr
   Tastenkürzel steht daneben.

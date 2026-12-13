@@ -6,13 +6,13 @@ sidebar:
 ---
 
 Colwerk liest Lakehouses über DuckDB. Jede Lakehouse-Verbindung ist eine In-Memory-DuckDB-Datenbank mit den
-Erweiterungen ihres Formats; Abfragen schreibst du im SQL von DuckDB. Vor der ersten Verbindung eines Typs zeigt der
+Erweiterungen ihres Formats; Abfragen schreibst du im SQL-Dialekt von DuckDB. Vor der ersten Verbindung eines Typs zeigt der
 Dialog **Datenbanktreiber laden** statt **Testen** und **Speichern**: Der Button lädt die Erweiterungen herunter, die
 das Format für den enthaltenen [DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber) braucht.
 
 Lakehouse-Verbindungen haben keinen TLS-Schalter: Die URL entscheidet (`https://`). Ob schreibende Anweisungen möglich
-sind, hängt davon ab, was Format und Katalog erlauben; markiere die Verbindung als schreibgeschützt, damit Colwerk sie
-ablehnt.
+sind, hängt davon ab, was Format und Katalog erlauben; markiere die Verbindung als schreibgeschützt, damit Colwerk solche
+Anweisungen ablehnt.
 
 ## Apache Iceberg (REST-Katalog)
 

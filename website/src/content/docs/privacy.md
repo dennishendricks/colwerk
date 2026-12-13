@@ -74,7 +74,7 @@ These requests transmit your IP address and the usual technical request data to 
 information about you, your databases or how you use the app. The legal basis is Art. 6(1)(f) GDPR. Our legitimate
 interest is to inform you about new versions, including security fixes, and to install them when you ask for it.
 GitHub, Inc. is certified under the EU-U.S. Data Privacy Framework. If you block these requests, for example with a
-firewall, Colwerk works as before, just without update hints, and updates from within the app.
+firewall, Colwerk works as before, just without update notices and without updates from within the app.
 
 ### DuckDB library and extensions
 

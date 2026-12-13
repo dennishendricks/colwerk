@@ -19,8 +19,9 @@ Schlüsselspalten.
 
 ## Navigieren
 
-- Das Mausrad zoomt am Mauszeiger, Ziehen verschiebt das Diagramm; **An Fenster anpassen** zeigt alles.
-- **Nur Schlüssel** zeigt nur Primär- und Fremdschlüsselspalten. Ab 30 Tabellen ist es standardmäßig an.
+- Das Mausrad zoomt an der Position des Mauszeigers, Ziehen verschiebt das Diagramm; **An Fenster anpassen** zeigt
+  alles.
+- **Nur Schlüssel** zeigt nur Primär- und Fremdschlüsselspalten. Ab 30 Tabellen ist die Option standardmäßig an.
 - Ein Doppelklick auf eine Tabelle zentriert das Diagramm auf sie und ihre Beziehungen.
 
 Beziehungslinien enden in einer Markierung für „eins“ oder, bei Fremdschlüsseln, die `NULL` erlauben, „null oder eins“.
@@ -28,4 +29,4 @@ Beziehungslinien enden in einer Markierung für „eins“ oder, bei Fremdschlü
 ## Mermaid und DBML
 
 Die Ansichten **Mermaid** und **DBML** zeigen das Diagramm als Text für Dokumentation oder andere Werkzeuge.
-**Kopieren** legt ihn in die Zwischenablage, **Speichern unter** schreibt eine `.mmd`- oder `.dbml`-Datei.
+**Kopieren** kopiert ihn in die Zwischenablage, **Speichern unter** schreibt eine `.mmd`- oder `.dbml`-Datei.

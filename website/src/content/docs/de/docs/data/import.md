@@ -5,8 +5,8 @@ sidebar:
   order: 5
 ---
 
-Der Import-Assistent lädt eine Datei oder eine Tabelle oder Abfrage einer anderen Verbindung in eine Tabelle. Öffne ihn
-mit **Ablage → Daten importieren …**, dem Import-Button im Kopf des Schemabaums oder über das Kontextmenü einer
+Der Import-Assistent lädt eine Datei oder eine Tabelle bzw. Abfrage aus einer anderen Verbindung in eine Tabelle. Du
+öffnest ihn über **Ablage → Daten importieren …**, den Import-Button im Kopf des Schemabaums oder das Kontextmenü einer
 Tabelle: **Daten importieren …** (in diese Tabelle) oder **In Verbindung kopieren …** (aus dieser Tabelle).
 
 ## 1. Quelle
@@ -20,8 +20,8 @@ Tabelle: **Daten importieren …** (in diese Tabelle) oder **In Verbindung kopie
 ## 2. Ziel und Zuordnung
 
 Die Vorschau zeigt die ersten 20 Zeilen. Wähle die **Zielverbindung**: PostgreSQL, MySQL/MariaDB, SQL Server, Oracle,
-SAP HANA, ClickHouse, DuckDB oder SQLite, nicht schreibgeschützt. Oracle und SAP HANA nehmen eine Zeile pro `INSERT`,
-daher sind Importe dorthin langsamer.
+SAP HANA, ClickHouse, DuckDB oder SQLite; sie darf nicht schreibgeschützt sein. Oracle und SAP HANA nehmen nur eine
+Zeile pro `INSERT` an, daher sind Importe dorthin langsamer.
 
 - **Vorhandene Tabelle**: Ordne jede Quellspalte einer Zielspalte zu oder überspringe sie. Spalten mit gleichem Namen
   (ohne Beachtung der Groß-/Kleinschreibung) werden automatisch zugeordnet.
@@ -39,7 +39,7 @@ daher sind Importe dorthin langsamer.
 | Leeren und neu laden | Löscht zuerst alle Zeilen der Tabelle.                                                                                                                                                                                         |
 | Upsert               | Aktualisiert Zeilen, deren Schlüsselspalten übereinstimmen, und fügt die übrigen ein. Braucht einen Primärschlüssel oder Unique-Constraint; für ClickHouse nicht verfügbar. MySQL vergleicht über jeden eindeutigen Schlüssel. |
 
-An eine neue Tabelle wird immer angehängt.
+In eine neue Tabelle werden die Zeilen immer angehängt.
 
 - **Zeilen je Stapel**: Standard 500 (bis 10.000, auf SQL Server bis 1.000). Jeder Stapel wird in einer eigenen
   Transaktion geschrieben; auf ClickHouse, das keine Transaktionen kennt, ist jeder Stapel ein Insert.
@@ -47,10 +47,10 @@ An eine neue Tabelle wird immer angehängt.
   (der fehlerhafte Stapel wird Zeile für Zeile wiederholt, und die fehlerhaften Zeilen werden gezählt).
 - **Alles oder nichts**: führt den ganzen Import in einer Transaktion aus statt in einer pro Stapel. Ein Fehler oder
   ein Abbruch rollt jede Zeile zurück, die Tabelle bleibt also, wie sie war; fehlerhafte Zeilen werden nicht
-  übersprungen. Auf PostgreSQL, SQL Server, DuckDB und SQLite werden auch eine neue Tabelle und ein Leeren
-  zurückgerollt. Auf MySQL/MariaDB, Oracle und SAP HANA committen `CREATE TABLE` und `TRUNCATE` sofort, daher laufen
-  sie vor der Transaktion: Eine neue Tabelle bleibt dann leer, eine geleerte Tabelle ebenfalls. Für ClickHouse nicht
-  angeboten, da es keine Transaktionen kennt. Ein langer Import hält seine Sperren bis zum Ende.
+  übersprungen. Auf PostgreSQL, SQL Server, DuckDB und SQLite werden auch das Anlegen einer neuen Tabelle und das Leeren
+  zurückgerollt. Auf MySQL/MariaDB, Oracle und SAP HANA committen `CREATE TABLE` und `TRUNCATE` sofort, daher laufen sie
+  vor der Transaktion: Eine neue Tabelle bleibt dann leer, eine geleerte Tabelle ebenfalls. Für ClickHouse gibt es die
+  Option nicht, da es keine Transaktionen kennt. Ein langer Import hält seine Sperren bis zum Ende.
 
 Fragt die Zielverbindung vor schreibenden Anweisungen nach oder hast du **Leeren und neu laden** gewählt, zeigt Colwerk,
 was es ausführen wird, und fragt vor dem Start nach.

@@ -35,7 +35,7 @@ eigenen Sitzungen. Ohne `pg_read_all_stats`, `PROCESS` oder `VIEW SERVER STATE` 
 
 ## Datei-Verbindungen
 
-- Tabellen, die in einer Datei-Verbindung angelegt werden, liegen im Arbeitsspeicher und sind weg, wenn Colwerk beendet
+- Tabellen, die in einer Datei-Verbindung angelegt werden, liegen im Arbeitsspeicher und gehen verloren, wenn Colwerk beendet
   wird oder sich ihre Einstellungen ändern.
 - Excel-Dateien im Format `.xls` lassen sich nicht lesen, nur `.xlsx`.
 

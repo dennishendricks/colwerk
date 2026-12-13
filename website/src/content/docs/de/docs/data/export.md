@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Die Exportleiste unter dem Ergebnis speichert es in eine Datei: Wähle das Format, dann **Speichern unter …** (oder
-**Ablage → Ergebnis speichern unter …**). Colwerk schreibt die Datei selbst, direkt auf die Festplatte, daher laufen
+**Ablage → Ergebnis speichern unter …**). Colwerk schreibt die Datei selbst direkt auf die Festplatte, daher laufen
 auch große Exporte nie durch das Fenster. Dabei entsteht zuerst eine temporäre Datei, die am Ende umbenannt wird:
 Ein fehlgeschlagener oder abgebrochener Export lässt eine vorhandene Datei unverändert. **Abbrechen** in der
 Werkzeugleiste stoppt einen laufenden Export.
@@ -62,7 +62,7 @@ Zeichen, etwa Emoji, werden zu `?`. Excel öffnet UTF-8 mit BOM und UTF-16 LE, o
 **Vor Formeln schützen** setzt `'` vor Text, der mit `=`, `+`, `-` oder `@` beginnt. Excel und andere
 Tabellenkalkulationen zeigen ihn dann als Text an, statt ihn als Formel auszuführen. Zahlen wie `-12.50` bleiben
 unverändert. Schalte die Option ein, wenn die Daten aus nicht vertrauenswürdigen Quellen stammen und die Datei in einer
-Tabellenkalkulation geöffnet wird; ausgeschaltet werden die Werte unverändert geschrieben.
+Tabellenkalkulation geöffnet wird; ist sie aus, werden die Werte unverändert geschrieben.
 
 ### SQL INSERT
 
@@ -76,7 +76,7 @@ brauchen beim Laden der Datei eventuell einen Cast.
 ### Grenzen von Excel
 
 Ein Excel-Blatt fasst höchstens 1.048.576 Zeilen und 16.384 Spalten, eine Zelle höchstens 32.767 Zeichen. Die
-Excel-Dateien von Colwerk sind auf 4 GB begrenzt. Für größere Ergebnisse exportiere CSV oder Parquet.
+Excel-Dateien von Colwerk sind auf 4 GB begrenzt. Größere Ergebnisse exportierst du als CSV oder Parquet.
 
 ## Kopieren statt speichern
 

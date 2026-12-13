@@ -9,28 +9,28 @@ sidebar:
 
 Drücke :kbd[meta+Enter] oder klicke auf **Ausführen**:
 
-- Mit einer **Auswahl** führt Colwerk die Auswahl aus.
+- Ist Text **ausgewählt**, führt Colwerk die Auswahl aus.
 - Ohne Auswahl führt es die **Anweisung unter dem Cursor** aus und wählt sie aus, damit du siehst, was gelaufen ist.
   Steht der Cursor zwischen zwei Anweisungen, nimmt es die vorherige.
 
 Um ein ganzes Skript auszuführen, wähle alles aus (:kbd[meta+A]) und führe es aus. Colwerk zerlegt es so in Anweisungen, wie es der Client der jeweiligen Engine tut:
 Es kennt Strings, Kommentare, Dollar-Quoting von PostgreSQL, `DELIMITER` von MySQL, Rümpfe von Routinen und Triggern
-sowie `GO` von SQL Server. Die Anweisungen laufen nacheinander; der erste Fehler stoppt das Skript und nennt die
-Anweisung.
+sowie `GO` von SQL Server. Die Anweisungen laufen nacheinander. Beim ersten Fehler bricht das Skript ab, und die
+Meldung nennt die betroffene Anweisung.
 
 Jede Anweisung kann ein Ergebnis liefern. Colwerk zeigt das letzte; mit den Buttons **Ergebnis 1**, **Ergebnis 2** …
 wechselst du zwischen ihnen.
 
 :::note
-Auf PostgreSQL, DuckDB und SQLite wird jede Anweisung eines Skripts einzeln committet, außer das Skript startet mit
-`BEGIN` eine eigene Transaktion. Siehe [Sitzungen und Transaktionen](/de/docs/editor/transactions/).
+Bei PostgreSQL, DuckDB und SQLite wird jede Anweisung eines Skripts einzeln committet, es sei denn, das Skript startet
+mit `BEGIN` eine eigene Transaktion. Siehe [Sitzungen und Transaktionen](/de/docs/editor/transactions/).
 :::
 
 ## Zeilenlimit und Timeout
 
 Jeder Tab hat in der Werkzeugleiste eigene Werte:
 
-- **Limit**: standardmäßig 200 Zeilen (1 bis 100.000). Colwerk liest nur so viele Zeilen und bricht den Rest ab, damit
+- **Limit**: standardmäßig 200 Zeilen (1 bis 100.000). Colwerk liest nur so viele Zeilen und bricht das Lesen dann ab, damit
   eine große Tabelle den Server nicht belastet. Die Statuszeile zeigt an, wenn das Ergebnis gekürzt wurde; **Mehr
   laden** daneben hängt die nächsten Zeilen an (so viele wie das Limit), und der [Export](/de/docs/data/export/) kann
   trotzdem das vollständige Ergebnis schreiben. Beim ersten **Mehr laden** führt Colwerk die
@@ -70,7 +70,7 @@ Kommentaren, Bezeichnern in Anführungszeichen oder Dollar-Quoting-Rümpfen. And
 
 Neben jedem Wert hat der Dialog einen Modus. **Als SQL**, die Voreinstellung, setzt den Wert wie oben beschrieben ein.
 Die Modi **Parameter** (Text, Zahl, Boolean, Datum, Zeitstempel) binden ihn stattdessen: Colwerk schickt den Wert
-getrennt von der SQL an die Datenbank. So wird er nie als SQL gelesen, und die Datenbank kann den Plan der Anweisung
+getrennt vom SQL-Text an die Datenbank. So wird er nie als SQL gelesen, und die Datenbank kann den Plan der Anweisung
 wiederverwenden.
 
 ```sql
@@ -82,11 +82,11 @@ where customer_id = ${customer} and created_at >= ${since}
   eingesetzt.
 - Ein leerer Wert bindet `NULL`. Datumswerte schreibst du als `YYYY-MM-DD`, Zeitstempel als `YYYY-MM-DD HH:MM:SS`,
   Boolean-Werte als `true` oder `false`.
-- Ein Parameter steht für einen Wert. Für Tabellen- und Spaltennamen oder andere Teile der SQL nimmst du **Als SQL**.
+- Ein Parameter steht für einen Wert. Für Tabellen- und Spaltennamen oder andere Teile der Anweisung nimmst du **Als SQL**.
 - Der Tab merkt sich den Modus jeder Variable. Parameter gelten auch bei **Mehr laden**, beim Export des
   vollständigen Ergebnisses, für Ausführungspläne, die Planprüfung und Probeläufe.
-- SQL Server führt einen Batch mit Parametern über `sp_executesql` aus. Temporäre Tabellen und `SET`-Optionen, die er
-  anlegt, enden deshalb mit ihm. Sein geschätzter Plan ist der für einen unbekannten Wert.
+- SQL Server führt einen Batch mit Parametern über `sp_executesql` aus. Temporäre Tabellen und `SET`-Optionen, die der
+  Batch anlegt, gelten deshalb nur bis zu seinem Ende. Der geschätzte Plan ist der für einen unbekannten Wert.
 
 ## Bevor eine Abfrage läuft
 

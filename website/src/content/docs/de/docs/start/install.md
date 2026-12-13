@@ -27,7 +27,7 @@ Voraussetzungen:
 
 Jedes Release enthält die Prüfsummen aller Dateien in `SHA256SUMS.txt`, dazu eine Software-Stückliste der
 npm-Pakete und Rust-Crates (`Colwerk-<version>.cdx.json`, CycloneDX) und Build-Provenance-Attestierungen aus GitHub
-Actions. Mit der GitHub CLI:
+Actions. Die Attestierung prüfst du mit der GitHub CLI:
 
 ```sh
 gh attestation verify Colwerk-<version>-macos-arm64.dmg --repo dennishendricks/colwerk
@@ -45,13 +45,13 @@ Instanz startet.
 
 Colwerk sucht bei jedem Start nach einer neuen Version und auf Wunsch über **Colwerk → Nach Updates suchen …**.
 
-- **macOS und Windows** installieren Updates selbst: Klicke im Hinweis auf **Installieren und neu starten**. Die
+- Unter **macOS und Windows** installiert Colwerk Updates selbst: Klicke im Hinweis auf **Installieren und neu starten**. Die
   Update-Pakete sind signiert, und Colwerk prüft die Signatur vor der Installation.
-- **Linux (.deb)** zeigt einen Hinweis mit einem Link **Herunterladen** zur Release-Seite; installiere das neue Paket
+- Unter **Linux (.deb)** zeigt Colwerk einen Hinweis mit dem Link **Herunterladen** zur Release-Seite; installiere das neue Paket
   wie gewohnt.
 
 Nach einem Update zeigt Colwerk einmal einen Hinweis mit einem Link zum [Changelog](/changelog/), der die Änderungen
 jeder Version auflistet. **Hilfe → Versionshinweise** öffnet ihn jederzeit.
 
-Die Update-Suche verbindet sich nur mit GitHub. Ohne Netzwerkverbindung schlägt sie stillschweigend fehl, außer du hast sie
+Die Update-Suche verbindet sich nur mit GitHub. Ohne Netzwerkverbindung schlägt sie ohne Meldung fehl, außer du hast sie
 selbst gestartet.

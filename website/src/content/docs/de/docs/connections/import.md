@@ -8,7 +8,7 @@ sidebar:
 Öffne **Importieren** in der Verbindungsliste, **Ablage → Verbindungen importieren …** oder **Verbindungen importieren**
 auf dem leeren Startbildschirm. Colwerk liest die Dateien der anderen Tools nur und ändert nichts daran.
 
-Jede Quelle zeigt die Datei, die an ihrem Standardort gefunden wurde. **Verbindungen anzeigen** liest sie,
+Bei jeder Quelle steht die Datei, die Colwerk am Standardort gefunden hat. **Verbindungen anzeigen** liest sie,
 **Datei wählen …** liest eine andere Datei.
 
 | Quelle            | Standardort                                                                    |
@@ -27,8 +27,8 @@ DBeaver `~/.local/share`) unter Linux.
 
 - **DBeaver**: PostgreSQL-, MySQL-, SQL-Server-, ClickHouse-, SQLite- und DuckDB-Verbindungen mit Ordner, Host, Port,
   Datenbank, Benutzer und Passwort (entschlüsselt mit dem eingebauten Schlüssel von DBeaver), dazu Windows-
-  und Azure-Anmeldungen, SSH-Tunnel (ohne Jump-Hosts) und TLS. Verbindungen vom Typ „prod“ werden rot, und
-  **Schreibende Anweisungen bestätigen** ist eingeschaltet.
+  und Azure-Anmeldungen, SSH-Tunnel (ohne Jump-Hosts) und TLS. Verbindungen vom Typ „prod“ werden rot markiert, und
+  **Schreibende Anweisungen bestätigen** wird eingeschaltet.
 - **Beekeeper Studio**: PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, DuckDB und ClickHouse mit Ordnern, Socket,
   TLS-Einstellungen, SSH-Tunneln (ohne Bastion-Hosts), Farbe und Passwörtern. Der Nur-Lese-Modus von Beekeeper wird zu
   **Schreibende Anweisungen bestätigen**.
@@ -61,12 +61,12 @@ gespeichert.
 ## Verbindungen teilen
 
 **Ablage → Verbindungen exportieren …** oder der Teilen-Button in der Verbindungsliste speichert Verbindungen als
-JSON-Datei (`colwerk-connections.json`), die ein Team herumreichen oder in einem Repository ablegen kann. Alle
-Verbindungen sind ausgewählt; wähle die ab, die du nicht teilen willst.
+JSON-Datei (`colwerk-connections.json`), die dein Team weitergeben oder in einem Repository ablegen kann. Anfangs
+sind alle Verbindungen ausgewählt; entferne den Haken bei denen, die du nicht teilen willst.
 
 Die Datei enthält jede Einstellung einer Verbindung (Engine, Ordner, Host, Port, Datenbank, Benutzer, Dateipfade, TLS,
 SSH, Farbe, Schutzfunktionen, Maskierung), aber keine Geheimnisse: Passwörter, SSH-Passwörter und Key-Passphrasen sowie
-Passwörter von MCP-Anmeldungen bleiben draußen, ebenso der SSH-Host-Key, den Colwerk beim ersten Verbinden gespeichert
+Passwörter von MCP-Anmeldungen fehlen, ebenso der SSH-Host-Key, den Colwerk beim ersten Verbinden gespeichert
 hat. Verweise auf einen Passwort-Manager (1Password, Bitwarden, Bitwarden Secrets Manager, KeePassXC) bleiben in der
 Datei: Sie benennen das Geheimnis, enthalten es aber nicht; jedes Teammitglied liest es also mit seinem eigenen Zugang.
 
@@ -78,6 +78,6 @@ Eine geteilte Datei soll nicht entscheiden, wie sehr dieser Rechner einem Server
 diese Einstellungen und nennt sie in der Vorschau: den SSH-Host-Key, **Zertifikat nicht prüfen** und alle
 Einstellungen zu MCP und Maskierung (MCP-Anmeldung, Zugriff, Sandbox, maskierte und nicht maskierte Spalten). Setz sie
 bei Bedarf im Verbindungsdialog neu. Verweise auf einen Passwort-Manager zeigt die Vorschau an; importiert werden sie nur,
-wenn du jeden einzeln ankreuzt: Colwerk schickt das gelesene Geheimnis an den Server der Verbindung, bestätige also nur
+wenn du jeden einzeln ankreuzt. Colwerk schickt das gelesene Geheimnis an den Server der Verbindung; bestätige also nur
 Verweise, die du kennst. Pfade in der Datei (DuckDB- und SQLite-Dateien, CA-Zertifikate, SSH-Keys) müssen auf dem importierenden
 Rechner existieren.

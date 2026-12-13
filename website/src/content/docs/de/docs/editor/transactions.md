@@ -17,15 +17,15 @@ verwenden ebenfalls eigene Sitzungen.
 
 ## Offene Transaktionen
 
-Nach jeder Ausführung fragt Colwerk die Sitzung, ob eine Transaktion offen ist. Wenn ja, zeigt die Werkzeugleiste
+Nach jeder Ausführung prüft Colwerk in der Sitzung, ob eine Transaktion offen ist. Wenn ja, zeigt die Werkzeugleiste
 **Transaktion offen**, der Tab bekommt ein Warnsymbol, und **Commit** und **Rollback** erscheinen in der Werkzeugleiste
 und im Menü **Abfrage**. Nach einem Fehler innerhalb einer Transaktion lautet die Anzeige **Transaktion fehlgeschlagen**,
 und es wird nur noch **Rollback** angeboten.
 
-Die Erkennung funktioniert auf PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, DuckDB und SQLite. ClickHouse
+Die Erkennung funktioniert bei PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, SAP HANA, DuckDB und SQLite. ClickHouse
 hat keine Transaktionen.
 
-Transaktionen startest du selbst mit `BEGIN`, `START TRANSACTION` oder `BEGIN TRANSACTION`; auf Oracle und SAP HANA,
+Transaktionen startest du selbst mit `BEGIN`, `START TRANSACTION` oder `BEGIN TRANSACTION`; bei Oracle und SAP HANA,
 die kein `BEGIN` kennen, mit `SET TRANSACTION` oder `SAVEPOINT`. Ohne Transaktion wird jede Anweisung direkt beim
 Ausführen committet.
 

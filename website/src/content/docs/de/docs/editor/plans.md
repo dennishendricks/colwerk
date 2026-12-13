@@ -35,7 +35,7 @@ Pläne von PostgreSQL, MySQL, MariaDB und SQL Server werden als Baum von Operato
 geschätzten Kosten und ob der Plan geschätzt oder tatsächlich ist. Die Operatortabelle zeigt das Objekt, die eigenen Kosten
 des Operators (als Balken, hohe Kosten hervorgehoben), geschätzte und tatsächliche Zeilen (hervorgehoben, wenn sie um
 den Faktor zehn oder mehr abweichen), Kosten des Teilbaums und, in tatsächlichen Plänen von PostgreSQL und MariaDB, die
-Zeit in Millisekunden einschließlich der darunterliegenden Operatoren; Operatoren lassen sich einklappen.
+Zeit in Millisekunden einschließlich der darunterliegenden Operatoren. Operatoren lassen sich einklappen.
 
 - **PostgreSQL**: Zeilen gelten pro Schleife, wie in `EXPLAIN`; Zeiten über alle Schleifen.
 - **MySQL und MariaDB**: Nur Tabellen (und bei MySQL Sortierungen) haben eigene Kosten; Tabellenzugriffe heißen wie in
@@ -45,5 +45,5 @@ Zeit in Millisekunden einschließlich der darunterliegenden Operatoren; Operator
 
 ## .sqlplan-Dateien
 
-Eine von SQL Server Management Studio gespeicherte `.sqlplan`-Datei öffnest du per Doppelklick (macOS und Linux), indem du sie auf das Fenster ziehst, oder mit
+Eine `.sqlplan`-Datei aus SQL Server Management Studio öffnest du per Doppelklick (macOS und Linux), durch Ziehen auf das Fenster oder mit
 **Ablage → Öffnen …**. Sie öffnet sich in einem neuen Tab mit den Anweisungen des Plans als SQL und dem grafischen Plan darunter.

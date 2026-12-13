@@ -26,8 +26,8 @@ Spalten, die Ausdrücke sind oder vom Typ Binär, Geometrie, Array, verschachtel
 
 Doppelklicke auf eine Zelle oder wähle **Wert bearbeiten …** in ihrem Kontextmenü. Der Editor passt zur Spalte: eine
 Auswahl wahr/falsch für Booleans, eine Datumsauswahl für Datumswerte, ein Textfeld für lange Texte und JSON
-(:kbd[meta+Enter] übernimmt). **NULL** und **DEFAULT** setzen diese Werte; beide stehen auch im Kontextmenü. `DEFAULT`
-auf einer vorhandenen Zeile funktioniert auf PostgreSQL, MySQL und SQL Server.
+(:kbd[meta+Enter] übernimmt). **NULL** und **DEFAULT** setzen diese Werte; beide stehen auch im Kontextmenü. In
+vorhandenen Zeilen funktioniert `DEFAULT` unter PostgreSQL, MySQL und SQL Server.
 
 Werte lassen sich auch in der [Datensatzansicht](/de/docs/data/result-grid/#datensatzansicht) ändern
 (:kbd[shift+Enter]).

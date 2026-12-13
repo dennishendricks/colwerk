@@ -5,17 +5,17 @@ sidebar:
   order: 4
 ---
 
-Colwerk fragt Datendateien mit DuckDB ab. Jede Datei oder URL wird zu einer View in einer In-Memory-DuckDB-Datenbank,
-der Datei-Verbindung, und lässt sich dort mit SQL abfragen und joinen.
+Colwerk fragt Datendateien mit DuckDB ab. Jede Datei oder URL wird zu einer View in einer In-Memory-DuckDB-Datenbank
+(der Datei-Verbindung) und lässt sich dort mit SQL abfragen und joinen.
 
 Unterstützte Formate: CSV, TSV (`.tsv`, `.tab`), Parquet, JSON, NDJSON (`.ndjson`, `.jsonl`) und Excel (`.xlsx`, nicht
 `.xls`). Textformate dürfen mit gzip (`.gz`) oder Zstandard (`.zst`) komprimiert sein.
 
 ## Eine Datei abfragen
 
-- **Zieh** Dateien auf das Colwerk-Fenster, oder
-- wähle **Ablage → Datendatei abfragen …**, oder
-- wähle **Ablage → URL abfragen …** für eine Datei auf S3 (`s3://`), Google Cloud Storage (`gs://`) oder einem
+- Zieh Dateien auf das Colwerk-Fenster.
+- Wähle **Ablage → Datendatei abfragen …**.
+- Wähle **Ablage → URL abfragen …** für eine Datei auf S3 (`s3://`), Google Cloud Storage (`gs://`) oder einem
   Webserver (`https://`).
 
 Jede Datei öffnet sich in einem neuen Tab mit `select * from "<view>"`, das sofort ausgeführt wird. Colwerk fügt die
@@ -44,16 +44,16 @@ Der **Endpunkt** verweist auf S3-kompatiblen Speicher wie MinIO (`minio.example.
 Datei-Verbindung gibt es einen Satz Zugangsdaten.
 
 :::note
-Tabellen, die du in einer Datei-Verbindung anlegst, liegen im Speicher und sind weg, wenn Colwerk beendet wird oder sich
-die Einstellungen der Verbindung ändern. Die Views über den Dateien werden neu angelegt.
+Tabellen, die du in einer Datei-Verbindung anlegst, liegen im Speicher und gehen verloren, wenn Colwerk beendet wird oder
+sich die Einstellungen der Verbindung ändern. Die Views auf die Dateien legt Colwerk neu an.
 :::
 
 ## In einer DuckDB-Datei speichern
 
 Um die Daten zu behalten, klick auf **Als DuckDB-Datei speichern …** (der Laufwerk-Button im Kopf des Schemabaums) und
-wähle eine Datei. Jede Tabelle und View der Datei-Verbindung wird zu einer Tabelle dieser DuckDB-Datei, Views über
+wähle eine Datei. Jede Tabelle und View der Datei-Verbindung wird zu einer Tabelle dieser DuckDB-Datei, Views auf
 Dateien werden also mit ihren Daten gespeichert und brauchen die Dateien nicht mehr. Eine vorhandene DuckDB-Datei behält
-ihre übrigen Tabellen; Tabellen gleichen Namens werden ersetzt. **Als Verbindung öffnen** in der folgenden Meldung fügt
+ihre übrigen Tabellen; Tabellen gleichen Namens werden ersetzt. **Als Verbindung öffnen** in der anschließenden Meldung fügt
 die Datei als DuckDB-Verbindung hinzu.
 
 Um eine Datei stattdessen in eine Datenbanktabelle zu laden, nutze den [Datenimport](/de/docs/data/import/).

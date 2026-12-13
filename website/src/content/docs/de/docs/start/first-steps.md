@@ -20,8 +20,8 @@ Eine DuckDB- oder SQLite-Datei öffnest du mit einem Doppelklick oder indem du s
 
 1. Wähle die Verbindung in der Seitenleiste. Der Schemabaum darunter zeigt ihre Schemas und Tabellen.
 2. Drücke :kbd[meta+T] für einen neuen Tab. Er nutzt die gewählte Verbindung und Datenbank.
-3. Tippe eine Abfrage und drücke :kbd[meta+Enter]. Colwerk führt die Anweisung unter dem Cursor aus oder, falls
-   vorhanden, die Auswahl.
+3. Schreib eine Abfrage und drücke :kbd[meta+Enter]. Colwerk führt die markierte Auswahl aus, sonst die Anweisung unter
+   dem Cursor.
 
 Ein Doppelklick auf eine Tabelle im Schemabaum fragt alle ihre Spalten ab. :kbd[meta+P] findet jede Tabelle oder View
 über ihren Namen.
@@ -47,22 +47,22 @@ Drücke **?** für alle Tastenkürzel oder sieh dir die [Übersicht der Tastenk�
 
 ## Tutorials
 
-Kurze geführte Touren zeigen Colwerk Funktion für Funktion. Viele davon nutzen eine Demo-Datenbank, eine
-DuckDB-Datenbank im Arbeitsspeicher mit Beispieldaten, damit du alles ohne eigene Daten ausprobieren kannst. Colwerk
-legt sie als Verbindung namens **Colwerk Demo** an (manche Touren fügen Varianten davon hinzu), sobald eine Tour sie
-braucht, auch erneut, nachdem du sie gelöscht hast. Lösche diese Verbindungen, wenn du sie nicht mehr brauchst. Die
+Kurze geführte Touren zeigen Colwerk Funktion für Funktion. Viele davon nutzen eine Demo-Datenbank (DuckDB im
+Arbeitsspeicher, mit Beispieldaten), damit du alles ohne eigene Daten ausprobieren kannst. Colwerk legt sie als
+Verbindung namens **Colwerk Demo** an (manche Touren fügen Varianten davon hinzu), sobald eine Tour sie braucht, auch
+wenn du sie zuvor gelöscht hast. Lösche diese Verbindungen, wenn du sie nicht mehr brauchst. Die
 Demodaten werden bei jedem Neustart neu erzeugt; Änderungen aus einer Tour bleiben unter Umständen bis dahin erhalten.
 
 Beim Start bieten Benachrichtigungen unten rechts die drei wichtigsten Tutorials an, die du noch nicht abgeschlossen
 hast. **Starten** beginnt eines und blendet die übrigen Angebote aus; nach jedem beendeten Tutorial erscheint das
-nächste davon wieder. **Nicht mehr anzeigen** blendet eines dauerhaft aus, der Schließen-Button nur bis zum
+nächste Angebot wieder. **Nicht mehr anzeigen** blendet eines dauerhaft aus, der Schließen-Button nur bis zum
 nächsten Start; weitere Tutorials werden ab dem nächsten Start angeboten. Alle Tutorials findest du unter
 **Hilfe → Tutorials**, nach Thema gruppiert (im Browser hinter dem Doktorhut in der Tableiste). Colwerk merkt sich in
 `tours.json` im [Datenverzeichnis](/de/docs/reference/data-directory/), welche Tutorials du abgeschlossen hast.
 
 ## Sprache und Darstellung
 
-Colwerk gibt es auf Englisch und Deutsch. Es folgt der Systemsprache; im Menü **Darstellung** kannst du sie wechseln.
+Colwerk gibt es auf Englisch und Deutsch. Es übernimmt die Sprache des Systems; im Menü **Darstellung** kannst du sie wechseln.
 Das Design (wie System, hell oder dunkel) wählst du im selben Menü oder über den Sonne/Mond-Button in der
 Tableiste. :kbd[meta++] und :kbd[meta+−] ändern die Schriftgröße von Editor und Ergebnisgrid, :kbd[meta+0] setzt sie
 zurück.

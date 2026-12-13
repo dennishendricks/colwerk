@@ -1,5 +1,5 @@
 ---
-title: SQLite Viewer und Browser für Mac, Windows und Linux
+title: SQLite-Viewer und -Browser für Mac, Windows und Linux
 description: Öffne eine SQLite-Datenbank in Colwerk, einem kostenlosen Open-Source-SQLite-Browser. Doppelklick auf die Datei, Tabellen durchsehen, Zeilen bearbeiten und nach CSV oder Excel exportieren.
 ---
 
@@ -11,26 +11,27 @@ unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein Konto.
 
 ## Was du mit SQLite in Colwerk machen kannst
 
-- **Eine Datenbankdatei öffnen** per Doppelklick, indem du sie auf das Fenster ziehst, oder mit **Ablage → Öffnen …**.
+- **Eine Datenbankdatei öffnen**: per Doppelklick, durch Ziehen auf das Fenster oder mit **Ablage → Öffnen …**.
   Colwerk legt eine Verbindung mit dem Namen der Datei an; `:memory:` gibt dir eine temporäre Datenbank. Siehe
   [Dateien direkt öffnen](/de/docs/connections/databases/#dateien-direkt-öffnen).
-- **Tabellen, Views, Spalten, Schlüssel und Indizes durchsehen** im Schemabaum. Ein Doppelklick auf eine Tabelle
+- **Tabellen, Views, Spalten, Schlüssel und Indizes** im Schemabaum durchsehen. Ein Doppelklick auf eine Tabelle
   zeigt ihre Zeilen, ein Rechtsklick bietet **DDL anzeigen**, **Zeilen zählen** und SQL-Vorlagen. Siehe
   [Schemabaum](/de/docs/data/schema-tree/).
-- **Sortieren, filtern und Werte ansehen** im Ergebnis und Zeilen als JSON, CSV, Markdown oder SQL-`INSERT` kopieren.
+- **Im Ergebnis sortieren, filtern und Werte ansehen** und Zeilen als JSON, CSV, Markdown oder SQL-`INSERT` kopieren.
   Siehe [Ergebnisgrid](/de/docs/data/result-grid/).
-- **Zeilen bearbeiten** einer Tabelle mit Primärschlüssel direkt im Ergebnis, das SQL prüfen und in einer Transaktion
-  speichern. Ein Probelauf zählt die Zeilen, die ein `UPDATE` oder `DELETE` ändern würde. Siehe
+- **Zeilen bearbeiten**: Bei Tabellen mit Primärschlüssel änderst du Zeilen direkt im Ergebnis, prüfst das SQL und
+  speicherst in einer Transaktion. Ein Probelauf zählt die Zeilen, die ein `UPDATE` oder `DELETE` ändern würde. Siehe
   [Zeilen bearbeiten](/de/docs/data/editing/).
 - **SQL schreiben** mit Autovervollständigung für Tabellen, Spalten und Joins entlang von Fremdschlüsseln und mit
   Warnungen bei unbekannten Namen. `EXPLAIN QUERY PLAN` zeigt, wie SQLite eine Abfrage ausführt. Siehe
   [Der Editor](/de/docs/editor/) und [Ausführungspläne](/de/docs/editor/plans/).
-- **Ein ER-Diagramm zeichnen** aus den Fremdschlüsseln und als Mermaid oder DBML speichern. Siehe
+- **Ein ER-Diagramm** aus den Fremdschlüsseln zeichnen und als Mermaid oder DBML speichern. Siehe
   [ER-Diagramme](/de/docs/data/er-diagrams/).
 - **Exportieren und importieren**: ein Ergebnis als CSV, Excel, Parquet, JSON oder SQL-`INSERT` speichern und CSV-,
   Excel-, JSON- oder Parquet-Dateien in eine Tabelle laden. Siehe [Ergebnisse exportieren](/de/docs/data/export/) und
   [Daten importieren](/de/docs/data/import/).
-- **Daten vergleichen** für eine Tabelle zwischen zwei SQLite-Datenbanken und ein Sync-Skript erhalten. Siehe
+- **Daten vergleichen**: die Daten einer Tabelle in zwei SQLite-Datenbanken gegenüberstellen und ein Sync-Skript
+  erhalten. Siehe
   [Schema- und Datenvergleich](/de/docs/data/compare/#datenvergleich).
 
 Wenn du eine Datei ansehen willst, ohne sie versehentlich zu ändern, markiere die Verbindung als
@@ -40,18 +41,18 @@ in einer Sitzung, die nicht schreiben kann.
 
 ## Auf Mac, Windows und Linux
 
-### SQLite Viewer für Mac
+### SQLite-Viewer für Mac
 
 Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Updates selbst. Doppelklicke im Finder auf eine
 `.sqlite`- oder `.sqlite3`-Datei, um sie zu öffnen.
 
-### SQLite Viewer für Windows
+### SQLite-Viewer für Windows
 
 Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert und aktualisiert sich selbst. Es braucht die
 WebView2-Runtime, die in Windows 11 enthalten ist. Colwerk registriert sich für `.sqlite`- und `.sqlite3`-Dateien, sodass
 ein Doppelklick sie öffnet.
 
-### SQLite Viewer für Linux
+### SQLite-Viewer für Linux
 
 Unter Linux (x64 und arm64) kommt Colwerk als `.deb`-Paket; der Paketmanager installiert WebKitGTK mit. Neue Versionen
 werden in der App angekündigt und wie jedes Paket installiert. Auch hier ist Colwerk für `.sqlite`- und
@@ -59,7 +60,7 @@ werden in der App angekündigt und wie jedes Paket installiert. Auch hier ist Co
 
 Downloads und Voraussetzungen findest du unter [Installieren und aktualisieren](/de/docs/start/install/).
 
-## Für wen
+## Für wen es gedacht ist
 
 Für alle, die in eine SQLite-Datei schauen müssen: App-Entwickler, die prüfen, was ihre App gespeichert hat, Tester,
 Analysten mit einem Datenbankexport oder Leute, die eine `.sqlite`-Datei bekommen haben und wissen wollen, was drinsteht.

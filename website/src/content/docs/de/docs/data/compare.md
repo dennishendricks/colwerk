@@ -15,15 +15,15 @@ Wähle Verbindung, Datenbank und Schema für **Quelle** und **Ziel**, beim Daten
 
 Verfügbar für PostgreSQL 12+, MySQL/MariaDB und SQL Server.
 
-**Verglichen werden**: Tabellen, Spalten (Typ, Nullbarkeit, Default, Identity, generiert), Primärschlüssel, Unique-,
+Verglichen werden Tabellen, Spalten (Typ, NULL-Zulässigkeit, Default, Identity, generiert), Primärschlüssel, Unique-,
 Check- und Fremdschlüssel-Constraints, Indizes und Views.
 
-**Nicht verglichen werden**: Sequenzen außer serial und identity, Routinen, Trigger, Typen und Enums, Kommentare,
+Nicht verglichen werden Sequenzen außer serial und identity, Routinen, Trigger, Typen und Enums, Kommentare,
 Berechtigungen, Partitionierung, Tabellenoptionen, Materialized Views und die Reihenfolge der Spalten. Objekte, die
-Colwerk nicht vergleichen kann, etwa funktionale Indizes, werden als solche aufgeführt.
+Colwerk nicht vergleichen kann, etwa funktionale Indizes, werden mit einem entsprechenden Hinweis aufgeführt.
 
 Filtere das Ergebnis nach Unterschieden, Objekten nur in Quelle oder Ziel, unterschiedlichen oder identischen Objekten.
-Klappe ein Objekt auf, um zu sehen, welche Spalten, Constraints und Indizes sich unterscheiden, und die
+Klappst du ein Objekt auf, siehst du, welche Spalten, Constraints und Indizes sich unterscheiden, und die
 `CREATE`-Anweisungen beider Seiten nebeneinander.
 
 ### Deploy-Skript

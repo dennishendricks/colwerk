@@ -12,29 +12,29 @@ Ergebnis am Zeilenlimit abgeschnitten wurde; **Mehr laden** hängt dann die näc
 ## Spalten
 
 Ein Klick auf einen Spaltennamen sortiert nach der Spalte, ein zweiter absteigend, ein dritter hebt die Sortierung auf.
-Ein Rechtsklick oder der Pfeil, der beim Überfahren rechts im Spaltenkopf erscheint, öffnet ihr Menü:
+Ein Rechtsklick oder der Pfeil, der beim Darüberfahren mit der Maus rechts im Spaltenkopf erscheint, öffnet ihr Menü:
 
 - **Aufsteigend sortieren** / **Absteigend sortieren**, **Sortierung aufheben**. Zahlen, die als Text gespeichert sind
   (`BIGINT`, `DECIMAL`), werden als Zahlen sortiert, anderer Text in natürlicher Reihenfolge („2“ vor „10“); `NULL`
   steht immer am Ende.
 - **Links fixieren** / **Rechts fixieren**, **Fixierung lösen**.
-- **Filtern …**: nur Zeilen, deren Spalte den Text enthält.
+- **Filtern …**: zeigt nur Zeilen, deren Wert in dieser Spalte den Text enthält.
 - **Profil …**: siehe [Spaltenprofil](#spaltenprofil).
-- **Ausblenden**. Der Button im Kopf `#` blendet Spalten ein und aus.
+- **Ausblenden**. Der Button im Kopf der Spalte `#` blendet Spalten ein und aus.
 
 Zieh am Rand eines Spaltenkopfs, um die Breite zu ändern; ein Doppelklick setzt sie zurück. Sortierung, Filter und
 Layout werden zurückgesetzt, wenn ein neues Ergebnis kommt.
 
 ## Suche
 
-:kbd[meta+F], während das Ergebnis den Fokus hat, oder die Lupe in der Statusleiste öffnet die Suche über dem Grid. Sie
+:kbd[meta+F], während das Ergebnis den Fokus hat, oder die Lupe in der Statuszeile öffnet die Suche über dem Grid. Sie
 durchsucht die sichtbaren Spalten und hebt die Zellen hervor, die den Text enthalten, ohne Beachtung der
 Groß-/Kleinschreibung. **Enter** und die Pfeil-Buttons springen zum nächsten Treffer, :kbd[shift+enter] im Suchfeld zum
-vorherigen; der Treffer wird zur Auswahl. **Esc** schließt die Suche.
+vorherigen; der Treffer wird ausgewählt. **Esc** schließt die Suche.
 
 - **Groß-/Kleinschreibung beachten**, **Ganzes Wort** und **Regulärer Ausdruck** funktionieren wie in der Suche des
   Editors. Ein ungültiger regulärer Ausdruck wird rot angezeigt.
-- **Nur Zeilen mit Treffern** blendet die übrigen Zeilen aus; die Statusleiste zeigt dann die Anzahl der verbliebenen
+- **Nur Zeilen mit Treffern** blendet die übrigen Zeilen aus; die Statuszeile zeigt dann die Anzahl der verbliebenen
   Zeilen.
 
 Neben einem angehefteten Ergebnis (**Vergleichen**) gilt die Suche für beide Grids; die Trefferzahl und die Pfeile
@@ -73,8 +73,9 @@ einen Wert, um ihn zu ändern.
 ## Transponieren
 
 Der Pfeil-Button in der Statuszeile vertauscht Zeilen und Spalten: Jede Spalte wird zu einer Zeile, jede Zeile zu einer
-Spalte, nummeriert ab 1. Das passt zu breiten Ergebnissen mit wenigen Zeilen, etwa einem einzelnen Datensatz mit vielen
-Spalten. Es funktioniert für Ergebnisse mit bis zu 200 Zeilen; ein transponiertes Ergebnis lässt sich nicht bearbeiten.
+Spalte, nummeriert ab 1. Das eignet sich für breite Ergebnisse mit wenigen Zeilen, etwa einem einzelnen Datensatz mit
+vielen Spalten. Es funktioniert für Ergebnisse mit bis zu 200 Zeilen; ein transponiertes Ergebnis lässt sich nicht
+bearbeiten.
 
 ## Spaltenprofil
 
@@ -102,7 +103,7 @@ Grid es zeigt: sichtbare Spalten in ihrer Reihenfolge, Zeilen sortiert und gefil
 
 ## Mehrere Ergebnisse und angeheftete Ergebnisse
 
-Ein Skript, das mehrere Ergebnisse liefert, zeigt **Ergebnis 1**, **Ergebnis 2** … in der Statusleiste.
+Ein Skript, das mehrere Ergebnisse liefert, zeigt **Ergebnis 1**, **Ergebnis 2** … in der Statuszeile.
 
 **Ergebnis anheften** behält das aktuelle Ergebnis im Tab, während du andere Abfragen ausführst. Klicke auf eine
 Stecknadel, um es wieder anzusehen, oder auf **Vergleichen**, um es neben dem aktuellen Ergebnis zu sehen, mit

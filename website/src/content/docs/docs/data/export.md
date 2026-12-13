@@ -24,8 +24,8 @@ and hidden columns of the grid apply to **Copy as**, not to the file.
 
 ## Mask personal data
 
-**Mask PII** in the export bar masks columns with personal data, such as email addresses or names, in the file. Which
-columns that are is set in the settings; see [Mask personal data](/docs/data/masking/).
+**Mask PII** in the export bar masks columns with personal data, such as email addresses or names, in the file. The
+settings decide which columns these are; see [Mask personal data](/docs/data/masking/).
 
 ## Formats
 

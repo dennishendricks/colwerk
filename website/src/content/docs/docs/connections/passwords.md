@@ -38,7 +38,7 @@ In 1Password, choose **Copy Secret Reference** on the field and paste it. Colwer
 Enter the item ID (`bw list items`) and the field: `password`, `username`, `notes` or the name of a custom field. Log in
 once with `bw login` in a terminal. When the vault is locked, Colwerk asks for the master password and keeps only the
 session key in memory; an inherited `BW_SESSION` works too. `bw` reads its local copy: Colwerk syncs once after
-unlocking, run `bw sync` to pick up later changes.
+unlocking; run `bw sync` to pick up later changes.
 
 ### Bitwarden Secrets Manager
 

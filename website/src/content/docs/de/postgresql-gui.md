@@ -1,10 +1,10 @@
 ---
-title: PostgreSQL GUI-Client für Mac, Windows und Linux
+title: PostgreSQL-GUI-Client für Mac, Windows und Linux
 description: Colwerk ist ein kostenloser Open-Source-PostgreSQL-Client mit Autovervollständigung entlang von Fremdschlüsseln, EXPLAIN ANALYZE, Sitzungsmonitor, Schemavergleich und Bearbeitung im Ergebnis.
 ---
 
-Colwerk ist ein kostenloser Open-Source-PostgreSQL-Client für macOS, Windows und Linux. Er verbindet einen SQL-Editor mit
-Schemabaum, einem bearbeitbaren Ergebnisgrid, Ausführungsplänen, einem Sitzungsmonitor und dem Schemavergleich. Colwerk
+Colwerk ist ein kostenloser Open-Source-PostgreSQL-Client für macOS, Windows und Linux. Er kombiniert einen SQL-Editor mit
+Schemabaum, bearbeitbarem Ergebnisgrid, Ausführungsplänen, Sitzungsmonitor und Schemavergleich. Colwerk
 steht unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein Konto.
 
 [Colwerk herunterladen](/de/#download) oder die [PostgreSQL-Verbindungseinstellungen](/de/docs/connections/databases/#postgresql) lesen.
@@ -22,8 +22,8 @@ steht unter der MIT-Lizenz, läuft komplett auf deinem Rechner und braucht kein 
 - **Skripte ausführen**, die Dollar-Quoting und Funktionsrümpfe enthalten: Colwerk teilt sie so auf wie `psql`, und
   jeder Tab hat seine eigene Sitzung mit eigenen Transaktionen und temporären Tabellen. Siehe
   [Abfragen ausführen](/de/docs/editor/running-queries/) und [Sitzungen und Transaktionen](/de/docs/editor/transactions/).
-- **Ausführungspläne lesen** als Baum, aus `EXPLAIN` oder `EXPLAIN (ANALYZE, BUFFERS)`, und eine Warnung bekommen, bevor
-  eine Abfrage einen `Seq Scan` auf einer großen Tabelle macht. Siehe [Ausführungspläne](/de/docs/editor/plans/) und
+- **Ausführungspläne als Baum lesen**, aus `EXPLAIN` oder `EXPLAIN (ANALYZE, BUFFERS)`, und eine Warnung bekommen, bevor
+  eine Abfrage einen `Seq Scan` auf einer großen Tabelle ausführt. Siehe [Ausführungspläne](/de/docs/editor/plans/) und
   [Schutzfunktionen](/de/docs/editor/safety/).
 - **Zeilen im Ergebnis bearbeiten**, wenn es aus einer einzelnen Tabelle mit Schlüssel stammt, das erzeugte SQL prüfen
   und in einer Transaktion speichern. Ein Probelauf zählt die Zeilen, die ein `UPDATE` oder `DELETE` ändern würde. Siehe
@@ -39,29 +39,29 @@ mit lesenden Abfragen erkunden.
 
 ## Auf Mac, Windows und Linux
 
-### PostgreSQL GUI für Mac
+### PostgreSQL-GUI für Mac
 
 Colwerk läuft nativ auf Macs mit Apple Silicon und installiert signierte Updates selbst. Es verbindet sich mit
 PostgreSQL auf deinem Mac, auch über einen Unix-Socket, in Docker oder in der Cloud.
 
-### PostgreSQL GUI für Windows
+### PostgreSQL-GUI für Windows
 
 Unter Windows (x64) wird Colwerk mit einem Setup-Programm installiert und aktualisiert sich selbst. Es braucht die
 WebView2-Runtime, die in Windows 11 enthalten ist.
 
-### PostgreSQL GUI für Linux
+### PostgreSQL-GUI für Linux
 
 Unter Linux (x64 und arm64) kommt Colwerk als `.deb`-Paket; der Paketmanager installiert WebKitGTK mit. Neue Versionen
 werden in der App angekündigt und wie jedes Paket installiert. Lokale Server erreichst du über einen Unix-Socket.
 
 Downloads und Voraussetzungen findest du unter [Installieren und aktualisieren](/de/docs/start/install/).
 
-## Für wen
+## Für wen es gedacht ist
 
 Für Entwickler, Datenanalysten und Datenbankadministratoren, die mit PostgreSQL auf dem eigenen Rechner, in Docker oder
 in der Cloud arbeiten (Amazon RDS, Azure Database, Google Cloud SQL). Farblich markierte und
 [schreibgeschützte](/de/docs/connections/#schreibgeschützt) Verbindungen sowie eine Bestätigung vor schreibenden
-Anweisungen helfen, wenn du dich auch mit der Produktion verbindest.
+Anweisungen helfen, wenn du dich auch mit Produktivdatenbanken verbindest.
 
 ## Grenzen
 
@@ -71,13 +71,13 @@ Anweisungen helfen, wenn du dich auch mit der Produktion verbindest.
 - Der Schemavergleich braucht PostgreSQL 12 oder neuer und lässt Sequenzen außer serial und identity, Routinen,
   Trigger, Typen, Kommentare, Berechtigungen und Materialized Views aus.
 - Ohne `pg_read_all_stats` zeigt der Sitzungsmonitor nur deine eigenen Sitzungen.
-- macOS-Builds gibt es nur für Apple Silicon; Linux nur als `.deb`-Pakete.
+- macOS-Builds gibt es nur für Apple Silicon; Linux-Builds nur als `.deb`-Pakete.
 
 Die vollständige Liste steht unter [Bekannte Einschränkungen](/de/docs/reference/limitations/).
 
 ## Fragen
 
-### Gibt es eine kostenlose PostgreSQL GUI für Mac?
+### Gibt es eine kostenlose PostgreSQL-GUI für Mac?
 
 Ja. Colwerk ist kostenlos und Open Source unter der MIT-Lizenz und läuft auf Macs mit Apple Silicon. Außerdem läuft es
 unter Windows (x64) und Linux (x64 und arm64).

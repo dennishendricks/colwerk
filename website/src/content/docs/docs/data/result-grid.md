@@ -69,10 +69,9 @@ of the grid. If the result can be [edited](/docs/data/editing/), click a value t
 
 ## Transposing
 
-The arrow button in the status line swaps rows and columns: each column becomes a row, each row a column numbered from
-
-1. This suits wide results with few rows, such as a single record with many columns. It works for results of up to 200
-   rows; a transposed result cannot be edited.
+The arrow button in the status line swaps rows and columns: each column becomes a row, each row a column named
+after its row number. This suits wide results with few rows, such as a single record with many columns. It works for
+results of up to 200 rows; a transposed result cannot be edited.
 
 ## Column profile
 

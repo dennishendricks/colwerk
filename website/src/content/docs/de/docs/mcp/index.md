@@ -93,7 +93,7 @@ Er kann nicht:
 Eine typische Sitzung: Du stellst eine Frage, der Assistent erkundet das Schema, probiert ein paar Abfragen aus und
 übergibt schließlich seine Abfrage mit `open-query`. [Beispiel-Prompts](/de/docs/mcp/prompts/) zeigen, was du fragen
 kannst. Die Abfrage öffnet sich in einem neuen Tab, mit der Erklärung des Assistenten als SQL-Kommentar darüber, und
-wird nicht ausgeführt. Bis du sie ausführst, trägt der Tab ein Funkel-Symbol. Kann die Abfrage Daten oder Strukturen
+wird nicht ausgeführt. Bis du sie ausführst, trägt der Tab ein Funken-Symbol. Kann die Abfrage Daten oder Strukturen
 ändern, fragt **Ausführen** zuerst „Schreibende Anweisung ausführen?“, auch bei Verbindungen, die
 [schreibende Anweisungen nicht bestätigen](/de/docs/editor/safety/#schreibende-anweisungen-bestätigen).
 
@@ -141,8 +141,8 @@ keine Dateien, URLs oder Erweiterungen lesen kann. Die Instanz wird nach jeder A
 solange Colwerk die Datei zum Schreiben geöffnet hat; trenne in dem Fall die Verbindung oder öffne sie
 schreibgeschützt.
 
-Braucht der Assistent die Dateien und URLs, auf die die Datenbank verweist, schalte unter Weitere Optionen in der
-Verbindung **KI-Assistenten (MCP) Dateien und URLs lesen lassen** ein. Seine Abfragen laufen dann in der
+Braucht der Assistent die Dateien und URLs, auf die die Datenbank verweist, schalte im Verbindungsdialog unter
+**Weitere Optionen** die Option **KI-Assistenten (MCP) Dateien und URLs lesen lassen** ein. Seine Abfragen laufen dann in der
 DuckDB-Instanz des Editors, weiterhin in einer Transaktion, die zurückgerollt wird.
 
 Delta- und Datei-Verbindungen sind genauso geschützt: Die Abfragen eines Assistenten laufen in einer eigenen

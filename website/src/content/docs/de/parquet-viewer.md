@@ -18,9 +18,8 @@ Excel-Dateien, auf der Festplatte, in S3, in Google Cloud Storage oder im Web.
   ([Installieren und aktualisieren](/de/docs/start/install/#nach-der-installation)).
 
 Die Datei öffnet sich in einem neuen Tab mit `select * from "<view>"`, das sofort ausgeführt wird. Die View heißt wie
-die Datei: Aus `Sales 2026.parquet` wird `sales_2026`. Gelesen werden die Dateien mit dem
-[DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber), der in Colwerk enthalten ist; sonst muss nichts
-installiert werden.
+die Datei: Aus `Sales 2026.parquet` wird `sales_2026`. Colwerk liest die Dateien mit dem mitgelieferten
+[DuckDB-Treiber](/de/docs/connections/databases/#der-duckdb-treiber); du musst nichts weiter installieren.
 
 Für eine Datei, die nicht auf deinem Rechner liegt, wähle **Ablage → URL abfragen …** und gib eine `s3://`-, `gs://`-
 oder `https://`-Adresse ein. Private Buckets und geschützte URLs brauchen einen S3-Zugriffsschlüssel, einen HMAC-Schlüssel
