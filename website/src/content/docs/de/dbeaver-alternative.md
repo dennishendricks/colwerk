@@ -12,7 +12,7 @@ Colwerk importiert DBeaver-Verbindungen einschließlich ihrer Passwörter.
 
 ## Colwerk und DBeaver Community im Vergleich
 
-Verglichene Versionen: **Colwerk 0.9.2** und **DBeaver Community 26.2.5.2** (erschienen am 24. November 2026), Stand
+Verglichene Versionen: **Colwerk 0.11.4** und **DBeaver Community 26.2.5.2** (erschienen am 24. November 2026), Stand
 November 2026, auf Grundlage der öffentlichen Dokumentation beider Produkte (siehe [Quellen](#quellen)). Spätere
 Versionen können abweichen.
 

@@ -11,7 +11,7 @@ queries files and lakehouses through the included DuckDB and collects no usage s
 
 ## Colwerk and DBeaver Community compared
 
-Compared versions: **Colwerk 0.9.2** and **DBeaver Community 26.2.5.2** (released 24 November 2026), as of November
+Compared versions: **Colwerk 0.11.4** and **DBeaver Community 26.2.5.2** (released 24 November 2026), as of November
 2026, based on the public documentation of both products (see [Sources](#sources)). Later versions may differ.
 
 |                              | Colwerk                                                                                                                                                            | DBeaver Community                                                                                  |
