@@ -5,7 +5,7 @@ description: Write the description of the pull request of the current branch fro
 
 # PR message
 
-Fills `.github/pull_request_template.md` for the PR of the current branch and sets it as the PR body.
+Fills `.github/pull_request_template.md` for the PR of the current branch and sets it as the PR body. If there is no active PR, display the message in the chat.
 
 ## Steps
 
