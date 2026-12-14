@@ -5,7 +5,9 @@ sidebar:
   order: 1
 ---
 
-The schema tree in the sidebar shows the selected connection and database. It loads on demand: a schema's tables load
+The schema tree in the sidebar shows the selected connection and database. It follows the active tab: switching tabs,
+or changing a tab's connection in its toolbar, selects that tab's connection and database in the sidebar. Picking
+another connection or database in the sidebar leaves the tab as it is. The tree loads on demand: a schema's tables load
 when you open it, a table's columns when you open the table.
 
 ## What it shows

@@ -5,7 +5,10 @@ sidebar:
   order: 1
 ---
 
-Der Schemabaum in der Seitenleiste zeigt die gewählte Verbindung und Datenbank. Er lädt bei Bedarf: Die Tabellen eines
+Der Schemabaum in der Seitenleiste zeigt die gewählte Verbindung und Datenbank. Er folgt dem aktiven Tab: Wechselst du
+den Tab oder änderst die Verbindung eines Tabs in seiner Werkzeugleiste, wählt die Seitenleiste Verbindung und
+Datenbank dieses Tabs. Wählst du in der Seitenleiste eine andere Verbindung oder Datenbank, bleibt der Tab, wie er ist.
+Der Baum lädt bei Bedarf: Die Tabellen eines
 Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du die Tabelle öffnest.
 
 ## Was er zeigt
