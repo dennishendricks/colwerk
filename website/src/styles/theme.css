@@ -56,6 +56,28 @@ body {
   background-color: color-mix(in srgb, var(--sl-color-bg) 75%, transparent);
   backdrop-filter: blur(12px);
 }
+/* On narrow viewports Starlight moves theme and language select into the sidebar's mobile menu, which pages without
+   a sidebar (landing page, 404) lack: there they stay in the header, as icons only and without the GitHub link */
+@media (width < 50rem) {
+  html:not([data-has-sidebar]) .header .right-group {
+    display: flex;
+  }
+  /* search next to them on the right */
+  html:not([data-has-sidebar]) .header .title-wrapper {
+    margin-inline-end: auto;
+  }
+  html:not([data-has-sidebar]) .header .social-icons {
+    display: none;
+  }
+  /* icons as large as the search icon */
+  html:not([data-has-sidebar]) .header .right-group label {
+    --sl-label-icon-size: var(--sl-text-xl);
+  }
+  html:not([data-has-sidebar]) .header .right-group select {
+    --sl-select-width: calc(var(--sl-label-icon-size) + var(--sl-caret-size) + 0.5rem);
+    color: transparent;
+  }
+}
 
 .sl-markdown-content th,
 .sl-markdown-content td {
