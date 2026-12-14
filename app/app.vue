@@ -44,14 +44,6 @@ async function init() {
     await load()
     if (!tabs.value.length) {
       await restoreTabs()
-      // The sidebar opens on the connection and database of the restored active tab.
-      const restored = activeTab.value
-      if (restored?.connectionId && connections.value.some((c) => c.id === restored.connectionId)) {
-        activeConnectionId.value = restored.connectionId
-        // After the watcher that resets the database on a connection change.
-        await nextTick()
-        activeDatabase.value = restored.database
-      }
     }
     if (!tabs.value.length) addTab(activeConnectionId.value)
     // Queries from MCP clients and files from the system open in the main window.
@@ -123,6 +115,19 @@ function openInNewTab(connectionId: string, sql: string, title?: string, databas
   if (title) tab.title = title
   return tab
 }
+
+// The sidebar follows the connection and database of the active tab (also the restored one at startup). A tab
+// without connection, or with a deleted one, leaves the sidebar as it is.
+watch(
+  () => [activeTab.value?.connectionId, activeTab.value?.database] as const,
+  async ([id, database]) => {
+    if (!id || !connections.value.some((c) => c.id === id)) return
+    activeConnectionId.value = id
+    // After the watcher that resets the database on a connection change.
+    await nextTick()
+    activeDatabase.value = database
+  },
+)
 
 // A tab without connection picks up the connection selected (or created) in the sidebar.
 watch(activeConnectionId, (id) => {
