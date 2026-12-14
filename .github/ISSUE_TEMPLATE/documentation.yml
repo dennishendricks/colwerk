@@ -1,0 +1,16 @@
+name: Documentation
+description: Something on colwerk.app is wrong, missing or unclear
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Link to the page, if there is one.
+      placeholder: https://colwerk.app/docs/…
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
