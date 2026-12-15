@@ -9,7 +9,7 @@ import {
   type EditorOptions,
   queryRowLimits,
   queryTimeouts,
-  type Settings,
+  type SettingsPatch,
   sqlExpressionWidths,
   type SqlFormatOptions,
 } from '~~/core/data/settings.ts'
@@ -83,19 +83,18 @@ const commaStyles = computed(() => [
 ])
 
 const setEditor = <K extends keyof EditorOptions>(key: K, value: EditorOptions[K]) =>
-  update({ ...settings.value, editor: { ...settings.value.editor, [key]: value } })
+  update({ editor: { [key]: value } })
 
-const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) =>
-  update({ ...settings.value, csv: { ...settings.value.csv, [key]: value } })
+const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) => update({ csv: { [key]: value } })
 
 const setSqlFormat = <K extends keyof SqlFormatOptions>(key: K, value: SqlFormatOptions[K]) =>
-  update({ ...settings.value, sqlFormat: { ...settings.value.sqlFormat, [key]: value } })
+  update({ sqlFormat: { [key]: value } })
 
-const setHistoryLimit = (limit: number) => update({ ...settings.value, history: { limit } })
+const setHistoryLimit = (limit: number) => update({ history: { limit } })
 
 const methodItems = computed(() => maskMethods.map((m) => ({ label: t(`settings.maskMethods.${m}`), value: m })))
 
-const setRules = (rules: MaskRule[]) => update({ ...settings.value, masking: { rules } })
+const setRules = (rules: MaskRule[]) => update({ masking: { rules } })
 const setRule = (id: string, change: Partial<MaskRule>) =>
   setRules(settings.value.masking.rules.map((r) => (r.id === id ? { ...r, ...change } : r)))
 const removeRule = (id: string) => setRules(settings.value.masking.rules.filter((r) => r.id !== id))
@@ -113,9 +112,9 @@ async function addRule() {
   newPattern.value = ''
 }
 
-async function update(next: Settings) {
+async function update(patch: SettingsPatch) {
   try {
-    await save(next)
+    await save(patch)
   } catch (e) {
     toast.add({
       title: t('settings.saveFailed'),

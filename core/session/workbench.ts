@@ -378,9 +378,7 @@ export class Workbench {
     const other = (t: TabSession) => t.connectionId !== connectionId || t.database !== database
     let tab = this.tabs.get(tabId)
     if (tab && other(tab)) {
-      // Closing the session alone does not stop a running statement on every server (see `cancel`).
-      if (tab.busy) await (await tab.session).cancel().catch(() => {})
-      if (this.tabs.get(tabId) === tab) await this.closeTab(tabId)
+      await this.closeTab(tabId)
       // Another call may have opened a session for the tab meanwhile: it is used or refused below, never replaced.
       tab = this.tabs.get(tabId)
       if (tab && other(tab)) throw new AppError('busy', 'A statement is already running in this tab.')
@@ -417,7 +415,11 @@ export class Workbench {
       }
       return await fn(session, tab, kept)
     } catch (e) {
-      if (CONNECTION_LOST.has((e as DbError).code ?? '')) await this.closeTab(tabId)
+      if (CONNECTION_LOST.has((e as DbError).code ?? '')) {
+        // Nothing left to cancel: the connection is gone, or withTimeout cancelled already.
+        tab.busy = false
+        await this.closeTab(tabId)
+      }
       throw e
     } finally {
       tab.busy = false
@@ -499,7 +501,12 @@ export class Workbench {
     this.tabs.delete(tabId)
     if (tab.cursor) await closeWithin(tab.cursor)
     await tab.session.then(
-      (s) => closeWithin(s),
+      async (s) => {
+        // Closing the session alone does not stop a running statement on every server (Postgres keeps running it
+        // until it tries to send results). Neither the cancel nor the close may hang the closing of the tab.
+        if (tab.busy) await closeWithin({ close: () => s.cancel().catch(() => {}) })
+        await closeWithin(s)
+      },
       () => {},
     )
   }
@@ -525,9 +532,16 @@ export class Workbench {
 
   /**
    * Column statistics of a table or materialized view (core/analysis/column-stats.ts), on the metadata session: from the catalog,
-   * and a sample of limited size where it has none.
+   * and a sample of limited size where it has none. Once `signal` aborts, the statistics are skipped if they have not
+   * started yet, so an abandoned request does not hold up the introspection queued behind it.
    */
-  async tableStats(connectionId: string, schema: string, table: string, database?: string): Promise<TableStats> {
+  async tableStats(
+    connectionId: string,
+    schema: string,
+    table: string,
+    database?: string,
+    signal?: AbortSignal,
+  ): Promise<TableStats> {
     const info = (await this.introspect(connectionId, { kind: 'tables', schema }, false, database)).find(
       (t) => t.name === table,
     )
@@ -536,7 +550,10 @@ export class Workbench {
     }
     const columns = await this.introspect(connectionId, { kind: 'columns', schema, table }, false, database)
     const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
-    return this.runMeta(connectionId, database, (s) => tableStats(s, dialect, schema, table, columns, info.rowEstimate))
+    return this.runMeta(connectionId, database, (s) => {
+      signal?.throwIfAborted()
+      return tableStats(s, dialect, schema, table, columns, info.rowEstimate)
+    })
   }
 
   /** Whether a tab session of the connection has a transaction open, as its last statement saw it. */

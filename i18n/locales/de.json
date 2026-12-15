@@ -13,7 +13,8 @@
     "transactionFailed": "Transaktion fehlgeschlagen",
     "reload": "Neu laden",
     "selectConnection": "Verbindung wählen",
-    "readOnly": "Schreibgeschützt"
+    "readOnly": "Schreibgeschützt",
+    "actionFailed": "Aktion fehlgeschlagen"
   },
   "app": {
     "noServer": "Keine Verbindung zum lokalen Server",

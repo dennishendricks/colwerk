@@ -13,7 +13,8 @@
     "transactionFailed": "Transaction failed",
     "reload": "Reload",
     "selectConnection": "Select connection",
-    "readOnly": "Read-only"
+    "readOnly": "Read-only",
+    "actionFailed": "Action failed"
   },
   "app": {
     "noServer": "No connection to the local server",

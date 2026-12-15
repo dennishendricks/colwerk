@@ -65,6 +65,9 @@ export interface Settings {
   history: { limit: number }
 }
 
+/** The changed keys of a save: per section only the keys that changed (arrays such as the mask rules as a whole). */
+export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> }
+
 export const defaultSettings: Settings = {
   editor: defaultEditorOptions,
   csv: defaultCsvOptions,
@@ -133,4 +136,11 @@ export function parseSettings(value: unknown): Settings {
           : HISTORY_LIMIT,
     },
   }
+}
+
+/** `current` with the keys of `patch` replaced section by section, so a save keeps what other windows changed. */
+export function mergeSettings(current: Settings, patch: unknown): Settings {
+  return parseSettings(
+    Object.fromEntries(Object.entries(current).map(([key, value]) => [key, { ...value, ...section(patch, key) }])),
+  )
 }
