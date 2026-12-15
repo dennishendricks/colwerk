@@ -2,6 +2,7 @@
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
+  AUDIT_PRUNE_EVERY,
   type AuditEntry,
   auditRetentions,
   auditSql,
@@ -41,15 +42,18 @@ async function retention(): Promise<number> {
 
 const rewrite = (entries: AuditEntry[]) => writeAtomic(file(), entries.map((e) => `${JSON.stringify(e)}\n`).join(''))
 
-// Old entries are also dropped on the first write of a process, so a log nobody opens does not grow without bound.
-let pruned = false
+// Old entries are also dropped on the first write of a process and every AUDIT_PRUNE_EVERY writes after it, so a log
+// nobody opens does not grow without bound, also while the server runs for long.
+let appends = 0
 
-/** Never throws: a log that cannot be written must not break the tool call. */
-export function recordAudit(entry: Omit<AuditEntry, 'id'>): void {
-  serialized(async () => {
-    if (!pruned) {
+/**
+ * Never throws, nor rejects (the promise is done once the entry is written): a log that cannot be written must not
+ * break the tool call.
+ */
+export function recordAudit(entry: Omit<AuditEntry, 'id'>): Promise<void> {
+  return serialized(async () => {
+    if (appends++ % AUDIT_PRUNE_EVERY === 0) {
       await rewrite(pruneAudit(parseAuditLog(await readText(file())), await retention()))
-      pruned = true
     }
     await mkdir(defaultDataDir(), { recursive: true })
     await appendFile(
