@@ -11,7 +11,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'path must be an absolute path' })
   }
   if (typeof sql !== 'string') throw createError({ statusCode: 400, message: 'sql is required' })
-  const part = `${path}.part`
+  // A name of its own, so two saves of the same file do not write or remove each other's temporary file.
+  const part = `${path}.${crypto.randomUUID()}.part`
   try {
     await writeFile(part, sql)
     await rename(part, path)

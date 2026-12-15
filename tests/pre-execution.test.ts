@@ -46,6 +46,16 @@ for (const config of embedded) {
   })
 }
 
+test('a dry run while another one runs is refused and leaves the first one running', async () => {
+  const wb = workbench({ id: 'dry-overlap', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  await wb.execute('tab', 'dry-overlap', 'create table big (x bigint)', 1, 10)
+  const first = wb.dryRun('tab', 'dry-overlap', 'insert into big select range from range(30000000)', 60)
+  const err = await assertRejects(() => wb.dryRun('tab', 'dry-overlap', 'delete from big', 10), AppError)
+  assertEquals(err.key, 'busy')
+  assertEquals(Number((await first).affectedRows), 30000000)
+  await wb.closeAll()
+})
+
 test('dry run is refused on read-only connections and unsupported engines', async () => {
   const readOnly = workbench({ ...embedded[0]!, readOnly: true })
   const e1 = await assertRejects(() => readOnly.dryRun('tab', 'dry-duck', 'delete from t', 10), AppError)

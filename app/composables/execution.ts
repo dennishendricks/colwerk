@@ -52,6 +52,8 @@ export function useExecution() {
     const dialect = driverOf(tab.connectionId)?.dialect
     const uses = dialect ? findVariables(sql, sqlDialect(dialect)) : []
     if (!uses.length) return { sql, offset: (position: number) => position }
+    // The dialog is already open for another run, which still waits for it.
+    if (variablePrompt.value) return undefined
     const names = variableNames(uses)
     const input = await new Promise<VariableInput | undefined>((done) => {
       variablePrompt.value = {
@@ -212,6 +214,7 @@ export function useExecution() {
 
   /** Runs one DML statement in a transaction of its own that is always rolled back; resolves with the affected rows (null: not reported). */
   async function dryRun(tab: QueryTab, sql: string, params?: QueryParams): Promise<number | null> {
+    if (tab.running) throw new Error(t('errors.busy'))
     tab.running = true
     tab.error = undefined
     try {
