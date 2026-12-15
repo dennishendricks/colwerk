@@ -1,7 +1,8 @@
-// Request checks: local Host and same Origin, the session token for /api and the MCP token for /mcp
+// Request checks: local Host and same Origin, the session token and the body size for /api, the MCP token for /mcp
 import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 import process from 'node:process'
+import { API_BODY_BYTES } from '#core'
 
 const LOCAL_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
@@ -29,6 +30,17 @@ export default defineEventHandler((event) => {
     !tokenMatches(getRequestHeader(event, 'x-colwerk-token'), process.env.COLWERK_TOKEN)
   ) {
     throw createError({ statusCode: 401, message: 'Missing or invalid session token' })
+  }
+  // Generous for the shown rows of an export, but a body of unknown length is refused before it is read.
+  if (
+    event.path.startsWith('/api/') &&
+    getRequestHeader(event, 'transfer-encoding') !== undefined &&
+    getRequestHeader(event, 'content-length') === undefined
+  ) {
+    throw createError({ statusCode: 411, message: 'Length required' })
+  }
+  if (event.path.startsWith('/api/') && Number(getRequestHeader(event, 'content-length') ?? 0) > API_BODY_BYTES) {
+    throw createError({ statusCode: 413, message: 'Request too large' })
   }
   const bearer = getRequestHeader(event, 'authorization')?.match(/^Bearer (.+)$/i)?.[1]
   if (/^\/mcp(\/|\?|$)/.test(event.path) && !tokenMatches(bearer, process.env.COLWERK_MCP_TOKEN)) {

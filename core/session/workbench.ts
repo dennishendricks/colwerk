@@ -25,6 +25,7 @@ import type { QueryParams } from '../sql/params.ts'
 import { tableStats, type TableStats } from '../analysis/column-stats.ts'
 import { explainPlan, planScans } from '../analysis/plans.ts'
 import { CONNECTION_LOST, withTimeout } from './utils.ts'
+import { CellCache, RUN_CHARS } from './result-limits.ts'
 import { sqlDialect, sqlDialects } from '../../engines/index.ts'
 
 const MONITOR_TIMEOUT = 15
@@ -86,6 +87,8 @@ export class Workbench {
   // Connections the user disconnected: no sessions are opened until `connect` (frees DuckDB's file lock for other tools).
   private disconnected = new Set<string>()
   private connector: Connector
+  /** Full values of the cells the editor got cut (`limitResult` on `execute`'s results, `loadMore`). */
+  readonly cells = new CellCache()
 
   /** `saveHostKey` records the host key of an SSH server on the first connect. */
   constructor(
@@ -259,7 +262,10 @@ export class Workbench {
     return [...warnings.values()]
   }
 
-  /** Streams the full result through the tab's session (same session state as `execute`). */
+  /**
+   * Streams the full result through the tab's session (same session state as `execute`); with `limit` only its first
+   * rows, the statement is then aborted.
+   */
   async stream(
     tabId: string,
     connectionId: string,
@@ -267,15 +273,32 @@ export class Workbench {
     sink: RowSink,
     database?: string,
     params?: QueryParams,
+    limit?: number,
   ): Promise<void> {
     await this.refuseWrites(connectionId, sql)
-    return this.runTab(tabId, connectionId, database, (s) => s.stream(sql, sink, params))
+    if (limit === undefined) return this.runTab(tabId, connectionId, database, (s) => s.stream(sql, sink, params))
+    let left = limit
+    const limited: RowSink = {
+      columns: (columns) => sink.columns(columns),
+      rows: async (rows) => {
+        if (left <= 0) throw new Error('limit reached')
+        await sink.rows(rows.length > left ? rows.slice(0, left) : rows)
+        left -= rows.length
+        if (left <= 0) throw new Error('limit reached')
+      },
+    }
+    return this.runTab(tabId, connectionId, database, (s) =>
+      s.stream(sql, limited, params).catch((e) => {
+        if (left > 0) throw e
+      }),
+    )
   }
 
   /**
    * The `rowLimit` rows after the first `offset` ones of a single read-only statement. The stream of the previous page
    * is read on if it ended at `offset` and nothing else ran in the tab since; otherwise the statement runs again in the
    * tab's session and its first `offset` rows are skipped (without ORDER BY the order may differ from the first run).
+   * A page holds fewer rows when they exceed RUN_CHARS, long cells are cut (`cells`).
    */
   async loadMore(
     tabId: string,
@@ -298,7 +321,9 @@ export class Workbench {
       async (s, tab, kept) => {
         const cursor = kept ?? new PageCursor(s, sql, offset, rowLimit, params)
         try {
-          const page = await withTimeout(s, timeoutSeconds, () => cursor.next(rowLimit))
+          const page = await withTimeout(s, timeoutSeconds, () =>
+            cursor.next(rowLimit, (rows) => this.cells.fit(tabId, rows, RUN_CHARS, 0, offset)),
+          )
           if (page.truncated) {
             tab.cursor = cursor
             cursor.closeWhenIdle(CURSOR_IDLE_MS)

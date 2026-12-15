@@ -1,6 +1,7 @@
 import { isAbsolute } from 'node:path'
 import {
   type CellValue,
+  type CutCell,
   type ExportOptions,
   isReadOnlyStatement,
   type QueryParams,
@@ -8,8 +9,9 @@ import {
   sqlDialect,
 } from '#core'
 
-// Two scopes: with `rows` the rows already shown in the grid are encoded as they are; otherwise
-// the statement runs again in the tab's session and its full result is written (no row limit).
+// Two scopes: with `rows` the rows already shown in the grid are encoded as they are, their `cut` cells with the full
+// values the server kept; otherwise the statement runs again in the tab's session and its full result is written, its
+// first `limit` rows with one (the shown rows when they are too many to send).
 // INSERT statements are written in the dialect of the connection the result came from.
 // Answers once the file at `path` is complete.
 export default defineEventHandler(async (event) => {
@@ -23,6 +25,8 @@ export default defineEventHandler(async (event) => {
     params?: QueryParams
     columns?: ResultColumn[]
     rows?: CellValue[][]
+    cut?: Pick<CutCell, 'row' | 'column' | 'key'>[]
+    limit?: number
     insert?: { table: string[]; batchSize: number }
     /** Mask PII columns (core/mcp/masking.ts); the connection's column lists apply if `connectionId` is given. */
     mask?: boolean
@@ -48,6 +52,10 @@ export default defineEventHandler(async (event) => {
       : undefined
   if (Array.isArray(body.rows) && Array.isArray(body.columns)) {
     const { columns, rows } = body
+    for (const { row, column, key } of body.cut ?? []) {
+      const cells = rows[row]
+      if (cells && column in cells) cells[column] = await dbCall(async () => workbench.cells.get(tabId, key))
+    }
     const masked = await dbCall(() =>
       writeExport(
         tabId,
@@ -76,12 +84,13 @@ export default defineEventHandler(async (event) => {
   }
   const database = parseDatabase(body.database)
   const params = parseParams(body.params)
+  const limit = Number.isInteger(body.limit) && body.limit! >= 0 ? body.limit : undefined
   const masked = await dbCall(() =>
     writeExport(
       tabId,
       format,
       path,
-      (sink) => workbench.stream(tabId, connectionId, sql, sink, database, params),
+      (sink) => workbench.stream(tabId, connectionId, sql, sink, database, params, limit),
       options,
       csv,
       mask,

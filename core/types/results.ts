@@ -20,13 +20,28 @@ export interface ResultColumn {
 export interface ResultSet {
   columns: ResultColumn[]
   rows: CellValue[][]
-  /** True when more rows existed than `rowLimit`. */
+  /** True when more rows existed than `rowLimit`, or than the editor's budget of a run left room for. */
   truncated: boolean
+  /** Cells the editor got cut to their first characters (core/session/result-limits.ts); unset when none. */
+  cut?: CutCell[]
   /**
    * Offset range in the SQL passed to `Session.execute` of the statement that produced this result set; unset when
    * the driver cannot tell (multi-statement batches on MySQL and SQL Server).
    */
   statement?: { from: number; to: number }
+}
+
+/**
+ * A cell whose value the editor got cut to its first CELL_CHARS characters, as a string. The full value is kept on the
+ * server for a while under `key` (GET /api/tabs/:id/cell).
+ */
+export interface CutCell {
+  /** Index in the result set's rows. */
+  row: number
+  column: number
+  /** Characters of the full value (strings; other values as JSON). */
+  length: number
+  key: number
 }
 
 export interface QueryResult {

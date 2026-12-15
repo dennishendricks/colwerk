@@ -5,5 +5,6 @@ export default defineEventHandler(async (event) => {
   cancelExports(tabId)
   await workbench.cancel(tabId).catch(() => {})
   await workbench.closeTab(tabId)
+  workbench.cells.drop(tabId)
   return { ok: true }
 })
