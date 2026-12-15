@@ -46,6 +46,19 @@ async function readKeyFile(file: string): Promise<string | undefined> {
   }
 }
 
+// Fields that only label a connection in the UI: changing them keeps its sessions open.
+const labels = new Set(['name', 'folder', 'color'])
+const field = (c: ConnectionConfig, key: string) => {
+  const value = (c as unknown as Record<string, unknown>)[key]
+  return value === '' ? undefined : JSON.stringify(value)
+}
+
+/** Whether a connection connects differently after an edit, so that its open sessions have to be closed. */
+export function connectsDifferently(before: ConnectionConfig, after: ConnectionConfig): boolean {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)])
+  return [...keys].some((k) => !labels.has(k) && field(before, k) !== field(after, k))
+}
+
 export class ConnectionStore {
   private key?: Promise<CryptoKey>
   private secretKey?: Promise<string>

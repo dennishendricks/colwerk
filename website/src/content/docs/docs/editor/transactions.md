@@ -29,9 +29,10 @@ run.
 
 ## When a transaction is rolled back
 
-An open transaction is rolled back when its tab is closed, when the tab switches to another connection, or when the
-connection is disconnected. Colwerk asks before each of these. A tab with an open transaction cannot be moved to a new
-window.
+An open transaction is rolled back when its tab is closed, when the tab switches to another connection, when the
+connection is disconnected, or when a change to the connection's settings is saved. Colwerk asks before each of these.
+Changing only the name, folder or color of a connection keeps its sessions and transactions open. A tab with an open
+transaction cannot be moved to a new window.
 
 Quitting Colwerk ends all sessions; open transactions are then rolled back by the database without asking.
 

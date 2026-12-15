@@ -127,6 +127,8 @@
     "changelog": "What's new"
   },
   "connection": {
+    "saveTransactionTitle": "Save connection?",
+    "saveTransactionDescription": "A tab of this connection has a transaction open. Saving the changed connection settings closes its sessions and rolls the transaction back.",
     "edit": "Edit connection",
     "new": "New connection",
     "name": "Name",

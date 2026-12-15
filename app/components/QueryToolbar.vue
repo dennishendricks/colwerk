@@ -74,6 +74,7 @@ async function confirmConnection() {
       :items="connectionItems"
       :placeholder="t('common.selectConnection')"
       :aria-label="t('query.connection')"
+      :disabled="tab.running"
       icon="i-lucide-database"
       size="sm"
       class="min-w-32 max-w-56 flex-1"

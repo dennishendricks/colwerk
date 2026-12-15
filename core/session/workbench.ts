@@ -515,6 +515,13 @@ export class Workbench {
     return this.runMeta(connectionId, database, (s) => tableStats(s, dialect, schema, table, columns, info.rowEstimate))
   }
 
+  /** Whether a tab session of the connection has a transaction open, as its last statement saw it. */
+  hasOpenTransaction(connectionId: string): boolean {
+    return [...this.tabs.values()].some(
+      (t) => t.connectionId === connectionId && t.transaction && t.transaction !== 'idle',
+    )
+  }
+
   /** Closes every session of a connection and drops its cache (after edit/delete). */
   async closeConnection(connectionId: string): Promise<void> {
     this.cache.invalidate(connectionId)

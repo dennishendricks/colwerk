@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempDir } from './helpers.ts'
 import { assertEquals, assertRejects, assertStringIncludes } from './assert.ts'
 import { type Keychain, KeychainUnavailable } from '../core/platform/keychain.ts'
-import { ConnectionStore } from '../core/connections/store.ts'
+import { ConnectionStore, connectsDifferently } from '../core/connections/store.ts'
 import type { ConnectionConfig } from '../core/types/index.ts'
 
 class FakeKeychain implements Keychain {
@@ -44,6 +44,14 @@ test('store: a new key goes into the keychain, no key file', () =>
     assertEquals(await exists(`${dir}/secret.key`), false)
     assertEquals((await new ConnectionStore(dir, chain).get('c1')).password, 'geheim')
   }))
+
+test('store: only a change beyond name, folder and color connects differently', () => {
+  const before: ConnectionConfig = { ...conn, host: 'db', color: 'red', password: undefined }
+  assertEquals(connectsDifferently(before, { ...before, name: 'other', folder: 'team', color: 'blue' }), false)
+  assertEquals(connectsDifferently(before, { ...before, password: '' }), false)
+  assertEquals(connectsDifferently(before, { ...before, host: 'other' }), true)
+  assertEquals(connectsDifferently(before, { ...before, password: 'neu' }), true)
+})
 
 test('store: an existing key file moves into the keychain', () =>
   withDir(async (dir) => {

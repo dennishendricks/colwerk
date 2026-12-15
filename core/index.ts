@@ -1,6 +1,11 @@
 export * from './types/index.ts'
 export { addFileSources, drivers, driverStatus, installDriver, loadDriver } from './engine/registry.ts'
-export { type ConnectionInput, ConnectionStore, type ConnectionSummary } from './connections/store.ts'
+export {
+  connectsDifferently,
+  type ConnectionInput,
+  ConnectionStore,
+  type ConnectionSummary,
+} from './connections/store.ts'
 export { splitMssqlBackslashes } from './connections/mssql-address.ts'
 export { defaultDataDir } from './data/dir.ts'
 export { serializer, writeAtomic } from './data/atomic-file.ts'

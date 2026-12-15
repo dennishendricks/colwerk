@@ -127,6 +127,8 @@
     "changelog": "Was ist neu"
   },
   "connection": {
+    "saveTransactionTitle": "Verbindung speichern?",
+    "saveTransactionDescription": "Ein Tab dieser Verbindung hat eine offene Transaktion. Beim Speichern der geänderten Verbindungseinstellungen werden ihre Sitzungen geschlossen und die Transaktion zurückgerollt.",
     "edit": "Verbindung bearbeiten",
     "new": "Neue Verbindung",
     "name": "Name",
