@@ -1,7 +1,6 @@
 // Query history in history.json: reading, recording and clearing, one write at a time
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { addToHistory, defaultDataDir, type HistoryEntry, serializer, writeAtomic } from '#core'
+import { addToHistory, defaultDataDir, type HistoryEntry, readJsonFile, serializer, writeAtomic } from '#core'
 
 // Executed tab queries, kept in a file like the workspace (see workspace.post.ts).
 
@@ -11,12 +10,8 @@ const serialized = serializer()
 
 async function load(): Promise<HistoryEntry[]> {
   if (history) return history
-  try {
-    history = JSON.parse(await readFile(join(defaultDataDir(), 'history.json'), 'utf8')) as HistoryEntry[]
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e
-    history = []
-  }
+  history =
+    (await readJsonFile(join(defaultDataDir(), 'history.json'), (v): v is HistoryEntry[] => Array.isArray(v))) ?? []
   return history
 }
 

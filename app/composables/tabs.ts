@@ -131,11 +131,29 @@ const saveWorkspace = (window: string, workspace: SavedWorkspace) =>
   api('/api/workspace', { method: 'POST', body: { window, ...workspace } })
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+// Reported once until a save succeeds again, not on every change.
+let saveFailed = false
 watch(
   () => JSON.stringify({ window: windowLabel, tabs: tabs.value.map(saved), activeTabId: activeTabId.value }),
   (body) => {
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => api('/api/workspace', { method: 'POST', body }), 300)
+    saveTimer = setTimeout(
+      () =>
+        api('/api/workspace', { method: 'POST', body }).then(
+          () => (saveFailed = false),
+          (e) => {
+            if (saveFailed) return
+            saveFailed = true
+            useToast().add({
+              title: useNuxtApp().$i18n.t('app.workspaceSaveFailed'),
+              description: errorMessage(e),
+              color: 'error',
+              icon: 'i-lucide-circle-alert',
+            })
+          },
+        ),
+      300,
+    )
   },
 )
 

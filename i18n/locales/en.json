@@ -40,6 +40,7 @@
     "moveToMainWindow": "Move to Main Window",
     "moveFailed": "Moving failed",
     "saveFailed": "Saving failed",
+    "workspaceSaveFailed": "The open tabs could not be saved",
     "closeTabTitle": "Close tab?",
     "closeTabTransaction": "The tab's open transaction is rolled back when it is closed.",
     "closeTabQuery": "The tab contains a query that is lost when it is closed.",

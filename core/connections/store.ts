@@ -139,12 +139,22 @@ export class ConnectionStore {
   }
 
   private async read(): Promise<StoredConnection[]> {
+    const file = join(this.dir, 'connections.json')
+    let text: string
     try {
-      return JSON.parse(await readFile(join(this.dir, 'connections.json'), 'utf8'))
+      text = await readFile(file, 'utf8')
     } catch (e) {
       if ((e as { code?: string }).code === 'ENOENT') return []
       throw e
     }
+    // Never replaced while damaged (every change reads it first): it holds the user's connections.
+    try {
+      const all: unknown = JSON.parse(text)
+      if (Array.isArray(all)) return all
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) throw e
+    }
+    throw new Error(`${file} is damaged and cannot be read. Repair or remove it, then restart Colwerk.`)
   }
 
   private mutate(fn: (all: StoredConnection[]) => Promise<StoredConnection[]>): Promise<void> {

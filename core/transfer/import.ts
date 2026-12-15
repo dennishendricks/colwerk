@@ -200,11 +200,13 @@ export async function runImport(
       progress.updated += existing
     } catch (e) {
       if (batchBegin) await exec(rollbackSql(dialect)).catch(() => {})
+      signal.throwIfAborted()
       if (plan.onError === 'stop' || plan.atomic) {
         failedRows = rows.length
         throw e
       }
       for (const row of rows) {
+        signal.throwIfAborted()
         try {
           const existing = await write([row])
           progress.inserted += 1 - existing
@@ -230,7 +232,11 @@ export async function runImport(
   }
 
   const readAll = async (read: (sink: RowSink) => Promise<void>, cancel: () => Promise<void>) => {
-    const onAbort = () => void cancel()
+    // The target too: its statements may run long (timeout 3600 s).
+    const onAbort = () => {
+      void cancel()
+      void workbench.cancel(targetTab).catch(() => {})
+    }
     signal.addEventListener('abort', onAbort)
     try {
       await read(sink)

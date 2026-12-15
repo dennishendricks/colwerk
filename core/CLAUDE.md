@@ -6,7 +6,7 @@
 - `analysis/column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
 - `analysis/plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
 - `analysis/plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
-- `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **20 KB: grep, then read in parts**
+- `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **21 KB: grep, then read in parts**
 - `compare/index.ts`: exports compareSchemas
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots
 - `compare/schema-script.ts`: exports deployScript

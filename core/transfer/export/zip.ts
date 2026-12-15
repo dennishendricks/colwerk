@@ -37,7 +37,7 @@ export class ZipWriter {
   }
 
   /** Starts an entry; its data is deflated as it is written. */
-  entry(name: string): { write(data: Uint8Array): Promise<void>; close(): Promise<void> } {
+  entry(name: string): { write(data: Uint8Array): Promise<void>; close(): Promise<void>; destroy(): void } {
     const nameBytes = encoder.encode(name)
     const offset = this.offset
     const z = createDeflateRaw()
@@ -88,6 +88,8 @@ export class ZipWriter {
         )
         this.entries.push({ name: nameBytes, crc: crc >>> 0, csize, usize, offset })
       },
+      // Frees the deflate stream of an entry that is not closed (failed or cancelled export).
+      destroy: () => z.destroy(),
     }
   }
 

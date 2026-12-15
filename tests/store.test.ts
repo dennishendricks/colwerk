@@ -1,5 +1,5 @@
 import { test } from 'bun:test'
-import { readFile, rm, stat } from 'node:fs/promises'
+import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tempDir } from './helpers.ts'
 import { assertEquals, assertRejects, assertStringIncludes } from './assert.ts'
@@ -125,6 +125,15 @@ test('store: the MCP password is encrypted like the password and never listed', 
     assertEquals((await store.get('c1')).mcpPassword, 'mcp-geheim')
     await store.save({ ...conn, mcpLogin: true, mcpPassword: '' })
     assertEquals((await store.list())[0]!.hasMcpPassword, false)
+  }))
+
+test('store: a damaged connections.json is an error with its path and is never overwritten', () =>
+  withDir(async (dir) => {
+    await writeFile(join(dir, 'connections.json'), '[{')
+    const store = new ConnectionStore(dir, null)
+    await assertRejects(() => store.list(), Error, join(dir, 'connections.json'))
+    await assertRejects(() => store.save(conn), Error, 'is damaged')
+    assertEquals(await readFile(join(dir, 'connections.json'), 'utf8'), '[{')
   }))
 
 test('store: color and write confirmation reach the summary', () =>

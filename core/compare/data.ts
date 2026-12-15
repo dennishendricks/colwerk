@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { type FileHandle, open, rm } from 'node:fs/promises'
+import { type FileHandle, open, rename, rm } from 'node:fs/promises'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types/index.ts'
 import type { Workbench } from '../session/workbench.ts'
@@ -273,7 +273,10 @@ class Script {
     if (!this.files) return null
     const kinds = Object.keys(SUFFIX) as Kind[]
     for (const k of kinds) await this.flush(k)
-    const out = await open(this.path!, 'w')
+    // Through a temporary file, so a failure leaves no partial script (nor an existing file half overwritten).
+    const part = `${this.path}.${crypto.randomUUID()}.part`
+    const out = await open(part, 'w')
+    let ok = false
     try {
       await out.write(`${[...header, begin].join('\n')}\n`)
       for (const k of kinds) {
@@ -283,8 +286,10 @@ class Script {
         if (k === 'insert' && insertOn) await out.write(`${insertOff}\n`)
       }
       await out.write('commit;\n')
+      ok = true
     } finally {
       await out.close()
+      await (ok ? rename(part, this.path!) : rm(part, { force: true }))
     }
     return null
   }

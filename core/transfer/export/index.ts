@@ -7,6 +7,7 @@ import { csvExporter, insertExporter, jsonExporter, markdownExporter, ndjsonExpo
 import { xlsxExporter } from './xlsx.ts'
 
 export type { Exporter, ExportOptions } from './common.ts'
+export { removeStaleExportDirs } from './parquet.ts'
 
 export type ExportFormat = 'csv' | 'parquet' | 'xlsx' | 'json' | 'ndjson' | 'markdown' | 'insert'
 export const exportFormats: ExportFormat[] = ['csv', 'parquet', 'xlsx', 'json', 'ndjson', 'markdown', 'insert']

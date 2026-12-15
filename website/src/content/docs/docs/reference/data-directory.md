@@ -31,6 +31,10 @@ sidebar:
 
 Files with secrets are readable only by your user. DuckDB keeps its extensions in its own folder, `~/.duckdb/extensions`.
 
+If `workspace.json` or `history.json` cannot be read, Colwerk renames it to `<name>.corrupt-<time>` and starts with an
+empty one. A damaged `connections.json` is never replaced: Colwerk shows an error with its path until you repair or
+remove the file.
+
 To move Colwerk to another computer, copy the data directory. Stored passwords cannot be decrypted there, because their
 key stays in the old computer's keychain; enter them again.
 
