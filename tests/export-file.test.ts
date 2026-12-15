@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, test } from 'bun:test'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import process from 'node:process'
 import type { ExportOptions } from '../core/transfer/export/index.ts'
 import type { MaskOptions } from '../core/mcp/masking.ts'
 import { AppError, type RowSink } from '../core/types/index.ts'
@@ -29,8 +30,15 @@ const { writeExport, cancelExports, abortExports, parseFormat, parseInsertOption
 }
 
 let dir: string
-beforeAll(async () => (dir = await tempDir()))
-afterAll(() => rm(dir, { recursive: true, force: true }))
+// The data directory holds the markers of the temporary files (core/data/part-files.ts).
+const dataDir = process.env.COLWERK_DATA_DIR
+beforeAll(async () => (dir = process.env.COLWERK_DATA_DIR = await tempDir()))
+afterAll(async () => {
+  if (dataDir === undefined) delete process.env.COLWERK_DATA_DIR
+  else process.env.COLWERK_DATA_DIR = dataDir
+  await rm(dir, { recursive: true, force: true })
+})
+const markers = () => readdir(join(dir, 'part-files'))
 
 const columns = [
   { name: 'id', type: 'int' },
@@ -55,6 +63,7 @@ test('the export is written to the file, without a temporary file left', async (
     { id: 2, secret: 'b' },
   ])
   assertEquals(await filesOf('ok.json'), ['ok.json'])
+  assertEquals(await markers(), [])
 })
 
 test('a failed export leaves an existing file untouched and removes its temporary file', async () => {
@@ -71,6 +80,7 @@ test('a failed export leaves an existing file untouched and removes its temporar
   )
   assertEquals(await readFile(file, 'utf8'), 'old')
   assertEquals(await filesOf('kept.csv'), ['kept.csv'])
+  assertEquals(await markers(), [])
 })
 
 test('a statement without a result set is an error', async () => {

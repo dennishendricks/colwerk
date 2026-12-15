@@ -1,13 +1,24 @@
 // Data compare: pull adapter, key order, literals, and end-to-end runs on DuckDB and SQLite.
-import { test } from 'bun:test'
-import { readFile } from 'node:fs/promises'
+import { afterAll, beforeAll, test } from 'bun:test'
+import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import process from 'node:process'
 import { compareData, compareKeys, literal, pull } from '../core/compare/data.ts'
 import { SCRIPT_LIMIT } from '../core/compare/types.ts'
 import { AppError, type CellValue, type ConnectionConfig } from '../core/types/index.ts'
 import { Workbench } from '../core/session/workbench.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { tempDir } from './helpers.ts'
+
+// The data directory holds the markers of the script's temporary files (core/data/part-files.ts).
+const dataDir = process.env.COLWERK_DATA_DIR
+let markerDir: string
+beforeAll(async () => (markerDir = process.env.COLWERK_DATA_DIR = await tempDir()))
+afterAll(async () => {
+  if (dataDir === undefined) delete process.env.COLWERK_DATA_DIR
+  else process.env.COLWERK_DATA_DIR = dataDir
+  await rm(markerDir, { recursive: true, force: true })
+})
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -208,6 +219,7 @@ for (const engine of [duckdb, sqlite]) {
       ])
       assertEquals(lines.at(-1), 'commit;')
       assertEquals(lines.length, result.statements + 3)
+      assertEquals(await readdir(join(markerDir, 'part-files')), [])
       await run('cmp-b', lines.join('\n'))
       const after = await compare()
       assertEquals(after.counts, { same: n, onlyInSource: 0, onlyInTarget: 0, different: 0 })

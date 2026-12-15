@@ -83,7 +83,7 @@
 - `mcp/tools/sample-rows.ts`: MCP tool sample-rows: a few rows of a table or view as JSON objects, masked where the connection masks PII
 - `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
 - `middleware/security.ts`: Request checks: local Host and same Origin, the session token and the body size for /api, the MCP token for /mcp
-- `plugins/cleanup.ts`: Removes what a crashed or killed Colwerk left behind in the temporary folder: staging folders of Parquet exports
+- `plugins/cleanup.ts`: Removes what a crashed or killed Colwerk left behind: staging folders of Parquet exports in the temporary folder and the `.part` files of exports and data compare scripts next to their targets
 - `plugins/csp.ts`: Sets the Content Security Policy of the app page
 - `plugins/shutdown.ts`: Gives the launcher a way to end gracefully: cancels running statements and exports and closes every session
 - `routes/mcp-proof.get.ts`: GET /mcp-proof?nonce=…: the HMAC of the stdio bridge's nonce with the MCP token and this server's port, so the bridge (launcher/mcp-bridge.ts) knows it talks to Colwerk before it sends the token

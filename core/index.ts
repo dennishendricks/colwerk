@@ -9,6 +9,7 @@ export {
 export { splitMssqlBackslashes } from './connections/mssql-address.ts'
 export { defaultDataDir } from './data/dir.ts'
 export { readJsonFile, serializer, writeAtomic } from './data/atomic-file.ts'
+export { removeLeftPartFiles, trackPartFile } from './data/part-files.ts'
 export { mcpProof } from './mcp/token.ts'
 export { addToHistory, type HistoryEntry } from './data/history.ts'
 export * from './mcp/audit.ts'
