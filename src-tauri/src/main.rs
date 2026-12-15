@@ -89,7 +89,9 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if window.label() == "main" && matches!(event, WindowEvent::CloseRequested { .. }) {
+            // On Destroyed, not CloseRequested: the page asks first while transactions are open or exports or imports
+            // run (onCloseRequested in app/app.vue); without that listener (page not loaded) the window closes at once.
+            if window.label() == "main" && matches!(event, WindowEvent::Destroyed) {
                 window.app_handle().exit(0);
             }
         })

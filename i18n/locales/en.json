@@ -53,6 +53,9 @@
     "disconnectTitle": "Disconnect?",
     "disconnectDescription": "Open transactions in tabs of this connection are rolled back when disconnecting.",
     "disconnectConfirm": "Disconnect",
+    "quitTitle": "Quit Colwerk?",
+    "quitTransactions": "{n} open transaction is rolled back. | {n} open transactions are rolled back.",
+    "quitTransfers": "{n} running export or import is cancelled. | {n} running exports or imports are cancelled.",
     "settings": "Settings"
   },
   "menu": {

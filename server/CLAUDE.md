@@ -2,6 +2,7 @@
 
 # server/ file index
 
+- `api/activity.get.ts`: GET /api/activity; Work that quitting would end: open transactions of the tab sessions and running exports and imports, so the app asks before it quits
 - `api/compare/[id]/cancel.post.ts`: POST /api/compare/:id/cancel
 - `api/compare/data.post.ts`: POST /api/compare/data
 - `api/compare/schema.post.ts`: POST /api/compare/schema

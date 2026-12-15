@@ -58,6 +58,12 @@ async function init() {
         await listen<ReturnedTab[]>('tabs-returned', (e) => takeTabs(e.payload))
       }
       if (isDesktop && windowLabel !== 'main') await getCurrentWindow().onCloseRequested(returnTabs)
+      // Closing the main window quits the app (src-tauri/src/main.rs).
+      if (isDesktop && windowLabel === 'main') {
+        await getCurrentWindow().onCloseRequested(async (e) => {
+          if (!(await confirmQuit())) e.preventDefault()
+        })
+      }
       // Files dropped onto the window (desktop app; the browser gives no paths).
       if (isDesktop) {
         await getCurrentWebview().onDragDropEvent(({ payload }) => {

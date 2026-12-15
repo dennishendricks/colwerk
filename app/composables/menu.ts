@@ -1,7 +1,37 @@
 // Native application menu of the desktop app and the actions behind its items
+import { ask } from '@tauri-apps/plugin-dialog'
 import { exit } from '@tauri-apps/plugin-process'
 import type { ApplicationMenuItem } from '~/utils/application-menu'
 import { urlPromptOpen } from './data-files'
+import { flushWorkspace } from './tabs'
+
+/**
+ * Before the desktop app quits (menu, closing the main window): asks while transactions are open or exports or
+ * imports run in any window (the server knows them all), then saves the workspace. False: the user stays.
+ */
+export async function confirmQuit(): Promise<boolean> {
+  const { t } = useNuxtApp().$i18n
+  const activity = await api<{ transactions: number; exports: number; imports: number }>('/api/activity').catch(
+    () => undefined,
+  )
+  const transfers = (activity?.exports ?? 0) + (activity?.imports ?? 0)
+  const lines = [
+    activity?.transactions && t('app.quitTransactions', {}, activity.transactions),
+    transfers && t('app.quitTransfers', {}, transfers),
+  ].filter(Boolean)
+  if (
+    lines.length &&
+    !(await ask(lines.join('\n'), {
+      title: t('app.quitTitle'),
+      kind: 'warning',
+      okLabel: t('menu.quit'),
+      cancelLabel: t('common.cancel'),
+    }))
+  )
+    return false
+  await flushWorkspace()
+  return true
+}
 
 /** Actions of the menu that open or toggle parts of the page owned by the caller. */
 interface MenuViewActions {
@@ -64,7 +94,8 @@ export function useApplicationMenu(view: MenuViewActions) {
         item(t('menu.mcpAudit'), 'mcp-audit'),
         item(t('menu.checkUpdates'), 'update'),
         'separator',
-        ...(macOS.value ? roles('Quit') : [item(t('menu.quit'), 'quit')]),
+        // Not the role on macOS, which quits without asking (confirmQuit).
+        item(t('menu.quit'), 'quit', true, macOS.value ? 'CmdOrCtrl+Q' : undefined),
       ]),
       submenu(t('menu.file'), [
         item(t('menu.newTab'), 'new-tab', true, 'CmdOrCtrl+T'),
@@ -160,7 +191,7 @@ export function useApplicationMenu(view: MenuViewActions) {
     mcp: view.openMcp,
     'mcp-audit': view.openMcpAudit,
     update: () => checkForUpdate(true),
-    quit: () => exit(),
+    quit: async () => (await confirmQuit()) && exit(),
     privacy: () => openUrl(privacyUrl),
     docs: () => openUrl(docsUrl),
     'release-notes': () => openUrl(changelogUrl),

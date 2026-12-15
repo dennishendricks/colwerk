@@ -34,7 +34,9 @@ connection is disconnected, or when a change to the connection's settings is sav
 Changing only the name, folder or color of a connection keeps its sessions and transactions open. A tab with an open
 transaction cannot be moved to a new window.
 
-Quitting Colwerk ends all sessions; open transactions are then rolled back by the database without asking.
+Quitting Colwerk ends all sessions, and the database rolls back their open transactions. In the desktop app, quitting
+(menu or closing the main window) asks first while a transaction is open in any window or an export or import is
+running.
 
 ## Idle tabs and closed windows
 
