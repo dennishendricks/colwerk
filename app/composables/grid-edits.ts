@@ -1,5 +1,5 @@
 // Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save".
-import type { ResultSet } from '#core'
+import type { CellValue, ResultSet } from '#core'
 import { cellText } from '~~/core/values/model.ts'
 import type { Changes, EditTarget, EditValue } from '~/utils/table-edit'
 
@@ -11,7 +11,12 @@ export type GridEdit = {
   save: (statements: string[]) => Promise<void>
 }
 
-export function useGridEdits(result: () => ResultSet, target: () => EditTarget | undefined) {
+// `fullValue`: the full value of a cell the server cut (core/session/result-limits.ts), undefined for other cells.
+export function useGridEdits(
+  result: () => ResultSet,
+  target: () => EditTarget | undefined,
+  fullValue?: (index: number, col: number) => Promise<CellValue> | undefined,
+) {
   const { t } = useI18n()
 
   // Cast: `reactive<Changes>` would unwrap the recursive CellValue type endlessly.
@@ -57,14 +62,24 @@ export function useGridEdits(result: () => ResultSet, target: () => EditTarget |
   function addRow() {
     changes.inserted.push(newRow())
   }
-  // Key columns start as DEFAULT, for identity and serial keys.
-  function cloneRow(index: number) {
+  // Key columns start as DEFAULT, for identity and serial keys. Cut cells are cloned with their full values; without
+  // them the row is not cloned.
+  async function cloneRow(index: number) {
     const { columns, key } = target()!
-    changes.inserted.push(
-      columns.map((c, col): EditValue =>
-        !c ? { value: null } : key.includes(col) ? { default: true } : currentValue(index, col),
-      ),
+    const values = columns.map((c, col): EditValue =>
+      !c ? { value: null } : key.includes(col) ? { default: true } : currentValue(index, col),
     )
+    try {
+      await Promise.all(
+        values.map(async (v, col) => {
+          const full = columns[col] && 'value' in v && !pendingValue(index, col) ? fullValue?.(index, col) : undefined
+          if (full) values[col] = { value: await full }
+        }),
+      )
+    } catch {
+      return
+    }
+    changes.inserted.push(values)
   }
   function toggleDelete(index: number) {
     const n = index - result().rows.length

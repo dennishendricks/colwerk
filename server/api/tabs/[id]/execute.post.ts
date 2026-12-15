@@ -1,4 +1,4 @@
-import type { QueryParams } from '#core'
+import { limitResult, type QueryParams } from '#core'
 
 const MAX_ROW_LIMIT = 100_000
 const MAX_TIMEOUT = 86_400
@@ -23,8 +23,11 @@ export default defineEventHandler(async (event) => {
   // The statement would otherwise run to its end after a reload.
   onClientGone(event, () => workbench.cancel(tabId).catch(() => {}))
   try {
-    const result = await dbCall(() =>
-      workbench.execute(tabId, connectionId, sql, limit, seconds, db, parseParams(params)),
+    // Bounded for the editor: long cells cut, rows past the budget of a run left out (core/session/result-limits.ts).
+    const result = limitResult(
+      workbench.cells,
+      tabId,
+      await dbCall(() => workbench.execute(tabId, connectionId, sql, limit, seconds, db, parseParams(params))),
     )
     const { durationMs, affectedRows, resultSets } = result
     recordHistory({

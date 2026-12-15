@@ -295,7 +295,9 @@
     "auditEntries": 10000,
     "auditRetentionDays": [7, 30, 90, 365],
     "defaultAuditRetentionDays": 30,
-    "planCheckScanRows": 1000000
+    "planCheckScanRows": 1000000,
+    "loadedRows": 500000,
+    "cellChars": 65536
   },
   "mcpTools": [
     {

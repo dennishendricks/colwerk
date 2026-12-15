@@ -1,12 +1,16 @@
 // Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where
 // the last page ended instead of running the statement again
 import type { QueryParams } from '../sql/params.ts'
-import type { CellValue, Session } from '../types/index.ts'
+import type { CellValue, CutCell, Session } from '../types/index.ts'
 
 export interface Page {
   rows: CellValue[][]
   truncated: boolean
+  cut?: CutCell[]
 }
+
+/** How many of a page's leading rows it keeps, and its cut cells (core/session/result-limits.ts). */
+export type PageFit = (rows: CellValue[][]) => { count: number; cut: CutCell[] }
 
 /**
  * The stream waits in the driver (`RowSink.rows` is awaited) while a full page and the row after it are buffered;
@@ -23,6 +27,7 @@ export class PageCursor {
   private waiting?: { resolve: (page: Page) => void; reject: (e: unknown) => void }
   private resume?: { resolve: () => void; reject: (e: unknown) => void }
   private idleTimer?: ReturnType<typeof setTimeout>
+  private fit?: PageFit
   private done: Promise<void>
 
   constructor(
@@ -68,11 +73,15 @@ export class PageCursor {
       )
   }
 
-  /** The next `pageSize` rows; `truncated` if more follow. */
-  next(pageSize: number): Promise<Page> {
+  /**
+   * The next `pageSize` rows, or as many of them as `fit` keeps (the others start the page after); `truncated` if more
+   * follow.
+   */
+  next(pageSize: number, fit?: PageFit): Promise<Page> {
     clearTimeout(this.idleTimer)
     if (this.error) return Promise.reject(this.error)
     this.pageSize = pageSize
+    this.fit = fit
     const page = new Promise<Page>((resolve, reject) => (this.waiting = { resolve, reject }))
     if (this.buffer.length > pageSize || this.ended) this.deliver()
     else {
@@ -99,9 +108,15 @@ export class PageCursor {
 
   private deliver() {
     const rows = this.buffer.splice(0, this.pageSize)
+    const fitted = this.fit?.(rows)
+    if (fitted && fitted.count < rows.length) this.buffer = rows.splice(fitted.count).concat(this.buffer)
     this.offset += rows.length
     const waiting = this.waiting!
     this.waiting = undefined
-    waiting.resolve({ rows, truncated: this.buffer.length > 0 || !this.ended })
+    waiting.resolve({
+      rows,
+      truncated: this.buffer.length > 0 || !this.ended,
+      ...(fitted?.cut.length && { cut: fitted.cut }),
+    })
   }
 }

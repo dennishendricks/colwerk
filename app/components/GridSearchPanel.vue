@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { type GridSearch, searchMatcher } from '~/utils/grid-search'
 
-// `count` and `current` (-1 before the first step) are the grid's hits.
-const props = defineProps<{ count: number; current: number }>()
+// `count` and `current` (-1 before the first step) are the grid's hits; `capped`: the grid stopped counting at `count`.
+const props = defineProps<{ count: number; current: number; capped?: boolean }>()
 const search = defineModel<GridSearch>({ required: true })
 const emit = defineEmits<{ step: [dir: 1 | -1]; close: [] }>()
 const { t, locale } = useI18n()
@@ -13,8 +13,9 @@ const status = computed(() => {
   if (!search.value.query) return ''
   if (invalid.value) return t('gridSearch.invalid')
   const n = (v: number) => v.toLocaleString(locale.value)
-  if (props.current < 0) return t('gridSearch.hits', { n: n(props.count) }, props.count)
-  return t('gridSearch.position', { current: n(props.current + 1), count: n(props.count) })
+  const count = `${n(props.count)}${props.capped ? '+' : ''}`
+  if (props.current < 0) return t('gridSearch.hits', { n: count }, props.count)
+  return t('gridSearch.position', { current: n(props.current + 1), count })
 })
 
 const options = computed(

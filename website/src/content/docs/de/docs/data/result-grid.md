@@ -9,6 +9,22 @@ Ergebnisse erscheinen in einem Grid unter dem Editor. Die Statuszeile zeigt die 
 Ergebnis am Zeilenlimit abgeschnitten wurde; **Mehr laden** hängt dann die nächsten Zeilen an (siehe
 [Zeilenlimit und Timeout](/de/docs/editor/running-queries/#zeilenlimit-und-timeout)).
 
+## Große Ergebnisse
+
+Das Grid hält ein Ergebnis im Speicher, daher begrenzt Colwerk, was es lädt:
+
+- Ein Tab lädt höchstens 500.000 Zeilen eines Ergebnisses. Dann weicht **Mehr laden** einem Hinweis: Exportiere das
+  gesamte Ergebnis, das die Datenbank direkt in die Datei schreibt.
+- Eine Ausführung liefert über alle ihre Ergebnisse zusammen etwa 50 Millionen Zeichen (ebenso eine Seite von **Mehr
+  laden**). Zeilen darüber hinaus fehlen, und das Ergebnis gilt als am Zeilenlimit abgeschnitten, sodass **Mehr laden**
+  oder der Export des gesamten Ergebnisses sie trotzdem erreichen.
+- Ein Wert mit mehr als 65.536 Zeichen kommt gekürzt im Grid an; die Zelle endet mit …, und ihr Tooltip nennt die volle
+  Länge. Anzeigen, Kopieren oder Bearbeiten der Zelle lädt den vollständigen Wert, sodass eine Änderung nie den
+  gekürzten Wert zurückschreibt. Colwerk hält vollständige Werte eine Zeit lang vor; nach vielen großen Ergebnissen
+  führe die Abfrage erneut aus.
+- Ein Ergebnis mit mehr als 50.000 Zeilen wird freigegeben, wenn sein Tab fünf Minuten im Hintergrund war, außer das Grid
+  hat ungespeicherte Änderungen. Die Abfrage bleibt im Tab; führe sie erneut aus, um das Ergebnis zu sehen.
+
 ## Spalten
 
 Ein Klick auf einen Spaltennamen sortiert nach der Spalte, ein zweiter absteigend, ein dritter hebt die Sortierung auf.
@@ -36,6 +52,7 @@ vorherigen; der Treffer wird ausgewählt. **Esc** schließt die Suche.
   Editors. Ein ungültiger regulärer Ausdruck wird rot angezeigt.
 - **Nur Zeilen mit Treffern** blendet die übrigen Zeilen aus; die Statuszeile zeigt dann die Anzahl der verbliebenen
   Zeilen.
+- Die Suche zählt höchstens 10.000 Treffer (**10.000+ Treffer**).
 
 Neben einem angehefteten Ergebnis (**Vergleichen**) gilt die Suche für beide Grids; die Trefferzahl und die Pfeile
 gehören zum aktuellen Ergebnis.
@@ -99,7 +116,8 @@ Rechtsklick auf eine Zeile: **Wert kopieren**, **Auswahl kopieren**, **Datensatz
 [CSV-Einstellungen](/de/docs/data/export/#csv-einstellungen).
 
 **Kopieren als** in der Exportleiste kopiert das ganze Ergebnis als Markdown, JSON oder SQL INSERT, genau so, wie das
-Grid es zeigt: sichtbare Spalten in ihrer Reihenfolge, Zeilen sortiert und gefiltert.
+Grid es zeigt: sichtbare Spalten in ihrer Reihenfolge, Zeilen sortiert und gefiltert. Es kopiert höchstens eine Million
+Zellen; lange Werte, die das Grid gekürzt hält, bleiben in der Kopie gekürzt, der Export schreibt sie vollständig.
 
 ## Mehrere Ergebnisse und angeheftete Ergebnisse
 
@@ -108,7 +126,7 @@ Ein Skript, das mehrere Ergebnisse liefert, zeigt **Ergebnis 1**, **Ergebnis 2**
 **Ergebnis anheften** behält das aktuelle Ergebnis im Tab, während du andere Abfragen ausführst. Klicke auf eine
 Stecknadel, um es wieder anzusehen, oder auf **Vergleichen**, um es neben dem aktuellen Ergebnis zu sehen, mit
 gemeinsamer Suche. Angeheftete Ergebnisse lassen sich exportieren und kopieren, aber nicht bearbeiten; sie bleiben
-nicht erhalten, wenn Colwerk beendet wird.
+nicht erhalten, wenn Colwerk beendet wird. Ein Tab behält bis zu fünf angeheftete Ergebnisse.
 
 ## Bearbeiten
 

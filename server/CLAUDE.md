@@ -47,6 +47,7 @@
 - `api/stats/[id]/cancel.post.ts`: POST /api/stats/:id/cancel; Abandons a table statistics request of the column profile: skipped if it still waits on the metadata session
 - `api/tabs/[id].delete.ts`: DELETE /api/tabs/:id; A statement still running in the tab is cancelled first: closing the connection alone does not stop it on every server (Postgres keeps running it until it tries to send results)
 - `api/tabs/[id]/cancel.post.ts`: POST /api/tabs/:id/cancel
+- `api/tabs/[id]/cell.get.ts`: GET /api/tabs/:id/cell; The full value of a cell the editor got cut (core/session/result-limits.ts), by the `key` of its CutCell
 - `api/tabs/[id]/dry-run.post.ts`: POST /api/tabs/:id/dry-run
 - `api/tabs/[id]/edit.post.ts`: POST /api/tabs/:id/edit
 - `api/tabs/[id]/execute.post.ts`: POST /api/tabs/:id/execute
@@ -81,7 +82,7 @@
 - `mcp/tools/run-query.ts`: MCP tool run-query: runs one read-only SELECT in a rolled-back transaction, with timeout, row limit and masking
 - `mcp/tools/sample-rows.ts`: MCP tool sample-rows: a few rows of a table or view as JSON objects, masked where the connection masks PII
 - `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
-- `middleware/security.ts`: Request checks: local Host and same Origin, the session token for /api and the MCP token for /mcp
+- `middleware/security.ts`: Request checks: local Host and same Origin, the session token and the body size for /api, the MCP token for /mcp
 - `plugins/cleanup.ts`: Removes what a crashed or killed Colwerk left behind in the temporary folder: staging folders of Parquet exports
 - `plugins/csp.ts`: Sets the Content Security Policy of the app page
 - `plugins/shutdown.ts`: Gives the launcher a way to end gracefully: cancels running statements and exports and closes every session

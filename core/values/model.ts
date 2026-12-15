@@ -44,7 +44,14 @@ export function normalizeValue(value: unknown): CellValue {
   return String(value)
 }
 
-export const cellText = (v: CellValue) => (typeof v === 'object' ? JSON.stringify(v) : String(v))
+// The grid asks for the text of a cell on every render, sort, filter and search: objects are stringified once.
+const objectTexts = new WeakMap<object, string>()
+export function cellText(v: CellValue): string {
+  if (typeof v !== 'object' || v === null) return String(v)
+  let text = objectTexts.get(v)
+  if (text === undefined) objectTexts.set(v, (text = JSON.stringify(v)))
+  return text
+}
 
 export const csvDelimiters = [';', ',', '\t', '|'] as const
 export const csvQuotes = ['"', "'"] as const

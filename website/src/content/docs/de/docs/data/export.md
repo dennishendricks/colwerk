@@ -16,7 +16,9 @@ Werkzeugleiste stoppt einen laufenden Export.
 Wurde das Ergebnis am [Zeilenlimit](/de/docs/editor/running-queries/#zeilenlimit-und-timeout) abgeschnitten, wähle,
 was gespeichert wird:
 
-- **Angezeigte Zeilen**: die bereits geladenen Zeilen.
+- **Angezeigte Zeilen**: die bereits geladenen Zeilen, lange Werte vollständig, auch wo das Grid sie gekürzt hält. Sind
+  es zu viele, um sie dem Server auf einmal zu übergeben, liest Colwerk stattdessen dieselbe Anzahl Zeilen erneut aus der
+  Datenbank (nur bei lesenden Anweisungen; ohne `ORDER BY` kann die Datenbank andere Zeilen liefern).
 - **Gesamtes Ergebnis (ohne Limit)**: Colwerk führt die Anweisung in der Sitzung des Tabs erneut aus, ohne Limit, und
   streamt jede Zeile in die Datei. Nur für lesende Anweisungen. In einem Skript funktioniert das für die Anweisung des
   angezeigten Ergebnisses, aber nicht, wenn MySQL oder SQL Server mehrere Anweisungen als einen Batch ausgeführt haben.

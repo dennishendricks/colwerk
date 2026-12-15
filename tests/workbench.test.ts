@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { AppError, type ConnectionConfig, DbError, type Session, type TransactionState } from '../core/types/index.ts'
 import type { PlanFormat } from '../core/engine/dialect.ts'
 import { Workbench } from '../core/session/workbench.ts'
+import { CELL_CHARS, limitResult } from '../core/session/result-limits.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
 const SLOW = 'select count(*) from range(100000000000) a'
@@ -43,6 +44,40 @@ test('a statement of a script can be run again for its full result', async () =>
   await wb.stream('tab', 'wb-script', script.slice(from, to), sink, undefined)
   assertEquals(rows.length, 300)
   assertEquals(rows[299], ['300'])
+  await wb.closeAll()
+})
+
+// "Export shown rows" of many rows reads them again from the database instead of sending them along (#163).
+test('a stream with a limit writes only the first rows and leaves the session usable', async () => {
+  const wb = workbench({ id: 'wb-limit', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  const rows: unknown[][] = []
+  const sink = { columns() {}, rows: async (chunk: unknown[][]) => void rows.push(...chunk) }
+  await wb.stream('tab', 'wb-limit', 'SELECT range AS id FROM range(100000)', sink, undefined, undefined, 2500)
+  assertEquals(rows.length, 2500)
+  assertEquals(rows[2499], ['2499'])
+  assertEquals((await wb.execute('tab', 'wb-limit', 'select 1 as x', 10, 10)).resultSets[0]!.rows, [[1]])
+  await wb.closeAll()
+})
+
+// Long cells reach the editor cut; the full value stays on the server, fetched by the key of the cut cell (#163).
+test('load more cuts long cells and keeps their full values', async () => {
+  const wb = workbench({ id: 'wb-cut', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  const sql = `SELECT range AS id, repeat('x', ${CELL_CHARS + 10}) AS v FROM range(5) ORDER BY id`
+  const first = limitResult(wb.cells, 'tab', await wb.execute('tab', 'wb-cut', sql, 2, 10)).resultSets[0]!
+  assertEquals(
+    first.cut?.map((c) => [c.row, c.column, c.length]),
+    [
+      [0, 1, CELL_CHARS + 10],
+      [1, 1, CELL_CHARS + 10],
+    ],
+  )
+  assertEquals((first.rows[0]![1] as string).length, CELL_CHARS)
+  const page = await wb.loadMore('tab', 'wb-cut', sql, 2, 2, 10)
+  assertEquals(
+    page.cut?.map((c) => c.row),
+    [2, 3],
+  )
+  assertEquals(wb.cells.get('tab', page.cut![0]!.key), 'x'.repeat(CELL_CHARS + 10))
   await wb.closeAll()
 })
 

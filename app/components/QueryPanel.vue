@@ -2,17 +2,19 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
-import type { CellValue, ResultColumn, ResultSet } from '#core'
+import type { CellValue, CutCell, ResultColumn, ResultSet } from '#core'
 import type { QueryTab } from '~/composables/tabs'
 import type { GridSearch } from '~/utils/grid-search'
 import { TRANSPOSE_LIMIT, transposeResult } from '~/utils/grid-transpose'
+import { MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 
 const props = defineProps<{ tab: QueryTab }>()
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 
 const { driverOf, connectionOf } = useConnections()
 const { activeTabId } = useTabs()
-const { run, cancel, loadMore } = useExecution()
+const { run, cancel, loadMore, fullValue } = useExecution()
+const cellFullValue = (cell: CutCell) => fullValue(props.tab, cell)
 const { defaultSchema, completionSchema } = useSchema()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { settings } = useSettings()
@@ -79,6 +81,9 @@ const grid = useTemplateRef<{
   filteredCount?: number
   selectionSummary?: string
   hitCount: number
+  hitsCapped: boolean
+  changeCount: number
+  cutCount: number
   current: number
   step(dir: 1 | -1): void
   view(): { columns: ResultColumn[]; rows: CellValue[][] }
@@ -201,6 +206,8 @@ const canLoadMore = computed(() => {
     )
   )
 })
+// At MAX_LOADED_ROWS "Load more" gives way to a hint to export the full result, which the server streams.
+const atRowCap = computed(() => (currentSet.value?.rows.length ?? 0) >= MAX_LOADED_ROWS)
 async function loadMoreRows() {
   try {
     await loadMore(props.tab)
@@ -214,13 +221,36 @@ async function loadMoreRows() {
   }
 }
 
+// A large result of a tab in the background is dropped after a while to free memory; the query stays and can run again.
+// Not with pending grid edits, which would be lost.
+const RELEASE_AFTER_MS = 5 * 60_000
+const RELEASE_ROWS = 50_000
+let releaseTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => activeTabId.value === props.tab.id,
+  (active) => {
+    clearTimeout(releaseTimer)
+    if (!active) releaseTimer = setTimeout(releaseResult, RELEASE_AFTER_MS)
+  },
+)
+onBeforeUnmount(() => clearTimeout(releaseTimer))
+function releaseResult() {
+  const { tab } = props
+  const rows = tab.result?.resultSets.reduce((n, set) => n + set.rows.length, 0) ?? 0
+  if (rows < RELEASE_ROWS || tab.running || tab.exporting || grid.value?.changeCount) return
+  tab.result = undefined
+  tab.viewPin = tab.compare ? undefined : tab.viewPin
+  tab.compare = false
+  tab.released = true
+}
+
 const status = computed(() => {
   const { plan } = props.tab
   if (plan?.file) return `${t('query.plan')} · ${plan.file}`
   if (plan) return `${t('query.plan')} · ${formatDuration(plan.durationMs)} · ${formatClock(plan.executedAt)}`
   const pin = viewedPin.value
   const r = props.tab.result
-  if (!r && !pin) return ''
+  if (!r && !pin) return props.tab.released ? t('query.released') : ''
   const time = pin
     ? `${t('query.pinned')} · ${formatDuration(pin.durationMs)} · ${formatClock(pin.executedAt)}`
     : `${formatDuration(r!.durationMs)} · ${formatClock(props.tab.executedAt ?? Date.now())}`
@@ -289,7 +319,7 @@ const status = computed(() => {
             <span v-else class="truncate" :title="status">{{ status || t('query.notRun') }}</span>
           </span>
           <UButton
-            v-if="canLoadMore && !tab.error && !tab.plan"
+            v-if="canLoadMore && !atRowCap && !tab.error && !tab.plan"
             size="xs"
             variant="link"
             class="-my-1 shrink-0 px-0"
@@ -298,6 +328,13 @@ const status = computed(() => {
             :disabled="busy"
             @click="loadMoreRows"
           />
+          <span
+            v-else-if="canLoadMore && atRowCap && !tab.error && !tab.plan"
+            class="shrink-0"
+            :title="t('query.rowCapHint')"
+          >
+            {{ t('query.rowCap', { n: MAX_LOADED_ROWS.toLocaleString(locale) }) }}
+          </span>
           <ResultSwitcher
             v-if="showSwitcher"
             :tab="tab"
@@ -365,6 +402,7 @@ const status = computed(() => {
           ref="searchPanel"
           v-model="search"
           :count="grid?.hitCount ?? 0"
+          :capped="grid?.hitsCapped"
           :current="grid?.current ?? -1"
           @step="grid?.step($event)"
           @close="closeSearch"
@@ -395,6 +433,7 @@ const status = computed(() => {
                 :key="pinView.id"
                 :search="searchOpen ? search : undefined"
                 :result="pinView.set"
+                :full-value="cellFullValue"
                 :insert-target="insertTarget"
                 :mask-connection-id="pinView.source?.connectionId"
               />
@@ -409,6 +448,7 @@ const status = computed(() => {
                 :key="tab.resultIndex"
                 :search="searchOpen ? search : undefined"
                 :result="currentSet"
+                :full-value="cellFullValue"
                 :insert-target="insertTarget"
                 :mask-connection-id="tab.source?.connectionId"
               />
@@ -420,6 +460,7 @@ const status = computed(() => {
             :key="`${viewedPin?.id ?? tab.resultIndex}${transposed && canTranspose ? '-t' : ''}`"
             :search="searchOpen ? search : undefined"
             :result="gridResult!"
+            :full-value="cellFullValue"
             :profile="transposed && canTranspose ? undefined : profileColumn"
             :edit="
               edit && 'target' in edit && !viewedPin && !(transposed && canTranspose)

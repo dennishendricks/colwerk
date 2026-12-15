@@ -1,5 +1,15 @@
 // Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
-import type { CellValue, ExportFormat, ParamType, PlanFormat, QueryParams, QueryResult, TransactionState } from '#core'
+import type {
+  CellValue,
+  CutCell,
+  ExportFormat,
+  ParamType,
+  PlanFormat,
+  QueryParams,
+  QueryResult,
+  TransactionState,
+} from '#core'
+import { API_BODY_BYTES, MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'
 
@@ -103,6 +113,7 @@ export function useExecution() {
     tab.error = undefined
     tab.errorAt = undefined
     tab.plan = undefined
+    tab.released = undefined
     // The result belongs to the connection it was read from, even if the tab's connection changes meanwhile.
     const { connectionId, database } = tab
     try {
@@ -149,14 +160,18 @@ export function useExecution() {
     }
   }
 
-  /** Appends the next `rowLimit` rows to the current result set; its statement runs again (see Workbench.loadMore). */
+  /**
+   * Appends the next `rowLimit` rows to the current result set, up to MAX_LOADED_ROWS in all; its statement runs again
+   * (see Workbench.loadMore).
+   */
   async function loadMore(tab: QueryTab) {
     const { result, source, resultIndex } = tab
     const set = result?.resultSets[resultIndex]
     if (!result || !source || !set?.statement || tab.running || tab.exporting) return
+    if (set.rows.length >= MAX_LOADED_ROWS) return
     tab.running = true
     try {
-      const { rows, truncated } = await api<{ rows: CellValue[][]; truncated: boolean }>(
+      const { rows, truncated, cut } = await api<{ rows: CellValue[][]; truncated: boolean; cut?: CutCell[] }>(
         `/api/tabs/${tab.id}/load-more`,
         {
           method: 'POST',
@@ -167,13 +182,15 @@ export function useExecution() {
             sql: source.sql.slice(set.statement.from, set.statement.to),
             params: source.params,
             offset: set.rows.length,
-            rowLimit: tab.rowLimit,
+            rowLimit: Math.min(tab.rowLimit, MAX_LOADED_ROWS - set.rows.length),
             timeout: tab.timeout,
           },
         },
       )
+      // Appended in place instead of copying the loaded rows (a pin of this set holds a copy, see pinResult).
+      for (const row of rows) set.rows.push(row)
       const resultSets = [...result.resultSets]
-      resultSets[resultIndex] = { ...set, rows: [...set.rows, ...rows], truncated }
+      resultSets[resultIndex] = { ...set, truncated, ...(cut && { cut: [...(set.cut ?? []), ...cut] }) }
       tab.result = markRaw({ ...result, resultSets })
     } finally {
       tab.running = false
@@ -288,6 +305,7 @@ export function useExecution() {
       // Widened: `cancel()` changes it while this call is waiting.
       if (!path || (tab.exporting as QueryTab['exporting']) === 'cancelled') return undefined
       const { statement } = shown ?? {}
+      const sql = source && statement ? source.sql.slice(statement.from, statement.to) : undefined
       const common = {
         format,
         path,
@@ -295,15 +313,18 @@ export function useExecution() {
         insert: format === 'insert' ? insert : undefined,
         mask,
       }
-      const body =
-        full && source && statement
-          ? {
-              ...common,
-              database: source.database,
-              sql: source.sql.slice(statement.from, statement.to),
-              params: source.params,
-            }
-          : { ...common, columns: shown?.columns, rows: shown?.rows }
+      const rerun = source && sql ? { ...common, database: source.database, sql, params: source.params } : undefined
+      let body: object | undefined = full ? rerun : undefined
+      if (!body) {
+        // Cut cells are written with the full values the server kept.
+        const cut = shown?.cut?.map(({ row, column, key }) => ({ row, column, key }))
+        body = { ...common, columns: shown?.columns, rows: shown?.rows, cut }
+        // Too many rows to send (half the limit, as characters can take more bytes): the shown rows are the first ones
+        // of the statement, unsorted and unfiltered, so the server reads them again.
+        if (rerun && canRerun(rerun.connectionId!, rerun.sql) && JSON.stringify(body).length > API_BODY_BYTES / 2) {
+          body = { ...rerun, limit: shown?.rows.length }
+        }
+      }
       const { masked } = await api<{ masked: string[] }>(`/api/tabs/${tab.id}/export`, {
         method: 'POST',
         body,
@@ -318,5 +339,14 @@ export function useExecution() {
     }
   }
 
-  return { run, loadMore, explain, dryRun, planWarnings, applyEdits, withVariables, cancel, exportResult }
+  const canRerun = (connectionId: string, sql: string) =>
+    isReadOnlyStatement(sql, sqlDialect(driverOf(connectionId)?.dialect ?? 'postgres'))
+
+  /** The full value of a cut cell of the tab's results (core/session/result-limits.ts). */
+  async function fullValue(tab: QueryTab, cell: CutCell): Promise<CellValue> {
+    const { value } = await api<{ value: CellValue }>(`/api/tabs/${tab.id}/cell?key=${cell.key}`)
+    return value
+  }
+
+  return { run, loadMore, fullValue, explain, dryRun, planWarnings, applyEdits, withVariables, cancel, exportResult }
 }

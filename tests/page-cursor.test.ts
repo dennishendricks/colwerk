@@ -129,3 +129,18 @@ test('closeWhenIdle closes the cursor unless next is called in time', async () =
   assertEquals(busy.closed, false)
   await busy.close()
 })
+
+// The budget of a page (core/session/result-limits.ts): rows past it start the next page instead of being lost.
+test('a page keeps the rows its fit allows, the others start the next page', async () => {
+  const { session } = fakeSession(10, 3)
+  const cursor = new PageCursor(session, 'select', 0, 4)
+  const first = await cursor.next(4, (rows) => ({ count: Math.min(rows.length, 2), cut: [] }))
+  assertEquals(values(first.rows), [0, 1])
+  assertEquals(first.truncated, true)
+  assertEquals(cursor.offset, 2)
+  const cut = [{ row: 2, column: 0, length: 9, key: 1 }]
+  const second = await cursor.next(4, (rows) => ({ count: rows.length, cut }))
+  assertEquals(values(second.rows), [2, 3, 4, 5])
+  assertEquals(second.cut, cut)
+  await cursor.close()
+})

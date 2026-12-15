@@ -9,6 +9,20 @@ Results appear in a grid below the editor. The status line shows the number of r
 result was cut at the row limit; **Load more** then appends the next rows (see
 [Row limit and timeout](/docs/editor/running-queries/#row-limit-and-timeout)).
 
+## Large results
+
+The grid holds a result in memory, so Colwerk bounds what it loads:
+
+- A tab loads at most 500,000 rows of a result. At that point **Load more** gives way to a hint: export the full
+  result, which the database streams into the file.
+- One run delivers about 50 million characters across all its results (a page of **Load more** as well). Rows past that
+  are left out, and the result counts as cut at the row limit, so **Load more** or the full export still reach them.
+- A value longer than 65,536 characters reaches the grid cut; the cell ends with … and its tooltip gives the full
+  length. Showing, copying or editing the cell loads the full value, so an edit never writes the cut value back. Colwerk
+  keeps full values for a while; after many large results, run the query again.
+- A result of more than 50,000 rows is released when its tab has been in the background for five minutes, unless the
+  grid has unsaved changes. The query stays in the tab; run it again to see the result.
+
 ## Columns
 
 Click a column name to sort by it; click again to sort descending, a third time to clear the sorting. Right-click it,
@@ -34,6 +48,7 @@ buttons jump to the next hit, :kbd[shift+enter] in the search field to the previ
 - **Match case**, **Whole word** and **Regular expression** work as in the editor's search. An invalid regular
   expression is shown in red.
 - **Only rows with hits** hides the other rows; the status bar then shows the number of rows left.
+- The search stops counting at 10,000 hits (**10,000+ hits**).
 
 Next to a pinned result (**Compare**), the search applies to both grids; the hit count and the arrows belong to the
 current result.
@@ -94,7 +109,8 @@ Right-click a row: **Copy value**, **Copy selection**, **Copy row as JSON**, **C
 and quoting of the [CSV settings](/docs/data/export/#csv-settings).
 
 **Copy as** in the export bar copies the whole result as Markdown, JSON or SQL INSERT, exactly as the grid shows it:
-visible columns in their order, rows sorted and filtered.
+visible columns in their order, rows sorted and filtered. It copies at most a million cells; long values that the
+grid holds cut stay cut in the copy, while the export writes them whole.
 
 ## Several results and pinned results
 
@@ -102,7 +118,7 @@ A script that returns several results shows **Result 1**, **Result 2** … in th
 
 **Pin result** keeps the current result in the tab while you run other queries. Click a pin to look at it again, or
 **Compare** to see it next to the current result, with a common search. Pinned results can be exported and copied, but
-not edited; they are not kept when Colwerk quits.
+not edited; they are not kept when Colwerk quits. A tab keeps up to five pinned results.
 
 ## Editing
 
