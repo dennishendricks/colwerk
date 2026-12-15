@@ -48,6 +48,7 @@ async function readKeyFile(file: string): Promise<string | undefined> {
 
 export class ConnectionStore {
   private key?: Promise<CryptoKey>
+  private secretKey?: Promise<string>
   private serialized = serializer()
 
   constructor(
@@ -149,8 +150,17 @@ export class ConnectionStore {
     return this.key
   }
 
+  /** The key (base64), read or created once: concurrent first calls must not create two keys. */
+  private secret(): Promise<string> {
+    if (!this.secretKey) {
+      this.secretKey = this.loadSecret()
+      this.secretKey.catch(() => (this.secretKey = undefined))
+    }
+    return this.secretKey
+  }
+
   /** The key (base64): from the keychain, otherwise from `secret.key`; created on first use. */
-  private async secret(): Promise<string> {
+  private async loadSecret(): Promise<string> {
     const file = join(this.dir, 'secret.key')
     if (this.secrets) {
       try {

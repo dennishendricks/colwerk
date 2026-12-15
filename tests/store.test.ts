@@ -132,3 +132,19 @@ test('store: a secret reference is plain config and replaces the stored password
     const [saved] = await store.list()
     assertEquals([saved!.passwordRef, saved!.hasPassword], [passwordRef, false])
   }))
+
+test('store: concurrent first uses create one key', () =>
+  withDir(async (dir) => {
+    const chain = new FakeKeychain()
+    let sets = 0
+    const set = chain.set.bind(chain)
+    chain.set = async (secret) => {
+      sets++
+      await new Promise((r) => setTimeout(r, 5))
+      await set(secret)
+    }
+    const store = new ConnectionStore(dir, chain)
+    await Promise.all([store.maskKey(), store.save(conn)])
+    assertEquals(sets, 1)
+    assertEquals((await new ConnectionStore(dir, chain).get('c1')).password, 'geheim')
+  }))
