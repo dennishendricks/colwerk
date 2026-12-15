@@ -58,6 +58,10 @@ describe.skipIf(!built)('browser smoke test', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()))
+    // The update check asks GitHub, which answers 403 once the runner's IP used up its rate limit.
+    await page.route('https://api.github.com/**', (route) =>
+      route.fulfill({ json: { tag_name: 'v0.0.0', html_url: '' } }),
+    )
     await page.goto(url)
     await page.locator('.cm-content').click()
     await page.keyboard.type('select 6 * 7 as answer')
