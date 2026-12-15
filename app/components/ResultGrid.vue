@@ -1,7 +1,7 @@
 <!-- Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing -->
 <script setup lang="ts">
 import type { TableRow } from '@nuxt/ui'
-import type { CellValue, ResultColumn, ResultSet } from '#core'
+import type { CellValue, CutCell, ResultColumn, ResultSet } from '#core'
 import { insertSql } from '~~/core/sql/literals.ts'
 import { cellText, csvLine, markdownRow } from '~~/core/values/model.ts'
 import type { GridEdit } from '~/composables/grid-edits'
@@ -22,16 +22,52 @@ const props = defineProps<{
   search?: GridSearch
   /** Opens the profile of a column (index in `result.columns`), from its header menu. */
   profile?: (column: number) => void
+  /** Fetches the full value of a cell the server cut (`result.cut`, core/session/result-limits.ts). */
+  fullValue?: (cell: CutCell) => Promise<CellValue>
 }>()
 const { t, locale } = useI18n()
 const { macOS } = useKbd()
 // Separator and quoting of the CSV copy as chosen in the settings dialog.
 const { settings } = useSettings()
 
+// Cells the server cut, by row and column. Their full value is fetched where it is shown whole, copied or edited, so a
+// cut value is never written back.
+const cutCells = computed(() => {
+  const byRow = new Map<number, Map<number, CutCell>>()
+  for (const c of props.result.cut ?? []) {
+    if (!byRow.has(c.row)) byRow.set(c.row, new Map())
+    byRow.get(c.row)!.set(c.column, c)
+  }
+  return byRow
+})
+const cutCell = (index: number, col: number) => cutCells.value.get(index)?.get(col)
+// The full value of a cut cell, undefined if the cell is not cut; rejects (after a toast) if it cannot be fetched.
+function cutFullValue(index: number, col: number): Promise<CellValue> | undefined {
+  const cut = cutCell(index, col)
+  if (!cut) return undefined
+  if (!props.fullValue) return Promise.reject(new Error('no full value'))
+  return props.fullValue(cut).catch((e) => {
+    toast.add({
+      title: t('grid.fullValueFailed'),
+      description: errorMessage(e),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+    throw e
+  })
+}
+// The cells of a result row with the full values of its cut cells.
+async function fullCells(index: number): Promise<CellValue[]> {
+  const cells = [...props.result.rows[index]!]
+  await Promise.all(cells.map(async (_, col) => (cells[col] = (await cutFullValue(index, col)) ?? cells[col]!)))
+  return cells
+}
+
 // Pending edits (#60): nothing is written until "Save".
 const edits = useGridEdits(
   () => props.result,
   () => props.edit?.target,
+  cutFullValue,
 )
 const { changes, changeCount, resetChanges, currentValue, setValue, addRow, rowActions } = edits
 
@@ -144,7 +180,7 @@ const { columns, filtering } = useGridColumns(
   edits,
   () => table.value?.$el,
   (index, col) => !!selection.value?.rows.has(index) && selection.value.cols.has(col),
-  (index, col) => hitCells.value.has(`${index}:${col}`),
+  (index, col) => !!hitCells.value.get(index)?.has(col),
   () => {
     const id = props.maskConnectionId
     if (!id) return undefined
@@ -162,8 +198,18 @@ const { columns, filtering } = useGridColumns(
     }
   },
   () => props.profile,
+  cutCell,
 )
 const editor = useTemplateRef('editor')
+// The editor of a cut cell starts with its full value; without it the cell is not edited.
+async function openEditor(index: number, col: number, anchor: Element) {
+  const full = changes.updated.get(index)?.has(col) ? undefined : cutFullValue(index, col)
+  try {
+    editor.value!.open(index, col, anchor, full && (await full))
+  } catch {
+    // Shown by cutFullValue.
+  }
+}
 
 // Range selection, by dragging or shift+click: positions in the shown rows and in `getVisibleCells()` (0 is `#`).
 type CellAt = { row: number; col: number }
@@ -208,10 +254,12 @@ const selectionSummary = computed(() => {
   ].join(' · ')
 })
 
-// Search hits in the order shown: rows top to bottom, each row's visible cells left to right. The current hit becomes
-// the selection, so ⌘C copies it and ⇧↵ opens its record.
+// Search hits in the order shown: rows top to bottom, each row's visible cells left to right, at most MAX_HITS. The
+// current hit becomes the selection, so ⌘C copies it and ⇧↵ opens its record.
+const MAX_HITS = 10_000
 const hits = shallowRef<CellAt[]>([])
-const hitCells = shallowRef(new Set<string>())
+// Columns with hits per result row, for the cell backgrounds.
+const hitCells = shallowRef(new Map<number, Set<number>>())
 const current = ref(-1)
 // After rendering, when the table has taken over the new sorting, filters and columns.
 watch(
@@ -221,18 +269,21 @@ watch(
     const match = matcher.value
     const api = table.value?.tableApi
     const found: CellAt[] = []
-    const cells = new Set<string>()
+    const cells = new Map<number, Set<number>>()
     if (typeof match === 'function' && api) {
       const ids = api.getVisibleLeafColumns().map((c) => c.id)
-      api.getRowModel().rows.forEach((row, r) =>
+      const rows = api.getRowModel().rows
+      for (let r = 0; r < rows.length && found.length < MAX_HITS; r++) {
+        const { index, cells: values } = rows[r]!.original
         ids.forEach((id, c) => {
-          const value = id === '#' ? null : row.original.cells[Number(id)]
-          if (value != null && match(cellText(value))) {
+          const value = id === '#' ? null : values[Number(id)]
+          if (value != null && found.length < MAX_HITS && match(cellText(value))) {
             found.push({ row: r, col: c })
-            cells.add(`${row.original.index}:${id}`)
+            if (!cells.has(index)) cells.set(index, new Set())
+            cells.get(index)!.add(Number(id))
           }
-        }),
-      )
+        })
+      }
     }
     hits.value = found
     hitCells.value = cells
@@ -240,6 +291,8 @@ watch(
   { flush: 'post', immediate: true },
 )
 const hitCount = computed(() => hits.value.length)
+const hitsCapped = computed(() => hits.value.length >= MAX_HITS)
+const cutCount = computed(() => props.result.cut?.length ?? 0)
 
 // The next (1) or previous (-1) hit, wrapping around. Rows out of view are not rendered (the table is virtualized), so
 // it scrolls near the row first and then the cell into view.
@@ -258,7 +311,7 @@ async function step(dir: 1 | -1) {
   cell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-defineExpose({ filteredCount, view, selectionSummary, hitCount, current, step })
+defineExpose({ filteredCount, view, selectionSummary, hitCount, hitsCapped, current, step, changeCount, cutCount })
 
 const root = useTemplateRef('root')
 function cellAt(e: Event): CellAt | undefined {
@@ -294,7 +347,21 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 async function copySelection() {
-  await navigator.clipboard.writeText(toTsv(rangeValues()))
+  const { rows, cols } = range.value!
+  const values = rangeValues()
+  try {
+    await Promise.all(
+      rows.flatMap((index, r) =>
+        cols.map(async (col, c) => {
+          const full = changes.updated.get(index)?.has(col) ? undefined : cutFullValue(index, col)
+          if (full) values[r]![c] = await full
+        }),
+      ),
+    )
+  } catch {
+    return
+  }
+  await navigator.clipboard.writeText(toTsv(values))
   toast.add({ title: t('grid.cellsCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 
@@ -353,48 +420,58 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
   const { columns } = props.result
   const { cells } = row.original
   const position = Number((e.target as Element).closest<HTMLElement>('tr[data-index]')?.dataset.index)
+  // New rows have no cut cells.
+  const rowCells = () => (isNew ? Promise.resolve(cells) : fullCells(index))
   return showContextMenu(e as MouseEvent, [
-    { label: t('grid.copyValue'), enabled: col !== undefined, action: () => copyValue(cells[col!] ?? null) },
+    {
+      label: t('grid.copyValue'),
+      enabled: col !== undefined,
+      action: async () => copyValue((await cutFullValue(index, col!)) ?? cells[col!] ?? null),
+    },
     { label: t('grid.copySelection'), enabled: !!range.value, action: copySelection },
     { label: t('grid.showValue'), enabled: col !== undefined, action: () => showDetail(row, col!) },
     { label: t('grid.showRecord'), action: () => (record.value = position) },
     'separator',
     {
       label: t('grid.copyJson'),
-      action: () =>
-        navigator.clipboard.writeText(
-          JSON.stringify(Object.fromEntries(columns.map((c, i) => [c.name, cells[i] ?? null])), null, 2),
-        ),
+      action: async () => {
+        const full = await rowCells()
+        return navigator.clipboard.writeText(
+          JSON.stringify(Object.fromEntries(columns.map((c, i) => [c.name, full[i] ?? null])), null, 2),
+        )
+      },
     },
     {
       label: t('grid.copyCsv'),
-      action: () =>
-        navigator.clipboard.writeText(
-          [columns.map((c) => c.name), cells].map((fields) => csvLine(fields, settings.value.csv)).join('\r\n'),
-        ),
+      action: async () => {
+        const full = await rowCells()
+        return navigator.clipboard.writeText(
+          [columns.map((c) => c.name), full].map((fields) => csvLine(fields, settings.value.csv)).join('\r\n'),
+        )
+      },
     },
     {
       label: t('grid.copyMarkdown'),
-      action: () =>
+      action: async () =>
         navigator.clipboard.writeText(
           markdownRow(
             columns.map((c) => c.name),
-            cells,
+            await rowCells(),
           ),
         ),
     },
     {
       label: t('grid.copyInsert'),
       enabled: !!props.insertTarget,
-      action: () => {
+      action: async () => {
         const target = props.insertTarget!
-        return navigator.clipboard.writeText(`${insertSql(target.dialect, target.table, columns, [cells])};`)
+        return navigator.clipboard.writeText(`${insertSql(target.dialect, target.table, columns, [await rowCells()])};`)
       },
     },
     ...(props.edit
       ? [
           'separator' as const,
-          { label: t('grid.editValue'), enabled: canEdit, action: () => editor.value!.open(index, col!, td!) },
+          { label: t('grid.editValue'), enabled: canEdit, action: () => openEditor(index, col!, td!) },
           {
             label: t('grid.setNull'),
             enabled: canEdit && column!.nullable,
@@ -427,15 +504,22 @@ function onDblclick(e: MouseEvent) {
   if (col === undefined) return
   const anchor = (e.target as Element).closest('td')
   if (props.edit?.target.columns[col] && anchor && !changes.deleted.has(row!.original.index)) {
-    editor.value!.open(row!.original.index, col, anchor)
+    void openEditor(row!.original.index, col, anchor)
   } else showDetail(row!, col)
 }
 
 const detailOpen = ref(false)
-const detail = shallowRef<{ column: ResultSet['columns'][number]; value: CellValue }>()
-function showDetail(row: TableRow<Row>, col: number) {
-  detail.value = { column: props.result.columns[col]!, value: row.original.cells[col] ?? null }
+// `cut`: the value is still the cut one (its full value is being fetched, or could not be).
+const detail = shallowRef<{ column: ResultSet['columns'][number]; value: CellValue; cut?: CutCell }>()
+async function showDetail(row: TableRow<Row>, col: number) {
+  const { index, cells } = row.original
+  const shown = { column: props.result.columns[col]!, value: cells[col] ?? null, cut: cutCell(index, col) }
+  detail.value = shown
   detailOpen.value = true
+  const full = cutFullValue(index, col)
+  if (!full) return
+  const value = await full.catch(() => undefined)
+  if (value !== undefined && detail.value === shown) detail.value = { ...shown, value, cut: undefined }
 }
 
 const toast = useToast()
@@ -521,7 +605,7 @@ const review = useTemplateRef('review')
       v-model:position="record"
       :columns="result.columns"
       :record="recordView"
-      @edit="(col, anchor) => editor!.open(recordView!.index, col, anchor)"
+      @edit="(col, anchor) => openEditor(recordView!.index, col, anchor)"
     />
     <GridColumnFilter v-model="filtering" />
     <GridCellEditor

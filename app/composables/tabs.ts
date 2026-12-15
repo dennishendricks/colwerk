@@ -43,6 +43,8 @@ export interface QueryTab {
   variableTypes?: Record<string, ParamType>
   running: boolean
   result?: QueryResult
+  /** `result` was large and dropped while the tab was in the background (QueryPanel); the query can run again. */
+  released?: boolean
   /** When `result` arrived (ms since epoch). */
   executedAt?: number
   /** Index of the result set shown (scripts can return several). */

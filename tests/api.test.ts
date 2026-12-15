@@ -7,6 +7,7 @@ import { assert, assertEquals, assertStringIncludes } from './assert.ts'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { drivers } from '../core/engine/registry.ts'
+import { API_BODY_BYTES, CELL_CHARS } from '../core/session/result-limits.ts'
 import { freePort } from '../launcher/common.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
@@ -100,6 +101,51 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     assertEquals(await rawStatus(port, `127.0.0.1:${port}`, token), 200)
     const ok = await call('/api/drivers', {}, { 'x-colwerk-token': token, origin: base })
     assertEquals((await json(ok)).length, drivers.length)
+  })
+
+  test('refuses request bodies over the limit before reading them', async () => {
+    const { promise, resolve, reject } = Promise.withResolvers<string>()
+    const socket = await Bun.connect({
+      hostname: '127.0.0.1',
+      port,
+      socket: { data: (_, data) => resolve(data.toString()), error: (_, e) => reject(e) },
+    })
+    socket.write(
+      `POST /api/tabs/x/execute HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nx-colwerk-token: ${token}\r\n` +
+        `Content-Type: application/json\r\nContent-Length: ${API_BODY_BYTES + 1}\r\nConnection: close\r\n\r\n`,
+    )
+    assertEquals(Number((await promise).split(' ')[1]), 413)
+    socket.end()
+  })
+
+  // Long cells reach the editor cut; the full value comes on demand and goes into an export of the shown rows (#163).
+  test('cuts long cells, serves their full value and exports it whole', async () => {
+    const post = (path: string, body: object) => call(path, { method: 'POST', body: JSON.stringify(body) })
+    const conn = await json(
+      await post('/api/connections', { name: 'cut', dialect: 'sqlite', file: `${dataDir}/cut.db` }),
+    )
+    const full = '0'.repeat(2 * (CELL_CHARS + 10))
+    const result = await json(
+      await post('/api/tabs/cut/execute', {
+        connectionId: conn.id,
+        sql: `select hex(zeroblob(${CELL_CHARS + 10})) as v`,
+      }),
+    )
+    const set = result.resultSets[0]
+    assertEquals(set.rows[0][0].length, CELL_CHARS)
+    assertEquals(set.cut[0].length, full.length)
+    assertEquals((await json(await call(`/api/tabs/cut/cell?key=${set.cut[0].key}`))).value, full)
+    assertEquals((await call(`/api/tabs/other/cell?key=${set.cut[0].key}`)).status, 400)
+    await json(
+      await post('/api/tabs/cut/export', {
+        format: 'csv',
+        path: `${dataDir}/cut.csv`,
+        columns: set.columns,
+        rows: set.rows,
+        cut: set.cut,
+      }),
+    )
+    assertStringIncludes(await readFile(`${dataDir}/cut.csv`, 'utf8'), full)
   })
 
   test('serves the SPA shell without token', async () => {

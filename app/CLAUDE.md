@@ -42,12 +42,12 @@
 - `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
 - `components/HostKeyModal.vue`: Asks whether to trust the unknown host key of an SSH server; no login is tried before
 - `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
-- `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
+- `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations; **21 KB: grep, then read in parts**
 - `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
 - `components/QueryToolbar.vue`: Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
 - `components/QuickOpen.vue`: Command palette: tables and views of the connection, the commands of the application menu and the settings
 - `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
-- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing; **22 KB: grep, then read in parts**
+- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing; **26 KB: grep, then read in parts**
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaChangeModal.vue`: Truncate, rename or drop a table or view of the schema tree: shows the statement to open in a tab or run
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks

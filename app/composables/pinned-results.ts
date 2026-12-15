@@ -1,6 +1,9 @@
 // Result sets of a query tab: the current one, pinned ones, and which of them is shown
 import type { QueryTab } from './tabs'
 
+/** Pinned results per tab: each holds its rows in memory. */
+export const MAX_PINS = 5
+
 export function usePinnedResults(tab: QueryTab) {
   const { t } = useI18n()
 
@@ -9,7 +12,9 @@ export function usePinnedResults(tab: QueryTab) {
   // A pinned result replaces the current one, except in the comparison, where both are shown.
   const viewedPin = computed(() => (tab.compare ? undefined : pinView.value))
   const shown = computed(() => viewedPin.value?.set ?? currentSet.value)
-  const canPin = computed(() => !!currentSet.value?.columns.length && !viewedPin.value)
+  const canPin = computed(
+    () => !!currentSet.value?.columns.length && !viewedPin.value && (tab.pinned?.length ?? 0) < MAX_PINS,
+  )
 
   function pinResult() {
     const { result, source } = tab
@@ -17,7 +22,8 @@ export function usePinnedResults(tab: QueryTab) {
     if (!result || !source || !set) return
     const pin = markRaw({
       id: crypto.randomUUID(),
-      set,
+      // Its own array: "Load more" appends to the current set's rows in place.
+      set: { ...set, rows: set.rows.slice() },
       source: { ...source },
       executedAt: tab.executedAt ?? Date.now(),
       durationMs: result.durationMs,

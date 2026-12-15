@@ -1,6 +1,6 @@
 // Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter.
 import type { ContextMenuItem, DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import type { ResultSet } from '#core'
+import type { CutCell, ResultSet } from '#core'
 import type { Ref } from 'vue'
 import { UButton, UContextMenu, UDropdownMenu } from '#components'
 import { cellText } from '~~/core/values/model.ts'
@@ -12,6 +12,7 @@ import type { EditValue } from '~/utils/table-edit'
 // `masking`: PII masking of the result's connection (composables/masking.ts), shown in the headers and their menus.
 // `selected`: whether a cell (result row and column index) is in the range selection; `hit`: whether it matches the search.
 // `profile`: opens the profile of a column (index in the result), offered in its menu when set.
+// `cutCell`: the cut of a cell whose value the server cut (core/session/result-limits.ts).
 export function useGridColumns(
   result: () => ResultSet,
   editable: Ref<boolean>,
@@ -21,8 +22,9 @@ export function useGridColumns(
   hit: (index: number, col: number) => boolean,
   masking?: () => { isMasked(name: string): boolean; setMasked(name: string, masked: boolean): void } | undefined,
   profile?: () => ((column: number) => void) | undefined,
+  cutCell?: (index: number, col: number) => CutCell | undefined,
 ) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { changes, pendingValue, rowActions } = edits
 
   const sizeStyle = ({ column }: { column: Column }) => ({ width: `${column.getSize()}px` })
@@ -155,7 +157,7 @@ export function useGridColumns(
         const isNew = index >= result().rows.length
         const pending = pendingValue(index, i)
         const state = changes.deleted.has(index) ? 'deleted' : isNew ? 'new' : pending ? 'updated' : undefined
-        return renderCell(pending ?? { value: cells[i] ?? null }, state)
+        return renderCell(pending ?? { value: cells[i] ?? null }, state, pending ? undefined : cutCell?.(index, i))
       },
     })),
   ])
@@ -250,19 +252,23 @@ export function useGridColumns(
     new: 'bg-success/10',
     deleted: 'line-through text-dimmed bg-error/10',
   }
-  // Changed cells get a background across the whole cell.
-  function renderCell(value: EditValue, state?: keyof typeof STATE_CLASS) {
+  // Changed cells get a background across the whole cell. The tooltip shows at most TITLE_CHARS of a long value.
+  const TITLE_CHARS = 2000
+  function renderCell(value: EditValue, state?: keyof typeof STATE_CLASS, cut?: CutCell) {
     const text = 'value' in value && value.value !== null ? cellText(value.value) : undefined
+    const title = cut
+      ? t('grid.cutValue', { n: cut.length.toLocaleString(locale.value) })
+      : text && text.length > 80
+        ? text.length > TITLE_CHARS
+          ? `${text.slice(0, TITLE_CHARS)}…`
+          : text
+        : undefined
     const content =
       'default' in value
         ? h('span', { class: 'italic text-dimmed' }, 'DEFAULT')
         : text === undefined
           ? h('span', { class: 'italic text-dimmed' }, 'NULL')
-          : h(
-              'span',
-              { title: text.length > 80 ? text : undefined },
-              text.length > 200 ? `${text.slice(0, 200)}…` : text,
-            )
+          : h('span', { title }, text.length > 200 || cut ? `${text.slice(0, 200)}…` : text)
     return state
       ? h('span', { class: ['block -mx-2 -my-1 truncate px-2 py-1', STATE_CLASS[state]] }, [content])
       : content

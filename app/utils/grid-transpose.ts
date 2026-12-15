@@ -10,5 +10,6 @@ export function transposeResult(set: ResultSet, label: string): ResultSet {
     columns: [{ name: label, type: '' }, ...set.rows.map((_, i) => ({ name: String(i + 1), type: '' }))],
     rows: set.columns.map((col, c) => [col.name, ...set.rows.map((row) => row[c] ?? null)]),
     truncated: false,
+    ...(set.cut && { cut: set.cut.map((c) => ({ ...c, row: c.column, column: c.row + 1 })) }),
   }
 }

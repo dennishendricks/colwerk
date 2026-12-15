@@ -1,6 +1,7 @@
 <!-- Popover editor of one grid cell at a time, anchored at the cell -->
 <script setup lang="ts">
 // Popover editor of one grid cell at a time, anchored at the cell; the grid calls `open` and receives `apply`.
+import type { CellValue } from '#core'
 import type { EditTarget, EditValue } from '~/utils/table-edit'
 
 const props = defineProps<{
@@ -19,17 +20,20 @@ const editing = shallowRef<{
   anchor: Element
   kind: ReturnType<typeof editorKind>
   column: NonNullable<EditTarget['columns'][number]>
+  /** Text of the full value of a cut cell: left unchanged, nothing is applied. */
+  full?: string
 }>()
 const draft = ref('')
 const draftBool = ref<boolean>()
-function open(row: number, col: number, anchor: Element) {
+// `full`: the full value of a cell the server cut (core/session/result-limits.ts), edited instead of the cut one.
+function open(row: number, col: number, anchor: Element, full?: CellValue) {
   const column = props.target!.columns[col]!
-  const value = props.currentValue(row, col)
+  const value = full === undefined ? props.currentValue(row, col) : { value: full }
   const text = 'default' in value || value.value === null ? '' : detailText(value.value)
   const kind = editorKind(column, props.target!.dialect, text)
   draft.value = text
   draftBool.value = 'value' in value && value.value !== null ? ['true', '1'].includes(text) : undefined
-  editing.value = { row, col, anchor, kind, column }
+  editing.value = { row, col, anchor, kind, column, full: full === undefined ? undefined : text }
 }
 function close() {
   editing.value = undefined
@@ -37,6 +41,10 @@ function close() {
 // `value`: NULL or DEFAULT; otherwise what the editor holds (nothing for a boolean that was not chosen).
 function applyEditor(value?: EditValue) {
   const e = editing.value!
+  if (!value && e.full !== undefined && e.kind !== 'boolean' && draft.value === e.full) {
+    editing.value = undefined
+    return
+  }
   value ??=
     e.kind !== 'boolean'
       ? { value: draft.value }

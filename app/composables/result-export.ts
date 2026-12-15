@@ -9,7 +9,7 @@ export function useResultExport(
   tab: QueryTab,
   shown: ComputedRef<ResultSet | undefined>,
   viewedPin: ComputedRef<PinnedResult | undefined>,
-  grid: Readonly<ShallowRef<{ view(): { columns: ResultColumn[]; rows: CellValue[][] } } | null>>,
+  grid: Readonly<ShallowRef<{ view(): { columns: ResultColumn[]; rows: CellValue[][] }; cutCount: number } | null>>,
 ) {
   const { driverOf } = useConnections()
   const { exportResult } = useExecution()
@@ -106,10 +106,16 @@ export function useResultExport(
     }
   }
 
-  // The rows as the grid shows them (sorted, filtered, visible columns).
+  // The rows as the grid shows them (sorted, filtered, visible columns), up to COPY_CELLS cells: the clipboard text is
+  // built in memory at once, unlike an export.
+  const COPY_CELLS = 1_000_000
   async function copyAs(kind: 'markdown' | 'json' | 'insert') {
     const view = grid.value?.view()
     if (!view) return
+    if (view.rows.length * view.columns.length > COPY_CELLS) {
+      toast.add({ title: t('query.copyTooLarge'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+      return
+    }
     const names = view.columns.map((c) => c.name)
     const keys = uniqueNames(names)
     const { rows } = view
@@ -131,7 +137,13 @@ export function useResultExport(
       text = statements.map((s) => `${s};`).join('\n\n')
     }
     await navigator.clipboard.writeText(text)
-    toast.add({ title: t('query.copied', { n: rows.length }, rows.length), color: 'success', icon: 'i-lucide-check' })
+    toast.add({
+      title: t('query.copied', { n: rows.length }, rows.length),
+      // Cut cells are copied as cut; the export writes them whole.
+      description: grid.value?.cutCount ? t('query.copiedCut') : undefined,
+      color: 'success',
+      icon: 'i-lucide-check',
+    })
   }
   const copyItems = [
     { label: 'Markdown', onSelect: () => copyAs('markdown') },
