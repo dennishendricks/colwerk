@@ -9,7 +9,9 @@ Der Schemabaum in der Seitenleiste zeigt die gewählte Verbindung und Datenbank.
 den Tab oder änderst die Verbindung eines Tabs in seiner Werkzeugleiste, wählt die Seitenleiste Verbindung und
 Datenbank dieses Tabs. Wählst du in der Seitenleiste eine andere Verbindung oder Datenbank, bleibt der Tab, wie er ist.
 Der Baum lädt bei Bedarf: Die Tabellen eines
-Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du die Tabelle öffnest.
+Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du die Tabelle öffnest. Geladen wird pro
+Verbindung eine Anfrage nach der anderen; dauert eine länger als 2 Minuten (etwa weil ein offenes `ALTER TABLE` eine
+Sperre hält), wird sie abgebrochen, damit die nächsten nicht warten.
 
 ## Was er zeigt
 

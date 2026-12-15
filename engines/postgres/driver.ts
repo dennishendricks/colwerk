@@ -91,13 +91,20 @@ async function clientConfig(c: ConnectionConfig): Promise<pg.ClientConfig> {
         .filter(Boolean)
         .join(' ') || undefined,
     connectionTimeoutMillis: 10_000,
+    // A half-open socket (network or SSH tunnel gone) fails within minutes instead of hours (the OS's default delay).
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 30_000,
     types,
   }
 }
 
-function wrap(e: unknown): DbError {
+// pg's errors of a connection that is gone carry no code.
+const CONNECTION_GONE = /^Connection terminated|is not queryable$/
+
+export function wrap(e: unknown): DbError {
   if (e instanceof DbError) return e
   const err = e as { message?: string; code?: string; position?: string }
+  if (!err.code && CONNECTION_GONE.test(err.message ?? '')) return new DbError(err.message!, 'ECONNLOST')
   const pos = err.position ? ` (position ${err.position})` : ''
   // pg reports a 1-based character position within the statement that was sent.
   return new DbError(`${err.message ?? String(e)}${pos}`, err.code, err.position ? Number(err.position) - 1 : undefined)

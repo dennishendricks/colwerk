@@ -13,7 +13,8 @@
     "transactionFailed": "Transaction failed",
     "reload": "Reload",
     "selectConnection": "Select connection",
-    "readOnly": "Read-only"
+    "readOnly": "Read-only",
+    "actionFailed": "Action failed"
   },
   "app": {
     "noServer": "No connection to the local server",
@@ -896,6 +897,9 @@
     "disconnected": "The connection is disconnected.",
     "connectionLostTransaction": "The connection to the database was lost; the open transaction was rolled back.",
     "tabSessionClosedTransaction": "The session of the tab was closed because its window was no longer open; the open transaction was rolled back.",
+    "timeoutLost": "The query did not finish within {seconds} s and could not be cancelled; the connection was closed. Its effect on the database is unknown.",
+    "commitUnknown": "Saving was interrupted during COMMIT ({detail}). Whether the changes were saved is unknown: reload the data before saving again.",
+    "requestTimeout": "The server did not answer in time. Try again; if this keeps happening, restart Colwerk.",
     "busy": "A statement is already running in this tab.",
     "sessionsUnsupported": "This database has no session monitor.",
     "sessionActionUnsupported": "This action is not available for this database.",

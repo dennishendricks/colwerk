@@ -37,7 +37,10 @@ Every tab has its own values in the toolbar:
   the second time, and rows can be missing or repeated; changes made meanwhile by others show up too. Further pages
   read on in that same run, as long as nothing else runs in the tab and the next page follows within 20 seconds;
   until then the statement stays open on the server. Sorting, filters and pending edits in the grid are kept.
-- **Timeout (s)**: 60 seconds by default (up to 86,400). When it runs out, Colwerk cancels the statement.
+- **Timeout (s)**: 60 seconds by default (up to 86,400). When it runs out, Colwerk cancels the statement. If the
+  statement has not stopped 5 seconds after that (the network is gone, so the cancel cannot reach the server), Colwerk
+  closes the tab's session and frees the tab; the next run opens a new session. Whether the statement changed
+  anything is then unknown.
 
 Both are saved with the tab and copied when you duplicate it. New tabs take the defaults from the **Editor** section
 of the [settings](/docs/reference/data-directory/#settings).

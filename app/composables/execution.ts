@@ -110,6 +110,7 @@ export function useExecution() {
       tab.result = markRaw(
         await api<QueryResult>(`/api/tabs/${tab.id}/execute`, {
           method: 'POST',
+          timeout: false,
           body: {
             connectionId,
             database,
@@ -159,6 +160,7 @@ export function useExecution() {
         `/api/tabs/${tab.id}/load-more`,
         {
           method: 'POST',
+          timeout: false,
           body: {
             connectionId: source.connectionId,
             database: source.database,
@@ -203,6 +205,7 @@ export function useExecution() {
         `/api/tabs/${tab.id}/explain`,
         {
           method: 'POST',
+          timeout: false,
           body: { connectionId: tab.connectionId, database: tab.database, sql, params, analyze, timeout: tab.timeout },
         },
       )
@@ -222,6 +225,7 @@ export function useExecution() {
     try {
       const { affectedRows } = await api<{ affectedRows: number | null }>(`/api/tabs/${tab.id}/dry-run`, {
         method: 'POST',
+        timeout: false,
         body: { connectionId: tab.connectionId, database: tab.database, sql, params, timeout: tab.timeout },
       })
       return affectedRows
@@ -243,6 +247,7 @@ export function useExecution() {
   async function applyEdits(tab: QueryTab, statements: string[]): Promise<number> {
     const { affectedRows } = await api<{ affectedRows: number }>(`/api/tabs/${tab.id}/edit`, {
       method: 'POST',
+      timeout: false,
       body: {
         connectionId: tab.source!.connectionId,
         database: tab.source!.database,
@@ -299,7 +304,11 @@ export function useExecution() {
               params: source.params,
             }
           : { ...common, columns: shown?.columns, rows: shown?.rows }
-      const { masked } = await api<{ masked: string[] }>(`/api/tabs/${tab.id}/export`, { method: 'POST', body })
+      const { masked } = await api<{ masked: string[] }>(`/api/tabs/${tab.id}/export`, {
+        method: 'POST',
+        body,
+        timeout: false,
+      })
       return { path, masked }
     } catch (e) {
       if ((tab.exporting as QueryTab['exporting']) === 'cancelled') return undefined

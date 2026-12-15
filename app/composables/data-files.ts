@@ -35,6 +35,7 @@ export function useDataFiles() {
     try {
       const { connectionId, added, failed } = await api<QueryResponse>('/api/files/query', {
         method: 'POST',
+        timeout: false,
         body: {
           sources,
           connectionId: tabConnection?.dialect === 'files' ? tabConnection.id : undefined,

@@ -113,7 +113,11 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     const id = crypto.randomUUID()
     const { connectionId, database } = target.value
     try {
-      await api(`/api/tabs/${id}/execute`, { method: 'POST', body: { connectionId, database, sql, rowLimit: 1 } })
+      await api(`/api/tabs/${id}/execute`, {
+        method: 'POST',
+        body: { connectionId, database, sql, rowLimit: 1 },
+        timeout: false,
+      })
     } finally {
       await api(`/api/tabs/${id}`, { method: 'DELETE' }).catch(() => {})
     }
@@ -124,6 +128,15 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
 
   // Files connections: their tables and views, saved as tables of a DuckDB file.
   const saving = ref(false)
+  const openSaved = (path: string) =>
+    openDatabaseFile(path, 'duckdb').catch((e) =>
+      toast.add({
+        title: t('app.openFailed'),
+        description: errorMessage(e),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      }),
+    )
   async function saveToDuckdb() {
     if (saving.value) return
     const { connectionId } = target.value
@@ -135,13 +148,14 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
       if (!path) return
       const { tables } = await api<{ tables: number }>(`/api/connections/${connectionId}/save-duckdb`, {
         method: 'POST',
+        timeout: false,
         body: { path },
       })
       toast.add({
         title: t('files.saved', { n: tables }),
         description: path,
         icon: 'i-lucide-check',
-        actions: [{ label: t('files.openSaved'), onClick: () => void openDatabaseFile(path, 'duckdb') }],
+        actions: [{ label: t('files.openSaved'), onClick: () => openSaved(path) }],
       })
     } catch (e) {
       toast.add({

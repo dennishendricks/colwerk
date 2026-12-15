@@ -18,6 +18,7 @@ const {
   cycleTab,
 } = useTabs()
 const { t } = useI18n()
+const toast = useToast()
 
 const colorOf = (connectionId?: string) => connectionOf(connectionId)?.color
 
@@ -60,34 +61,39 @@ function onTabKeydown(e: KeyboardEvent, tab: QueryTab) {
 }
 
 // Desktop app only: a native context menu. In the browser the browser's own menu stays.
+// The tabs are taken by id when the menu opens and looked up again when an item is chosen, as tabs can be added
+// or closed meanwhile (MCP, other windows).
 function onTabContextmenu(e: MouseEvent, tab: QueryTab) {
-  const index = tabs.value.findIndex((x) => x.id === tab.id)
-  const closeTabs = (keep: QueryTab, from: number, to: number) =>
-    requestCloseMany(
-      tabs.value
-        .slice(from, to)
-        .filter((x) => x.id !== keep.id)
-        .map((x) => x.id),
-      keep,
-    )
-  return showContextMenu(e, [
-    { label: t('app.moveToWindow'), enabled: canMove(tab), action: () => moveToNewWindow(tab) },
+  const ids = tabs.value.map((x) => x.id)
+  const index = ids.indexOf(tab.id)
+  const others = ids.filter((id) => id !== tab.id)
+  const current = () => tabs.value.find((x) => x.id === tab.id)
+  const withTab = (action: (tab: QueryTab) => unknown) => () => {
+    const now = current()
+    return now && action(now)
+  }
+  const closeTabs = (closed: string[]) => withTab((keep) => requestCloseMany(closed, keep))
+  showContextMenu(e, [
+    { label: t('app.moveToWindow'), enabled: canMove(tab), action: withTab(moveToNewWindow) },
     ...(windowLabel === 'main'
       ? []
-      : [{ label: t('app.moveToMainWindow'), enabled: canReturn(tab), action: () => moveToMainWindow(tab) }]),
+      : [{ label: t('app.moveToMainWindow'), enabled: canReturn(tab), action: withTab(moveToMainWindow) }]),
     'separator',
-    {
-      label: t('app.closeOtherTabs'),
-      enabled: tabs.value.length > 1,
-      action: () => closeTabs(tab, 0, tabs.value.length),
-    },
-    { label: t('app.closeTabsLeft'), enabled: index > 0, action: () => closeTabs(tab, 0, index) },
+    { label: t('app.closeOtherTabs'), enabled: others.length > 0, action: closeTabs(others) },
+    { label: t('app.closeTabsLeft'), enabled: index > 0, action: closeTabs(ids.slice(0, index)) },
     {
       label: t('app.closeTabsRight'),
-      enabled: index < tabs.value.length - 1,
-      action: () => closeTabs(tab, index + 1, tabs.value.length),
+      enabled: index < ids.length - 1,
+      action: closeTabs(ids.slice(index + 1)),
     },
-  ])
+  ]).catch((e) =>
+    toast.add({
+      title: t('common.actionFailed'),
+      description: errorMessage(e),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    }),
+  )
 }
 
 function commitRename(tab: QueryTab) {

@@ -8,7 +8,9 @@ sidebar:
 The schema tree in the sidebar shows the selected connection and database. It follows the active tab: switching tabs,
 or changing a tab's connection in its toolbar, selects that tab's connection and database in the sidebar. Picking
 another connection or database in the sidebar leaves the tab as it is. The tree loads on demand: a schema's tables load
-when you open it, a table's columns when you open the table.
+when you open it, a table's columns when you open the table. Loading runs one request after the other per connection;
+one that takes longer than 2 minutes (for example while an open `ALTER TABLE` holds a lock) is cancelled, so the next
+ones are not held up.
 
 ## What it shows
 

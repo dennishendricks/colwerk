@@ -16,7 +16,8 @@ import {
 // The server writes exports directly to the path chosen in the native save dialog (`/api/dialog`):
 // the desktop window does not save browser downloads. The file is written next to the target and
 // renamed at the end, so a failed or cancelled export leaves an existing file untouched.
-const running = new Map<AbortController, string>()
+// `done` resolves once the export has cleaned up after itself (for the shutdown).
+const running = new Map<AbortController, { tabId: string; done: Promise<void> }>()
 
 /**
  * Runs `produce` into the file at `path`; resolves once it is written completely, with the names of the columns
@@ -34,7 +35,8 @@ export async function writeExport(
   // Random, so two exports to the same path do not write into one temporary file.
   const part = `${path}.${crypto.randomUUID()}.part`
   const aborted = new AbortController()
-  running.set(aborted, tabId)
+  const { promise: done, resolve } = Promise.withResolvers<void>()
+  running.set(aborted, { tabId, done })
   let file: FileHandle | undefined
   let exporter: Exporter | undefined
   let hasColumns = false
@@ -67,7 +69,6 @@ export async function writeExport(
     ok = true
     return masked
   } finally {
-    running.delete(aborted)
     // Each step runs even if the one before fails.
     try {
       await exporter?.dispose()
@@ -75,7 +76,12 @@ export async function writeExport(
       try {
         await file?.close()
       } finally {
-        await (ok ? rename(part, path) : rm(part, { force: true }))
+        try {
+          await (ok ? rename(part, path) : rm(part, { force: true }))
+        } finally {
+          running.delete(aborted)
+          resolve()
+        }
       }
     }
   }
@@ -84,11 +90,19 @@ export async function writeExport(
 /** Number of running exports (for tests). */
 export const runningExports = () => running.size
 
+const cancelled = () => new AppError('exportCancelled', 'Export was cancelled', { code: 'ECANCEL' })
+
 /** Aborts every running export of a tab; its statement is cancelled by the caller. */
 export function cancelExports(tabId: string) {
-  for (const [controller, tab] of running) {
-    if (tab === tabId) controller.abort(new AppError('exportCancelled', 'Export was cancelled', { code: 'ECANCEL' }))
+  for (const [controller, run] of running) {
+    if (run.tabId === tabId) controller.abort(cancelled())
   }
+}
+
+/** Aborts every running export; resolves once their files are cleaned up. Statements are cancelled by the caller. */
+export async function abortExports() {
+  for (const controller of running.keys()) controller.abort(cancelled())
+  await Promise.all([...running.values()].map((run) => run.done))
 }
 
 export function parseFormat(value: unknown): ExportFormat {
