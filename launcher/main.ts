@@ -8,7 +8,16 @@ import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import process from 'node:process'
 import { mcpToken } from '../core/mcp/token.ts'
-import { appUrl, createToken, onExit, openInBrowser, removeInstance, removeOpenFile, writeInstance } from './common.ts'
+import {
+  appUrl,
+  claimInstanceOrExit,
+  createToken,
+  onExit,
+  openInBrowser,
+  removeInstance,
+  removeOpenFile,
+  writeInstance,
+} from './common.ts'
 import { duckdbGlobals } from './native.ts'
 
 if (process.argv[2] === 'mcp') {
@@ -17,6 +26,8 @@ if (process.argv[2] === 'mcp') {
 }
 
 const desktop = process.env.COLWERK_DESKTOP === '1'
+// Before anything reads or writes the data directory, including the MCP token created below.
+claimInstanceOrExit()
 
 const token = createToken()
 process.env.COLWERK_TOKEN = token
@@ -53,7 +64,7 @@ writeInstance(port)
 // Cancels running statements and exports and closes every session (server/plugins/shutdown.ts).
 const end = onExit(
   () => {
-    removeInstance(port)
+    removeInstance()
     if (!desktop) removeOpenFile()
   },
   () => (globalThis as { colwerkShutdown?: () => Promise<unknown> }).colwerkShutdown?.() ?? Promise.resolve(),

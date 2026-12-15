@@ -1,7 +1,59 @@
-// The launcher's shutdown on signals (launcher/common.ts)
-import { test } from 'bun:test'
+// The launcher's lock on the data directory (instance.json) and its shutdown on signals (launcher/common.ts)
+import { afterAll, beforeAll, test } from 'bun:test'
+import { readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import process from 'node:process'
 import { assert, assertEquals } from './assert.ts'
+import { claimInstance, readInstance, removeInstance, writeInstance } from '../launcher/common.ts'
+import { tempDir } from './helpers.ts'
+
+let dataDir: string
+const previous = process.env.COLWERK_DATA_DIR
+
+beforeAll(async () => {
+  dataDir = await tempDir()
+  process.env.COLWERK_DATA_DIR = dataDir
+})
+
+afterAll(async () => {
+  if (previous === undefined) delete process.env.COLWERK_DATA_DIR
+  else process.env.COLWERK_DATA_DIR = previous
+  await rm(dataDir, { recursive: true, force: true })
+})
+
+const file = () => join(dataDir, 'instance.json')
+
+test('the data directory is claimed, the port added and the file removed by its owner only', async () => {
+  assertEquals(claimInstance(), undefined)
+  assertEquals(readInstance(), { pid: process.pid })
+  writeInstance(1234)
+  assertEquals(readInstance(), { pid: process.pid, port: 1234 })
+  removeInstance()
+  assertEquals(readInstance(), undefined)
+
+  await writeFile(file(), JSON.stringify({ pid: process.ppid, port: 1 }))
+  removeInstance()
+  assertEquals(readInstance()?.pid, process.ppid)
+  await rm(file())
+})
+
+test('a second server is refused while the first runs; the file of an ended one is taken over', async () => {
+  const running = Bun.spawn(['sleep', '30'])
+  try {
+    await writeFile(file(), JSON.stringify({ pid: running.pid, port: 1 }))
+    assertEquals(claimInstance(), running.pid)
+    assertEquals(JSON.parse(await readFile(file(), 'utf8')).pid, running.pid)
+  } finally {
+    running.kill()
+    await running.exited
+  }
+  assertEquals(claimInstance(), undefined)
+  assertEquals(readInstance(), { pid: process.pid })
+  // From a version without pid.
+  await writeFile(file(), JSON.stringify({ port: 1 }))
+  assertEquals(claimInstance(), undefined)
+  removeInstance()
+})
 
 /** Runs `onExit` in a child with `shutdown`, sends it `signal` once it is ready; resolves with output and exit code. */
 async function signalled(signal: NodeJS.Signals, shutdown: string) {

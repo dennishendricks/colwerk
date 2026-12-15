@@ -37,6 +37,9 @@ pub static EXITING: AtomicBool = AtomicBool::new(false);
 static PAUSED: Mutex<bool> = Mutex::new(false);
 static RESUMED: Condvar = Condvar::new();
 
+/// Exit code of a sidecar refused because another Colwerk uses the data directory (launcher/common.ts).
+const ALREADY_RUNNING: i32 = 3;
+
 /// Restarts since the app started.
 pub static RESTARTS: AtomicU32 = AtomicU32::new(0);
 
@@ -99,6 +102,13 @@ pub fn supervise(app: &AppHandle) -> Result<(), String> {
         let child = app.state::<Server>().0.lock().unwrap().0.take();
         if let Some(mut child) = child {
             match child.wait() {
+                Ok(status) if status.code() == Some(ALREADY_RUNNING) => {
+                    return Err(format!(
+                        "Colwerk is already running with the same data directory, e.g. as colwerk-server in a \
+                         terminal. Quit it and start Colwerk again.\n\nDetails are in the log: {}",
+                        log_dir(app).display()
+                    ));
+                }
                 Ok(status) => log::warn!("server ended: {status}"),
                 Err(e) => log::warn!("server ended: {e}"),
             }
