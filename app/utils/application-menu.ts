@@ -29,11 +29,16 @@ let current = ''
 let queue = Promise.resolve()
 // Each window sets its own menu, whose items act on that window: only the focused window's menu is shown.
 let focused = true
-if (isDesktop)
+// Set while the menu changed without being shown, as the window had no focus.
+let stale = false
+const OWNER = 'colwerk.applicationMenu'
+if (isDesktop) {
+  const { label } = getCurrentWindow()
   void getCurrentWindow().onFocusChanged(({ payload }) => {
     focused = payload
-    if (focused && shown.length) setApplicationMenu(shown, true)
+    if (focused && shown.length && (stale || localStorage.getItem(OWNER) !== label)) setApplicationMenu(shown, true)
   })
+}
 
 function withActions(entry: ApplicationMenuItem): MenuEntry {
   if (entry === 'separator' || 'role' in entry) return entry
@@ -56,11 +61,13 @@ export function setApplicationMenu(menu: ApplicationMenuItem[], force = false) {
   if (!isDesktop || (json === current && !force)) return
   current = json
   shown = menu
-  if (!focused) return
+  stale = !focused
+  if (stale) return
   // One after another, so the last menu set is the one shown.
   queue = queue
     .then(async () => {
       const previous = await (await createMenu(menu.map(withActions))).setAsAppMenu()
+      localStorage.setItem(OWNER, getCurrentWindow().label)
       await previous?.close()
     })
     .catch((e) => console.error('Application menu:', e))
