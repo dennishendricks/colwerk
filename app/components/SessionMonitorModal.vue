@@ -31,29 +31,35 @@ const intervals = computed(() => [
 // Refreshes never overlap, and the next one is only scheduled once the last has finished (never while hidden).
 let refreshing: Promise<void> | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
+let unmounted = false
 
 async function load() {
+  const url = base.value
+  // An answer after closing, unmounting or switching the connection is dropped.
+  const current = () => !unmounted && open.value && url === base.value
   try {
-    sessions.value = await api<ServerSession[]>(base.value)
+    const list = await api<ServerSession[]>(url)
+    if (!current()) return
+    sessions.value = list
     updated.value = Date.now()
     error.value = undefined
   } catch (e) {
     // The last data stays.
-    error.value = errorMessage(e)
+    if (current()) error.value = errorMessage(e)
   }
 }
 
 function schedule() {
   clearTimeout(timer)
-  if (open.value && interval.value && !document.hidden) timer = setTimeout(refresh, interval.value * 1000)
+  if (!unmounted && open.value && interval.value && !document.hidden) timer = setTimeout(refresh, interval.value * 1000)
 }
 
 function refresh() {
-  refreshing ??= load().finally(() => {
-    refreshing = undefined
+  const pending: Promise<void> = (refreshing ??= load().finally(() => {
+    if (refreshing === pending) refreshing = undefined
     schedule()
-  })
-  return refreshing
+  }))
+  return pending
 }
 
 function onVisibility() {
@@ -61,8 +67,10 @@ function onVisibility() {
 }
 onMounted(() => document.addEventListener('visibilitychange', onVisibility))
 onBeforeUnmount(() => {
+  unmounted = true
   document.removeEventListener('visibilitychange', onVisibility)
   clearTimeout(timer)
+  if (open.value) api(base.value, { method: 'DELETE' }).catch(() => {})
 })
 
 watch(interval, schedule)
@@ -77,6 +85,15 @@ watch(
   },
   { immediate: true },
 )
+// Another connection: its monitor session replaces the old one, which is closed.
+watch(base, (_, old) => {
+  if (!open.value) return
+  api(old, { method: 'DELETE' }).catch(() => {})
+  sessions.value = []
+  updated.value = error.value = expanded.value = undefined
+  refreshing = undefined
+  void refresh()
+})
 
 const blocking = computed(() => blockers(sessions.value))
 const blocked = computed(() => new Set(sessions.value.filter((s) => s.blockedBy.length).map((s) => s.id)))
