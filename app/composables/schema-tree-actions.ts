@@ -124,6 +124,15 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
 
   // Files connections: their tables and views, saved as tables of a DuckDB file.
   const saving = ref(false)
+  const openSaved = (path: string) =>
+    openDatabaseFile(path, 'duckdb').catch((e) =>
+      toast.add({
+        title: t('app.openFailed'),
+        description: errorMessage(e),
+        color: 'error',
+        icon: 'i-lucide-circle-alert',
+      }),
+    )
   async function saveToDuckdb() {
     if (saving.value) return
     const { connectionId } = target.value
@@ -141,7 +150,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
         title: t('files.saved', { n: tables }),
         description: path,
         icon: 'i-lucide-check',
-        actions: [{ label: t('files.openSaved'), onClick: () => void openDatabaseFile(path, 'duckdb') }],
+        actions: [{ label: t('files.openSaved'), onClick: () => openSaved(path) }],
       })
     } catch (e) {
       toast.add({
