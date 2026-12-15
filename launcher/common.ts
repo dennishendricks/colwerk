@@ -81,9 +81,29 @@ export function removeInstance(port: number): void {
   if (readInstance()?.port === port) rmSync(instanceFile(), { force: true })
 }
 
-/** Runs `cleanup` when the process ends normally or by Ctrl+C / SIGTERM. */
-export function onExit(cleanup: () => void): void {
+/** Time `shutdown` of `onExit` may take before the process exits anyway. */
+export const SHUTDOWN_MS = 3_000
+
+/**
+ * Runs `cleanup` when the process ends. On Ctrl+C, SIGTERM, SIGHUP (terminal closed) or a call of the returned
+ * function, `shutdown` runs first, for at most SHUTDOWN_MS.
+ */
+export function onExit(cleanup: () => void, shutdown?: () => Promise<unknown>): (code: number) => void {
+  let ending = false
+  const end = async (code: number) => {
+    if (ending) return
+    ending = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      shutdown?.().catch(() => {}),
+      new Promise((resolve) => (timer = setTimeout(resolve, SHUTDOWN_MS))),
+    ])
+    clearTimeout(timer)
+    process.exit(code)
+  }
   process.on('exit', cleanup)
-  process.on('SIGINT', () => process.exit(130))
-  process.on('SIGTERM', () => process.exit(143))
+  process.on('SIGINT', () => end(130))
+  process.on('SIGTERM', () => end(143))
+  process.on('SIGHUP', () => end(129))
+  return end
 }

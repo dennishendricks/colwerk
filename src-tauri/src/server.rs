@@ -232,13 +232,14 @@ pub fn resume_server(error: String) {
     RESUMED.notify_all();
 }
 
-/// Closes the sidecar's stdin, so it ends on its own and removes its instance file; killed if that takes too long.
+/// Closes the sidecar's stdin, so it ends on its own: it cancels running statements, closes its sessions (within 3 s,
+/// launcher/common.ts) and removes its instance file. Killed if that takes longer than 4 s.
 fn end_server(app: &AppHandle) {
     let Some(mut child) = app.state::<Server>().0.lock().unwrap().0.take() else {
         return;
     };
     drop(child.stdin.take());
-    for _ in 0..20 {
+    for _ in 0..80 {
         if let Ok(Some(_)) = child.try_wait() {
             return;
         }

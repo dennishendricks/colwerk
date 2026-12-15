@@ -90,6 +90,10 @@ Siehe [Schutzfunktionen](/de/docs/editor/safety/#planprüfung).
 Colwerk öffnet Datenbanksitzungen erst, wenn sie gebraucht werden: eine pro Editor-Tab, dazu eine pro Verbindung und
 Datenbank für den Schemabaum. Einen eigenen Verbindungsschritt gibt es bei Server-Datenbanken nicht.
 
+Schließt Colwerk eine Sitzung (beim Schließen eines Tabs, beim Speichern, Löschen oder Trennen ihrer Verbindung und beim
+Beenden), bricht es zuerst die darin laufende Anweisung ab, damit sie nicht auf dem Server weiterläuft. Auch ein Neuladen
+der Seite bricht die laufende Anweisung oder den Export ihrer Tabs ab.
+
 DuckDB sperrt seine Datenbankdatei, solange sie geöffnet ist. Eine DuckDB-Verbindung hat deshalb in der Seitenleiste
 einen Button **Verbindung trennen** (und **Ablage → Verbindung trennen**), der alle ihre Sitzungen schließt und die
 Datei für andere Programme freigibt. Offene Transaktionen in ihren Tabs werden zurückgerollt; Colwerk fragt vorher nach.
