@@ -374,10 +374,12 @@ function fakeWorkbench(lost = new Set<number>()) {
       async transactionState() {
         return 'idle'
       },
-      async introspect() {
+      async introspect(request: { kind: string }) {
         log.push(`${n} introspect`)
         if (lost.has(n)) throw new DbError('connection reset', 'ECONNRESET')
-        return []
+        // One table with one column, for the table statistics.
+        if (request.kind === 'tables') return [{ name: 't', kind: 'table', rowEstimate: null }]
+        return request.kind === 'columns' ? [{ name: 'c', type: 'integer' }] : []
       },
     } as unknown as Session
   }
@@ -434,6 +436,28 @@ test('introspection that finds the connection lost runs once more in a new sessi
   const twice = fakeWorkbench(new Set([1, 2]))
   await assertRejects(() => twice.wb.introspect('fake', { kind: 'schemas' }), DbError)
   await twice.wb.closeAll()
+})
+
+// Abandoned by the column profile: skipped once its turn comes, so the introspection queued behind it is not held up.
+test('table statistics abandoned while waiting on the metadata session do not run', async () => {
+  const { wb, log } = fakeWorkbench()
+  let release!: () => void
+  const busy = wb.metadata('fake', undefined, () => new Promise<void>((r) => (release = r)))
+  const controller = new AbortController()
+  const stats = assertRejects(() => wb.tableStats('fake', 'main', 't', undefined, controller.signal))
+  await new Promise((r) => setTimeout(r, 10))
+  controller.abort()
+  release()
+  await busy
+  await stats
+  assert(!log.some((l) => l.includes('execute')), log.join(', '))
+  // Not abandoned, the statistics read their sample.
+  await wb.tableStats('fake', 'main', 't').catch(() => {})
+  assert(
+    log.some((l) => l.includes('execute')),
+    log.join(', '),
+  )
+  await wb.closeAll()
 })
 
 test('two runs that switch the connection of a tab do not leave a session behind', async () => {

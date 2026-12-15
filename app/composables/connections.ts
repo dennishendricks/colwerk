@@ -75,16 +75,22 @@ export function useConnections() {
   /** Downloads the driver's native library; `drivers` shows the progress meanwhile. */
   async function installDriver(dialect: Dialect) {
     let done = false
-    const poll = setInterval(async () => {
-      const status = await api<DriverStatus[]>('/api/drivers')
-      if (!done) drivers.value = status
-    }, 300)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // The next request once the last one answered; a failed one keeps the shown progress.
+    const poll = async () => {
+      const status = await api<DriverStatus[]>('/api/drivers').catch(() => undefined)
+      if (done) return
+      if (status) drivers.value = status
+      timer = setTimeout(poll, 300)
+    }
+    timer = setTimeout(poll, 300)
     try {
       await api(`/api/drivers/${dialect}/install`, { method: 'POST' })
     } finally {
       done = true
-      clearInterval(poll)
-      drivers.value = await api<DriverStatus[]>('/api/drivers')
+      clearTimeout(timer)
+      // A failure here must not hide the install's own error.
+      drivers.value = await api<DriverStatus[]>('/api/drivers').catch(() => drivers.value)
     }
   }
 

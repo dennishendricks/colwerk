@@ -28,15 +28,25 @@ const peak = computed(() => Math.max(1, ...(profile.value.histogram ?? []).map((
 // single table or materialized view.
 const tableStats = ref<{ table: string; sample: TableStats['sample']; column: ColumnStats }>()
 const tableStatsError = ref<string>()
+// The statistics run on the connection's metadata session, one call after the other: closing the profile abandons
+// its request, which the server then skips unless it has started, so it does not hold up the schema tree.
+let statsRequest: string | undefined
+function abandonStats() {
+  if (statsRequest) api(`/api/stats/${statsRequest}/cancel`, { method: 'POST' }).catch(() => {})
+  statsRequest = undefined
+}
+onBeforeUnmount(abandonStats)
 watch(
   open,
   async (v) => {
+    if (!v) return abandonStats()
     const { source, set } = props
     const driver = driverOf(source?.connectionId)
     if (!v || !source || !set.statement || !driver) return
     const ref = singleTableSource(source.sql.slice(set.statement.from, set.statement.to), sqlDialect(driver.dialect))
     if (!ref) return
     const target = { connectionId: source.connectionId, database: source.database }
+    let request: string | undefined
     try {
       if (!state(target).schemas) await loadSchemas(target)
       const schema = ref.schema ?? defaultSchema(target)
@@ -45,17 +55,21 @@ watch(
       const tables = state(target).tables[schema] ?? []
       const table =
         tables.find((x) => x.name === ref.name) ?? tables.find((x) => x.name.toLowerCase() === ref.name.toLowerCase())
-      if (!table || table.kind === 'view') return
+      if (!table || table.kind === 'view' || !open.value) return
+      request = statsRequest = crypto.randomUUID()
       const stats = await api<TableStats>(`/api/connections/${source.connectionId}/stats`, {
         method: 'POST',
-        body: { schema, table: table.name, database: source.database },
+        body: { schema, table: table.name, database: source.database, request },
       })
+      if (statsRequest !== request) return
       const column =
         stats.columns.find((c) => c.name === name.value) ??
         stats.columns.find((c) => c.name.toLowerCase() === name.value.toLowerCase())
       if (column) tableStats.value = { table: table.name, sample: stats.sample, column }
     } catch (e) {
-      tableStatsError.value = errorMessage(e)
+      if (!request || statsRequest === request) tableStatsError.value = errorMessage(e)
+    } finally {
+      if (request && statsRequest === request) statsRequest = undefined
     }
   },
   { immediate: true },
@@ -77,13 +91,16 @@ const statement = computed(() => {
   return summarize && isSelectStatement(sql, split) ? summarize(sql) : undefined
 })
 
+// Closing the profile closes the session of a running SUMMARIZE, which cancels it.
+let summaryTab: string | undefined
+onBeforeUnmount(() => summaryTab && api(`/api/tabs/${summaryTab}`, { method: 'DELETE' }).catch(() => {}))
 watch(
   open,
   async (v) => {
     const sql = statement.value
     if (!v || !sql) return
     summarizing.value = true
-    const id = crypto.randomUUID()
+    const id = (summaryTab = crypto.randomUUID())
     try {
       const { connectionId, database, params } = props.source!
       const result = await api<QueryResult>(`/api/tabs/${id}/execute`, {
@@ -100,6 +117,7 @@ watch(
       summaryError.value = errorMessage(e)
     } finally {
       summarizing.value = false
+      if (summaryTab === id) summaryTab = undefined
       api(`/api/tabs/${id}`, { method: 'DELETE' }).catch(() => {})
     }
   },
