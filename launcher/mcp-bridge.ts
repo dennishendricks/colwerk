@@ -53,7 +53,7 @@ async function forward(line: string): Promise<void> {
   try {
     const instance = readInstance()
     const current = await (token ??= mcpToken())
-    if (!instance || !current) throw new Error(NOT_RUNNING)
+    if (!instance?.port || !current) throw new Error(NOT_RUNNING)
     await verify(instance.port, current)
     const res = await fetch(`http://127.0.0.1:${instance.port}/mcp`, {
       method: 'POST',

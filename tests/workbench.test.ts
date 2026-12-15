@@ -104,7 +104,6 @@ test('closing a tab cancels its statement', async () => {
   const started = performance.now()
   const running = assertRejects(() => wb.execute('tab', 'wb-close', SLOW, 1, 600))
   await new Promise((r) => setTimeout(r, 500))
-  await wb.cancel('tab')
   await wb.closeTab('tab')
   await running
   assert(performance.now() - started < 5_000, 'cancel took too long')
@@ -395,6 +394,16 @@ test('switching the database of a tab cancels its running statement before closi
   await running
   assertEquals(log, ['1 execute slow', '1 cancel', '1 close', '2 execute select 1'])
   await wb.closeAll()
+})
+
+// Saving, deleting or disconnecting a connection closes its tabs (closeConnection).
+test('closing the sessions of a connection cancels a running statement before closing', async () => {
+  const { wb, log } = fakeWorkbench()
+  const running = assertRejects(() => wb.execute('tab', 'fake', 'slow', 10, 600))
+  await new Promise((r) => setTimeout(r, 10))
+  await wb.closeConnection('fake')
+  await running
+  assertEquals(log, ['1 execute slow', '1 cancel', '1 close'])
 })
 
 test('an idle metadata session is closed, the next introspection opens a new one', async () => {

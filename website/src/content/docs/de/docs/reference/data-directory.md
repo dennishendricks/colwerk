@@ -23,7 +23,7 @@ sidebar:
 | `history.json`            | Die letzten Abfragen, [standardmäßig 50](/de/docs/editor/tabs/#abfrageverlauf).                   |
 | `tours.json`              | Welche [Tutorials](/de/docs/start/first-steps/#tutorials) du abgeschlossen oder abgebrochen hast. |
 | `mcp-audit.jsonl`         | Das [MCP-Protokoll](/de/docs/mcp/audit-log/); `mcp-audit-settings.json` seine Aufbewahrung.       |
-| `instance.json`           | Port der laufenden App, für die MCP-Brücke; wird beim Beenden entfernt.                           |
+| `instance.json`           | Port und Prozess der laufenden App, für die MCP-Brücke; wird beim Beenden entfernt.               |
 | `open.html`               | Nur ohne Desktop-App: öffnet die App mit ihrem Token im Browser; wird beim Beenden entfernt.      |
 | `drivers/`                | Die Bibliothek von DuckDB, beim ersten Start einer Version aus der App entpackt.                  |
 | `logs/`                   | Logs der Desktop-App (je 5 MB, die letzten drei bleiben erhalten).                                |
@@ -35,6 +35,10 @@ ab (`~/.duckdb/extensions`).
 Lässt sich `workspace.json` oder `history.json` nicht lesen, benennt Colwerk die Datei in `<name>.corrupt-<zeit>` um und
 beginnt mit einer leeren. Eine beschädigte `connections.json` wird nie ersetzt: Colwerk zeigt einen Fehler mit ihrem
 Pfad, bis du die Datei reparierst oder entfernst.
+
+Pro Datenverzeichnis läuft nur ein Colwerk: Läuft die Desktop-App, beendet sich ein im Terminal gestartetes
+`colwerk-server` mit einer Meldung, und umgekehrt. Sonst würden beide gegenseitig ihre Verbindungen, Tabs und den
+Verlauf überschreiben. Beende das andere, oder starte das zweite mit einem eigenen `COLWERK_DATA_DIR`.
 
 Um mit Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
 dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Computers bleibt; gib sie neu ein.

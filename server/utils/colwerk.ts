@@ -25,6 +25,7 @@ import {
   sshAuths,
   Workbench,
 } from '#core'
+import type { H3Event } from 'h3'
 import { isAbsolute } from 'node:path'
 import { isRemote } from '~~/core/transfer/file-formats.ts'
 
@@ -61,6 +62,12 @@ export async function dbCall<T>(fn: () => Promise<T>): Promise<T> {
     }
     throw e
   }
+}
+
+/** Runs `fn` if the client goes away (reload, window closed) before the response is sent. */
+export function onClientGone(event: H3Event, fn: () => unknown) {
+  const res = event.node.res
+  res.once('close', () => res.writableFinished || fn())
 }
 
 /** Database other than the connection's default; undefined (or empty) is the default. */

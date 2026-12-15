@@ -1,7 +1,18 @@
 // `bun run dev [--desktop]`: Nuxt dev server on 127.0.0.1 with a random port and a fresh session token.
 // With `--desktop` the Tauri shell (src-tauri, debug build) shows it instead of the browser.
 import { mcpToken } from '../core/mcp/token.ts'
-import { appUrl, createToken, freePort, onExit, removeInstance, writeInstance } from '../launcher/common.ts'
+import {
+  appUrl,
+  claimInstanceOrExit,
+  createToken,
+  freePort,
+  onExit,
+  removeInstance,
+  writeInstance,
+} from '../launcher/common.ts'
+
+// Refused while another Colwerk uses the data directory (COLWERK_DATA_DIR picks another).
+claimInstanceOrExit()
 
 const token = createToken()
 const port = Number(process.env.PORT) || (await freePort())
@@ -27,6 +38,6 @@ const desktop = process.argv.includes('--desktop')
 
 // MCP clients reach the dev server through `bun launcher/main.ts mcp`.
 writeInstance(port)
-onExit(() => removeInstance(port))
+onExit(removeInstance)
 
 process.exit(await (desktop ?? nuxt).exited)

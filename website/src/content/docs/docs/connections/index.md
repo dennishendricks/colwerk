@@ -87,6 +87,10 @@ MySQL/MariaDB, SQL Server and ClickHouse; on by default when writing statements 
 Colwerk opens database sessions when they are needed: one per editor tab, plus one per connection and database for the
 schema tree. There is no separate connect step for server databases.
 
+When Colwerk closes a session (closing a tab, saving, deleting or disconnecting its connection, quitting), it first
+cancels the statement running in it, so the statement does not go on running on the server. Reloading the page cancels
+the running statement or export of its tabs too.
+
 DuckDB locks its database file while it is open. A DuckDB connection therefore has a **Disconnect** button in the
 sidebar (and **File → Disconnect**), which closes all its sessions and releases the file for other programs. Open
 transactions in its tabs are rolled back; Colwerk asks first.

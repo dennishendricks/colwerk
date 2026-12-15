@@ -367,9 +367,7 @@ export class Workbench {
     const other = (t: TabSession) => t.connectionId !== connectionId || t.database !== database
     let tab = this.tabs.get(tabId)
     if (tab && other(tab)) {
-      // Closing the session alone does not stop a running statement on every server (see `cancel`).
-      if (tab.busy) await (await tab.session).cancel().catch(() => {})
-      if (this.tabs.get(tabId) === tab) await this.closeTab(tabId)
+      await this.closeTab(tabId)
       // Another call may have opened a session for the tab meanwhile: it is used or refused below, never replaced.
       tab = this.tabs.get(tabId)
       if (tab && other(tab)) throw new AppError('busy', 'A statement is already running in this tab.')
@@ -488,7 +486,12 @@ export class Workbench {
     this.tabs.delete(tabId)
     await tab.cursor?.close()
     await tab.session.then(
-      (s) => s.close(),
+      async (s) => {
+        // Closing the session alone does not stop a running statement on every server (Postgres keeps running it
+        // until it tries to send results).
+        if (tab.busy) await s.cancel().catch(() => {})
+        await s.close()
+      },
       () => {},
     )
   }
