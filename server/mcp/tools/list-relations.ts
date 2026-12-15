@@ -1,4 +1,5 @@
 // MCP tool list-relations: the foreign keys of a schema or table
+import { limitList, MCP_LIST_ITEMS } from '#core'
 import { z } from 'zod'
 import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'
 
@@ -9,7 +10,9 @@ export default defineMcpTool({
 Includes foreign keys pointing into or out of the schema.
 
 WHEN TO USE: To get the join paths between tables or an overview of how a schema is connected, in one call instead
-of describing every table. \`columns[i]\` references \`refColumns[i]\`.`,
+of describing every table. \`columns[i]\` references \`refColumns[i]\`.
+At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were left out, so narrow
+the list down with "table".`,
   inputSchema: {
     ...connectionInput,
     schema: schemaInput,
@@ -27,6 +30,7 @@ of describing every table. \`columns[i]\` references \`refColumns[i]\`.`,
         refColumns: z.array(z.string()),
       }),
     ),
+    complete: z.boolean(),
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, table }) {
@@ -38,7 +42,8 @@ of describing every table. \`columns[i]\` references \`refColumns[i]\`.`,
       const relations = await dbCall(() =>
         workbench.introspect(sessionId(connection), { kind: 'foreignKeys', schema, table }, false, db),
       )
-      return structured({ relations })
+      const { items, complete } = limitList(relations)
+      return structured({ relations: items, complete })
     })
   },
 })

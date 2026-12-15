@@ -41,7 +41,7 @@
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
 - `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./data/dir.ts, ./data/atomic-file.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
-- `mcp/limits.ts`: Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
+- `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 - `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
 - `mcp/masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
 - `mcp/session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
@@ -54,7 +54,7 @@
 - `session/page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
 - `session/table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
 - `session/utils.ts`: Helpers around an open database session, shared by the workbench and the plan queries
-- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **25 KB: grep, then read in parts**
+- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **26 KB: grep, then read in parts**
 - `sql/dml.ts`: Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
 - `sql/guard.ts`: Text checks against unintended writes, on top of the statement splitter
 - `sql/literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)
