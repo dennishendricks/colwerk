@@ -343,21 +343,24 @@ const recordView = computed(() => {
 })
 
 // Desktop app only: a native context menu. In the browser the browser's own menu stays.
+// Copying uses the row as shown when the menu opened; showing and editing do nothing once a newer result replaced it
+// (loading more rows keeps the columns and the row indexes).
 function onRowContextmenu(e: Event, row: TableRow<Row>) {
+  const { columns } = props.result
+  const live = (action: () => unknown) => () => (props.result.columns === columns ? action() : undefined)
   const col = cellColumn(e, row)
   const index = row.original.index
   const column = col === undefined ? undefined : props.edit?.target.columns[col]
   const td = (e.target as Element).closest('td')
   const isNew = index >= props.result.rows.length
   const canEdit = !!column && !changes.deleted.has(index)
-  const { columns } = props.result
   const { cells } = row.original
   const position = Number((e.target as Element).closest<HTMLElement>('tr[data-index]')?.dataset.index)
-  return showContextMenu(e as MouseEvent, [
+  showContextMenu(e as MouseEvent, [
     { label: t('grid.copyValue'), enabled: col !== undefined, action: () => copyValue(cells[col!] ?? null) },
     { label: t('grid.copySelection'), enabled: !!range.value, action: copySelection },
-    { label: t('grid.showValue'), enabled: col !== undefined, action: () => showDetail(row, col!) },
-    { label: t('grid.showRecord'), action: () => (record.value = position) },
+    { label: t('grid.showValue'), enabled: col !== undefined, action: live(() => showDetail(row, col!)) },
+    { label: t('grid.showRecord'), action: live(() => (record.value = position)) },
     'separator',
     {
       label: t('grid.copyJson'),
@@ -394,21 +397,28 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
     ...(props.edit
       ? [
           'separator' as const,
-          { label: t('grid.editValue'), enabled: canEdit, action: () => editor.value!.open(index, col!, td!) },
+          { label: t('grid.editValue'), enabled: canEdit, action: live(() => editor.value!.open(index, col!, td!)) },
           {
             label: t('grid.setNull'),
             enabled: canEdit && column!.nullable,
-            action: () => setValue(index, col!, { value: null }),
+            action: live(() => setValue(index, col!, { value: null })),
           },
           {
             label: t('grid.setDefault'),
             enabled: canEdit && (isNew || canUpdateToDefault(props.edit.target.dialect)),
-            action: () => setValue(index, col!, { default: true }),
+            action: live(() => setValue(index, col!, { default: true })),
           },
-          ...rowActions(index),
+          ...rowActions(index).map((a) => ({ ...a, action: live(a.action) })),
         ]
       : []),
-  ])
+  ]).catch((e) =>
+    toast.add({
+      title: t('common.actionFailed'),
+      description: errorMessage(e),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    }),
+  )
 }
 
 // Cells are rendered in `getVisibleCells()` order, so the td's position identifies the column even
