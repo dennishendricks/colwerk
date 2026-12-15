@@ -55,6 +55,9 @@ test('a second server is refused while the first runs; the file of an ended one 
   removeInstance()
 })
 
+// Windows has no signals between processes: kill() terminates the child without running its handlers.
+const posix = process.platform !== 'win32'
+
 /** Runs `onExit` in a child with `shutdown`, sends it `signal` once it is ready; resolves with output and exit code. */
 async function signalled(signal: NodeJS.Signals, shutdown: string) {
   const script = `
@@ -72,13 +75,13 @@ async function signalled(signal: NodeJS.Signals, shutdown: string) {
   return { output: output.split('\n').filter(Boolean), code: await child.exited, ms: performance.now() - started }
 }
 
-test('SIGHUP runs the shutdown, then the cleanup', async () => {
+test.skipIf(!posix)('SIGHUP runs the shutdown, then the cleanup', async () => {
   const { output, code } = await signalled('SIGHUP', 'await new Promise((r) => setTimeout(r, 100))')
   assertEquals(output, ['ready', 'shutdown', 'cleanup'])
   assertEquals(code, 129)
 })
 
-test('a shutdown that hangs is cut off after the time limit', async () => {
+test.skipIf(!posix)('a shutdown that hangs is cut off after the time limit', async () => {
   const { output, code, ms } = await signalled('SIGTERM', 'await new Promise(() => {})')
   assertEquals(output, ['ready', 'shutdown', 'cleanup'])
   assertEquals(code, 143)
