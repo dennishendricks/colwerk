@@ -113,7 +113,11 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     const id = crypto.randomUUID()
     const { connectionId, database } = target.value
     try {
-      await api(`/api/tabs/${id}/execute`, { method: 'POST', body: { connectionId, database, sql, rowLimit: 1 } })
+      await api(`/api/tabs/${id}/execute`, {
+        method: 'POST',
+        body: { connectionId, database, sql, rowLimit: 1 },
+        timeout: false,
+      })
     } finally {
       await api(`/api/tabs/${id}`, { method: 'DELETE' }).catch(() => {})
     }
@@ -135,6 +139,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
       if (!path) return
       const { tables } = await api<{ tables: number }>(`/api/connections/${connectionId}/save-duckdb`, {
         method: 'POST',
+        timeout: false,
         body: { path },
       })
       toast.add({
