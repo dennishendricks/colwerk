@@ -105,6 +105,7 @@ watch(
       const { connectionId, database, params } = props.source!
       const result = await api<QueryResult>(`/api/tabs/${id}/execute`, {
         method: 'POST',
+        timeout: false,
         body: { connectionId, database, sql, params, rowLimit: 10_000 },
       })
       const set = result.resultSets[0]!

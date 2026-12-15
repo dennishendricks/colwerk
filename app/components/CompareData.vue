@@ -93,6 +93,7 @@ async function run(path?: string) {
   try {
     result.value = await api<DataCompareResult>('/api/compare/data', {
       method: 'POST',
+      timeout: false,
       body: {
         id,
         source: refOf(source.value),

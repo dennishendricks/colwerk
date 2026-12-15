@@ -85,7 +85,7 @@ export function useConnections() {
     }
     timer = setTimeout(poll, 300)
     try {
-      await api(`/api/drivers/${dialect}/install`, { method: 'POST' })
+      await api(`/api/drivers/${dialect}/install`, { method: 'POST', timeout: false })
     } finally {
       done = true
       clearTimeout(timer)

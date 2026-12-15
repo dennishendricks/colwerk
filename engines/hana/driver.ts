@@ -80,6 +80,9 @@ const GEOMETRY = new Set(['ST_GEOMETRY', 'ST_POINT'])
 
 const CANCELLED = 139
 
+// hdb has no timeout for the TCP connect and the login, unlike the other drivers.
+const CONNECT_TIMEOUT_MS = 10_000
+
 const typeName = (m: ColumnMetadata) => TYPE_NAMES[m.dataType] ?? String(m.dataType)
 
 /** hdb sends text in CESU-8 (UTF-8 with surrogate pairs encoded one by one). */
@@ -140,7 +143,21 @@ async function connect(c: ConnectionConfig): Promise<Client> {
   })
   // Network errors of an idle connection surface on the next call instead of crashing.
   client.on('error', () => {})
-  await new Promise<void>((resolve, reject) => client.connect((e) => (e ? reject(wrap(e)) : resolve())))
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new DbError(`No connection within ${CONNECT_TIMEOUT_MS / 1000} s`, 'ETIMEDOUT'))
+      try {
+        client.end()
+      } catch {
+        // Not connected far enough to close.
+      }
+    }, CONNECT_TIMEOUT_MS)
+    client.connect((e) => {
+      clearTimeout(timer)
+      if (e) reject(wrap(e))
+      else resolve()
+    })
+  })
   return client
 }
 
