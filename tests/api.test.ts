@@ -146,6 +146,8 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       }),
     )
     assertStringIncludes(await readFile(`${dataDir}/cut.csv`, 'utf8'), full)
+    await json(await call('/api/tabs/cut', { method: 'DELETE' }))
+    await json(await call(`/api/connections/${conn.id}`, { method: 'DELETE' }))
   })
 
   test('serves the SPA shell without token', async () => {
