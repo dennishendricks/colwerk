@@ -31,9 +31,14 @@ export function useConnections() {
     return drivers.value.find((d) => d.dialect === dialect)
   }
 
-  async function saveConnection(input: Partial<ConnectionInput>) {
-    const saved = await api<ConnectionSummary>('/api/connections', { method: 'POST', body: input })
+  /** `confirmed`: closing the connection's sessions may roll back open transactions (the server refuses otherwise). */
+  async function saveConnection(input: Partial<ConnectionInput>, confirmed = false) {
+    const saved = await api<ConnectionSummary & { sessionsClosed: boolean }>('/api/connections', {
+      method: 'POST',
+      body: { ...input, confirmed },
+    })
     connections.value = await api<ConnectionSummary[]>('/api/connections')
+    if (saved.sessionsClosed) forgetTransactions(saved.id)
     forgetSchemas(saved.id)
     activeConnectionId.value = saved.id
     return saved

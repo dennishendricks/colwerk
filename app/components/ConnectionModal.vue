@@ -42,6 +42,15 @@ const folders = computed(() =>
   ),
 )
 
+// Saving closes the connection's sessions when it connects differently; the server asks first while a tab of the
+// connection has a transaction open, since closing rolls it back.
+const confirmingSave = ref(false)
+
+function save(confirmed = false) {
+  confirmingSave.value = false
+  return act('save', () => saveConnection(payload(), confirmed), t('common.saved'))
+}
+
 async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promise<unknown>, success: string) {
   busy.value = kind
   try {
@@ -49,6 +58,10 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
     toast.add({ title: success, color: 'success', icon: 'i-lucide-check' })
     if (kind === 'save' || kind === 'delete') open.value = false
   } catch (e) {
+    if ((e as { data?: { data?: { key?: string } } }).data?.data?.key === 'openTransaction') {
+      confirmingSave.value = true
+      return
+    }
     toast.add({
       title: t('common.error'),
       description: errorMessage(e),
@@ -65,10 +78,7 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
   <UModal v-model:open="open" :title="connection ? t('connection.edit') : t('connection.new')">
     <template #body>
       <!-- Names, hosts and paths are not prose: no autocorrect, capitalization or spell check (Safari/WebView). -->
-      <form
-        class="grid grid-cols-2 gap-3"
-        @submit.prevent="driver?.installed && act('save', () => saveConnection(payload()), t('common.saved'))"
-      >
+      <form class="grid grid-cols-2 gap-3" @submit.prevent="driver?.installed && save()">
         <UFormField :label="t('connection.name')" required>
           <UInput
             v-model="form.name"
@@ -369,14 +379,22 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
             :loading="busy === 'test'"
             @click="act('test', () => testConnection(payload()), t('connection.testSucceeded'))"
           />
-          <UButton
-            icon="i-lucide-save"
-            :label="t('common.save')"
-            :loading="busy === 'save'"
-            @click="act('save', () => saveConnection(payload()), t('common.saved'))"
-          />
+          <UButton icon="i-lucide-save" :label="t('common.save')" :loading="busy === 'save'" @click="save()" />
         </template>
       </div>
+      <UModal
+        v-model:open="confirmingSave"
+        :title="t('connection.saveTransactionTitle')"
+        :description="t('connection.saveTransactionDescription')"
+        :close="false"
+      >
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton :label="t('common.cancel')" color="neutral" variant="ghost" @click="confirmingSave = false" />
+            <UButton :label="t('common.save')" color="error" @click="save(true)" />
+          </div>
+        </template>
+      </UModal>
     </template>
   </UModal>
 </template>

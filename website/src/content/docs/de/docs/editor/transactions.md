@@ -32,8 +32,9 @@ Ausführen committet.
 ## Wann eine Transaktion zurückgerollt wird
 
 Eine offene Transaktion wird zurückgerollt, wenn ihr Tab geschlossen wird, wenn der Tab zu einer anderen Verbindung
-wechselt oder wenn die Verbindung getrennt wird. Colwerk fragt jeweils vorher nach. Ein Tab mit offener Transaktion
-lässt sich nicht in ein neues Fenster verschieben.
+wechselt, wenn die Verbindung getrennt wird oder wenn geänderte Einstellungen der Verbindung gespeichert werden. Colwerk
+fragt jeweils vorher nach. Ändert sich nur Name, Ordner oder Farbe der Verbindung, bleiben ihre Sitzungen und
+Transaktionen offen. Ein Tab mit offener Transaktion lässt sich nicht in ein neues Fenster verschieben.
 
 Beim Beenden von Colwerk enden alle Sitzungen; offene Transaktionen rollt die Datenbank dann ohne Rückfrage zurück.
 

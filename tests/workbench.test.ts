@@ -113,10 +113,13 @@ test('closing a tab cancels its statement', async () => {
 
 test('execute reports the transaction state, also on errors', async () => {
   const wb = workbench({ id: 'wb-tx', name: 'duck', dialect: 'duckdb', file: ':memory:' })
+  assertEquals(wb.hasOpenTransaction('wb-tx'), false)
   assertEquals((await wb.execute('tab', 'wb-tx', 'begin', 1, 10)).transaction, 'open')
+  assertEquals(wb.hasOpenTransaction('wb-tx'), true)
   const err = await assertRejects(() => wb.execute('tab', 'wb-tx', `select 'x'::int`, 1, 10), DbError)
   assertEquals(err.transaction, 'failed')
   assertEquals((await wb.execute('tab', 'wb-tx', 'rollback', 1, 10)).transaction, 'idle')
+  assertEquals(wb.hasOpenTransaction('wb-tx'), false)
   await wb.closeAll()
 })
 
