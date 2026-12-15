@@ -14,7 +14,9 @@ temporary file first and renames it at the end: a failed or cancelled export lea
 
 When the result was cut at the [row limit](/docs/editor/running-queries/#row-limit-and-timeout), choose what to save:
 
-- **Shown rows**: the rows already loaded.
+- **Shown rows**: the rows already loaded, long values whole even where the grid holds them cut. When they are too
+  many to hand to the server at once, Colwerk reads the same number of rows from the database again instead (read-only
+  statements only; without `ORDER BY` the database may return other rows).
 - **Full result (without limit)**: Colwerk runs the statement again in the tab's session, without limit, and streams
   every row to the file. Only for read-only statements. In a script, this works for the statement of the shown
   result, but not when MySQL or SQL Server ran several statements as one batch.

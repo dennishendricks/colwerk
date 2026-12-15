@@ -9,6 +9,7 @@ import { AUDIT_LIMIT, auditRetentions, DEFAULT_AUDIT_RETENTION } from '../core/m
 import { DEFAULT_SCAN_ROWS, planCheckDialects } from '../core/analysis/plan-check.ts'
 import { dryRunDialects } from '../core/sql/dml.ts'
 import { editDialects } from '../core/session/table-edit.ts'
+import { CELL_CHARS, MAX_LOADED_ROWS } from '../core/session/result-limits.ts'
 import { dataCompareDialects, schemaCompareDialects } from '../core/compare/types.ts'
 import { exportFormats } from '../core/transfer/export/index.ts'
 import { isLakehouse } from '../engines/index.ts'
@@ -109,6 +110,8 @@ const data = {
     auditRetentionDays: auditRetentions,
     defaultAuditRetentionDays: DEFAULT_AUDIT_RETENTION,
     planCheckScanRows: DEFAULT_SCAN_ROWS,
+    loadedRows: MAX_LOADED_ROWS,
+    cellChars: CELL_CHARS,
   },
   mcpTools,
   mcpPrompts,
