@@ -3,7 +3,7 @@ import { jest, setSystemTime, test } from 'bun:test'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
-import { AppError, type ConnectionConfig, DbError, type Session } from '../core/types/index.ts'
+import { AppError, type ConnectionConfig, DbError, type Session, type TransactionState } from '../core/types/index.ts'
 import type { PlanFormat } from '../core/engine/dialect.ts'
 import { Workbench } from '../core/session/workbench.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
@@ -350,8 +350,11 @@ test('duckdb: in-memory read-only connection reads and refuses writes', async ()
   await wb.closeAll()
 })
 
-/** A workbench on fake sessions (numbered by opening order); `log` records what they were asked to do. */
-function fakeWorkbench(lost = new Set<number>()) {
+/**
+ * A workbench on fake sessions (numbered by opening order); `log` records what they were asked to do. `state.transaction`
+ * is what their `transactionState` answers.
+ */
+function fakeWorkbench(lost = new Set<number>(), state: { transaction: TransactionState } = { transaction: 'idle' }) {
   const log: string[] = []
   let opened = 0
   const wb = workbench({ id: 'fake', name: 'fake', dialect: 'duckdb', file: ':memory:' })
@@ -372,7 +375,7 @@ function fakeWorkbench(lost = new Set<number>()) {
         log.push(`${n} close`)
       },
       async transactionState() {
-        return 'idle'
+        return state.transaction
       },
       async introspect() {
         log.push(`${n} introspect`)
@@ -384,6 +387,55 @@ function fakeWorkbench(lost = new Set<number>()) {
   ;(wb as unknown as { connector: { connect: typeof connect } }).connector = { connect }
   return { wb, log }
 }
+
+test('an idle tab session is closed, the next statement reports a new session', async () => {
+  const { wb, log } = fakeWorkbench()
+  jest.useFakeTimers()
+  try {
+    await wb.execute('tab', 'fake', 'select 1', 10, 600)
+    jest.advanceTimersByTime(60 * 60_000 + 1)
+  } finally {
+    jest.useRealTimers()
+  }
+  await new Promise((r) => setTimeout(r, 10))
+  assertEquals(log, ['1 execute select 1', '1 close'])
+  assertEquals((await wb.execute('tab', 'fake', 'select 2', 10, 600)).reconnected, true)
+  assertEquals((await wb.execute('tab', 'fake', 'select 3', 10, 600)).reconnected, undefined)
+  assertEquals(log.slice(2), ['2 execute select 2', '2 execute select 3'])
+  await wb.closeAll()
+})
+
+test('an idle tab session with an open transaction stays open', async () => {
+  const { wb, log } = fakeWorkbench(undefined, { transaction: 'open' })
+  jest.useFakeTimers()
+  try {
+    await wb.execute('tab', 'fake', 'begin', 10, 600)
+    jest.advanceTimersByTime(2 * 60 * 60_000)
+  } finally {
+    jest.useRealTimers()
+  }
+  await new Promise((r) => setTimeout(r, 10))
+  assertEquals(log, ['1 execute begin'])
+  assertEquals(wb.openTransactions(), 1)
+  await wb.closeAll()
+})
+
+test('closing the tabs of a window that is gone reports a rolled back transaction on next use', async () => {
+  const state: { transaction: TransactionState } = { transaction: 'open' }
+  const { wb, log } = fakeWorkbench(undefined, state)
+  await wb.execute('tx', 'fake', 'begin', 10, 600)
+  state.transaction = 'idle'
+  await wb.execute('plain', 'fake', 'select 1', 10, 600)
+  await wb.closeTabs(['tx', 'plain', 'unknown'])
+  assertEquals(log, ['1 execute begin', '2 execute select 1', '1 close', '2 close'])
+  assertEquals(wb.openTransactions(), 0)
+  const err = await assertRejects(() => wb.execute('tx', 'fake', 'commit', 10, 600), AppError)
+  assertEquals(err.key, 'tabSessionClosedTransaction')
+  // Reported once: the next statement runs in a new session.
+  assertEquals((await wb.execute('tx', 'fake', 'select 2', 10, 600)).reconnected, undefined)
+  assertEquals((await wb.execute('plain', 'fake', 'select 3', 10, 600)).reconnected, true)
+  await wb.closeAll()
+})
 
 test('switching the database of a tab cancels its running statement before closing the session', async () => {
   const { wb, log } = fakeWorkbench()

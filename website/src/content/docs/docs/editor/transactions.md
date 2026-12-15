@@ -36,6 +36,16 @@ transaction cannot be moved to a new window.
 
 Quitting Colwerk ends all sessions; open transactions are then rolled back by the database without asking.
 
+## Idle tabs and closed windows
+
+A tab's session that is unused for 60 minutes is closed, so idle tabs do not hold connections to the server. The next
+run opens a new session, with the same notice as after a lost connection. A session with an open transaction is
+never closed this way; it stays open until you commit, roll back or close the tab.
+
+When a window is gone without closing its tabs (a browser tab with Colwerk closed, a window crashed),
+Colwerk closes the sessions of its tabs after a minute, open transactions included. A reload within that time keeps
+them. If the tab comes back later, its next run says that the transaction was rolled back.
+
 ## Lost connections
 
 A tab's session can be lost while it sits idle: the computer sleeps, a firewall drops the idle connection, or the

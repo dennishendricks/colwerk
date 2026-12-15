@@ -38,6 +38,18 @@ Transaktionen offen. Ein Tab mit offener Transaktion lässt sich nicht in ein ne
 
 Beim Beenden von Colwerk enden alle Sitzungen; offene Transaktionen rollt die Datenbank dann ohne Rückfrage zurück.
 
+## Unbenutzte Tabs und geschlossene Fenster
+
+Die Sitzung eines Tabs, der 60 Minuten unbenutzt ist, wird geschlossen, damit unbenutzte Tabs keine Verbindungen zum
+Server belegen. Die nächste Ausführung öffnet eine neue Sitzung, mit demselben Hinweis wie nach einer verlorenen
+Verbindung. Eine Sitzung mit offener Transaktion wird so nie geschlossen; sie bleibt offen, bis du committest,
+zurückrollst oder den Tab schließt.
+
+Verschwindet ein Fenster, ohne seine Tabs zu schließen (ein Browser-Tab mit Colwerk wird geschlossen, ein
+Fenster stürzt ab), schließt Colwerk die Sitzungen seiner Tabs nach einer Minute, offene Transaktionen eingeschlossen.
+Ein Neuladen innerhalb dieser Zeit behält sie. Kommt der Tab später zurück, meldet seine nächste Ausführung, dass die
+Transaktion zurückgerollt wurde.
+
 ## Verlorene Verbindungen
 
 Die Sitzung eines Tabs kann verloren gehen, während er unbenutzt ist: Der Rechner geht in den Ruhezustand, eine

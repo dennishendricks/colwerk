@@ -26,7 +26,7 @@
 - `api/dialog.post.ts`: POST /api/dialog
 - `api/drivers.get.ts`: GET /api/drivers
 - `api/drivers/[dialect]/install.post.ts`: POST /api/drivers/:dialect/install
-- `api/events.get.ts`: GET /api/events; Server-sent events for the editor window: `open-query` (see server/utils/editor.ts)
+- `api/events.get.ts`: GET /api/events; Server-sent events for the editor windows: `open-query` (see server/utils/editor.ts) to the main window; the stream of each window also tells that the window is still there (see server/utils/windows.ts)
 - `api/files/query.post.ts`: POST /api/files/query
 - `api/files/read.post.ts`: POST /api/files/read
 - `api/files/write.post.ts`: POST /api/files/write
@@ -97,4 +97,5 @@
 - `utils/mcp.ts`: Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read-only query guard
 - `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/data/settings.ts)
 - `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/data/tours.ts)
+- `utils/windows.ts`: Editor windows connected to /api/events: the tab sessions of a window whose stream ended and did not come back within WINDOW_GRACE_MS are closed (browser tab closed, webview crashed); a reload comes back in time
 - `utils/workspace.ts`: Open editor tabs per window in a file, restored on the next start

@@ -49,7 +49,10 @@ async function init() {
     // Queries from MCP clients and files from the system open in the main window.
     if (!listening) {
       listening = true
-      if (windowLabel === 'main') subscribe('/api/events', onServerEvent)
+      // Every window: its stream tells the server that the window is still there (server/utils/windows.ts).
+      subscribe(`/api/events?window=${encodeURIComponent(windowLabel)}`, (type, data) =>
+        windowLabel === 'main' ? onServerEvent(type, data) : undefined,
+      )
       if (isDesktop && windowLabel === 'main') {
         await listen('open-files', openSystemFiles)
         await listen<ReturnedTab[]>('tabs-returned', (e) => takeTabs(e.payload))
