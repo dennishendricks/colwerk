@@ -52,6 +52,8 @@ function save(confirmed = false) {
 }
 
 async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promise<unknown>, success: string) {
+  // Enter submits the form even while the buttons are disabled.
+  if (busy.value) return
   busy.value = kind
   try {
     await fn()

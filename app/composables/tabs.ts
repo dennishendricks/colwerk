@@ -355,9 +355,13 @@ export function useTabs() {
     }
   }
 
+  // Tabs being saved: a second save while the first one's dialog or write is pending is ignored.
+  const savingFiles = new Set<string>()
+
   /** Writes the editor content to the tab's file; asks for the file first when the tab has none or `saveAs` is set. */
   async function saveFile(tab?: QueryTab, saveAs = false) {
-    if (!tab) return
+    if (!tab || savingFiles.has(tab.id)) return
+    savingFiles.add(tab.id)
     try {
       const path = !saveAs && tab.path ? tab.path : await fileDialog('save', t('dialog.save'), `${tab.title}.sql`)
       if (!path) return
@@ -367,6 +371,8 @@ export function useTabs() {
       toast.add({ title: t('common.saved'), description: path, color: 'success', icon: 'i-lucide-check' })
     } catch (e) {
       failed(t('app.saveFailed'), e)
+    } finally {
+      savingFiles.delete(tab.id)
     }
   }
 

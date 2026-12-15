@@ -200,23 +200,18 @@ export class Workbench {
         'A dry run is only available for a single INSERT, UPDATE, DELETE or MERGE statement.',
       )
     }
-    const id = `dry:${tabId}`
-    try {
-      return await this.runTab(id, connectionId, database, async (s) => {
-        const d = sqlDialects[sqlDialect(config.dialect)]
-        await d.checkDryRun?.(s, statement)
-        await s.execute(d.transaction!.begin, { rowLimit: 1 })
-        try {
-          const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1, params }))
-          return { affectedRows: r.affectedRows ?? (r.resultSets.length ? null : 0), durationMs: r.durationMs }
-        } finally {
-          // Closing the session below also rolls back if this fails.
-          await s.execute(d.transaction!.rollback, { rowLimit: 1 })
-        }
-      })
-    } finally {
-      await this.closeTab(id)
-    }
+    return this.runOnce(`dry:${tabId}`, connectionId, database, async (s) => {
+      const d = sqlDialects[sqlDialect(config.dialect)]
+      await d.checkDryRun?.(s, statement)
+      await s.execute(d.transaction!.begin, { rowLimit: 1 })
+      try {
+        const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1, params }))
+        return { affectedRows: r.affectedRows ?? (r.resultSets.length ? null : 0), durationMs: r.durationMs }
+      } finally {
+        // Closing the session afterwards also rolls back if this fails.
+        await s.execute(d.transaction!.rollback, { rowLimit: 1 })
+      }
+    })
   }
 
   /**
@@ -334,11 +329,24 @@ export class Workbench {
     if (!editDialects.includes(config.dialect)) {
       throw new AppError('editUnsupported', 'Editing is not available for this database.')
     }
-    const id = `edit:${tabId}`
+    return this.runOnce(`edit:${tabId}`, connectionId, database, (s) =>
+      saveEdits(s, sqlDialect(config.dialect), statements, timeoutSeconds),
+    )
+  }
+
+  /**
+   * Runs `fn` in a session of its own that is closed afterwards. A call while another one runs is refused and leaves
+   * that call's session open.
+   */
+  private async runOnce<T>(
+    id: string,
+    connectionId: string,
+    database: string | undefined,
+    fn: (s: Session) => Promise<T>,
+  ): Promise<T> {
+    if (this.tabs.get(id)?.busy) throw new AppError('busy', 'A statement is already running in this tab.')
     try {
-      return await this.runTab(id, connectionId, database, (s) =>
-        saveEdits(s, sqlDialect(config.dialect), statements, timeoutSeconds),
-      )
+      return await this.runTab(id, connectionId, database, fn)
     } finally {
       await this.closeTab(id)
     }
@@ -356,12 +364,15 @@ export class Workbench {
     fn: (s: Session, tab: TabSession, cursor?: PageCursor) => Promise<T>,
     reuse?: (cursor: PageCursor) => boolean,
   ): Promise<T> {
+    const other = (t: TabSession) => t.connectionId !== connectionId || t.database !== database
     let tab = this.tabs.get(tabId)
-    if (tab && (tab.connectionId !== connectionId || tab.database !== database)) {
+    if (tab && other(tab)) {
       // Closing the session alone does not stop a running statement on every server (see `cancel`).
       if (tab.busy) await (await tab.session).cancel().catch(() => {})
-      await this.closeTab(tabId)
-      tab = undefined
+      if (this.tabs.get(tabId) === tab) await this.closeTab(tabId)
+      // Another call may have opened a session for the tab meanwhile: it is used or refused below, never replaced.
+      tab = this.tabs.get(tabId)
+      if (tab && other(tab)) throw new AppError('busy', 'A statement is already running in this tab.')
     }
     tab ??= this.openTab(tabId, connectionId, database)
     if (tab.busy) throw new AppError('busy', 'A statement is already running in this tab.')
@@ -435,10 +446,12 @@ export class Workbench {
   }
 
   async cancel(tabId: string): Promise<void> {
-    // The tab's own session and its dry run (see `dryRun`).
-    for (const id of [tabId, `dry:${tabId}`]) {
+    // The tab's own session, its dry run and its grid save (see `dryRun`, `applyEdits`).
+    for (const id of [tabId, `dry:${tabId}`, `edit:${tabId}`]) {
       const tab = this.tabs.get(id)
-      if (tab?.busy) await (await tab.session).cancel()
+      // A session that failed to open has nothing to cancel.
+      const session = await tab?.session.catch(() => undefined)
+      if (tab?.busy && session) await session.cancel()
     }
   }
 

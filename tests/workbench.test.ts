@@ -435,3 +435,20 @@ test('introspection that finds the connection lost runs once more in a new sessi
   await assertRejects(() => twice.wb.introspect('fake', { kind: 'schemas' }), DbError)
   await twice.wb.closeAll()
 })
+
+test('two runs that switch the connection of a tab do not leave a session behind', async () => {
+  const configs: Record<string, ConnectionConfig> = {
+    'wb-a': { id: 'wb-a', name: 'a', dialect: 'duckdb', file: ':memory:' },
+    'wb-b': { id: 'wb-b', name: 'b', dialect: 'duckdb', file: ':memory:' },
+  }
+  const wb = new Workbench(async (id) => configs[id]!)
+  await wb.execute('tab', 'wb-a', 'select 1', 1, 10)
+  const runs = await Promise.allSettled([
+    wb.execute('tab', 'wb-b', 'select 1', 1, 10),
+    wb.execute('tab', 'wb-b', 'select 1', 1, 10),
+  ])
+  const refused = runs.filter((r) => r.status === 'rejected')
+  assertEquals(refused.length, 1)
+  assertEquals(((refused[0] as PromiseRejectedResult).reason as AppError).key, 'busy')
+  await wb.closeAll()
+})

@@ -85,6 +85,12 @@ test('store: an empty password removes the stored one, undefined keeps it', () =
     assertEquals((await store.list())[0]!.hasPassword, false)
   }))
 
+test('store: an unknown id is a 404', () =>
+  withDir(async (dir) => {
+    const err = await assertRejects(() => new ConnectionStore(dir, null).get('missing'), Error, 'Unknown connection')
+    assertEquals((err as unknown as { statusCode: number }).statusCode, 404)
+  }))
+
 test('store: the SSH secret is encrypted like the password, and the host key is recorded once', () =>
   withDir(async (dir) => {
     const store = new ConnectionStore(dir, new FakeKeychain())

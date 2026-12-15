@@ -125,12 +125,14 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
   // Files connections: their tables and views, saved as tables of a DuckDB file.
   const saving = ref(false)
   async function saveToDuckdb() {
+    if (saving.value) return
     const { connectionId } = target.value
+    // Set before the dialog, so a second click does not open another one.
+    saving.value = true
     try {
       const name = `${connectionOf(connectionId)?.name ?? 'files'}.duckdb`
       const path = await fileDialog('save', t('files.saveToDuckdb'), name)
       if (!path) return
-      saving.value = true
       const { tables } = await api<{ tables: number }>(`/api/connections/${connectionId}/save-duckdb`, {
         method: 'POST',
         body: { path },

@@ -28,6 +28,14 @@ type StoredConnection = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPa
   mcpPasswordEnc?: string
 }
 
+/** A connection id the store does not know; the server answers 404 (h3 takes `statusCode` from a thrown error). */
+export class UnknownConnection extends Error {
+  readonly statusCode = 404
+  constructor(id: string) {
+    super(`Unknown connection: ${id}`)
+  }
+}
+
 // Storage in `defaultDataDir()` (overridable with COLWERK_DATA_DIR):
 //   connections.json  – connection list, passwords AES-256-GCM encrypted
 // The 256-bit key lives in the OS keychain (see keychain.ts). Without a usable keychain, or with
@@ -80,7 +88,7 @@ export class ConnectionStore {
 
   async get(id: string): Promise<ConnectionConfig> {
     const stored = (await this.read()).find((c) => c.id === id)
-    if (!stored) throw new Error(`Unknown connection: ${id}`)
+    if (!stored) throw new UnknownConnection(id)
     const { passwordEnc, sshSecretEnc, mcpPasswordEnc, ...config } = stored
     return {
       ...config,
