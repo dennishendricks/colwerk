@@ -17,7 +17,7 @@ export { API_BODY_BYTES, CELL_CHARS, limitResult, MAX_LOADED_ROWS } from './sess
 export { type ColumnStats, SAMPLE_ROWS, type TableStats } from './analysis/column-stats.ts'
 export { trustHostKey } from './connections/ssh-tunnel.ts'
 export { mcpConfig, ownMcpSessions } from './mcp/session.ts'
-export { limitRows } from './mcp/limits.ts'
+export { limitList, limitRows, limitText, MCP_ANSWER_CHARS, MCP_LIST_ITEMS, MCP_SCHEMA_TABLES } from './mcp/limits.ts'
 export { withoutLogin } from './mcp/login.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql/split.ts'
 export { type ParamType, paramTypes, type QueryParam, type QueryParams } from './sql/params.ts'
@@ -42,8 +42,10 @@ export { fileDialog } from './platform/dialog.ts'
 export {
   defaultSettings,
   defaultSqlFormatOptions,
+  mergeSettings,
   parseSettings,
   type Settings,
+  type SettingsPatch,
   sqlCases,
   sqlCommas,
   sqlExpressionWidths,

@@ -1,7 +1,7 @@
 // Settings of the settings dialog in `settings.json` in the data directory (see core/data/settings.ts)
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { defaultDataDir, parseSettings, serializer, type Settings, writeAtomic } from '#core'
+import { defaultDataDir, mergeSettings, parseSettings, serializer, type Settings, writeAtomic } from '#core'
 
 const file = () => join(defaultDataDir(), 'settings.json')
 const serialized = serializer()
@@ -16,9 +16,11 @@ export async function getSettings(): Promise<Settings> {
   }
 }
 
-/** Saves the known settings of `value`, invalid ones replaced by their default; returns what was saved. */
-export async function saveSettings(value: unknown): Promise<Settings> {
-  const settings = parseSettings(value)
-  await serialized(() => writeAtomic(file(), JSON.stringify(settings, null, 2)))
-  return settings
+/** Merges the changed keys of `patch` into the stored settings (invalid ones get their default); returns the result. */
+export function saveSettings(patch: unknown): Promise<Settings> {
+  return serialized(async () => {
+    const settings = mergeSettings(await getSettings(), patch)
+    await writeAtomic(file(), JSON.stringify(settings, null, 2))
+    return settings
+  })
 }

@@ -50,6 +50,11 @@ export default defineEventHandler(async (event) => {
     body.mask === true
       ? await maskOptions(typeof connectionId === 'string' ? await store.get(connectionId) : undefined)
       : undefined
+  // The export would otherwise run to its end after a reload.
+  onClientGone(event, () => {
+    cancelExports(tabId)
+    return workbench.cancel(tabId).catch(() => {})
+  })
   if (Array.isArray(body.rows) && Array.isArray(body.columns)) {
     const { columns, rows } = body
     for (const { row, column, key } of body.cut ?? []) {

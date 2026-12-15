@@ -37,6 +37,9 @@ export const EXTENSIONS: Record<LakehouseDialect, string[]> = {
 const lit = (value: string) => `'${value.replaceAll("'", "''")}'`
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`
 
+// Requests to the catalog APIs (Unity Catalog, OneLake) are given up after this long.
+const FETCH_TIMEOUT_MS = 30_000
+
 /** A Delta table exposed as a view. */
 interface LakeTable {
   schema: string
@@ -143,7 +146,10 @@ function unity(c: ConnectionConfig): Lake {
         const url = new URL('/api/2.1/unity-catalog/catalogs', c.host)
         if (page) url.searchParams.set('page_token', page)
         const res = await check(
-          await fetch(url, { headers: { Authorization: `Bearer ${c.password}` } }),
+          await fetch(url, {
+            headers: { Authorization: `Bearer ${c.password}` },
+            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+          }),
           'Unity Catalog',
         )
         const body = (await res.json()) as { catalogs?: { name: string }[]; next_page_token?: string }
@@ -181,7 +187,10 @@ function onelake(c: ConnectionConfig): Lake {
       if (directory) url.searchParams.set('directory', directory)
       if (continuation) url.searchParams.set('continuation', continuation)
       const res = await check(
-        await fetch(url, { headers: { Authorization: `Bearer ${token}`, 'x-ms-version': '2023-11-03' } }),
+        await fetch(url, {
+          headers: { Authorization: `Bearer ${token}`, 'x-ms-version': '2023-11-03' },
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        }),
         'OneLake',
       )
       const body = (await res.json()) as { paths?: { name: string; isDirectory?: string }[] }

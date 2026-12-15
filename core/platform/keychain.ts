@@ -9,6 +9,9 @@ import { childEnv } from './child-env.ts'
 
 const SERVICE = 'colwerk'
 
+// The keychain may wait for the user to allow access (as in core/connections/secrets.ts).
+const TIMEOUT_MS = 120_000
+
 /** The platform has no usable keychain; the caller falls back to a key file. */
 export class KeychainUnavailable extends Error {}
 
@@ -23,12 +26,20 @@ function run(cmd: string, args: string[], input = ''): Promise<{ code: number; s
     const child = spawn(cmd, args, { windowsHide: true, env: childEnv() })
     let stdout = ''
     let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      reject(new Error(`Keychain: ${cmd} gave no answer within ${TIMEOUT_MS / 1000} s`))
+    }, TIMEOUT_MS)
     child.stdout.on('data', (d) => (stdout += d))
     child.stderr.on('data', (d) => (stderr += d))
-    child.on('error', (e) =>
-      reject((e as { code?: string }).code === 'ENOENT' ? new KeychainUnavailable(`${cmd} not found`) : e),
-    )
-    child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }))
+    child.on('error', (e) => {
+      clearTimeout(timer)
+      reject((e as { code?: string }).code === 'ENOENT' ? new KeychainUnavailable(`${cmd} not found`) : e)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve({ code: code ?? -1, stdout, stderr })
+    })
     child.stdin.end(input)
   })
 }

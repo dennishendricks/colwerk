@@ -12,7 +12,7 @@ serverGlobals()
 
 // Through a variable, so that type checking (tsconfig.bun.json) does not follow it into the Nitro sources.
 const path = '../server/utils/exports.ts'
-const { writeExport, cancelExports, parseFormat, parseInsertOptions } = (await import(path)) as {
+const { writeExport, cancelExports, abortExports, parseFormat, parseInsertOptions } = (await import(path)) as {
   writeExport(
     tabId: string,
     format: string,
@@ -23,6 +23,7 @@ const { writeExport, cancelExports, parseFormat, parseInsertOptions } = (await i
     mask?: MaskOptions,
   ): Promise<string[]>
   cancelExports(tabId: string): void
+  abortExports(): Promise<void>
   parseFormat(value: unknown): string
   parseInsertOptions(body: unknown, dialect: ExportOptions['dialect']): ExportOptions
 }
@@ -99,6 +100,25 @@ test('cancelExports aborts the running exports of its tab only', async () => {
   assertEquals((error as AppError).code, 'ECANCEL')
   await other
   assertEquals([await filesOf('cancelled.csv'), await filesOf('other.csv')], [[], ['other.csv']])
+})
+
+// At shutdown (server/plugins/shutdown.ts).
+test('abortExports aborts every export and resolves once their temporary files are removed', async () => {
+  const started = Promise.withResolvers<void>()
+  const endless = async (sink: RowSink) => {
+    sink.columns(columns)
+    started.resolve()
+    for (;;) {
+      await sink.rows([[1, 'a']])
+      await new Promise((r) => setTimeout(r, 10))
+    }
+  }
+  const running = writeExport('t7', 'csv', join(dir, 'aborted.csv'), endless)
+  const failed = assertRejects(() => running, AppError)
+  await started.promise
+  await abortExports()
+  assertEquals(await filesOf('aborted.csv'), [])
+  await failed
 })
 
 test('masked columns are returned and written masked', async () => {

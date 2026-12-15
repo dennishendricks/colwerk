@@ -26,12 +26,18 @@ export const vaultToUnlock = ref<{ provider: string; name: string; database: str
 /** An SSH server whose host key is unknown, set when the server refuses to log in to it (HostKeyModal.vue). */
 export const hostKeyToConfirm = ref<{ host: string; port: number; fingerprint: string }>()
 
+// A call is given up after this long: above the longest wait of a call that connects (Microsoft Entra sign-in in the
+// browser, 5 min) plus the server's timeout of introspection (2 min).
+const API_TIMEOUT_MS = 8 * 60_000
+
+/** `timeout: false` for calls that run statements, transfer data or wait for the user; they are not given up. */
 export async function api<T = unknown>(
   url: string,
-  options?: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown },
+  options?: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; timeout?: false },
 ): Promise<T> {
+  const { timeout, ...rest } = options ?? {}
   try {
-    return (await fetcher(url, options)) as T
+    return (await fetcher(url, { ...rest, timeout: timeout === false ? undefined : API_TIMEOUT_MS })) as T
   } catch (e) {
     const data = (e as { data?: { data?: { key?: string; params?: Record<string, string> } } }).data?.data
     if (data?.key === 'secretLocked' && data.params) vaultToUnlock.value = data.params as typeof vaultToUnlock.value
@@ -47,10 +53,12 @@ export function errorMessage(e: unknown): string {
   const err = e as {
     data?: { message?: string; data?: { key?: string; params?: Record<string, unknown> } }
     message?: string
+    cause?: { name?: string }
   }
   const { key, params } = err.data?.data ?? {}
   const { t, te } = useNuxtApp().$i18n
   if (key && te(`errors.${key}`)) return t(`errors.${key}`, params ?? {})
+  if (err.cause?.name === 'TimeoutError') return t('errors.requestTimeout')
   return err.data?.message ?? err.message ?? String(e)
 }
 

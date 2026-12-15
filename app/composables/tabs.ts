@@ -133,31 +133,54 @@ const saveWorkspace = (window: string, workspace: SavedWorkspace) =>
   api('/api/workspace', { method: 'POST', body: { window, ...workspace } })
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+// The body the timer is about to save.
+let pendingSave: string | undefined
 // Reported once until a save succeeds again, not on every change.
 let saveFailed = false
 watch(
   () => JSON.stringify({ window: windowLabel, tabs: tabs.value.map(saved), activeTabId: activeTabId.value }),
   (body) => {
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(
-      () =>
-        api('/api/workspace', { method: 'POST', body }).then(
-          () => (saveFailed = false),
-          (e) => {
-            if (saveFailed) return
-            saveFailed = true
-            useToast().add({
-              title: useNuxtApp().$i18n.t('app.workspaceSaveFailed'),
-              description: errorMessage(e),
-              color: 'error',
-              icon: 'i-lucide-circle-alert',
-            })
-          },
-        ),
-      300,
-    )
+    pendingSave = body
+    saveTimer = setTimeout(() => {
+      pendingSave = undefined
+      return api('/api/workspace', { method: 'POST', body }).then(
+        () => (saveFailed = false),
+        (e) => {
+          if (saveFailed) return
+          saveFailed = true
+          useToast().add({
+            title: useNuxtApp().$i18n.t('app.workspaceSaveFailed'),
+            description: errorMessage(e),
+            color: 'error',
+            icon: 'i-lucide-circle-alert',
+          })
+        },
+      )
+    }, 300)
   },
 )
+
+/**
+ * Saves a pending change of the workspace at once, as the page goes away (reload, browser tab closed, quit): a tab
+ * added just before is found again with its session. `keepalive` lets the request outlive the page.
+ */
+export function flushWorkspace(): Promise<void> {
+  if (!pendingSave) return Promise.resolve()
+  clearTimeout(saveTimer)
+  const body = pendingSave
+  pendingSave = undefined
+  return fetch('/api/workspace', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'content-type': 'application/json', 'x-colwerk-token': sessionToken.value ?? '' },
+    body,
+  }).then(
+    () => {},
+    () => {},
+  )
+}
+window.addEventListener('pagehide', () => flushWorkspace())
 
 /** Whether a tab of the connection has a transaction open. */
 export const hasOpenTransaction = (connectionId: string) =>
@@ -286,6 +309,7 @@ export function useTabs() {
   /** As a window other than `main` closes: hands its tabs to the main window, so no query is lost. */
   async function returnTabs() {
     clearTimeout(saveTimer)
+    pendingSave = undefined
     if (tabs.value.length) await emitTo('main', 'tabs-returned', tabs.value.map(returned))
     await saveWorkspace(windowLabel, { tabs: [] }).catch(() => {})
   }

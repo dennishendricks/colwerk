@@ -13,7 +13,8 @@
     "transactionFailed": "Transaction failed",
     "reload": "Reload",
     "selectConnection": "Select connection",
-    "readOnly": "Read-only"
+    "readOnly": "Read-only",
+    "actionFailed": "Action failed"
   },
   "app": {
     "noServer": "No connection to the local server",
@@ -53,6 +54,9 @@
     "disconnectTitle": "Disconnect?",
     "disconnectDescription": "Open transactions in tabs of this connection are rolled back when disconnecting.",
     "disconnectConfirm": "Disconnect",
+    "quitTitle": "Quit Colwerk?",
+    "quitTransactions": "{n} open transaction is rolled back. | {n} open transactions are rolled back.",
+    "quitTransfers": "{n} running export or import is cancelled. | {n} running exports or imports are cancelled.",
     "settings": "Settings"
   },
   "menu": {
@@ -593,7 +597,7 @@
     "dryRunUnknown": "Dry run done; the database did not report the number of rows.",
     "dryRunHint": "Rolled back. Triggers and sequences may still have had side effects; locks were held until the rollback.",
     "reconnected": "Connection re-established",
-    "reconnectedHint": "The connection was lost while the tab was idle. The statement ran in a new session: temporary tables and session settings are gone.",
+    "reconnectedHint": "The connection was lost or closed while the tab was idle. The statement ran in a new session: temporary tables and session settings are gone.",
     "dryRunFailed": "Dry run failed",
     "planWarningTitle": "Expensive query?",
     "planWarningDescription": "The execution plan reads large tables completely in “{connection}”.",
@@ -794,6 +798,7 @@
     "closeSearch": "Close search",
     "foreignKey": "Foreign key → {target}",
     "indexes": "Indexes ({n})",
+    "showMore": "Show more ({shown} of {total})",
     "functions": "Functions ({n})",
     "procedure": "Procedure",
     "function": "Function",
@@ -899,6 +904,10 @@
     "timeout": "The query did not finish within {seconds} s and was cancelled.",
     "disconnected": "The connection is disconnected.",
     "connectionLostTransaction": "The connection to the database was lost; the open transaction was rolled back.",
+    "tabSessionClosedTransaction": "The session of the tab was closed because its window was no longer open; the open transaction was rolled back.",
+    "timeoutLost": "The query did not finish within {seconds} s and could not be cancelled; the connection was closed. Its effect on the database is unknown.",
+    "commitUnknown": "Saving was interrupted during COMMIT ({detail}). Whether the changes were saved is unknown: reload the data before saving again.",
+    "requestTimeout": "The server did not answer in time. Try again; if this keeps happening, restart Colwerk.",
     "busy": "A statement is already running in this tab.",
     "sessionsUnsupported": "This database has no session monitor.",
     "sessionActionUnsupported": "This action is not available for this database.",
@@ -971,6 +980,7 @@
     "secretNotFound": "{name}: {reference} not found.",
     "secretUnlockFailed": "{name} could not be unlocked: {detail}",
     "secretFailed": "{name}: {detail}",
+    "fileTooLarge": "The file is larger than {size} MB and cannot be opened.",
     "importNotFound": "File not found: {path}",
     "importUnreadable": "The file could not be read: {detail}",
     "readOnly": "The connection is read-only: the statement may change data or structures.",

@@ -49,12 +49,21 @@ async function init() {
     // Queries from MCP clients and files from the system open in the main window.
     if (!listening) {
       listening = true
-      if (windowLabel === 'main') subscribe('/api/events', onServerEvent)
+      // Every window: its stream tells the server that the window is still there (server/utils/windows.ts).
+      subscribe(`/api/events?window=${encodeURIComponent(windowLabel)}`, (type, data) =>
+        windowLabel === 'main' ? onServerEvent(type, data) : undefined,
+      )
       if (isDesktop && windowLabel === 'main') {
         await listen('open-files', openSystemFiles)
         await listen<ReturnedTab[]>('tabs-returned', (e) => takeTabs(e.payload))
       }
       if (isDesktop && windowLabel !== 'main') await getCurrentWindow().onCloseRequested(returnTabs)
+      // Closing the main window quits the app (src-tauri/src/main.rs).
+      if (isDesktop && windowLabel === 'main') {
+        await getCurrentWindow().onCloseRequested(async (e) => {
+          if (!(await confirmQuit())) e.preventDefault()
+        })
+      }
       // Files dropped onto the window (desktop app; the browser gives no paths).
       if (isDesktop) {
         await getCurrentWebview().onDragDropEvent(({ payload }) => {

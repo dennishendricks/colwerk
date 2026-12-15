@@ -41,20 +41,34 @@ export interface SchemaState {
   errors: Record<string, string>
 }
 
-// Keyed by stateKey().
+// Keyed by stateKey(). The loaded lists are kept raw (see introspect): only replaced, never changed in place, so deep
+// reactivity would only cost time and memory on large schemas.
 const schemaState = reactive<Record<string, SchemaState>>({})
 const inflight = new Map<string, Promise<void>>()
 
 const stateKey = (target: SchemaTarget) => JSON.stringify([target.connectionId, target.database ?? null])
 
-/** Drops the loaded schemas of every database of a connection. */
+/** Drops the loaded schemas of every database of a connection; loads in flight no longer count. */
 export function forgetSchemas(connectionId: string) {
   for (const key of Object.keys(schemaState)) {
     if (JSON.parse(key)[0] === connectionId) delete schemaState[key]
   }
+  for (const id of inflight.keys()) {
+    if (JSON.parse(JSON.parse(id)[0])[0] === connectionId) inflight.delete(id)
+  }
 }
 
 const DEFAULT_SCHEMAS = ['public', 'dbo', 'main']
+
+// Tables whose columns and indexes stay loaded per connection and database; the ones loaded longest ago are dropped
+// and loaded again when needed.
+const CACHED_TABLES = 500
+
+function remember<T>(cache: Record<string, T>, key: string, value: T) {
+  delete cache[key]
+  cache[key] = value
+  for (const old of Object.keys(cache).slice(0, -CACHED_TABLES)) delete cache[old]
+}
 
 export function useSchema() {
   function state(target: SchemaTarget): SchemaState {
@@ -70,8 +84,9 @@ export function useSchema() {
     })
   }
 
-  // A second call while loading waits for the first one instead of loading again.
-  function introspect<T>(
+  // A second call while loading waits for the first one instead of loading again; a refresh loads anyway.
+  // Only the latest load of a key (see forgetSchemas) changes the state.
+  function introspect<T extends object>(
     target: SchemaTarget,
     key: string,
     request: IntrospectRequest,
@@ -79,22 +94,25 @@ export function useSchema() {
     assign: (s: SchemaState, v: T) => void,
   ) {
     const id = JSON.stringify([stateKey(target), key])
-    let pending = inflight.get(id)
-    if (pending) return pending
+    const running = inflight.get(id)
+    if (running && !refresh) return running
     const s = state(target)
     s.loading[key] = true
     delete s.errors[key]
-    pending = api<T>(`/api/connections/${target.connectionId}/introspect`, {
+    const pending: Promise<void> = api<T>(`/api/connections/${target.connectionId}/introspect`, {
       method: 'POST',
       body: { request, refresh, database: target.database },
     })
       .then(
-        (v) => assign(s, v),
+        (v) => {
+          if (inflight.get(id) === pending) assign(s, markRaw(v))
+        },
         (e) => {
-          s.errors[key] = errorMessage(e)
+          if (inflight.get(id) === pending) s.errors[key] = errorMessage(e)
         },
       )
       .finally(() => {
+        if (inflight.get(id) !== pending) return
         s.loading[key] = false
         inflight.delete(id)
       })
@@ -139,12 +157,8 @@ export function useSchema() {
     )
 
   const loadColumns = (target: SchemaTarget, schema: string, table: string, refresh = false) =>
-    introspect<ColumnInfo[]>(
-      target,
-      keyOf(schema, table),
-      { kind: 'columns', schema, table },
-      refresh,
-      (s, v) => (s.columns[keyOf(schema, table)] = v),
+    introspect<ColumnInfo[]>(target, keyOf(schema, table), { kind: 'columns', schema, table }, refresh, (s, v) =>
+      remember(s.columns, keyOf(schema, table), v),
     )
 
   const loadIndexes = (target: SchemaTarget, schema: string, table: string, refresh = false) =>
@@ -153,7 +167,7 @@ export function useSchema() {
       keyOf(schema, table, 'indexes'),
       { kind: 'indexes', schema, table },
       refresh,
-      (s, v) => (s.indexes[keyOf(schema, table)] = v),
+      (s, v) => remember(s.indexes, keyOf(schema, table), v),
     )
 
   const loadRoutines = (target: SchemaTarget, schema: string, refresh = false) =>

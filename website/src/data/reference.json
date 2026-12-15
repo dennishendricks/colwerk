@@ -483,7 +483,7 @@
     {
       "name": "get-ddl",
       "title": "Get DDL",
-      "description": "Returns the source (DDL) of a table, view or routine: CREATE TABLE, the query of a view, or the body of\na function or procedure (all overloads of the name).\n\nWHEN TO USE: To understand what a view computes or what a routine does, or to see constraints and defaults as the\ndatabase defines them.",
+      "description": "Returns the source (DDL) of a table, view or routine: CREATE TABLE, the query of a view, or the body of\na function or procedure (all overloads of the name).\n\nWHEN TO USE: To understand what a view computes or what a routine does, or to see constraints and defaults as the\ndatabase defines them.\nA source longer than 1000000 characters is cut (\"complete: false\").",
       "readOnly": true,
       "parameters": [
         {
@@ -533,7 +533,7 @@
     {
       "name": "list-relations",
       "title": "List relations",
-      "description": "Lists the foreign keys of a schema: which columns of a table reference which columns of another table.\nIncludes foreign keys pointing into or out of the schema.\n\nWHEN TO USE: To get the join paths between tables or an overview of how a schema is connected, in one call instead\nof describing every table. `columns[i]` references `refColumns[i]`.",
+      "description": "Lists the foreign keys of a schema: which columns of a table reference which columns of another table.\nIncludes foreign keys pointing into or out of the schema.\n\nWHEN TO USE: To get the join paths between tables or an overview of how a schema is connected, in one call instead\nof describing every table. `columns[i]` references `refColumns[i]`.\nAt most 1000 entries per call; \"complete: false\" means some were left out, so narrow\nthe list down with \"table\".",
       "readOnly": true,
       "parameters": [
         {
@@ -569,7 +569,7 @@
     {
       "name": "list-routines",
       "title": "List routines",
-      "description": "Lists the functions and stored procedures of a schema.\n\nWHEN TO USE: To find logic kept in the database. Use get-ddl for the source of a routine.",
+      "description": "Lists the functions and stored procedures of a schema.\n\nWHEN TO USE: To find logic kept in the database. Use get-ddl for the source of a routine.\nAt most 1000 entries per call; \"complete: false\" means some were left out.",
       "readOnly": true,
       "parameters": [
         {
@@ -598,7 +598,7 @@
     {
       "name": "list-schemas",
       "title": "List schemas",
-      "description": "Lists the schemas of a connection with the number of tables and views in each.\n\nWHEN TO USE: To get an overview of a database before looking for tables.\nFor MySQL/MariaDB a schema is a database: all of them are listed unless \"database\" names one.",
+      "description": "Lists the schemas of a connection with the number of tables and views in each.\n\nWHEN TO USE: To get an overview of a database before looking for tables.\nFor MySQL/MariaDB a schema is a database: all of them are listed unless \"database\" names one.\nAt most 1000 entries per call; \"complete: false\" means some were left out.",
       "readOnly": true,
       "parameters": [
         {
@@ -620,7 +620,7 @@
     {
       "name": "list-tables",
       "title": "List tables",
-      "description": "Lists the tables and views of a schema with estimated row counts and comments.\n\nWHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns, or search-schema to\nfind tables and columns by name across all schemas.\nrowEstimate comes from the catalog statistics and may be outdated; it is null for views.",
+      "description": "Lists the tables and views of a schema with estimated row counts and comments.\n\nWHEN TO USE: To find the tables relevant for a question. Use describe-table for their columns, or search-schema to\nfind tables and columns by name across all schemas.\nrowEstimate comes from the catalog statistics and may be outdated; it is null for views.\nAt most 1000 entries per call; \"complete: false\" means some were left out, so narrow\nthe list down with \"filter\".",
       "readOnly": true,
       "parameters": [
         {
@@ -825,7 +825,7 @@
     {
       "name": "schema",
       "uri": "colwerk://connections/{connectionId}/schemas/{schema}",
-      "description": "Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown. Masked columns are marked."
+      "description": "Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown. Masked columns are marked. At most 500 tables are described; a note says when there are more."
     }
   ]
 }

@@ -1,6 +1,10 @@
 import { test } from 'bun:test'
+import { readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import process from 'node:process'
 import {
   AUDIT_LIMIT,
+  AUDIT_PRUNE_EVERY,
   AUDIT_SQL_LIMIT,
   type AuditEntry,
   auditSql,
@@ -8,6 +12,7 @@ import {
   pruneAudit,
 } from '../core/mcp/audit.ts'
 import { assertEquals } from './assert.ts'
+import { tempDir } from './helpers.ts'
 
 const now = Date.parse('2026-06-30T12:00:00Z')
 const entry = (id: string, at: string): AuditEntry => ({
@@ -54,4 +59,27 @@ test('audit: long SQL is cut off with a note', () => {
   const cut = auditSql(sql)
   assertEquals(cut.slice(0, AUDIT_SQL_LIMIT), sql.slice(0, AUDIT_SQL_LIMIT))
   assertEquals(cut.slice(AUDIT_SQL_LIMIT), `\n-- cut off, ${sql.length} characters in all`)
+})
+
+test('audit: a long-running server prunes the log every so many writes', async () => {
+  const dir = await tempDir()
+  const before = process.env.COLWERK_DATA_DIR
+  process.env.COLWERK_DATA_DIR = dir
+  try {
+    const { recordAudit } = await import('../server/utils/audit.ts')
+    const at = new Date().toISOString()
+    const lines = Array.from({ length: AUDIT_LIMIT }, (_, i) => `${JSON.stringify(entry(String(i), at))}\n`)
+    await writeFile(join(dir, 'mcp-audit.jsonl'), lines.join(''))
+    const count = async () => parseAuditLog(await readFile(join(dir, 'mcp-audit.jsonl'), 'utf8')).length
+    const call = { at, client: 'test', tool: 'run-query', durationMs: 1, status: 'ok' as const }
+    // The first write prunes, the following ones only append until the next prune.
+    for (let i = 0; i < AUDIT_PRUNE_EVERY; i++) await recordAudit(call)
+    assertEquals(await count(), AUDIT_LIMIT + AUDIT_PRUNE_EVERY)
+    await recordAudit(call)
+    assertEquals(await count(), AUDIT_LIMIT + 1)
+  } finally {
+    if (before === undefined) delete process.env.COLWERK_DATA_DIR
+    else process.env.COLWERK_DATA_DIR = before
+    await rm(dir, { recursive: true })
+  }
 })

@@ -1,4 +1,4 @@
-// Size limits of the answers to MCP clients: long cells are cut, rows past the limit of an answer are left out
+// Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 import type { CellValue } from '../types/index.ts'
 
 /** Characters of one cell (strings; other values as JSON). */
@@ -28,4 +28,27 @@ function limitCell(value: CellValue): CellValue {
     typeof value === 'string' ? value : value !== null && typeof value === 'object' ? JSON.stringify(value) : ''
   if (text.length <= MCP_CELL_CHARS) return value
   return `${text.slice(0, MCP_CELL_CHARS)}… [cut, ${text.length} characters in all]`
+}
+
+/** Entries of one listing (tables, relations, routines, schemas); past it the answer says `complete: false`. */
+export const MCP_LIST_ITEMS = 1_000
+/** Tables whose columns the schema resource describes; larger schemas are described in part. */
+export const MCP_SCHEMA_TABLES = 500
+
+/** The first entries of a listing within MCP_LIST_ITEMS and MCP_ANSWER_CHARS (as JSON); the first always stays. */
+export function limitList<T>(items: T[]): { items: T[]; complete: boolean } {
+  const limited: T[] = []
+  let size = 0
+  for (const item of items.slice(0, MCP_LIST_ITEMS)) {
+    size += JSON.stringify(item).length
+    if (size > MCP_ANSWER_CHARS && limited.length) return { items: limited, complete: false }
+    limited.push(item)
+  }
+  return { items: limited, complete: limited.length === items.length }
+}
+
+/** `text` cut to MCP_ANSWER_CHARS characters, with a note how much was cut. */
+export function limitText(text: string): { text: string; complete: boolean } {
+  if (text.length <= MCP_ANSWER_CHARS) return { text, complete: true }
+  return { text: `${text.slice(0, MCP_ANSWER_CHARS)}\n… [cut, ${text.length} characters in all]`, complete: false }
 }

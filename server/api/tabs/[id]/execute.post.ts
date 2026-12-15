@@ -20,6 +20,8 @@ export default defineEventHandler(async (event) => {
   const seconds = Math.min(Math.max(Math.trunc(Number(timeout) || 60), 1), MAX_TIMEOUT)
   const db = parseDatabase(database)
   const executedAt = new Date().toISOString()
+  // The statement would otherwise run to its end after a reload.
+  onClientGone(event, () => workbench.cancel(tabId).catch(() => {}))
   try {
     // Bounded for the editor: long cells cut, rows past the budget of a run left out (core/session/result-limits.ts).
     const result = limitResult(
