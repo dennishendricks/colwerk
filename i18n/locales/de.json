@@ -893,6 +893,7 @@
     "disconnected": "Die Verbindung ist getrennt.",
     "connectionLostTransaction": "Die Verbindung zur Datenbank ist abgebrochen; die offene Transaktion wurde zurückgerollt.",
     "timeoutLost": "Die Abfrage wurde nicht innerhalb von {seconds} s fertig und ließ sich nicht abbrechen; die Verbindung wurde geschlossen. Ob sie die Datenbank geändert hat, ist unbekannt.",
+    "commitUnknown": "Das Speichern wurde beim COMMIT unterbrochen ({detail}). Ob die Änderungen gespeichert wurden, ist unbekannt: Lade die Daten neu, bevor du erneut speicherst.",
     "busy": "In diesem Tab läuft bereits eine Anweisung.",
     "sessionsUnsupported": "Diese Datenbank hat keine Sitzungsübersicht.",
     "sessionActionUnsupported": "Diese Aktion ist für diese Datenbank nicht verfügbar.",

@@ -6,6 +6,7 @@ import {
   editorKind,
   editStatements,
   type EditTarget,
+  saveEdits,
   singleTableSource,
   sqlLiteral,
 } from '../core/session/table-edit.ts'
@@ -14,7 +15,9 @@ import {
   type ConnectionConfig,
   type CellValue,
   type ColumnInfo,
+  DbError,
   type IndexInfo,
+  type Session,
 } from '../core/types/index.ts'
 import { Workbench } from '../core/session/workbench.ts'
 import { assertEquals, assertRejects } from './assert.ts'
@@ -269,6 +272,32 @@ test('applyEdits refuses read-only connections and engines without transactions 
   const clickhouse = new Workbench(async () => ({ id: 'edit-ch', name: 'ch', dialect: 'clickhouse', port: 1 }))
   const other = await assertRejects(() => clickhouse.applyEdits('tab', 'edit-ch', ['delete from t'], 10), AppError)
   assertEquals(other.key, 'editUnsupported')
+})
+
+/** A session whose COMMIT fails with `error`; `log` records the statements. */
+function failingCommit(error: DbError) {
+  const log: string[] = []
+  const session = {
+    async execute(sql: string) {
+      log.push(sql)
+      if (sql === 'commit') throw error
+      return { resultSets: [], affectedRows: 1, durationMs: 0 }
+    },
+    async cancel() {},
+  } as unknown as Session
+  return { session, log }
+}
+
+test('saveEdits: a failed COMMIT reports an unknown outcome', async () => {
+  const cancelled = failingCommit(new AppError('cancelled', 'Query was cancelled'))
+  const err = await assertRejects(() => saveEdits(cancelled.session, 'postgres', ['delete from t'], 10), AppError)
+  assertEquals([err.key, err.params], ['commitUnknown', { detail: 'Query was cancelled' }])
+  assertEquals(cancelled.log, ['begin', 'delete from t', 'commit', 'rollback'])
+  // A lost connection keeps its code (the session is dropped) and gets no rollback, which would only wait behind it.
+  const lost = failingCommit(new DbError('Connection terminated unexpectedly', 'ECONNLOST'))
+  const gone = await assertRejects(() => saveEdits(lost.session, 'postgres', ['delete from t'], 10), AppError)
+  assertEquals([gone.key, gone.code], ['commitUnknown', 'ECONNLOST'])
+  assertEquals(lost.log, ['begin', 'delete from t', 'commit'])
 })
 
 // Generated statements on a real (not temporary) table; MySQL and SQL Server count unchanged rows differently.
