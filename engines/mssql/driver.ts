@@ -331,8 +331,18 @@ class MssqlSession implements Session {
   constructor(
     private pool: sql.ConnectionPool,
     stringAgg: boolean,
+    private connection: { lost: boolean },
   ) {
     this.SQL = sqlFor(stringAgg)
+  }
+
+  /**
+   * A request on the session's connection. The pool would silently replace a connection that ended with a new one,
+   * losing temp tables, SET options and an open transaction, so after that every request fails as a lost connection.
+   */
+  private request(): sql.Request {
+    if (this.connection.lost) throw new DbError('The connection to the database was lost', 'ECONNCLOSED')
+    return new sql.Request(this.pool)
   }
 
   // `GO` is a client-side separator: the batches are sent one after another (variables do not survive a `GO`).
@@ -378,7 +388,7 @@ class MssqlSession implements Session {
     if (this.stopReason === 'cancel') {
       return Promise.reject(new AppError('cancelled', 'Query was cancelled', { code: 'ECANCEL' }))
     }
-    const request = new sql.Request(this.pool)
+    const request = this.request()
     request.stream = true
     request.arrayRowMode = true
     this.current = request
@@ -429,7 +439,7 @@ class MssqlSession implements Session {
   }
 
   stream(text: string, sink: RowSink, params?: QueryParams): Promise<void> {
-    const request = new sql.Request(this.pool)
+    const request = this.request()
     request.stream = true
     request.arrayRowMode = true
     this.current = request
@@ -495,9 +505,7 @@ class MssqlSession implements Session {
 
   async sessions(): Promise<ServerSession[]> {
     try {
-      const { recordset } = await this.pool
-        .request()
-        .query<ServerSession & { blocked_by: string | null }>(this.SQL.sessions)
+      const { recordset } = await this.request().query<ServerSession & { blocked_by: string | null }>(this.SQL.sessions)
       return recordset.map(({ blocked_by, ...r }) => ({ ...r, blockedBy: blocked_by ? [blocked_by] : [] }))
     } catch (e) {
       throw wrap(e)
@@ -511,7 +519,7 @@ class MssqlSession implements Session {
     }
     if (!/^\d+$/.test(id)) throw new AppError('sessionNotFound', `Session ${id} not found`)
     try {
-      await this.pool.request().batch(`kill ${Number(id)}`)
+      await this.request().batch(`kill ${Number(id)}`)
     } catch (e) {
       throw wrap(e)
     }
@@ -519,14 +527,14 @@ class MssqlSession implements Session {
 
   // XACT_STATE() is -1 for a doomed transaction that can only be rolled back.
   async transactionState(): Promise<TransactionState | undefined> {
-    const { recordset } = await this.pool.request().query<{ state: number }>('select xact_state() as state')
+    const { recordset } = await this.request().query<{ state: number }>('select xact_state() as state')
     return ({ [-1]: 'failed', 0: 'idle', 1: 'open' } as const)[recordset[0]!.state as -1 | 0 | 1]
   }
 
   async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
     const SQL = this.SQL
     try {
-      const request = this.pool.request()
+      const request = this.request()
       if (req.kind === 'databases') {
         return [...(await request.query<DatabaseInfo>(SQL.databases)).recordset] as IntrospectResult<R>
       }
@@ -611,6 +619,7 @@ export const mssqlDriver: Driver = {
     // Fetched before connecting: the browser login takes longer than the connection timeout.
     const token = isEntra(config) ? await entraToken(config, ENTRA_SCOPE.mssql) : undefined
     // A pool of exactly one long-lived connection: session state (temp tables, transactions) survives between calls.
+    const connection = { lost: false, watch: false }
     const pool = new sql.ConnectionPool({
       server: config.host ?? 'localhost',
       port: config.instanceName ? undefined : (config.port ?? 1433),
@@ -635,11 +644,19 @@ export const mssqlDriver: Driver = {
         appName: 'colwerk',
       },
       pool: { min: 1, max: 1, idleTimeoutMillis: 2_147_483_647 },
+      // The session's connection is the first one after `connect()`, which opens and closes a test connection of its
+      // own; one that the pool opens later in its place does not belong to the session (see MssqlSession.request).
+      beforeConnect: (conn) => {
+        if (!connection.watch) return
+        connection.watch = false
+        conn.on('end', () => (connection.lost = true))
+      },
     })
     // An idle connection may be dropped by the server; surface it on the next call instead of crashing.
     pool.on('error', () => {})
     try {
       await pool.connect()
+      connection.watch = true
       const stringAgg = await pool
         .request()
         .query(STRING_AGG_PROBE)
@@ -647,7 +664,7 @@ export const mssqlDriver: Driver = {
           () => true,
           () => false,
         )
-      return new MssqlSession(pool, stringAgg)
+      return new MssqlSession(pool, stringAgg, connection)
     } catch (e) {
       await pool.close().catch(() => {})
       throw wrap(e)
