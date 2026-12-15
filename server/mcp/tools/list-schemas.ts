@@ -1,5 +1,5 @@
 // MCP tool list-schemas: the schemas of a connection with their numbers of tables and views
-import { engines } from '#core'
+import { engines, limitList, MCP_LIST_ITEMS } from '#core'
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
@@ -9,10 +9,12 @@ export default defineMcpTool({
   description: `Lists the schemas of a connection with the number of tables and views in each.
 
 WHEN TO USE: To get an overview of a database before looking for tables.
-For MySQL/MariaDB a schema is a database: all of them are listed unless "database" names one.`,
+For MySQL/MariaDB a schema is a database: all of them are listed unless "database" names one.
+At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were left out.`,
   inputSchema: connectionInput,
   outputSchema: {
     schemas: z.array(z.object({ name: z.string(), tables: z.number(), views: z.number() })),
+    complete: z.boolean(),
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database }) {
@@ -25,9 +27,12 @@ For MySQL/MariaDB a schema is a database: all of them are listed unless "databas
         workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
       )
       if (mysql && database) schemas = schemas.filter((s) => s.name === database)
+      // Tables are counted only for the schemas listed.
+      const { items, complete } = limitList(schemas)
       return structured({
+        complete,
         schemas: await Promise.all(
-          schemas.map(async ({ name }) => {
+          items.map(async ({ name }) => {
             const tables = await dbCall(() =>
               workbench.introspect(
                 sessionId(connection),

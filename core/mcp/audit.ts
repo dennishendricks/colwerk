@@ -27,6 +27,8 @@ export const auditRetentions = [7, 30, 90, 365] as const
 export const DEFAULT_AUDIT_RETENTION = 30
 // Bounds the file also within the retention period.
 export const AUDIT_LIMIT = 10_000
+// The server prunes the log every so many writes (server/utils/audit.ts), so it holds at most about the sum of both.
+export const AUDIT_PRUNE_EVERY = 1_000
 // Longer SQL is cut off, so a flood of huge statements cannot fill the disk.
 export const AUDIT_SQL_LIMIT = 10_000
 

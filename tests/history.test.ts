@@ -1,6 +1,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import { addToHistory, HISTORY_LIMIT, type HistoryEntry } from '../core/data/history.ts'
+import { AUDIT_SQL_LIMIT } from '../core/mcp/audit.ts'
 
 const entry = (id: string, sql: string, connectionId = 'c1'): HistoryEntry => ({
   id,
@@ -38,4 +39,12 @@ test('history: a repeat of the newest query replaces it', () => {
     history.map((e) => e.id),
     ['5', '4', '3', '2'],
   )
+})
+
+test('history: long SQL and errors are cut off, a repeat of a cut query still replaces it', () => {
+  const sql = `select '${'x'.repeat(AUDIT_SQL_LIMIT)}'`
+  const [cut] = addToHistory([], { ...entry('1', sql), error: 'e'.repeat(AUDIT_SQL_LIMIT + 1) })
+  assertEquals(cut!.sql, `${sql.slice(0, AUDIT_SQL_LIMIT)}\n-- cut off, ${sql.length} characters in all`)
+  assertEquals(cut!.error, `${'e'.repeat(AUDIT_SQL_LIMIT)}… [cut, ${AUDIT_SQL_LIMIT + 1} characters in all]`)
+  assertEquals(addToHistory([cut!], entry('2', sql)).length, 1)
 })

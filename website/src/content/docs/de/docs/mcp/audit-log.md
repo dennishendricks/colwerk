@@ -35,7 +35,8 @@ behalten den Namen, den sie damals hatte, und lassen sich nicht öffnen.
 
 Wie lange Einträge aufbewahrt werden, wählst du in der Fußzeile: 7, 30, 90 oder 365 Tage (Standard 30). Das Protokoll
 behält höchstens die neuesten 10.000 Einträge. Fallen ältere heraus, nennt ein Eintrag des Werkzeugs `audit` ihre
-Anzahl, damit eine Flut von Aufrufen sichtbar bleibt. **Protokoll leeren** löscht alle Einträge sofort, ohne Rückfrage.
+Anzahl, damit eine Flut von Aufrufen sichtbar bleibt. Colwerk wendet beides an, wenn du das Protokoll öffnest, beim
+ersten Aufruf nach dem Start und danach alle 1000 Aufrufe. **Protokoll leeren** löscht alle Einträge sofort, ohne Rückfrage.
 
 Das Protokoll ist die Datei `mcp-audit.jsonl` (JSON Lines) im [Datenverzeichnis](/de/docs/reference/data-directory/),
 nur für deinen Benutzer lesbar.

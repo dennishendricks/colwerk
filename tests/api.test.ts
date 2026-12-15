@@ -169,6 +169,11 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
       ].map((p) => p.then((r) => (r.body?.cancel(), r.status))),
     )
     assertEquals(statuses, [400, 400, 400])
+    // Files above 20 MB are refused with a text for the UI.
+    const large = `${dataDir}/large.sql`
+    await writeFile(large, new Uint8Array(20 * 1024 * 1024 + 1))
+    const refused = await call('/api/files/read', { method: 'POST', body: JSON.stringify({ path: large }) })
+    assertEquals([refused.status, (await refused.json()).data?.key], [400, 'fileTooLarge'])
   })
 
   test('stores secret references instead of passwords', async () => {

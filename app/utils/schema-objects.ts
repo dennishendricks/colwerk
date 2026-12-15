@@ -1,5 +1,8 @@
-// Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks
+// Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks, and its page size
 import type { CheckInfo, SchemaObjectKind, SequenceInfo, TableInfo, TriggerInfo, TypeInfo } from '#core'
+
+/** Tables of a schema and columns of a table the schema tree shows at first, and adds per "Show more". */
+export const SCHEMA_TREE_PAGE = 500
 
 export const OBJECT_ICONS: Record<SchemaObjectKind, string> = {
   sequences: 'i-lucide-arrow-down-0-1',

@@ -9,6 +9,8 @@ import {
   engines,
   isSelectStatement,
   limitRows,
+  limitText,
+  MCP_SCHEMA_TABLES,
   type MaskOptions,
   maskMethodOf,
   maskViolation,
@@ -289,12 +291,22 @@ export const structured = <T extends Record<string, unknown>>(value: T) => ({
   structuredContent: value,
 })
 
-/** Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown. */
+/**
+ * Tables, views, columns and foreign keys of a schema in the connection's own database, as Markdown: at most
+ * MCP_SCHEMA_TABLES tables and MCP_ANSWER_CHARS characters, with a note when something was left out.
+ */
 export async function schemaMarkdown(connectionId: string, schema: string): Promise<string> {
   const connection = await connectionOf(connectionId)
   const tables = await tablesOf(connection, schema)
   const lines = [`# Schema ${schema} (${connection.name}, ${connection.dialect})`]
-  for (const t of tables) {
+  if (tables.length > MCP_SCHEMA_TABLES) {
+    lines.push(
+      '',
+      `Only the first ${MCP_SCHEMA_TABLES} of ${tables.length} tables and views are described. Use the tools ` +
+        'list-tables, search-schema and describe-table for the others.',
+    )
+  }
+  for (const t of tables.slice(0, MCP_SCHEMA_TABLES)) {
     const columns = await dbCall(() =>
       workbench.introspect(sessionId(connection), { kind: 'columns', schema, table: t.name }),
     )
@@ -314,5 +326,5 @@ export async function schemaMarkdown(connectionId: string, schema: string): Prom
       )
     }
   }
-  return lines.join('\n')
+  return limitText(lines.join('\n')).text
 }

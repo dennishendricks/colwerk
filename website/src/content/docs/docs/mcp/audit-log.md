@@ -33,7 +33,8 @@ of a deleted connection keep the name it had at the time and cannot be opened.
 
 In the footer, choose how long entries are kept: 7, 30, 90 or 365 days (default 30). The log keeps at most 10,000
 entries, the newest; in place of the older ones it pushes out, an entry of the tool `audit` gives their number, so a
-flood of calls stays visible. **Clear log** empties it at once, without asking.
+flood of calls stays visible. Colwerk applies both when you open the log, on the first call after it starts and every
+1000 calls after that. **Clear log** empties it at once, without asking.
 
 The log is the file `mcp-audit.jsonl` (JSON Lines) in the [data directory](/docs/reference/data-directory/), readable
 only by your user.
