@@ -40,6 +40,7 @@
     "moveToMainWindow": "In Hauptfenster verschieben",
     "moveFailed": "Verschieben fehlgeschlagen",
     "saveFailed": "Speichern fehlgeschlagen",
+    "workspaceSaveFailed": "Die offenen Tabs konnten nicht gespeichert werden",
     "closeTabTitle": "Tab schließen?",
     "closeTabTransaction": "Die offene Transaktion des Tabs wird beim Schließen zurückgerollt.",
     "closeTabQuery": "Der Tab enthält eine Abfrage, die beim Schließen verloren geht.",

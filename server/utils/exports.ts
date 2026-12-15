@@ -1,9 +1,10 @@
 // Writes exports to the path chosen in the save dialog, through a temporary file; cancelling and option parsing
-import { open, rename, rm } from 'node:fs/promises'
+import { type FileHandle, open, rename, rm } from 'node:fs/promises'
 import {
   AppError,
   createExporter,
   type CsvOptions,
+  type Exporter,
   type ExportFormat,
   type ExportOptions,
   exportFormats,
@@ -32,42 +33,51 @@ export async function writeExport(
 ): Promise<string[]> {
   // Random, so two exports to the same path do not write into one temporary file.
   const part = `${path}.${crypto.randomUUID()}.part`
-  const file = await open(part, 'w')
   const aborted = new AbortController()
   running.set(aborted, tabId)
-  const exporter = createExporter(
-    format,
-    async (chunk) => {
-      await file.write(chunk)
-    },
-    options,
-    csv,
-  )
+  let file: FileHandle | undefined
+  let exporter: Exporter | undefined
   let hasColumns = false
   let ok = false
   let masked: string[] = []
-  const sink: RowSink = {
-    columns: (columns) => {
-      exporter.columns(columns)
-      hasColumns = true
-    },
-    rows: (rows) => {
-      aborted.signal.throwIfAborted()
-      return exporter.rows(rows)
-    },
-  }
   try {
+    const out = (file = await open(part, 'w'))
+    const target = (exporter = createExporter(
+      format,
+      async (chunk) => {
+        await out.write(chunk)
+      },
+      options,
+      csv,
+    ))
+    const sink: RowSink = {
+      columns: (columns) => {
+        target.columns(columns)
+        hasColumns = true
+      },
+      rows: (rows) => {
+        aborted.signal.throwIfAborted()
+        return target.rows(rows)
+      },
+    }
     await produce(mask ? maskingSink(sink, mask, (m) => (masked = m)) : sink)
     if (!hasColumns) throw new AppError('noResultSet', 'The statement returned no result set.')
     aborted.signal.throwIfAborted()
-    await exporter.finish()
+    await target.finish()
     ok = true
     return masked
   } finally {
     running.delete(aborted)
-    await exporter.dispose()
-    await file.close()
-    await (ok ? rename(part, path) : rm(part, { force: true }))
+    // Each step runs even if the one before fails.
+    try {
+      await exporter?.dispose()
+    } finally {
+      try {
+        await file?.close()
+      } finally {
+        await (ok ? rename(part, path) : rm(part, { force: true }))
+      }
+    }
   }
 }
 

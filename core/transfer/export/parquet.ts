@@ -1,6 +1,6 @@
 // Parquet export through DuckDB's `COPY … (FORMAT parquet)`.
 import { createReadStream } from 'node:fs'
-import { type FileHandle, mkdtemp, open, rm } from 'node:fs/promises'
+import { type FileHandle, mkdtemp, open, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -149,12 +149,28 @@ function parquetTarget(type: string): Target | undefined {
 
 const ROW_GROUP = 100_000
 
+const STAGING_PREFIX = 'colwerk-export-'
+
+/**
+ * Removes staging folders that a crashed or killed process left behind. Only those older than a day: another Colwerk
+ * process may be exporting into a newer one.
+ */
+export async function removeStaleExportDirs(): Promise<void> {
+  const dir = tmpdir()
+  for (const name of await readdir(dir)) {
+    if (!name.startsWith(STAGING_PREFIX)) continue
+    const path = join(dir, name)
+    const { mtimeMs } = await stat(path).catch(() => ({ mtimeMs: Date.now() }))
+    if (Date.now() - mtimeMs > 86_400_000) await rm(path, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
 export function parquetExporter(write: Write): Exporter {
   let columns: ResultColumn[] | undefined
   let targets: (Target | undefined)[] = []
   let staging: Promise<{ dir: string; file: FileHandle }> | undefined
   const stage = () =>
-    (staging ??= mkdtemp(join(tmpdir(), 'colwerk-export-')).then(async (dir) => ({
+    (staging ??= mkdtemp(join(tmpdir(), STAGING_PREFIX)).then(async (dir) => ({
       dir,
       file: await open(join(dir, 'rows.jsonl'), 'w'),
     })))

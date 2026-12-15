@@ -167,6 +167,6 @@ export function xlsxExporter(write: Write): Exporter {
       await entry.close()
       await zip.finish()
     },
-    dispose: async () => {},
+    dispose: async () => sheet?.destroy(),
   }
 }

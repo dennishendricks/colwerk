@@ -80,6 +80,7 @@
 - `mcp/tools/sample-rows.ts`: MCP tool sample-rows: a few rows of a table or view as JSON objects, masked where the connection masks PII
 - `mcp/tools/search-schema.ts`: MCP tool search-schema: tables and columns by name or comment across the schemas of a database
 - `middleware/security.ts`: Request checks: local Host and same Origin, the session token for /api and the MCP token for /mcp
+- `plugins/cleanup.ts`: Removes what a crashed or killed Colwerk left behind in the temporary folder: staging folders of Parquet exports
 - `plugins/csp.ts`: Sets the Content Security Policy of the app page
 - `routes/mcp-proof.get.ts`: GET /mcp-proof?nonce=…: the HMAC of the stdio bridge's nonce with the MCP token and this server's port, so the bridge (launcher/mcp-bridge.ts) knows it talks to Colwerk before it sends the token
 - `routes/mcp.ts`: The MCP endpoint (definitions in server/mcp): one JSON-RPC message per POST, answered as JSON; no SSE stream, so GET and DELETE are refused

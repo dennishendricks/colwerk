@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeEach, test } from 'bun:test'
 import { readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
-import { assertEquals, assertRejects } from './assert.ts'
+import { assertEquals } from './assert.ts'
 import { tempDir } from './helpers.ts'
 
 interface WindowWorkspace {
@@ -67,11 +67,12 @@ test('windows saving at the same time keep each other', async () => {
   assertEquals(Object.keys(windows).sort(), labels)
 })
 
-test('a damaged file is an error, and does not stop later saves of the queue', async () => {
-  await writeFile(join(dir, 'workspace.json'), '{')
-  await assertRejects(() => getWorkspace(), SyntaxError)
-  await assertRejects(() => saveWindowWorkspace('main', { tabs: [] }), SyntaxError)
-  await writeFile(join(dir, 'workspace.json'), '{"windows":{}}')
-  await saveWindowWorkspace('main', { tabs: ['a'] })
-  assertEquals(await getWorkspace(), { windows: { main: { tabs: ['a'] } } })
+test('a damaged file is moved aside, and the workspace starts empty and is saved again', async () => {
+  for (const damaged of ['{', 'null']) {
+    await writeFile(join(dir, 'workspace.json'), damaged)
+    assertEquals(await getWorkspace(), { windows: {} })
+    await saveWindowWorkspace('main', { tabs: ['a'] })
+    assertEquals(await getWorkspace(), { windows: { main: { tabs: ['a'] } } })
+  }
+  assertEquals((await readdir(dir)).filter((f) => f.startsWith('workspace.json.corrupt-')).length, 2)
 })

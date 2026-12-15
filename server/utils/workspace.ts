@@ -1,7 +1,6 @@
 // Open editor tabs per window in a file, restored on the next start
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { defaultDataDir, serializer, writeAtomic } from '#core'
+import { defaultDataDir, readJsonFile, serializer, writeAtomic } from '#core'
 
 // Open editor tabs per window (desktop app: `main` and the windows tabs were moved to), restored on the next start.
 // A file instead of localStorage: the app's origin (port) changes with every start.
@@ -20,15 +19,17 @@ const serialized = serializer()
 
 const file = () => join(defaultDataDir(), 'workspace.json')
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+// Before windows, the file held the tabs of the only window.
+const valid = (value: unknown): value is Workspace | WindowWorkspace =>
+  isObject(value) && (isObject(value.windows) || Array.isArray(value.tabs))
+
 async function load(): Promise<Workspace> {
-  try {
-    const saved = JSON.parse(await readFile(file(), 'utf8'))
-    // Before windows: the tabs of the only window.
-    return saved.windows ? saved : { windows: { main: saved } }
-  } catch (e) {
-    if ((e as { code?: string }).code === 'ENOENT') return { windows: {} }
-    throw e
-  }
+  const saved = await readJsonFile(file(), valid)
+  if (!saved) return { windows: {} }
+  return 'windows' in saved ? saved : { windows: { main: saved } }
 }
 
 export const getWorkspace = () => serialized(load)

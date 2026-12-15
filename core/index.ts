@@ -3,7 +3,7 @@ export { addFileSources, drivers, driverStatus, installDriver, loadDriver } from
 export { type ConnectionInput, ConnectionStore, type ConnectionSummary } from './connections/store.ts'
 export { splitMssqlBackslashes } from './connections/mssql-address.ts'
 export { defaultDataDir } from './data/dir.ts'
-export { serializer, writeAtomic } from './data/atomic-file.ts'
+export { readJsonFile, serializer, writeAtomic } from './data/atomic-file.ts'
 export { mcpProof } from './mcp/token.ts'
 export { addToHistory, type HistoryEntry } from './data/history.ts'
 export * from './mcp/audit.ts'
@@ -30,6 +30,7 @@ export {
   type ExportFormat,
   exportFormats,
   type ExportOptions,
+  removeStaleExportDirs,
 } from './transfer/export/index.ts'
 export { fileDialog } from './platform/dialog.ts'
 export {

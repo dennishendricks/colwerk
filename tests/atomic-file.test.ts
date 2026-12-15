@@ -1,11 +1,11 @@
 // Atomic writes of the data directory's files and the queue serializing them
 import { test } from 'bun:test'
-import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { tempDir } from './helpers.ts'
 import { assertEquals, assertRejects } from './assert.ts'
-import { serializer, writeAtomic } from '../core/data/atomic-file.ts'
+import { readJsonFile, serializer, writeAtomic } from '../core/data/atomic-file.ts'
 
 async function withDir(fn: (dir: string) => Promise<void>) {
   const dir = await tempDir()
@@ -47,3 +47,20 @@ test('atomic-file: the queue runs one call after the other, also after a failure
   await fast
   assertEquals(order, ['slow', 'fast'])
 })
+
+test('readJsonFile: missing is undefined, damaged or invalid content is moved aside', () =>
+  withDir(async (dir) => {
+    const file = join(dir, 'data.json')
+    const isList = (v: unknown): v is unknown[] => Array.isArray(v)
+    assertEquals(await readJsonFile(file, isList), undefined)
+    await writeFile(file, '[1]')
+    assertEquals(await readJsonFile(file, isList), [1])
+    for (const damaged of ['[1', '{}']) {
+      await writeFile(file, damaged)
+      assertEquals(await readJsonFile(file, isList), undefined)
+      assertEquals(await stat(file).catch(() => undefined), undefined)
+    }
+    const aside = (await readdir(dir)).filter((f) => f.startsWith('data.json.corrupt-'))
+    const kept = await Promise.all(aside.map((f) => readFile(join(dir, f), 'utf8')))
+    assertEquals(kept.sort(), ['[1', '{}'])
+  }))

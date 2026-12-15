@@ -32,6 +32,10 @@ sidebar:
 Dateien mit Geheimnissen sind nur für deinen Benutzer lesbar. DuckDB legt seine Erweiterungen in einem eigenen Ordner
 ab (`~/.duckdb/extensions`).
 
+Lässt sich `workspace.json` oder `history.json` nicht lesen, benennt Colwerk die Datei in `<name>.corrupt-<zeit>` um und
+beginnt mit einer leeren. Eine beschädigte `connections.json` wird nie ersetzt: Colwerk zeigt einen Fehler mit ihrem
+Pfad, bis du die Datei reparierst oder entfernst.
+
 Um mit Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
 dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Computers bleibt; gib sie neu ein.
 
