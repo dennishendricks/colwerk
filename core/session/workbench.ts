@@ -514,9 +514,16 @@ export class Workbench {
 
   /**
    * Column statistics of a table or materialized view (core/analysis/column-stats.ts), on the metadata session: from the catalog,
-   * and a sample of limited size where it has none.
+   * and a sample of limited size where it has none. Once `signal` aborts, the statistics are skipped if they have not
+   * started yet, so an abandoned request does not hold up the introspection queued behind it.
    */
-  async tableStats(connectionId: string, schema: string, table: string, database?: string): Promise<TableStats> {
+  async tableStats(
+    connectionId: string,
+    schema: string,
+    table: string,
+    database?: string,
+    signal?: AbortSignal,
+  ): Promise<TableStats> {
     const info = (await this.introspect(connectionId, { kind: 'tables', schema }, false, database)).find(
       (t) => t.name === table,
     )
@@ -525,7 +532,10 @@ export class Workbench {
     }
     const columns = await this.introspect(connectionId, { kind: 'columns', schema, table }, false, database)
     const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
-    return this.runMeta(connectionId, database, (s) => tableStats(s, dialect, schema, table, columns, info.rowEstimate))
+    return this.runMeta(connectionId, database, (s) => {
+      signal?.throwIfAborted()
+      return tableStats(s, dialect, schema, table, columns, info.rowEstimate)
+    })
   }
 
   /** Whether a tab session of the connection has a transaction open, as its last statement saw it. */

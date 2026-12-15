@@ -43,6 +43,7 @@
 - `api/settings.get.ts`: GET /api/settings; The settings of the settings dialog (see server/utils/settings.ts)
 - `api/settings.post.ts`: POST /api/settings; Saves the changed settings of the settings dialog, merged into the stored ones; answers with the result
 - `api/ssh/trust.post.ts`: POST /api/ssh/trust; Trusts the host key of an SSH server that the user confirmed after the error `sshHostKeyUnknown`, until Colwerk quits
+- `api/stats/[id]/cancel.post.ts`: POST /api/stats/:id/cancel; Abandons a table statistics request of the column profile: skipped if it still waits on the metadata session
 - `api/tabs/[id].delete.ts`: DELETE /api/tabs/:id; A statement still running in the tab is cancelled first: closing the connection alone does not stop it on every server (Postgres keeps running it until it tries to send results)
 - `api/tabs/[id]/cancel.post.ts`: POST /api/tabs/:id/cancel
 - `api/tabs/[id]/dry-run.post.ts`: POST /api/tabs/:id/dry-run
@@ -96,5 +97,6 @@
 - `utils/mcp-server.ts`: MCP server (JSON-RPC over Streamable HTTP, stateless, JSON answers only): the definitions of server/mcp and the dispatch of one request to them
 - `utils/mcp.ts`: Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read-only query guard
 - `utils/settings.ts`: Settings of the settings dialog in `settings.json` in the data directory (see core/data/settings.ts)
+- `utils/stats.ts`: Table statistics requests in progress by the client's id, so the column profile can abandon them when it closes
 - `utils/tours.ts`: Progress of the guided tours in `tours.json` in the data directory (see core/data/tours.ts)
 - `utils/workspace.ts`: Open editor tabs per window in a file, restored on the next start
