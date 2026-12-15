@@ -28,27 +28,45 @@ export type MenuEntry =
 
 type NativeItem = MenuItemOptions | CheckMenuItemOptions | PredefinedMenuItemOptions | SubmenuOptions
 
-function native(entry: MenuEntry): NativeItem {
+type Run = (action: () => unknown) => unknown
+
+function native(entry: MenuEntry, run: Run): NativeItem {
   if (entry === 'separator') return { item: 'Separator' }
   if ('role' in entry) return { item: entry.role }
-  if ('items' in entry) return { text: entry.label, items: entry.items.map(native) }
+  if ('items' in entry) return { text: entry.label, items: entry.items.map((item) => native(item, run)) }
   const { label: text, action, enabled = true, checked, accelerator } = entry
-  return { text, enabled, accelerator, action: () => action(), ...(checked === undefined ? {} : { checked }) }
+  return { text, enabled, accelerator, action: () => run(action), ...(checked === undefined ? {} : { checked }) }
 }
 
-/** Builds a native menu; the previous one is released once replaced. */
-export function createMenu(entries: MenuEntry[]): Promise<Menu> {
-  return Menu.new({ items: entries.map(native) })
+/** Builds a native menu; the previous one is released once replaced. `run` calls the chosen item's action. */
+export function createMenu(entries: MenuEntry[], run: Run = (action) => action()): Promise<Menu> {
+  return Menu.new({ items: entries.map((entry) => native(entry, run)) })
 }
 
 let context: Menu | undefined
+// The last popup, settled once its menu closed: the next one waits for it, so a menu is never released while open.
+let shown: Promise<unknown> = Promise.resolve()
 
-/** Shows a native context menu at the pointer (desktop app only); the chosen item's action runs. */
+/**
+ * Shows a native context menu at the pointer (desktop app only); the chosen item's action runs. On Windows and macOS
+ * `popup()` returns only once the menu closed and holds the main thread until then: the action waits for that, so
+ * its own calls (clipboard, Tauri) do not run inside the menu's loop. On Linux `popup()` returns at once and the
+ * action runs when chosen.
+ */
 export async function showContextMenu(e: MouseEvent, entries: MenuEntry[]): Promise<void> {
   e.preventDefault()
-  await context?.close()
-  context = await createMenu(entries)
-  await context.popup(new LogicalPosition(e.clientX, e.clientY))
+  const popup = shown.then(async () => {
+    let open = true
+    let chosen: (() => unknown) | undefined
+    await context?.close()
+    context = await createMenu(entries, (action) => (open ? (chosen = action) : action()))
+    await context.popup(new LogicalPosition(e.clientX, e.clientY))
+    open = false
+    return chosen
+  })
+  shown = popup.catch(() => undefined)
+  const action = await popup
+  await action?.()
 }
 
 /** Asks for a file to open or save, or a folder; resolves with its absolute path, null if the user cancelled. */
