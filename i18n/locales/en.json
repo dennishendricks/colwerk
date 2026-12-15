@@ -963,6 +963,7 @@
     "secretNotFound": "{name}: {reference} not found.",
     "secretUnlockFailed": "{name} could not be unlocked: {detail}",
     "secretFailed": "{name}: {detail}",
+    "fileTooLarge": "The file is larger than {size} MB and cannot be opened.",
     "importNotFound": "File not found: {path}",
     "importUnreadable": "The file could not be read: {detail}",
     "readOnly": "The connection is read-only: the statement may change data or structures.",

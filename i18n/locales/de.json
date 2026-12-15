@@ -963,6 +963,7 @@
     "secretNotFound": "{name}: {reference} nicht gefunden.",
     "secretUnlockFailed": "{name} konnte nicht entsperrt werden: {detail}",
     "secretFailed": "{name}: {detail}",
+    "fileTooLarge": "Die Datei ist größer als {size} MB und kann nicht geöffnet werden.",
     "importNotFound": "Datei nicht gefunden: {path}",
     "importUnreadable": "Die Datei konnte nicht gelesen werden: {detail}",
     "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern.",

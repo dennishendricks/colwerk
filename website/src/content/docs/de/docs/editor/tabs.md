@@ -51,7 +51,7 @@ letzten Abfragen seiner Verbindung.
 ## Dateien
 
 - **Öffnen** (:kbd[meta+O]): öffnet eine `.sql`-Datei in einem neuen Tab mit dem Dateinamen als Titel. Ist sie schon offen, wechselt Colwerk
-  zu ihrem Tab.
+  zu ihrem Tab. Dateien über 20 MB werden nicht geöffnet.
 - **Speichern** (:kbd[meta+S]) schreibt den Tab in seine Datei oder fragt nach einem Namen. **Speichern unter …** (:kbd[meta+shift+S]) fragt immer.
 - Ein Doppelklick auf eine `.sql`-Datei im Dateimanager öffnet sie in Colwerk.
 

@@ -48,7 +48,7 @@ recent queries of its connection.
 ## Files
 
 - **Open** (:kbd[meta+O]): opens a `.sql` file in a new tab, titled with the file name. If it is already open, Colwerk switches to
-  its tab.
+  its tab. Files larger than 20 MB are not opened.
 - **Save** (:kbd[meta+S]) writes the tab to its file, or asks for a name. **Save As …** (:kbd[meta+shift+S]) always asks.
 - Double-click a `.sql` file in your file manager to open it in Colwerk.
 
