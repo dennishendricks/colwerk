@@ -350,8 +350,11 @@ test('duckdb: in-memory read-only connection reads and refuses writes', async ()
   await wb.closeAll()
 })
 
-/** A workbench on fake sessions (numbered by opening order); `log` records what they were asked to do. */
-function fakeWorkbench(lost = new Set<number>()) {
+/**
+ * A workbench on fake sessions (numbered by opening order); `log` records what they were asked to do. Sessions in
+ * `hung` never answer `hang`, introspection or `close`, not even after a cancel (network gone).
+ */
+function fakeWorkbench(lost = new Set<number>(), hung = new Set<number>()) {
   const log: string[] = []
   let opened = 0
   const wb = workbench({ id: 'fake', name: 'fake', dialect: 'duckdb', file: ':memory:' })
@@ -361,6 +364,7 @@ function fakeWorkbench(lost = new Set<number>()) {
     return {
       execute(sql: string) {
         log.push(`${n} execute ${sql}`)
+        if (sql === 'hang') return new Promise(() => {})
         if (sql !== 'slow') return Promise.resolve({ resultSets: [], durationMs: 0 })
         return new Promise((_, reject) => (stop = () => reject(new DbError('cancelled'))))
       },
@@ -370,12 +374,14 @@ function fakeWorkbench(lost = new Set<number>()) {
       },
       async close() {
         log.push(`${n} close`)
+        if (hung.has(n)) await new Promise(() => {})
       },
       async transactionState() {
         return 'idle'
       },
       async introspect() {
         log.push(`${n} introspect`)
+        if (hung.has(n)) await new Promise(() => {})
         if (lost.has(n)) throw new DbError('connection reset', 'ECONNRESET')
         return []
       },
@@ -450,5 +456,48 @@ test('two runs that switch the connection of a tab do not leave a session behind
   const refused = runs.filter((r) => r.status === 'rejected')
   assertEquals(refused.length, 1)
   assertEquals(((refused[0] as PromiseRejectedResult).reason as AppError).key, 'busy')
+  await wb.closeAll()
+})
+
+/** Advances fake timers by `ms` in steps, letting the promises in between settle. */
+async function advance(ms: number) {
+  for (let t = 0; t < ms; t += 100) {
+    jest.advanceTimersByTime(100)
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+  }
+}
+
+test('a statement that does not settle after its cancel frees the tab and drops its session', async () => {
+  const { wb, log } = fakeWorkbench(new Set(), new Set([1]))
+  jest.useFakeTimers()
+  try {
+    const running = wb.execute('tab', 'fake', 'hang', 10, 1).catch((e) => e)
+    // Timeout, grace after the cancel, time given to close.
+    await advance(1_000 + 5_000 + 3_000 + 1_000)
+    const err = (await running) as AppError
+    assertEquals([err.key, err.code], ['timeoutLost', 'ECONNLOST'])
+    assertEquals(log, ['1 execute hang', '1 cancel', '1 close'])
+  } finally {
+    jest.useRealTimers()
+  }
+  await wb.execute('tab', 'fake', 'select 1', 10, 1)
+  assertEquals(log.at(-1), '2 execute select 1')
+  await wb.closeAll()
+})
+
+test('introspection that does not settle is given up and the metadata queue goes on', async () => {
+  const { wb, log } = fakeWorkbench(new Set(), new Set([1]))
+  jest.useFakeTimers()
+  try {
+    const first = wb.introspect('fake', { kind: 'schemas' }).catch((e) => e)
+    const queued = wb.introspect('fake', { kind: 'tables', schema: 'main' })
+    await advance(120_000 + 5_000 + 3_000 + 1_000)
+    assertEquals(((await first) as AppError).code, 'ECONNLOST')
+    // Not retried: it would only hang again.
+    assertEquals(await queued, [])
+    assertEquals(log, ['1 introspect', '1 cancel', '1 close', '2 introspect'])
+  } finally {
+    jest.useRealTimers()
+  }
   await wb.closeAll()
 })

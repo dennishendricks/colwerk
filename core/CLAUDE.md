@@ -54,7 +54,7 @@
 - `session/page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
 - `session/table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
 - `session/utils.ts`: Helpers around an open database session, shared by the workbench and the plan queries
-- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **25 KB: grep, then read in parts**
+- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **27 KB: grep, then read in parts**
 - `sql/dml.ts`: Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
 - `sql/guard.ts`: Text checks against unintended writes, on top of the statement splitter
 - `sql/literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)

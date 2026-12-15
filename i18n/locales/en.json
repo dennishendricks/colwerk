@@ -892,6 +892,7 @@
     "timeout": "The query did not finish within {seconds} s and was cancelled.",
     "disconnected": "The connection is disconnected.",
     "connectionLostTransaction": "The connection to the database was lost; the open transaction was rolled back.",
+    "timeoutLost": "The query did not finish within {seconds} s and could not be cancelled; the connection was closed. Its effect on the database is unknown.",
     "busy": "A statement is already running in this tab.",
     "sessionsUnsupported": "This database has no session monitor.",
     "sessionActionUnsupported": "This action is not available for this database.",
