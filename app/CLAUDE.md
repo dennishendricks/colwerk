@@ -51,7 +51,7 @@
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaChangeModal.vue`: Truncate, rename or drop a table or view of the schema tree: shows the statement to open in a tab or run
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
-- `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them; **21 KB: grep, then read in parts**
+- `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them; **22 KB: grep, then read in parts**
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
@@ -136,7 +136,7 @@
 - `utils/open-url.ts`: Colwerk's web pages and opening a URL in the browser, also from the desktop app
 - `utils/plan-json.ts`: Execution plans of PostgreSQL (EXPLAIN (FORMAT JSON)) and MySQL/MariaDB (EXPLAIN FORMAT=JSON) as operator trees
 - `utils/pre-execution.ts`: Dry run and plan check helpers from core, re-exported for the app's auto-imports
-- `utils/schema-objects.ts`: Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks
+- `utils/schema-objects.ts`: Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks, and its page size
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
 - `utils/showplan.ts`: Parses SQL Server's XML execution plans (showplan) into operator trees for the plan view
 - `utils/sql-assist.ts`: CodeMirror completion and linting for the editor, from the analysis in sql-scope.ts

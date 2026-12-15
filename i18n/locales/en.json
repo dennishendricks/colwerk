@@ -787,6 +787,7 @@
     "closeSearch": "Close search",
     "foreignKey": "Foreign key → {target}",
     "indexes": "Indexes ({n})",
+    "showMore": "Show more ({shown} of {total})",
     "functions": "Functions ({n})",
     "procedure": "Procedure",
     "function": "Function",

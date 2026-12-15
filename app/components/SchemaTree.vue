@@ -58,6 +58,10 @@ watch(
   { immediate: true },
 )
 
+// Long lists of tables show SCHEMA_TREE_PAGE at a time, so a schema of thousands stays fast; the search finds any.
+const pageLimits = reactive(new Map<string, number>())
+const pageLimit = (schema: string) => pageLimits.get(schema) ?? SCHEMA_TREE_PAGE
+
 function toggle(key: string, load: () => void) {
   if (expanded.has(key)) return expanded.delete(key)
   expanded.add(key)
@@ -377,7 +381,7 @@ function tableTitle(table: TableInfo) {
             <p v-if="s.errors[keyOf(schema.name)]" class="px-3 py-1 text-xs text-error">
               {{ s.errors[keyOf(schema.name)] }}
             </p>
-            <template v-for="table in shownTables(schema.name)" :key="table.name">
+            <template v-for="table in shownTables(schema.name)?.slice(0, pageLimit(schema.name))" :key="table.name">
               <button
                 class="flex w-full items-center gap-1 px-2 py-0.5 text-left hover:bg-elevated"
                 :title="tableTitle(table)"
@@ -420,6 +424,20 @@ function tableTitle(table: TableInfo) {
                 }"
               />
             </template>
+            <button
+              v-if="(shownTables(schema.name)?.length ?? 0) > pageLimit(schema.name)"
+              class="flex w-full items-center gap-1 px-2 py-0.5 text-left text-xs text-muted hover:bg-elevated"
+              @click="pageLimits.set(schema.name, pageLimit(schema.name) + SCHEMA_TREE_PAGE)"
+            >
+              <span class="size-3.5 shrink-0" />
+              <UIcon name="i-lucide-ellipsis" class="size-4 shrink-0" />
+              {{
+                t('schema.showMore', {
+                  shown: pageLimit(schema.name).toLocaleString(locale),
+                  total: shownTables(schema.name)!.length.toLocaleString(locale),
+                })
+              }}
+            </button>
 
             <p v-if="s.errors[keyOf(schema.name, undefined, 'routines')]" class="px-3 py-1 text-xs text-error">
               {{ s.errors[keyOf(schema.name, undefined, 'routines')] }}

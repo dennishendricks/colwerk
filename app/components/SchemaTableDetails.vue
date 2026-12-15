@@ -10,7 +10,9 @@ defineProps<{
   errors: { columns?: string; indexes?: string; checks?: string }
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+// Long lists of columns show SCHEMA_TREE_PAGE at a time.
+const pageLimit = ref(SCHEMA_TREE_PAGE)
 const open = reactive(new Set<'indexes' | 'checks'>())
 const toggle = (group: 'indexes' | 'checks') => (open.has(group) ? open.delete(group) : open.add(group))
 
@@ -23,7 +25,7 @@ function fkTitle(c: ColumnInfo) {
   <div class="motion-expand pl-9 pr-2" :data-tour="`columns-${table.name}`">
     <p v-if="errors.columns" class="py-1 text-xs text-error">{{ errors.columns }}</p>
     <p v-if="table.comment" class="py-0.5 text-xs italic text-muted">{{ table.comment }}</p>
-    <div v-for="col in columns" :key="col.name" class="flex items-center gap-1.5 py-0.5 text-xs">
+    <div v-for="col in columns?.slice(0, pageLimit)" :key="col.name" class="flex items-center gap-1.5 py-0.5 text-xs">
       <UIcon name="i-lucide-columns-3" class="size-3.5 shrink-0 text-dimmed" />
       <span
         class="max-w-[60%] shrink-0 truncate"
@@ -61,6 +63,16 @@ function fkTitle(c: ColumnInfo) {
         />
       </span>
     </div>
+    <button
+      v-if="(columns?.length ?? 0) > pageLimit"
+      class="flex w-full items-center gap-1.5 py-0.5 text-left text-xs text-muted hover:bg-elevated"
+      @click="pageLimit += SCHEMA_TREE_PAGE"
+    >
+      <UIcon name="i-lucide-ellipsis" class="size-3.5 shrink-0 text-dimmed" />
+      {{
+        t('schema.showMore', { shown: pageLimit.toLocaleString(locale), total: columns!.length.toLocaleString(locale) })
+      }}
+    </button>
     <p v-if="errors.indexes" class="py-1 text-xs text-error">{{ errors.indexes }}</p>
     <template v-if="indexes?.length">
       <button

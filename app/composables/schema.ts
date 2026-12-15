@@ -41,7 +41,8 @@ export interface SchemaState {
   errors: Record<string, string>
 }
 
-// Keyed by stateKey().
+// Keyed by stateKey(). The loaded lists are kept raw (see introspect): only replaced, never changed in place, so deep
+// reactivity would only cost time and memory on large schemas.
 const schemaState = reactive<Record<string, SchemaState>>({})
 const inflight = new Map<string, Promise<void>>()
 
@@ -55,6 +56,16 @@ export function forgetSchemas(connectionId: string) {
 }
 
 const DEFAULT_SCHEMAS = ['public', 'dbo', 'main']
+
+// Tables whose columns and indexes stay loaded per connection and database; the ones loaded longest ago are dropped
+// and loaded again when needed.
+const CACHED_TABLES = 500
+
+function remember<T>(cache: Record<string, T>, key: string, value: T) {
+  delete cache[key]
+  cache[key] = value
+  for (const old of Object.keys(cache).slice(0, -CACHED_TABLES)) delete cache[old]
+}
 
 export function useSchema() {
   function state(target: SchemaTarget): SchemaState {
@@ -71,7 +82,7 @@ export function useSchema() {
   }
 
   // A second call while loading waits for the first one instead of loading again.
-  function introspect<T>(
+  function introspect<T extends object>(
     target: SchemaTarget,
     key: string,
     request: IntrospectRequest,
@@ -89,7 +100,7 @@ export function useSchema() {
       body: { request, refresh, database: target.database },
     })
       .then(
-        (v) => assign(s, v),
+        (v) => assign(s, markRaw(v)),
         (e) => {
           s.errors[key] = errorMessage(e)
         },
@@ -139,12 +150,8 @@ export function useSchema() {
     )
 
   const loadColumns = (target: SchemaTarget, schema: string, table: string, refresh = false) =>
-    introspect<ColumnInfo[]>(
-      target,
-      keyOf(schema, table),
-      { kind: 'columns', schema, table },
-      refresh,
-      (s, v) => (s.columns[keyOf(schema, table)] = v),
+    introspect<ColumnInfo[]>(target, keyOf(schema, table), { kind: 'columns', schema, table }, refresh, (s, v) =>
+      remember(s.columns, keyOf(schema, table), v),
     )
 
   const loadIndexes = (target: SchemaTarget, schema: string, table: string, refresh = false) =>
@@ -153,7 +160,7 @@ export function useSchema() {
       keyOf(schema, table, 'indexes'),
       { kind: 'indexes', schema, table },
       refresh,
-      (s, v) => (s.indexes[keyOf(schema, table)] = v),
+      (s, v) => remember(s.indexes, keyOf(schema, table), v),
     )
 
   const loadRoutines = (target: SchemaTarget, schema: string, refresh = false) =>
