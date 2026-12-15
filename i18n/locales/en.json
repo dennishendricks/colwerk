@@ -54,6 +54,9 @@
     "disconnectTitle": "Disconnect?",
     "disconnectDescription": "Open transactions in tabs of this connection are rolled back when disconnecting.",
     "disconnectConfirm": "Disconnect",
+    "quitTitle": "Quit Colwerk?",
+    "quitTransactions": "{n} open transaction is rolled back. | {n} open transactions are rolled back.",
+    "quitTransfers": "{n} running export or import is cancelled. | {n} running exports or imports are cancelled.",
     "settings": "Settings"
   },
   "menu": {
@@ -589,7 +592,7 @@
     "dryRunUnknown": "Dry run done; the database did not report the number of rows.",
     "dryRunHint": "Rolled back. Triggers and sequences may still have had side effects; locks were held until the rollback.",
     "reconnected": "Connection re-established",
-    "reconnectedHint": "The connection was lost while the tab was idle. The statement ran in a new session: temporary tables and session settings are gone.",
+    "reconnectedHint": "The connection was lost or closed while the tab was idle. The statement ran in a new session: temporary tables and session settings are gone.",
     "dryRunFailed": "Dry run failed",
     "planWarningTitle": "Expensive query?",
     "planWarningDescription": "The execution plan reads large tables completely in “{connection}”.",
@@ -893,6 +896,7 @@
     "timeout": "The query did not finish within {seconds} s and was cancelled.",
     "disconnected": "The connection is disconnected.",
     "connectionLostTransaction": "The connection to the database was lost; the open transaction was rolled back.",
+    "tabSessionClosedTransaction": "The session of the tab was closed because its window was no longer open; the open transaction was rolled back.",
     "timeoutLost": "The query did not finish within {seconds} s and could not be cancelled; the connection was closed. Its effect on the database is unknown.",
     "commitUnknown": "Saving was interrupted during COMMIT ({detail}). Whether the changes were saved is unknown: reload the data before saving again.",
     "requestTimeout": "The server did not answer in time. Try again; if this keeps happening, restart Colwerk.",

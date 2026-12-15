@@ -45,6 +45,9 @@ const CURSOR_IDLE_MS = 20_000
 // not hold server connections or die unnoticed during sleep.
 const META_IDLE_MS = 10 * 60_000
 
+// A tab session unused for this long is closed, unless a transaction is open: closing it would roll back the user's
+// work without a word, so it stays until the user ends it (or the tab's window is gone, see `closeTabs`).
+const TAB_IDLE_MS = 60 * 60_000
 // Introspection is cancelled after this long (e.g. a catalog query waiting on the schema lock of an open ALTER TABLE),
 // so the metadata queue of the connection goes on.
 const INTROSPECT_TIMEOUT = 120
@@ -74,6 +77,7 @@ interface TabSession {
   reconnected?: boolean
   /** The stream of the result `loadMore` read last, held open for its next page; closed by any other use. */
   cursor?: PageCursor
+  idle?: ReturnType<typeof setTimeout>
 }
 
 /**
@@ -91,6 +95,9 @@ export class Workbench {
   private cache = new IntrospectionCache()
   // Connections the user disconnected: no sessions are opened until `connect` (frees DuckDB's file lock for other tools).
   private disconnected = new Set<string>()
+  // Tabs whose session the workbench closed on its own (idle, window gone), and whether a transaction was open:
+  // their next use reports it.
+  private closedTabs = new Map<string, boolean>()
   private connector: Connector
 
   /** `saveHostKey` records the host key of an SSH server on the first connect. */
@@ -377,6 +384,19 @@ export class Workbench {
   ): Promise<T> {
     const other = (t: TabSession) => t.connectionId !== connectionId || t.database !== database
     let tab = this.tabs.get(tabId)
+    let reopened = false
+    if (!tab && this.closedTabs.has(tabId)) {
+      const transaction = this.closedTabs.get(tabId)
+      this.closedTabs.delete(tabId)
+      if (transaction) {
+        throw new AppError(
+          'tabSessionClosedTransaction',
+          'The session of the tab was closed because its window was no longer open; the open transaction was rolled back.',
+          { code: 'ECONNLOST' },
+        )
+      }
+      reopened = true
+    }
     if (tab && other(tab)) {
       await this.closeTab(tabId)
       // Another call may have opened a session for the tab meanwhile: it is used or refused below, never replaced.
@@ -386,6 +406,8 @@ export class Workbench {
     tab ??= this.openTab(tabId, connectionId, database)
     if (tab.busy) throw new AppError('busy', 'A statement is already running in this tab.')
     tab.busy = true
+    clearTimeout(tab.idle)
+    if (reopened) tab.reconnected = true
     try {
       const cursor = tab.cursor
       tab.cursor = undefined
@@ -424,7 +446,34 @@ export class Workbench {
     } finally {
       tab.busy = false
       tab.usedAt = Date.now()
+      this.closeWhenIdle(tabId, tab)
     }
+  }
+
+  /** Closes the tab's session after TAB_IDLE_MS without use, unless a transaction is open (see TAB_IDLE_MS). */
+  private closeWhenIdle(tabId: string, tab: TabSession) {
+    if (this.tabs.get(tabId) !== tab || (tab.transaction && tab.transaction !== 'idle')) return
+    tab.idle = setTimeout(() => {
+      if (this.tabs.get(tabId) !== tab || tab.busy) return
+      this.closedTabs.set(tabId, false)
+      this.closeTab(tabId).catch(() => {})
+    }, TAB_IDLE_MS)
+    tab.idle.unref?.()
+  }
+
+  /**
+   * Closes the sessions of the tabs of a window that is gone, open transactions included; a statement still running
+   * keeps its session. The next use of such a tab reports what happened.
+   */
+  async closeTabs(tabIds: string[]): Promise<void> {
+    const closing: Promise<void>[] = []
+    for (const tabId of tabIds) {
+      const tab = this.tabs.get(tabId)
+      if (!tab || tab.busy) continue
+      this.closedTabs.set(tabId, !!tab.transaction && tab.transaction !== 'idle')
+      closing.push(this.closeTab(tabId))
+    }
+    await Promise.all(closing)
   }
 
   private openTab(tabId: string, connectionId: string, database: string | undefined): TabSession {
@@ -499,6 +548,7 @@ export class Workbench {
     const tab = this.tabs.get(tabId)
     if (!tab) return
     this.tabs.delete(tabId)
+    clearTimeout(tab.idle)
     if (tab.cursor) await closeWithin(tab.cursor)
     await tab.session.then(
       async (s) => {
@@ -554,6 +604,11 @@ export class Workbench {
       signal?.throwIfAborted()
       return tableStats(s, dialect, schema, table, columns, info.rowEstimate)
     })
+  }
+
+  /** The number of tab sessions with a transaction open, as their last statement saw it. */
+  openTransactions(): number {
+    return [...this.tabs.values()].filter((t) => t.transaction && t.transaction !== 'idle').length
   }
 
   /** Whether a tab session of the connection has a transaction open, as its last statement saw it. */

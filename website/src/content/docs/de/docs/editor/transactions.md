@@ -36,7 +36,21 @@ wechselt, wenn die Verbindung getrennt wird oder wenn geänderte Einstellungen d
 fragt jeweils vorher nach. Ändert sich nur Name, Ordner oder Farbe der Verbindung, bleiben ihre Sitzungen und
 Transaktionen offen. Ein Tab mit offener Transaktion lässt sich nicht in ein neues Fenster verschieben.
 
-Beim Beenden von Colwerk enden alle Sitzungen; offene Transaktionen rollt die Datenbank dann ohne Rückfrage zurück.
+Beim Beenden von Colwerk enden alle Sitzungen, und die Datenbank rollt ihre offenen Transaktionen zurück. In der
+Desktop-App fragt Colwerk beim Beenden (Menü oder Schließen des Hauptfensters) vorher nach, solange in einem Fenster eine
+Transaktion offen ist oder ein Export oder Import läuft.
+
+## Unbenutzte Tabs und geschlossene Fenster
+
+Die Sitzung eines Tabs, der 60 Minuten unbenutzt ist, wird geschlossen, damit unbenutzte Tabs keine Verbindungen zum
+Server belegen. Die nächste Ausführung öffnet eine neue Sitzung, mit demselben Hinweis wie nach einer verlorenen
+Verbindung. Eine Sitzung mit offener Transaktion wird so nie geschlossen; sie bleibt offen, bis du committest,
+zurückrollst oder den Tab schließt.
+
+Verschwindet ein Fenster, ohne seine Tabs zu schließen (ein Browser-Tab mit Colwerk wird geschlossen, ein
+Fenster stürzt ab), schließt Colwerk die Sitzungen seiner Tabs nach einer Minute, offene Transaktionen eingeschlossen.
+Ein Neuladen innerhalb dieser Zeit behält sie. Kommt der Tab später zurück, meldet seine nächste Ausführung, dass die
+Transaktion zurückgerollt wurde.
 
 ## Verlorene Verbindungen
 
