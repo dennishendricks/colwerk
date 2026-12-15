@@ -8,7 +8,8 @@ sidebar:
 Die Exportleiste unter dem Ergebnis speichert es in eine Datei: Wähle das Format, dann **Speichern unter …** (oder
 **Ablage → Ergebnis speichern unter …**). Colwerk schreibt die Datei selbst direkt auf die Festplatte, daher laufen
 auch große Exporte nie durch das Fenster. Dabei entsteht zuerst eine temporäre Datei, die am Ende umbenannt wird:
-Ein fehlgeschlagener oder abgebrochener Export lässt eine vorhandene Datei unverändert. **Abbrechen** in der
+Ein fehlgeschlagener oder abgebrochener Export lässt eine vorhandene Datei unverändert. Eine temporäre Datei, die nach
+einem Absturz übrig bleibt, entfernt der nächste Start. **Abbrechen** in der
 Werkzeugleiste stoppt einen laufenden Export.
 
 ## Angezeigte Zeilen oder gesamtes Ergebnis

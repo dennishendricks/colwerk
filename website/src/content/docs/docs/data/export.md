@@ -7,7 +7,8 @@ sidebar:
 
 The export bar below the result saves it to a file: choose the format, then **Save as …** (or **File → Save Result As
 …**). Colwerk writes the file itself, straight to disk, so large exports never pass through the window. It writes to a
-temporary file first and renames it at the end: a failed or cancelled export leaves an existing file untouched.
+temporary file first and renames it at the end: a failed or cancelled export leaves an existing file untouched. A
+temporary file left behind by a crash is removed at the next start.
 **Cancel** in the toolbar stops a running export.
 
 ## Shown rows or full result

@@ -11,6 +11,7 @@ import {
   type MaskOptions,
   maskingSink,
   type RowSink,
+  trackPartFile,
 } from '#core'
 
 // The server writes exports directly to the path chosen in the native save dialog (`/api/dialog`):
@@ -39,10 +40,12 @@ export async function writeExport(
   running.set(aborted, { tabId, done })
   let file: FileHandle | undefined
   let exporter: Exporter | undefined
+  let release: (() => Promise<void>) | undefined
   let hasColumns = false
   let ok = false
   let masked: string[] = []
   try {
+    release = await trackPartFile(part)
     const out = (file = await open(part, 'w'))
     const target = (exporter = createExporter(
       format,
@@ -78,6 +81,8 @@ export async function writeExport(
       } finally {
         try {
           await (ok ? rename(part, path) : rm(part, { force: true }))
+          // Kept if that failed: the next start removes the file.
+          await release?.()
         } finally {
           running.delete(aborted)
           resolve()

@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs'
 import { type FileHandle, open, rename, rm } from 'node:fs/promises'
+import { trackPartFile } from '../data/part-files.ts'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types/index.ts'
 import type { Workbench } from '../session/workbench.ts'
@@ -217,7 +218,7 @@ const SUFFIX: Record<Kind, string> = { delete: 'd', update: 'u', insert: 'i' }
 /** The statements of the sync script: in memory up to SCRIPT_LIMIT, then in part files next to `path`, or only counted. */
 class Script {
   private memory: Record<Kind, string[]> | undefined = { delete: [], update: [], insert: [] }
-  private files: Record<Kind, { file: FileHandle; buffer: string[] }> | undefined
+  private files: Record<Kind, { file: FileHandle; buffer: string[]; release: () => Promise<void> }> | undefined
   readonly counts: Record<Kind, number> = { delete: 0, update: 0, insert: 0 }
 
   constructor(private path?: string) {}
@@ -234,7 +235,11 @@ class Script {
       if (this.path) {
         const kinds = Object.keys(SUFFIX) as Kind[]
         const [delete_, update, insert] = await Promise.all(
-          kinds.map(async (k) => ({ file: await open(`${this.path}.${SUFFIX[k]}.part`, 'w'), buffer: [] as string[] })),
+          kinds.map(async (k) => {
+            const path = `${this.path}.${SUFFIX[k]}.part`
+            const release = await trackPartFile(path)
+            return { file: await open(path, 'w'), buffer: [] as string[], release }
+          }),
         )
         this.files = { delete: delete_!, update: update!, insert: insert! }
         for (const k of kinds) for (const s of memory[k]) await this.write(k, s)
@@ -275,6 +280,7 @@ class Script {
     for (const k of kinds) await this.flush(k)
     // Through a temporary file, so a failure leaves no partial script (nor an existing file half overwritten).
     const part = `${this.path}.${crypto.randomUUID()}.part`
+    const release = await trackPartFile(part)
     const out = await open(part, 'w')
     let ok = false
     try {
@@ -290,6 +296,7 @@ class Script {
     } finally {
       await out.close()
       await (ok ? rename(part, this.path!) : rm(part, { force: true }))
+      await release()
     }
     return null
   }
@@ -299,9 +306,10 @@ class Script {
     if (!this.files) return
     const files = Object.entries(this.files)
     this.files = undefined
-    for (const [k, { file }] of files) {
+    for (const [k, { file, release }] of files) {
       await file.close().catch(() => {})
       await rm(`${this.path}.${SUFFIX[k as Kind]}.part`, { force: true })
+      await release()
     }
   }
 }

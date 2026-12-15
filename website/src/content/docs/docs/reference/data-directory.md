@@ -27,6 +27,7 @@ sidebar:
 | `open.html`               | Only without the desktop app: opens the app with its token in the browser; removed on exit. |
 | `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.                    |
 | `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                               |
+| `part-files/`             | Temporary files of running exports; the next start removes those a crash left behind.       |
 | `secret.key`, `mcp-token` | Only without a usable keychain: the encryption key and the MCP token.                       |
 
 Files with secrets are readable only by your user. DuckDB keeps its extensions in its own folder, `~/.duckdb/extensions`.
