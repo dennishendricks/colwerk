@@ -101,14 +101,16 @@ export function useExecution() {
     tab.error = undefined
     tab.errorAt = undefined
     tab.plan = undefined
+    // The result belongs to the connection it was read from, even if the tab's connection changes meanwhile.
+    const { connectionId, database } = tab
     try {
       // Raw: deep reactivity on up to 100k rows would wrap every row and cell in a proxy.
       tab.result = markRaw(
         await api<QueryResult>(`/api/tabs/${tab.id}/execute`, {
           method: 'POST',
           body: {
-            connectionId: tab.connectionId,
-            database: tab.database,
+            connectionId,
+            database,
             sql,
             params,
             rowLimit: tab.rowLimit,
@@ -120,7 +122,7 @@ export function useExecution() {
       tab.executedAt = Date.now()
       if (!tab.compare) tab.viewPin = undefined
       tab.resultIndex = Math.max(0, tab.result.resultSets.length - 1)
-      tab.source = { connectionId: tab.connectionId, database: tab.database, sql, params }
+      tab.source = { connectionId, database, sql, params }
       tab.transaction = openTransaction(tab.result.transaction)
       if (tab.result.reconnected) {
         toast.add({

@@ -64,7 +64,9 @@ export function useResultEditability(
     })
     const { source } = tab
     const st = currentSet.value?.statement
-    if (source && st) run(tab, source.sql.slice(st.from, st.to), 0, (p) => p, source.params)
+    // Not after the tab moved to another connection: running there would replace the tab's session.
+    if (!source || !st || source.connectionId !== tab.connectionId || source.database !== tab.database) return
+    run(tab, source.sql.slice(st.from, st.to), 0, (p) => p, source.params)
   }
 
   return { edit, sourceConnection, saveEdits }
