@@ -1,7 +1,13 @@
 // Validation of the settings stored in settings.json
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { defaultEditorOptions, defaultSettings, defaultSqlFormatOptions, parseSettings } from '../core/data/settings.ts'
+import {
+  defaultEditorOptions,
+  defaultSettings,
+  defaultSqlFormatOptions,
+  mergeSettings,
+  parseSettings,
+} from '../core/data/settings.ts'
 
 test('settings: keeps valid values and replaces missing or invalid ones by the default', () => {
   assertEquals(parseSettings(null), defaultSettings)
@@ -40,4 +46,21 @@ test('settings: editor checks and the row limit and timeout of new tabs', () => 
   })
   assertEquals(parseSettings({ editor: { rowLimit: 0, timeout: 100_000 } }).editor, defaultEditorOptions)
   assertEquals(parseSettings({ editor: { rowLimit: 1.5 } }).editor.rowLimit, defaultEditorOptions.rowLimit)
+})
+
+test('settings: a save merges only its changed keys into the stored settings', () => {
+  // Window A changed the delimiter, window B (loaded before) changes the row limit: both stay.
+  const stored = mergeSettings(defaultSettings, { csv: { delimiter: '\t' } })
+  const merged = mergeSettings(stored, { editor: { rowLimit: 1000 } })
+  assertEquals(merged.csv, { ...defaultSettings.csv, delimiter: '\t' })
+  assertEquals(merged.editor, { ...defaultEditorOptions, rowLimit: 1000 })
+  assertEquals(mergeSettings(merged, { editor: { lintNames: false } }).editor.rowLimit, 1000)
+  // Arrays are replaced as a whole; invalid values and unknown keys change nothing.
+  const rules = [{ id: 'iban', pattern: 'iban', method: 'redact', enabled: true }]
+  assertEquals(mergeSettings(merged, { masking: { rules } }).masking, parseSettings({ masking: { rules } }).masking)
+  assertEquals(mergeSettings(merged, { editor: { rowLimit: 0 }, other: 1 }), {
+    ...merged,
+    editor: { ...merged.editor, rowLimit: defaultEditorOptions.rowLimit },
+  })
+  assertEquals(mergeSettings(merged, null), merged)
 })

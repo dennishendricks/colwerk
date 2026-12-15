@@ -49,6 +49,10 @@ const SETTINGS = {
 // ClickHouse's default `max_session_timeout`; temporary tables and SET options are lost after this idle time.
 const SESSION_TIMEOUT = '3600'
 
+// Only connecting has a time limit: a statement sends no byte until its first block is ready (a heavy aggregation,
+// INSERT … SELECT), so a socket timeout would take it for a lost connection. withTimeout limits statements.
+const CONNECT_TIMEOUT_MS = 10_000
+
 interface Endpoint {
   config: ConnectionConfig
   tls: Awaited<ReturnType<typeof tlsOptions>>
@@ -87,13 +91,19 @@ function send(
       'X-ClickHouse-Key': config.password ?? '',
       'Content-Type': 'text/plain; charset=UTF-8',
     },
-    timeout: 10_000,
     ...tls,
   })
+  const connecting = setTimeout(
+    () => req.destroy(Object.assign(new Error('Connection timed out'), { code: 'ETIMEDOUT' })),
+    CONNECT_TIMEOUT_MS,
+  )
+  req.on('socket', (socket) => {
+    if (socket.connecting) socket.once('connect', () => clearTimeout(connecting))
+    else clearTimeout(connecting)
+  })
+  req.on('close', () => clearTimeout(connecting))
   const response = new Promise<IncomingMessage>((resolve, reject) => {
     req.on('response', async (res) => {
-      // No more socket timeout once the server answers: long statements send their headers late or not at all.
-      req.setTimeout(0)
       if (res.statusCode === 200) return resolve(res)
       let text = ''
       try {
@@ -106,7 +116,6 @@ function send(
       }
       reject(serverError(text, res.headers['x-clickhouse-exception-code'] as string | undefined, sql))
     })
-    req.on('timeout', () => req.destroy(Object.assign(new Error('Connection timed out'), { code: 'ETIMEDOUT' })))
     req.on('error', (e) => reject(wrap(e)))
   })
   req.end(sql)

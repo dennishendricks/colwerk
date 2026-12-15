@@ -15,6 +15,8 @@ export function startJob(id: string) {
 
 export const progressOf = (id: string) => jobs.get(id)?.progress
 
+export const runningImports = () => jobs.size
+
 export function cancelJob(id: string) {
   jobs.get(id)?.abort.abort(new Error('Import was cancelled'))
 }

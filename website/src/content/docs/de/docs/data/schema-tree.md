@@ -11,7 +11,8 @@ Datenbank dieses Tabs. Wählst du in der Seitenleiste eine andere Verbindung ode
 Der Baum lädt bei Bedarf: Die Tabellen eines
 Schemas werden geladen, wenn du es öffnest, die Spalten einer Tabelle, wenn du die Tabelle öffnest. Lange Listen zeigen
 zunächst 500 Tabellen oder Spalten; **Mehr anzeigen** darunter fügt die nächsten 500 hinzu, und die Suche findet auch
-die übrigen.
+die übrigen. Geladen wird pro Verbindung eine Anfrage nach der anderen; dauert eine länger als 2 Minuten (etwa weil ein
+offenes `ALTER TABLE` eine Sperre hält), wird sie abgebrochen, damit die nächsten nicht warten.
 
 ## Was er zeigt
 

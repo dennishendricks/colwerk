@@ -23,7 +23,7 @@ sidebar:
 | `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                        |
 | `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled.      |
 | `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.         |
-| `instance.json`           | Port of the running app, for the MCP bridge; removed on exit.                               |
+| `instance.json`           | Port and process of the running app, for the MCP bridge; removed on exit.                   |
 | `open.html`               | Only without the desktop app: opens the app with its token in the browser; removed on exit. |
 | `drivers/`                | DuckDB's library, unpacked from the app at the first start of a version.                    |
 | `logs/`                   | Logs of the desktop app (5 MB each, the last three are kept).                               |
@@ -34,6 +34,10 @@ Files with secrets are readable only by your user. DuckDB keeps its extensions i
 If `workspace.json` or `history.json` cannot be read, Colwerk renames it to `<name>.corrupt-<time>` and starts with an
 empty one. A damaged `connections.json` is never replaced: Colwerk shows an error with its path until you repair or
 remove the file.
+
+Only one Colwerk runs per data directory: if the desktop app runs, `colwerk-server` started in a terminal ends with a
+message, and the other way round. Otherwise both would overwrite each other's connections, tabs and history. Quit the
+other one, or start the second one with its own `COLWERK_DATA_DIR`.
 
 To move Colwerk to another computer, copy the data directory. Stored passwords cannot be decrypted there, because their
 key stays in the old computer's keychain; enter them again.

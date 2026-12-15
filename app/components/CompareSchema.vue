@@ -44,6 +44,7 @@ async function run() {
   try {
     result.value = await api<SchemaCompareResult>('/api/compare/schema', {
       method: 'POST',
+      timeout: false,
       body: { source: refOf(source.value), target: refOf(target.value) },
     })
   } catch (e) {

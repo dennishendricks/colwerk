@@ -79,6 +79,7 @@ export async function fileDialog(
     return kind === 'save' ? save({ title, defaultPath: defaultName }) : open({ title, directory: kind === 'folder' })
   const { path } = await api<{ path: string | null }>('/api/dialog', {
     method: 'POST',
+    timeout: false,
     body: { kind, title, defaultName },
   })
   return path

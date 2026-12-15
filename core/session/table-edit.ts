@@ -8,11 +8,12 @@ import {
   type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
+  type DbError,
   type IndexInfo,
   type ResultColumn,
   type Session,
 } from '../types/index.ts'
-import { withTimeout } from './utils.ts'
+import { CONNECTION_LOST, withTimeout } from './utils.ts'
 
 // Engines with `supportsEditing` in their manifests.
 export { editDialects } from '../../engines/index.ts'
@@ -201,7 +202,8 @@ export function editStatements(target: EditTarget, rows: CellValue[][], changes:
 
 /**
  * Runs the statements of the changes in one transaction in `s`; a statement that changes no row (changed or deleted
- * meanwhile) rolls back all.
+ * meanwhile) rolls back all. A COMMIT that fails (timeout, cancel, lost connection) may have been carried out all the
+ * same: `commitUnknown` says so, as a retry could save the changes twice.
  */
 export async function saveEdits(
   s: Session,
@@ -223,9 +225,18 @@ export async function saveEdits(
       }
       affectedRows += changed
     }
-    await run('commit')
+    try {
+      await run('commit')
+    } catch (e) {
+      const { message, code } = e as DbError
+      throw new AppError('commitUnknown', `Saving failed during COMMIT (${message}); the changes may have been saved`, {
+        code,
+        params: { detail: message },
+      })
+    }
   } catch (e) {
-    await s.execute('rollback', { rowLimit: 1 }).catch(() => {})
+    // A lost session would only queue the rollback; closing it rolls back.
+    if (!CONNECTION_LOST.has((e as DbError).code ?? '')) await s.execute('rollback', { rowLimit: 1 }).catch(() => {})
     throw e
   }
   return { affectedRows, durationMs: performance.now() - started }

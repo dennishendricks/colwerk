@@ -41,7 +41,10 @@ Jeder Tab hat in der Werkzeugleiste eigene Werte:
   selben Durchlauf weiter, solange im Tab nichts anderes läuft und die nächste Seite innerhalb von 20 Sekunden folgt;
   bis dahin bleibt die Anweisung auf dem Server offen. Sortierung, Filter und ausstehende Änderungen im Grid bleiben
   erhalten.
-- **Timeout (s)**: standardmäßig 60 Sekunden (bis 86.400). Läuft er ab, bricht Colwerk die Anweisung ab.
+- **Timeout (s)**: standardmäßig 60 Sekunden (bis 86.400). Läuft er ab, bricht Colwerk die Anweisung ab. Hat sie 5
+  Sekunden danach noch nicht aufgehört (das Netzwerk ist weg, der Abbruch erreicht den Server nicht), schließt Colwerk
+  die Sitzung des Tabs und gibt den Tab frei; der nächste Lauf öffnet eine neue Sitzung. Ob die Anweisung etwas
+  geändert hat, ist dann unbekannt.
 
 Beide Werte werden mit dem Tab gespeichert und beim Duplizieren übernommen. Neue Tabs übernehmen die Standardwerte aus
 dem Bereich **Editor** der [Einstellungen](/de/docs/reference/data-directory/#einstellungen).

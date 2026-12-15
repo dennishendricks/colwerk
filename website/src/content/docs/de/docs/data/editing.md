@@ -59,3 +59,7 @@ Geänderte Zellen sind gelb, neue Zeilen grün, gelöschte Zeilen rot und durchg
 Alle Anweisungen laufen in einer Transaktion, in einer eigenen Sitzung (nicht der des Tabs). Ändert eine davon keine
 Zeile, weil jemand anderes sie inzwischen geändert oder gelöscht hat, wird alles zurückgerollt und nichts gespeichert.
 Nach dem Speichern läuft die Abfrage erneut.
+
+Schlägt das `COMMIT` selbst fehl (Timeout, Abbruch, Verbindung verloren), kann die Datenbank die Änderungen trotzdem
+gespeichert haben. Colwerk meldet dann, dass das Ergebnis unbekannt ist: Führe die Abfrage erneut aus und prüfe die
+Zeilen, bevor du noch einmal speicherst, sonst können eingefügte Zeilen doppelt entstehen.

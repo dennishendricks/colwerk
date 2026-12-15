@@ -41,8 +41,10 @@ export { fileDialog } from './platform/dialog.ts'
 export {
   defaultSettings,
   defaultSqlFormatOptions,
+  mergeSettings,
   parseSettings,
   type Settings,
+  type SettingsPatch,
   sqlCases,
   sqlCommas,
   sqlExpressionWidths,

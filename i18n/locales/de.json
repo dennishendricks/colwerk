@@ -13,7 +13,8 @@
     "transactionFailed": "Transaktion fehlgeschlagen",
     "reload": "Neu laden",
     "selectConnection": "Verbindung wählen",
-    "readOnly": "Schreibgeschützt"
+    "readOnly": "Schreibgeschützt",
+    "actionFailed": "Aktion fehlgeschlagen"
   },
   "app": {
     "noServer": "Keine Verbindung zum lokalen Server",
@@ -53,6 +54,9 @@
     "disconnectTitle": "Verbindung trennen?",
     "disconnectDescription": "Offene Transaktionen in Tabs dieser Verbindung werden beim Trennen zurückgerollt.",
     "disconnectConfirm": "Trennen",
+    "quitTitle": "Colwerk beenden?",
+    "quitTransactions": "{n} offene Transaktion wird zurückgerollt. | {n} offene Transaktionen werden zurückgerollt.",
+    "quitTransfers": "{n} laufender Export oder Import wird abgebrochen. | {n} laufende Exporte oder Importe werden abgebrochen.",
     "settings": "Einstellungen"
   },
   "menu": {
@@ -588,7 +592,7 @@
     "dryRunUnknown": "Probelauf beendet; die Datenbank hat die Zeilenzahl nicht gemeldet.",
     "dryRunHint": "Zurückgerollt. Trigger und Sequenzen können dennoch Nebenwirkungen gehabt haben; Sperren wurden bis zum Rollback gehalten.",
     "reconnected": "Verbindung neu aufgebaut",
-    "reconnectedHint": "Die Verbindung war abgebrochen, während der Tab unbenutzt war. Die Anweisung lief in einer neuen Sitzung: Temporäre Tabellen und Sitzungseinstellungen sind verloren.",
+    "reconnectedHint": "Die Verbindung war abgebrochen oder wurde geschlossen, während der Tab unbenutzt war. Die Anweisung lief in einer neuen Sitzung: Temporäre Tabellen und Sitzungseinstellungen sind verloren.",
     "dryRunFailed": "Probelauf fehlgeschlagen",
     "planWarningTitle": "Aufwendige Abfrage?",
     "planWarningDescription": "Der Ausführungsplan liest große Tabellen in „{connection}“ vollständig.",
@@ -893,6 +897,10 @@
     "timeout": "Die Abfrage wurde nicht innerhalb von {seconds} s beendet und abgebrochen.",
     "disconnected": "Die Verbindung ist getrennt.",
     "connectionLostTransaction": "Die Verbindung zur Datenbank ist abgebrochen; die offene Transaktion wurde zurückgerollt.",
+    "tabSessionClosedTransaction": "Die Sitzung des Tabs wurde geschlossen, weil sein Fenster nicht mehr offen war; die offene Transaktion wurde zurückgerollt.",
+    "timeoutLost": "Die Abfrage wurde nicht innerhalb von {seconds} s fertig und ließ sich nicht abbrechen; die Verbindung wurde geschlossen. Ob sie die Datenbank geändert hat, ist unbekannt.",
+    "commitUnknown": "Das Speichern wurde beim COMMIT unterbrochen ({detail}). Ob die Änderungen gespeichert wurden, ist unbekannt: Lade die Daten neu, bevor du erneut speicherst.",
+    "requestTimeout": "Der Server hat nicht rechtzeitig geantwortet. Versuche es erneut; passiert das wiederholt, starte Colwerk neu.",
     "busy": "In diesem Tab läuft bereits eine Anweisung.",
     "sessionsUnsupported": "Diese Datenbank hat keine Sitzungsübersicht.",
     "sessionActionUnsupported": "Diese Aktion ist für diese Datenbank nicht verfügbar.",

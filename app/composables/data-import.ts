@@ -183,6 +183,7 @@ export function useDataImport() {
     try {
       const { columns, rows } = await api<{ columns: ResultColumn[]; rows: CellValue[][] }>('/api/imports/preview', {
         method: 'POST',
+        timeout: false,
         body: { source: source.value },
       })
       preview.value = { columns, rows }
@@ -280,6 +281,7 @@ export function useDataImport() {
     try {
       summary.value = await api<ImportSummary>(`/api/imports/${id}/start`, {
         method: 'POST',
+        timeout: false,
         body: {
           source: source.value,
           target: {

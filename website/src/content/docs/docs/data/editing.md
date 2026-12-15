@@ -56,3 +56,7 @@ and the button is red.
 All statements run in one transaction, in a session of their own (not the tab's). If one of them changes no row,
 because someone else changed or deleted it meanwhile, everything is rolled back and nothing is saved. After saving,
 the query runs again.
+
+If the `COMMIT` itself fails (timeout, cancel, lost connection), the database may have saved the changes all the same.
+Colwerk then says that the outcome is unknown: run the query again and check the rows before you save again, otherwise
+inserted rows may end up twice.

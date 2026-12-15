@@ -8,7 +8,16 @@ import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import process from 'node:process'
 import { mcpToken } from '../core/mcp/token.ts'
-import { appUrl, createToken, onExit, openInBrowser, removeInstance, removeOpenFile, writeInstance } from './common.ts'
+import {
+  appUrl,
+  claimInstanceOrExit,
+  createToken,
+  onExit,
+  openInBrowser,
+  removeInstance,
+  removeOpenFile,
+  writeInstance,
+} from './common.ts'
 import { duckdbGlobals } from './native.ts'
 
 if (process.argv[2] === 'mcp') {
@@ -16,10 +25,9 @@ if (process.argv[2] === 'mcp') {
   process.exit(0)
 }
 
-// Set by the desktop app, which keeps the sidecar's stdin open for as long as it runs: once it closes (the app
-// quit or crashed), the server ends too.
 const desktop = process.env.COLWERK_DESKTOP === '1'
-if (desktop) process.stdin.on('close', () => process.exit(0)).resume()
+// Before anything reads or writes the data directory, including the MCP token created below.
+claimInstanceOrExit()
 
 const token = createToken()
 process.env.COLWERK_TOKEN = token
@@ -53,10 +61,17 @@ mcpToken({ create: true }).then(
   (e) => console.error(`MCP not available: ${(e as Error).message}`),
 )
 writeInstance(port)
-onExit(() => {
-  removeInstance(port)
-  if (!desktop) removeOpenFile()
-})
+// Cancels running statements and exports and closes every session (server/plugins/shutdown.ts).
+const end = onExit(
+  () => {
+    removeInstance()
+    if (!desktop) removeOpenFile()
+  },
+  () => (globalThis as { colwerkShutdown?: () => Promise<unknown> }).colwerkShutdown?.() ?? Promise.resolve(),
+)
+// Set by the desktop app, which keeps the sidecar's stdin open for as long as it runs: once it closes (the app
+// quit or crashed), the server ends too. Read from here on only; a close before is noticed now.
+if (desktop) process.stdin.on('close', () => end(0)).resume()
 
 const url = appUrl(port, token)
 console.log(`\n  Colwerk: ${url}\n`)

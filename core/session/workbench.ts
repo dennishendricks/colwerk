@@ -24,7 +24,7 @@ import { type Page, PageCursor } from './page-cursor.ts'
 import type { QueryParams } from '../sql/params.ts'
 import { tableStats, type TableStats } from '../analysis/column-stats.ts'
 import { explainPlan, planScans } from '../analysis/plans.ts'
-import { CONNECTION_LOST, withTimeout } from './utils.ts'
+import { closeWithin, CONNECTION_LOST, withTimeout } from './utils.ts'
 import { sqlDialect, sqlDialects } from '../../engines/index.ts'
 
 const MONITOR_TIMEOUT = 15
@@ -45,6 +45,13 @@ const CURSOR_IDLE_MS = 20_000
 // not hold server connections or die unnoticed during sleep.
 const META_IDLE_MS = 10 * 60_000
 
+// A tab session unused for this long is closed, unless a transaction is open: closing it would roll back the user's
+// work without a word, so it stays until the user ends it (or the tab's window is gone, see `closeTabs`).
+const TAB_IDLE_MS = 60 * 60_000
+// Introspection is cancelled after this long (e.g. a catalog query waiting on the schema lock of an open ALTER TABLE),
+// so the metadata queue of the connection goes on.
+const INTROSPECT_TIMEOUT = 120
+
 interface MetaSession {
   connectionId: string
   session: Promise<Session>
@@ -53,6 +60,8 @@ interface MetaSession {
   pending: number
   usedAt: number
   idle?: ReturnType<typeof setTimeout>
+  /** Closed by `dropMeta`; calls still queued on it open a new session. */
+  dropped?: boolean
 }
 
 interface TabSession {
@@ -68,6 +77,7 @@ interface TabSession {
   reconnected?: boolean
   /** The stream of the result `loadMore` read last, held open for its next page; closed by any other use. */
   cursor?: PageCursor
+  idle?: ReturnType<typeof setTimeout>
 }
 
 /**
@@ -85,6 +95,9 @@ export class Workbench {
   private cache = new IntrospectionCache()
   // Connections the user disconnected: no sessions are opened until `connect` (frees DuckDB's file lock for other tools).
   private disconnected = new Set<string>()
+  // Tabs whose session the workbench closed on its own (idle, window gone), and whether a transaction was open:
+  // their next use reports it.
+  private closedTabs = new Map<string, boolean>()
   private connector: Connector
 
   /** `saveHostKey` records the host key of an SSH server on the first connect. */
@@ -204,12 +217,16 @@ export class Workbench {
       const d = sqlDialects[sqlDialect(config.dialect)]
       await d.checkDryRun?.(s, statement)
       await s.execute(d.transaction!.begin, { rowLimit: 1 })
+      let lost = false
       try {
         const r = await withTimeout(s, timeoutSeconds, () => s.execute(statement, { rowLimit: 1, params }))
         return { affectedRows: r.affectedRows ?? (r.resultSets.length ? null : 0), durationMs: r.durationMs }
+      } catch (e) {
+        lost = CONNECTION_LOST.has((e as DbError).code ?? '')
+        throw e
       } finally {
-        // Closing the session afterwards also rolls back if this fails.
-        await s.execute(d.transaction!.rollback, { rowLimit: 1 })
+        // Closing the session afterwards also rolls back if this fails, or if the connection is lost.
+        if (!lost) await s.execute(d.transaction!.rollback, { rowLimit: 1 })
       }
     })
   }
@@ -305,7 +322,8 @@ export class Workbench {
           } else await cursor.close()
           return page
         } catch (e) {
-          await cursor.close()
+          // A statement that did not settle after its cancel keeps the stream open (see withTimeout).
+          await closeWithin(cursor)
           throw e
         }
       },
@@ -366,10 +384,21 @@ export class Workbench {
   ): Promise<T> {
     const other = (t: TabSession) => t.connectionId !== connectionId || t.database !== database
     let tab = this.tabs.get(tabId)
+    let reopened = false
+    if (!tab && this.closedTabs.has(tabId)) {
+      const transaction = this.closedTabs.get(tabId)
+      this.closedTabs.delete(tabId)
+      if (transaction) {
+        throw new AppError(
+          'tabSessionClosedTransaction',
+          'The session of the tab was closed because its window was no longer open; the open transaction was rolled back.',
+          { code: 'ECONNLOST' },
+        )
+      }
+      reopened = true
+    }
     if (tab && other(tab)) {
-      // Closing the session alone does not stop a running statement on every server (see `cancel`).
-      if (tab.busy) await (await tab.session).cancel().catch(() => {})
-      if (this.tabs.get(tabId) === tab) await this.closeTab(tabId)
+      await this.closeTab(tabId)
       // Another call may have opened a session for the tab meanwhile: it is used or refused below, never replaced.
       tab = this.tabs.get(tabId)
       if (tab && other(tab)) throw new AppError('busy', 'A statement is already running in this tab.')
@@ -377,6 +406,8 @@ export class Workbench {
     tab ??= this.openTab(tabId, connectionId, database)
     if (tab.busy) throw new AppError('busy', 'A statement is already running in this tab.')
     tab.busy = true
+    clearTimeout(tab.idle)
+    if (reopened) tab.reconnected = true
     try {
       const cursor = tab.cursor
       tab.cursor = undefined
@@ -406,12 +437,43 @@ export class Workbench {
       }
       return await fn(session, tab, kept)
     } catch (e) {
-      if (CONNECTION_LOST.has((e as DbError).code ?? '')) await this.closeTab(tabId)
+      if (CONNECTION_LOST.has((e as DbError).code ?? '')) {
+        // Nothing left to cancel: the connection is gone, or withTimeout cancelled already.
+        tab.busy = false
+        await this.closeTab(tabId)
+      }
       throw e
     } finally {
       tab.busy = false
       tab.usedAt = Date.now()
+      this.closeWhenIdle(tabId, tab)
     }
+  }
+
+  /** Closes the tab's session after TAB_IDLE_MS without use, unless a transaction is open (see TAB_IDLE_MS). */
+  private closeWhenIdle(tabId: string, tab: TabSession) {
+    if (this.tabs.get(tabId) !== tab || (tab.transaction && tab.transaction !== 'idle')) return
+    tab.idle = setTimeout(() => {
+      if (this.tabs.get(tabId) !== tab || tab.busy) return
+      this.closedTabs.set(tabId, false)
+      this.closeTab(tabId).catch(() => {})
+    }, TAB_IDLE_MS)
+    tab.idle.unref?.()
+  }
+
+  /**
+   * Closes the sessions of the tabs of a window that is gone, open transactions included; a statement still running
+   * keeps its session. The next use of such a tab reports what happened.
+   */
+  async closeTabs(tabIds: string[]): Promise<void> {
+    const closing: Promise<void>[] = []
+    for (const tabId of tabIds) {
+      const tab = this.tabs.get(tabId)
+      if (!tab || tab.busy) continue
+      this.closedTabs.set(tabId, !!tab.transaction && tab.transaction !== 'idle')
+      closing.push(this.closeTab(tabId))
+    }
+    await Promise.all(closing)
   }
 
   private openTab(tabId: string, connectionId: string, database: string | undefined): TabSession {
@@ -486,9 +548,15 @@ export class Workbench {
     const tab = this.tabs.get(tabId)
     if (!tab) return
     this.tabs.delete(tabId)
-    await tab.cursor?.close()
+    clearTimeout(tab.idle)
+    if (tab.cursor) await closeWithin(tab.cursor)
     await tab.session.then(
-      (s) => s.close(),
+      async (s) => {
+        // Closing the session alone does not stop a running statement on every server (Postgres keeps running it
+        // until it tries to send results). Neither the cancel nor the close may hang the closing of the tab.
+        if (tab.busy) await closeWithin({ close: () => s.cancel().catch(() => {}) })
+        await closeWithin(s)
+      },
       () => {},
     )
   }
@@ -500,11 +568,11 @@ export class Workbench {
     database?: string,
   ): Promise<IntrospectResult<R>> {
     // DDL is fetched on demand and must reflect the current definition.
-    if (request.kind === 'ddl') return this.runMeta(connectionId, database, (s) => s.introspect(request))
+    const run = () =>
+      this.runMeta(connectionId, database, (s) => withTimeout(s, INTROSPECT_TIMEOUT, () => s.introspect(request)))
+    if (request.kind === 'ddl') return run()
     if (refresh) this.cache.invalidate(connectionId, request, database)
-    return this.cache.get(connectionId, database, request, () =>
-      this.runMeta(connectionId, database, (s) => s.introspect(request)),
-    )
+    return this.cache.get(connectionId, database, request, run)
   }
 
   /** Runs `fn` on the metadata session of the connection (serially with introspection), e.g. for catalog queries. */
@@ -514,9 +582,16 @@ export class Workbench {
 
   /**
    * Column statistics of a table or materialized view (core/analysis/column-stats.ts), on the metadata session: from the catalog,
-   * and a sample of limited size where it has none.
+   * and a sample of limited size where it has none. Once `signal` aborts, the statistics are skipped if they have not
+   * started yet, so an abandoned request does not hold up the introspection queued behind it.
    */
-  async tableStats(connectionId: string, schema: string, table: string, database?: string): Promise<TableStats> {
+  async tableStats(
+    connectionId: string,
+    schema: string,
+    table: string,
+    database?: string,
+    signal?: AbortSignal,
+  ): Promise<TableStats> {
     const info = (await this.introspect(connectionId, { kind: 'tables', schema }, false, database)).find(
       (t) => t.name === table,
     )
@@ -525,7 +600,15 @@ export class Workbench {
     }
     const columns = await this.introspect(connectionId, { kind: 'columns', schema, table }, false, database)
     const dialect = sqlDialect((await this.resolveConfig(connectionId)).dialect)
-    return this.runMeta(connectionId, database, (s) => tableStats(s, dialect, schema, table, columns, info.rowEstimate))
+    return this.runMeta(connectionId, database, (s) => {
+      signal?.throwIfAborted()
+      return tableStats(s, dialect, schema, table, columns, info.rowEstimate)
+    })
+  }
+
+  /** The number of tab sessions with a transaction open, as their last statement saw it. */
+  openTransactions(): number {
+    return [...this.tabs.values()].filter((t) => t.transaction && t.transaction !== 'idle').length
   }
 
   /** Whether a tab session of the connection has a transaction open, as its last statement saw it. */
@@ -607,11 +690,14 @@ export class Workbench {
     entry.pending++
     const run = entry.queue.then(async () => {
       try {
+        // Dropped while this call waited (lost connection, timeout that could not be cancelled): a new session.
+        if (entry.dropped) return await this.runMeta(connectionId, database, fn, retry)
         return await fn(await entry.session)
       } catch (e) {
         if (!CONNECTION_LOST.has((e as DbError).code ?? '')) throw e
         if (this.meta.get(key) === entry) this.dropMeta(key, entry).catch(() => {})
-        if (!retry) throw e
+        // ECONNLOST here: a statement that settled neither after its timeout nor after its cancel; it would only hang again.
+        if (!retry || (e as DbError).code === 'ECONNLOST') throw e
         return this.runMeta(connectionId, database, fn, false)
       } finally {
         entry.usedAt = Date.now()
@@ -627,9 +713,10 @@ export class Workbench {
 
   private async dropMeta(key: string, meta: MetaSession): Promise<void> {
     clearTimeout(meta.idle)
+    meta.dropped = true
     if (this.meta.get(key) === meta) this.meta.delete(key)
     await meta.session.then(
-      (s) => s.close(),
+      (s) => closeWithin(s),
       () => {},
     )
   }
