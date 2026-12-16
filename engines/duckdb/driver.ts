@@ -27,7 +27,10 @@ import {
 import { connect, type Connection } from './native.ts'
 
 function wrap(e: unknown): DbError {
-  return e instanceof DbError ? e : new DbError(e instanceof Error ? e.message : String(e))
+  const message = e instanceof Error ? e.message : String(e)
+  // `cancel` interrupts the connection; DuckDB has no statement timeout of its own that would raise this.
+  if (message.startsWith('INTERRUPT Error')) return new AppError('cancelled', 'Query was cancelled')
+  return e instanceof DbError ? e : new DbError(message)
 }
 
 /**

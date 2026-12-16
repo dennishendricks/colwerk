@@ -14,7 +14,7 @@
 - `compare/snapshot-mysql.ts`: exports snapshotMysql
 - `compare/snapshot-postgres.ts`: exports snapshotPostgres
 - `compare/snapshot.ts`: exports Snapshot, group, groupByTable, append, buildTables, toViews
-- `compare/sql.ts`: exports qualified, stringLiteral, replaceSchema, query, normalize, flag, MSSQL_VIEW_HEAD
+- `compare/sql.ts`: exports qualified, replaceSchema, query, normalize, flag, MSSQL_VIEW_HEAD
 - `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
 - `connections/import/ads.ts`: Connection import from Azure Data Studio: its settings.json (JSON with comments), connections and their groups
 - `connections/import/beekeeper.ts`: Connection import from Beekeeper Studio: the connections in its `app.db`, passwords decrypted with the key of its `.key` file

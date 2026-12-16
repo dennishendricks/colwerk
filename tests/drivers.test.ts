@@ -559,12 +559,12 @@ for (const c of cases) {
         await s.execute('create temporary table colwerk_lit_so (v text)', { rowLimit: 1 })
         const values = [`a\\'b\\\\c'\\`, `'); drop table colwerk_lit_so; -- `]
         await s.execute(`insert into colwerk_lit_so values (${lit(values[0]!)})`, { rowLimit: 1 })
-        // Without backslashes the literal is the same in both modes.
+        // Generated SQL also runs outside Colwerk's sessions: the literals mean the same in both modes.
         await s.execute(`set session sql_mode = 'NO_BACKSLASH_ESCAPES'`, { rowLimit: 1 })
-        await s.execute(`insert into colwerk_lit_so values (${lit(values[1]!)})`, { rowLimit: 1 })
+        for (const v of values) await s.execute(`insert into colwerk_lit_so values (${lit(v)})`, { rowLimit: 1 })
         assertEquals(
           await run('select v from colwerk_lit_so'),
-          values.map((v) => [v]),
+          [values[0], ...values].map((v) => [v]),
         )
       } finally {
         await s.close()
@@ -610,6 +610,18 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     test.skipIf(ignore)(`${name}: sessions take backslashes in strings as they are`, async () => {
       const res = await (await session()).execute('show standard_conforming_strings', { rowLimit: 1 })
       assertEquals(rows(res), [['on']])
+    })
+
+    test.skipIf(ignore)(`${name}: a server-side statement_timeout is not reported as cancelled`, async () => {
+      const s = await session()
+      await s.execute('set statement_timeout = 100', { rowLimit: 1 })
+      try {
+        const err = await assertRejects(() => s.execute('select pg_sleep(5)', { rowLimit: 1 }), DbError)
+        assertEquals(err instanceof AppError, false)
+        assertEquals(err.code, '57014')
+      } finally {
+        await s.execute('reset statement_timeout', { rowLimit: 1 })
+      }
     })
 
     test.skipIf(ignore)(`${name}: cancel without a running statement opens no connection`, async () => {
@@ -824,10 +836,10 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
   test.skipIf(ignore)(`${name}: cancel`, async () => {
     const s = await session()
     const started = performance.now()
-    const running = assertRejects(() => s.execute(c.sleep, { rowLimit: 1 }))
+    const running = assertRejects(() => s.execute(c.sleep, { rowLimit: 1 }), AppError)
     await new Promise((r) => setTimeout(r, 500))
     await s.cancel()
-    await running
+    assertEquals((await running).key, 'cancelled')
     assert(performance.now() - started < 10_000, 'cancel took too long')
     assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })

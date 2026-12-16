@@ -209,7 +209,7 @@ test('editStatements: edited key, defaults, deleted rows, all-default insert', (
 
 test('sqlLiteral', () => {
   assertEquals(sqlLiteral("O'Brien", 'postgres'), "'O''Brien'")
-  assertEquals(sqlLiteral('a\\b', 'mysql'), "'a\\\\b'")
+  assertEquals(sqlLiteral('a\\b', 'mysql'), "_utf8mb4 X'615c62'")
   assertEquals(sqlLiteral('a\\b', 'postgres'), "'a\\b'")
   assertEquals(sqlLiteral('x', 'mssql'), "N'x'")
   assertEquals(sqlLiteral(null, 'sqlite'), 'NULL')

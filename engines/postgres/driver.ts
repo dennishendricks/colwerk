@@ -98,6 +98,8 @@ async function clientConfig(c: ConnectionConfig): Promise<pg.ClientConfig> {
   }
 }
 
+const QUERY_CANCELED = '57014'
+
 // pg's errors of a connection that is gone carry no code.
 const CONNECTION_GONE = /^Connection terminated|is not queryable$/
 
@@ -297,6 +299,8 @@ class PostgresSession implements Session {
   private typeNames = new Map<number, string>()
   // A cursor is open: only then does `cancel` open a connection to stop it.
   private running = false
+  // `cancel` was called for the running statement: its 57014 is the user's cancel, not a server-side statement_timeout.
+  private cancelling = false
   private SQL: ReturnType<typeof sqlFor>
 
   constructor(
@@ -333,7 +337,7 @@ class PostgresSession implements Session {
           affectedRows = (affectedRows ?? 0) + (result.rowCount ?? 0)
         }
       } catch (e) {
-        const err = wrap(e)
+        const err = this.wrap(e)
         if (err.position !== undefined) err.position = from + bound.offset(err.position)
         if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
         throw err
@@ -350,6 +354,7 @@ class PostgresSession implements Session {
     const bound = bindParams(sql, 'postgres', params)
     const cursor = this.client.query(new Cursor<unknown[]>(bound.sql, values(bound), { rowMode: 'array' }))
     this.running = true
+    this.cancelling = false
     const read = () =>
       new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
         cursor.read(STREAM_BATCH, (err, rows, result) => (err ? reject(err) : resolve({ rows, result })))
@@ -371,7 +376,7 @@ class PostgresSession implements Session {
         await sink.rows(convertRows(columns, rows))
       }
     } catch (e) {
-      throw wrap(e)
+      throw this.wrap(e)
     } finally {
       await new Promise((resolve) => cursor.close(resolve))
       this.running = false
@@ -381,6 +386,7 @@ class PostgresSession implements Session {
   private readCursor(sql: string, params: (string | null)[] | undefined, maxRows: number) {
     const cursor = this.client.query(new Cursor<unknown[]>(sql, params, { rowMode: 'array' }))
     this.running = true
+    this.cancelling = false
     return new Promise<{ rows: unknown[][]; result: pg.QueryResult }>((resolve, reject) => {
       cursor.read(maxRows, (err, rows, result) => {
         cursor.close(() => {
@@ -390,6 +396,13 @@ class PostgresSession implements Session {
         })
       })
     })
+  }
+
+  private wrap(e: unknown): DbError {
+    const err = wrap(e)
+    return this.cancelling && err.code === QUERY_CANCELED
+      ? new AppError('cancelled', 'Query was cancelled', { code: QUERY_CANCELED })
+      : err
   }
 
   private async resolveTypeNames(oids: number[]) {
@@ -404,6 +417,7 @@ class PostgresSession implements Session {
 
   async cancel(): Promise<void> {
     if (!this.running) return
+    this.cancelling = true
     const killer = new pg.Client(await clientConfig(this.config))
     try {
       await killer.connect()

@@ -1,21 +1,11 @@
-import { quoteIdent } from '../sql/literals.ts'
+import { quoteIdent, stringLiteral } from '../sql/literals.ts'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type Session } from '../types/index.ts'
 
-export { quoteIdent }
+export { quoteIdent, stringLiteral }
 
 export const qualified = (dialect: SplitDialect, schema: string, name: string) =>
   `${quoteIdent(dialect, schema)}.${quoteIdent(dialect, name)}`
-
-/**
- * String literal. In MySQL a backslash means something else under NO_BACKSLASH_ESCAPES, so a string with one is
- * written as hex with a character set introducer, which reads the same in both modes.
- */
-export function stringLiteral(dialect: SplitDialect, s: string): string {
-  if (dialect === 'mysql' && s.includes('\\')) return `_utf8mb4 X'${Buffer.from(s).toString('hex')}'`
-  const quoted = `'${s.replaceAll("'", "''")}'`
-  return dialect === 'mssql' ? `N${quoted}` : quoted
-}
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 

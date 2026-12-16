@@ -39,7 +39,11 @@ const cases: Case[] = [
   {
     config: testConnections.mysql,
     types: ['int', 'decimal(12,2)', 'text', 'boolean', 'datetime', 'blob'],
-    values: std('true', `x'dead'`),
+    // `\\` in the SQL is one backslash in the data (an escape in MySQL's default mode).
+    values: [
+      `(1, 12.50, 'it''s a \\\\ test', true, '2024-01-02 03:04:05', x'dead')`,
+      '(2, NULL, NULL, NULL, NULL, NULL)',
+    ],
   },
   {
     config: testConnections.mssql,
@@ -81,6 +85,8 @@ for (const c of cases) {
       await exporter.rows(source.rows)
       await exporter.finish()
       assertEquals(script.match(/^insert/gm)?.length, 2)
+      // The script may run outside Colwerk, where MySQL can treat backslashes as ordinary characters.
+      if (dialect === 'mysql') await run(`set session sql_mode = concat(@@sql_mode, ',NO_BACKSLASH_ESCAPES')`)
       // The driver runs one statement per call (or a whole batch, depending on the dialect).
       for (const statement of script.split(/;\n\n/).filter((s) => s.trim())) await run(statement)
       assertEquals((await run('select * from colwerk_ins_dst order by id')).resultSets[0]!.rows, source.rows)
