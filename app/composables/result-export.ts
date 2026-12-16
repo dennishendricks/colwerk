@@ -1,8 +1,9 @@
 // Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
 import type { ComputedRef, ShallowRef } from 'vue'
-import type { CellValue, ExportFormat, ResultColumn, ResultSet } from '#core'
+import type { ExportFormat, ResultSet } from '#core'
 import { insertSql, maxInsertRows } from '~~/core/sql/literals.ts'
 import { markdownTable, uniqueNames } from '~~/core/values/model.ts'
+import type { GridView } from './grid-view'
 import { type PinnedResult, runOf } from './tab-run'
 import type { QueryTab } from './tabs'
 
@@ -10,7 +11,7 @@ export function useResultExport(
   tab: QueryTab,
   shown: ComputedRef<ResultSet | undefined>,
   viewedPin: ComputedRef<PinnedResult | undefined>,
-  grid: Readonly<ShallowRef<{ view(): { columns: ResultColumn[]; rows: CellValue[][] }; cutCount: number } | null>>,
+  grid: Readonly<ShallowRef<GridView | undefined>>,
 ) {
   const { dialectOf } = useConnections()
   const { exportResult } = useExecution()
@@ -104,7 +105,7 @@ export function useResultExport(
   // built in memory at once, unlike an export.
   const COPY_CELLS = 1_000_000
   async function copyAs(kind: 'markdown' | 'json' | 'insert') {
-    const view = grid.value?.view()
+    const view = grid.value?.shownView()
     if (!view) return
     if (view.rows.length * view.columns.length > COPY_CELLS) {
       toast.add({ title: t('query.copyTooLarge'), color: 'warning', icon: 'i-lucide-triangle-alert' })

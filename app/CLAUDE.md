@@ -42,12 +42,12 @@
 - `components/HistoryModal.vue`: Query history dialog: past queries of a connection, to open again in the editor
 - `components/HostKeyModal.vue`: Asks whether to trust the unknown host key of an SSH server; no login is tried before
 - `components/PlanView.vue`: Execution plan as a collapsible operator tree with costs, row estimates and missing-index hints
-- `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations; **21 KB: grep, then read in parts**
+- `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
 - `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
 - `components/QueryToolbar.vue`: Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
 - `components/QuickOpen.vue`: Command palette: tables and views of the connection, the commands of the application menu and the settings
 - `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
-- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing; **26 KB: grep, then read in parts**
+- `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
 - `components/SchemaChangeModal.vue`: Truncate, rename or drop a table or view of the schema tree: shows the statement to open in a tab or run
 - `components/SchemaTableDetails.vue`: Below an opened table of the schema tree: its comment, columns, and the groups of its indexes and checks
@@ -75,6 +75,7 @@
 - `composables/execution.ts`: Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
 - `composables/grid-columns.ts`: Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter
 - `composables/grid-edits.ts`: Pending edits of one result grid (#60): changed, inserted and deleted rows; nothing is written until "Save"
+- `composables/grid-view.ts`: State of one result grid, kept by its tab while the grid is not mounted: sorting, filters, pinned, hidden and sized columns, pending edits, selection, search hits and the scroll position; ResultGrid renders it
 - `composables/i18n.ts`: UI strings of i18n/locales and engines/<name>/locales: lookup, `{name}` interpolation, `{'…'}` literals and plurals
 - `composables/import.ts`: Opens the data import wizard with a preset source or target
 - `composables/lint.ts`: Switches for the editor's checks (names, writes without WHERE), kept in the settings (section Editor)
@@ -90,6 +91,7 @@
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
 - `composables/schema.ts`: Schema tree state, loaded lazily per level and per connection and database
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
+- `composables/tab-panel.ts`: State of a query tab's panel that outlives its mount: shown result, grid views, search, export, confirmations, and releasing a large result in the background
 - `composables/tab-run.ts`: Run state of the open tabs, in memory next to the saved tab: results, plans, errors, exports and the transaction
 - `composables/tabs.ts`: Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)

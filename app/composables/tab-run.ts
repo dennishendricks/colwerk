@@ -1,4 +1,5 @@
 // Run state of the open tabs, in memory next to the saved tab: results, plans, errors, exports and the transaction
+import type { EffectScope } from 'vue'
 import type { PlanFormat, QueryParams, QueryResult, ResultSet } from '#core'
 import type { QueryTab } from './tabs'
 
@@ -24,7 +25,7 @@ export interface PinnedResult {
 export interface TabRun {
   running: boolean
   result?: QueryResult
-  /** `result` was large and dropped while the tab was in the background (QueryPanel); the query can run again. */
+  /** `result` was large and dropped while the tab was in the background (tab-panel.ts); the query can run again. */
   released?: boolean
   /** When `result` arrived (ms since epoch). */
   executedAt?: number
@@ -52,6 +53,7 @@ export interface TabRun {
 
 // Keyed by tab id. Not reactive itself: an entry never changes for its tab, only its fields do.
 const runs = new Map<string, TabRun>()
+const scopes = new Map<string, EffectScope>()
 
 /** The run state of the tab, created on first use. */
 export function runOf(tab: Pick<QueryTab, 'id'>): TabRun {
@@ -64,7 +66,22 @@ export function runOf(tab: Pick<QueryTab, 'id'>): TabRun {
   return run
 }
 
+/**
+ * The tab's effect scope, for state that outlives the tab's panel (composables/tab-panel.ts, only the active tab's
+ * panel is mounted); stopped as the tab leaves the window.
+ */
+export function tabScope(tab: Pick<QueryTab, 'id'>): EffectScope {
+  let scope = scopes.get(tab.id)
+  if (!scope) {
+    scope = effectScope(true)
+    scopes.set(tab.id, scope)
+  }
+  return scope
+}
+
 /** Forgets the run state of a tab that left the window. */
 export function dropRun(id: string) {
   runs.delete(id)
+  scopes.get(id)?.stop()
+  scopes.delete(id)
 }
