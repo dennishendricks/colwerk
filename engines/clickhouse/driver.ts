@@ -5,20 +5,19 @@ import { request as httpsRequest } from 'node:https'
 import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql/params.ts'
 import {
   AppError,
+  type Catalog,
   type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
+  type DatabaseInfo,
   DbError,
   type Driver,
   type ExecuteOptions,
-  type ForeignKeyInfo,
   type IndexInfo,
-  type IntrospectRequest,
-  type IntrospectResult,
-  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type ResultSet,
+  type RoutineInfo,
   type RowSink,
   type ServerSession,
   type Session,
@@ -332,11 +331,11 @@ class ClickHouseSession implements Session {
     return undefined
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    if (req.kind === 'databases') return (await this.rows<{ name: string }>(SQL.databases)) as IntrospectResult<R>
+  readonly catalog: Catalog = {
+    databases: () => this.rows<DatabaseInfo>(SQL.databases),
     // Databases have no schemas: the only one is the database itself.
-    if (req.kind === 'schemas') return [{ name: this.endpoint.config.database || 'default' }] as IntrospectResult<R>
-    if (req.kind === 'tables') {
+    schemas: async () => [{ name: this.endpoint.config.database || 'default' }],
+    tables: async (schema) => {
       const rows = await this.rows<{
         name: string
         kind: TableInfo['kind']
@@ -344,53 +343,56 @@ class ClickHouseSession implements Session {
         comment: string
         partition_key: string
         sorting_key: string
-      }>(SQL.tables, { schema: req.schema })
+      }>(SQL.tables, { schema })
       return rows.map((t): TableInfo => ({
-        schema: req.schema,
+        schema,
         name: t.name,
         kind: t.kind,
         rowEstimate: t.kind !== 'table' || t.row_estimate === null ? null : Number(t.row_estimate),
         comment: t.comment || null,
         partitioning: t.partition_key || null,
         clustering: t.sorting_key ? `ORDER BY (${t.sorting_key})` : null,
-      })) as IntrospectResult<R>
-    }
-    // ClickHouse has no foreign keys.
-    if (req.kind === 'foreignKeys') return [] as ForeignKeyInfo[] as IntrospectResult<R>
-    if (req.kind === 'routines') return (await this.rows<{ name: string }>(SQL.routines)) as IntrospectResult<R>
-    if (req.kind === 'ddl') {
-      const sql = req.object === 'routine' ? SQL.routineDdl : SQL.tableDdl
-      const ddl = await this.rows<Record<string, string>>(sql, { schema: req.schema, name: req.name })
-      if (!ddl.length) {
-        throw new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
-          params: { name: `${req.schema}.${req.name}` },
-        })
-      }
-      return ddl.map((r) => `${Object.values(r)[0]};`).join('\n\n') as IntrospectResult<R>
-    }
-    // Kinds not in the manifest's schemaObjects.
-    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
-    const params = { schema: req.schema, table: req.table }
-    const skipping = await this.rows<{ name: string; expr: string }>(SQL.skippingIndexes, params)
-    if (req.kind === 'indexes') {
+      }))
+    },
+    columns: async (schema, table) => {
+      const skipping = await this.skippingIndexes(schema, table)
+      const columns = await this.rows<{ name: string; type: string; pk: number; comment: string }>(SQL.columns, {
+        schema,
+        table,
+      })
+      return columns.map((c): ColumnInfo => ({
+        name: c.name,
+        type: c.type,
+        nullable: /^(LowCardinality\()?Nullable\(/.test(c.type),
+        primaryKey: c.pk === 1,
+        indexes: skipping.filter((i) => identifiers(i.expr).includes(c.name)).map((i) => i.name),
+        comment: c.comment || null,
+      }))
+    },
+    indexes: async (schema, table) => {
+      const skipping = await this.skippingIndexes(schema, table)
       // The primary key orders the data and is not unique.
-      const [table] = await this.rows<{ primary_key: string }>(SQL.primaryKey, params)
+      const [primary] = await this.rows<{ primary_key: string }>(SQL.primaryKey, { schema, table })
       return [
-        ...(table?.primary_key
-          ? [{ name: 'PRIMARY KEY', columns: table.primary_key.split(', '), unique: false, primary: true }]
+        ...(primary?.primary_key
+          ? [{ name: 'PRIMARY KEY', columns: primary.primary_key.split(', '), unique: false, primary: true }]
           : []),
         ...skipping.map((i): IndexInfo => ({ name: i.name, columns: [i.expr], unique: false, primary: false })),
-      ] as IntrospectResult<R>
-    }
-    const columns = await this.rows<{ name: string; type: string; pk: number; comment: string }>(SQL.columns, params)
-    return columns.map((c): ColumnInfo => ({
-      name: c.name,
-      type: c.type,
-      nullable: /^(LowCardinality\()?Nullable\(/.test(c.type),
-      primaryKey: c.pk === 1,
-      indexes: skipping.filter((i) => identifiers(i.expr).includes(c.name)).map((i) => i.name),
-      comment: c.comment || null,
-    })) as IntrospectResult<R>
+      ]
+    },
+    routines: () => this.rows<RoutineInfo>(SQL.routines),
+    // ClickHouse has no foreign keys.
+    foreignKeys: async () => [],
+    ddl: async (schema, name, object) => {
+      const sql = object === 'routine' ? SQL.routineDdl : SQL.tableDdl
+      const ddl = await this.rows<Record<string, string>>(sql, { schema, name })
+      if (!ddl.length) return undefined
+      return ddl.map((r) => `${Object.values(r)[0]};`).join('\n\n')
+    },
+  }
+
+  private skippingIndexes(schema: string, table: string) {
+    return this.rows<{ name: string; expr: string }>(SQL.skippingIndexes, { schema, table })
   }
 
   async close(): Promise<void> {
