@@ -47,12 +47,7 @@ function cutFullValue(index: number, col: number): Promise<CellValue> | undefine
   if (!cut) return undefined
   if (!props.fullValue) return Promise.reject(new Error('no full value'))
   return props.fullValue(cut).catch((e) => {
-    toast.add({
-      title: t('grid.fullValueFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('grid.fullValueFailed'), e)
     throw e
   })
 }
@@ -186,15 +181,7 @@ const { columns, filtering } = useGridColumns(
     if (!id) return undefined
     return {
       isMasked: (name) => isMasked(id, name),
-      setMasked: (name, masked) =>
-        setMasked(id, name, masked).catch((e) =>
-          toast.add({
-            title: t('grid.maskFailed'),
-            description: errorMessage(e),
-            color: 'error',
-            icon: 'i-lucide-circle-alert',
-          }),
-        ),
+      setMasked: (name, masked) => setMasked(id, name, masked).catch((e) => toastError(t('grid.maskFailed'), e)),
     }
   },
   () => props.profile,
@@ -396,6 +383,10 @@ async function paste() {
 
 // Record view: the position of its row in the shown rows, undefined while closed.
 const record = ref<number>()
+defineDialog(
+  () => record.value !== undefined,
+  () => (record.value = undefined),
+)
 const recordView = computed(() => {
   const rows = shownRows()
   const index = record.value === undefined ? undefined : rows[record.value]?.original.index
@@ -489,14 +480,7 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
           ...rowActions(index).map((a) => ({ ...a, action: live(a.action) })),
         ]
       : []),
-  ]).catch((e) =>
-    toast.add({
-      title: t('common.actionFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    }),
-  )
+  ]).catch((e) => toastError(t('common.actionFailed'), e))
 }
 
 // Cells are rendered in `getVisibleCells()` order, so the td's position identifies the column even
@@ -520,6 +504,10 @@ function onDblclick(e: MouseEvent) {
 }
 
 const detailOpen = ref(false)
+defineDialog(
+  () => detailOpen.value,
+  () => (detailOpen.value = false),
+)
 // `cut`: the value is still the cut one (its full value is being fetched, or could not be).
 const detail = shallowRef<{ column: ResultSet['columns'][number]; value: CellValue; cut?: CutCell }>()
 async function showDetail(row: TableRow<Row>, col: number) {

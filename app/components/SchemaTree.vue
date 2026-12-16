@@ -119,6 +119,18 @@ const openEr = (schema: string, table?: string) => (er.value = { schema, table }
 const stats = ref<{ schema: string; table: string }>()
 // Truncate, rename or drop of a table or view, confirmed in a dialog.
 const change = shallowRef<{ change: TableChange; schema: string; table: TableInfo }>()
+const erOpen = defineDialog(
+  () => !!er.value,
+  () => (er.value = undefined),
+)
+const statsOpen = defineDialog(
+  () => !!stats.value,
+  () => (stats.value = undefined),
+)
+const changeOpen = defineDialog(
+  () => !!change.value,
+  () => (change.value = undefined),
+)
 // Guided tours (runMenuAction): the ER diagram of the first schema, as from its context menu.
 defineMenuHandlers(() => ({
   'er-diagram': () => {
@@ -130,10 +142,6 @@ defineMenuHandlers(() => ({
     const schema = shownSchemas.value?.[0]
     const table = schema && s.value.tables[schema.name]?.find((x) => x.kind === 'table')
     if (table) stats.value = { schema: schema.name, table: table.name }
-  },
-  'close-dialogs': () => {
-    er.value = undefined
-    stats.value = undefined
   },
 }))
 
@@ -513,26 +521,18 @@ function tableTitle(table: TableInfo) {
 
     <LazyErDiagramModal
       v-if="er"
-      :open="!!er"
+      v-model:open="erOpen"
       :connection-id="connectionId"
       :database="database"
       :scope="er"
-      @update:open="(v: boolean) => !v && (er = undefined)"
     />
     <LazyTableStatsModal
       v-if="stats"
-      :open="!!stats"
+      v-model:open="statsOpen"
       :connection-id="connectionId"
       :database="database"
       v-bind="stats"
-      @update:open="(v: boolean) => !v && (stats = undefined)"
     />
-    <LazySchemaChangeModal
-      v-if="change"
-      :open="!!change"
-      :target="schemaTarget"
-      v-bind="change"
-      @update:open="(v: boolean) => !v && (change = undefined)"
-    />
+    <LazySchemaChangeModal v-if="change" v-model:open="changeOpen" :target="schemaTarget" v-bind="change" />
   </div>
 </template>

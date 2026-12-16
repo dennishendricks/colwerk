@@ -1,5 +1,5 @@
 // Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
-import type { ConnectionInput, ConnectionSummary, Dialect, DriverStatus } from '#core'
+import type { ConnectionInput, ConnectionSummary, Dialect, DriverStatus, SplitDialect } from '#core'
 import { forgetSchemas } from './schema'
 import { forgetTransactions, hasOpenTransaction } from './tabs'
 
@@ -29,6 +29,11 @@ export function useConnections() {
   function driverOf(connectionId?: string): DriverStatus | undefined {
     const dialect = connectionOf(connectionId)?.dialect
     return drivers.value.find((d) => d.dialect === dialect)
+  }
+
+  /** The SQL dialect of the connection's engine; PostgreSQL's without a connection. */
+  function dialectOf(connectionId?: string): SplitDialect {
+    return sqlDialect(connectionOf(connectionId)?.dialect ?? 'postgres')
   }
 
   /** `confirmed`: closing the connection's sessions may roll back open transactions (the server refuses otherwise). */
@@ -104,6 +109,7 @@ export function useConnections() {
     connectionItems,
     load,
     driverOf,
+    dialectOf,
     saveConnection,
     openDatabaseFile,
     removeConnection,

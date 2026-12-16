@@ -45,6 +45,10 @@ const folders = computed(() =>
 // Saving closes the connection's sessions when it connects differently; the server asks first while a tab of the
 // connection has a transaction open, since closing rolls it back.
 const confirmingSave = ref(false)
+defineDialog(
+  () => confirmingSave.value,
+  () => (confirmingSave.value = false),
+)
 
 function save(confirmed = false) {
   confirmingSave.value = false
@@ -64,12 +68,7 @@ async function act(kind: 'test' | 'save' | 'delete' | 'install', fn: () => Promi
       confirmingSave.value = true
       return
     }
-    toast.add({
-      title: t('common.error'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('common.error'), e)
   } finally {
     busy.value = undefined
   }

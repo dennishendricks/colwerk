@@ -8,24 +8,10 @@ const emit = defineEmits<{ select: [entry: HistoryEntry] }>()
 
 const { connectionOf } = useConnections()
 const { t, locale } = useI18n()
-const entries = ref<HistoryEntry[]>([])
-const error = ref<string>()
+const { data, error } = useLoad(open, () => api<HistoryEntry[]>('/api/history'))
+const entries = computed(() => data.value ?? [])
 const search = ref('')
 const currentOnly = ref(true)
-
-watch(
-  open,
-  async (v) => {
-    if (!v) return
-    error.value = undefined
-    try {
-      entries.value = await api<HistoryEntry[]>('/api/history')
-    } catch (e) {
-      error.value = errorMessage(e)
-    }
-  },
-  { immediate: true },
-)
 
 const shown = computed(() => {
   const term = search.value.trim().toLowerCase()
@@ -54,7 +40,7 @@ function select(e: HistoryEntry) {
 async function clear() {
   try {
     await api('/api/history', { method: 'DELETE' })
-    entries.value = []
+    data.value = []
   } catch (e) {
     error.value = errorMessage(e)
   }

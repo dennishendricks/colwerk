@@ -149,12 +149,7 @@ watch(
         (e) => {
           if (saveFailed) return
           saveFailed = true
-          useToast().add({
-            title: useNuxtApp().$i18n.t('app.workspaceSaveFailed'),
-            description: errorMessage(e),
-            color: 'error',
-            icon: 'i-lucide-circle-alert',
-          })
+          toastError(useNuxtApp().$i18n.t('app.workspaceSaveFailed'), e)
         },
       )
     }, 300)
@@ -212,7 +207,7 @@ export function useTabs() {
     // The main window opens the other windows of the last run again.
     if (isDesktop && windowLabel === 'main') {
       for (const label of Object.keys(windows).filter((l) => l !== 'main'))
-        invoke('open_window', { label }).catch((e) => failed(t('app.openFailed'), e))
+        invoke('open_window', { label }).catch((e) => toastError(t('app.openFailed'), e))
     }
     // Only titles in the current language count; those of another language may repeat a number.
     const untitled = new RegExp(`^${t('tabs.untitled', { n: '(\\d+)' })}$`)
@@ -283,7 +278,7 @@ export function useTabs() {
       await invoke('open_window', { label })
     } catch (e) {
       saveWorkspace(label, { tabs: [] }).catch(() => {})
-      failed(t('app.moveFailed'), e)
+      toastError(t('app.moveFailed'), e)
       return
     }
     removeTab(tab.id)
@@ -299,7 +294,7 @@ export function useTabs() {
     try {
       await emitTo('main', 'tabs-returned', [returned(tab)])
     } catch (e) {
-      failed(t('app.moveFailed'), e)
+      toastError(t('app.moveFailed'), e)
       return
     }
     removeTab(tab.id)
@@ -358,9 +353,6 @@ export function useTabs() {
     if (tab) activeTabId.value = tab.id
   }
 
-  const failed = (title: string, e: unknown) =>
-    toast.add({ title, description: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
-
   /**
    * Opens a query file in a new tab (or switches to the tab that already has it): `path` (a file opened from the
    * system), otherwise one asked for in a native dialog. A .sqlplan file opens as a plan in a new tab whose SQL is
@@ -395,7 +387,7 @@ export function useTabs() {
       const tab = addTab(connectionId, database)
       Object.assign(tab, { title: fileTitle(path), sql, path })
     } catch (e) {
-      failed(t('app.openFailed'), e)
+      toastError(t('app.openFailed'), e)
     }
   }
 
@@ -414,7 +406,7 @@ export function useTabs() {
       tab.title = fileTitle(path)
       toast.add({ title: t('common.saved'), description: path, color: 'success', icon: 'i-lucide-check' })
     } catch (e) {
-      failed(t('app.saveFailed'), e)
+      toastError(t('app.saveFailed'), e)
     } finally {
       savingFiles.delete(tab.id)
     }

@@ -14,14 +14,20 @@ const base = computed(() => `/api/connections/${encodeURIComponent(props.connect
 const actions = computed(() => driverOf(props.connectionId)?.capabilities.sessionActions ?? [])
 const connectionName = computed(() => connectionOf(props.connectionId)?.name ?? '')
 
-const sessions = ref<ServerSession[]>([])
-const error = ref<string>()
+// An answer after closing, unmounting or switching the connection is dropped; on an error the last data stays.
+const { data, error, loading, reload } = useLoad(open, () => api<ServerSession[]>(base.value))
+const sessions = computed(() => data.value ?? [])
 const updated = ref<number>()
+watch(data, (list) => list && (updated.value = Date.now()))
 const interval = ref(0)
 const showIdle = ref(false)
 const filter = ref('')
 const expanded = ref<string>()
 const confirming = ref<{ session: ServerSession; action: SessionAction }>()
+const confirmOpen = defineDialog(
+  () => !!confirming.value,
+  () => (confirming.value = undefined),
+)
 
 const intervals = computed(() => [
   { label: t('sessions.off'), value: 0 },
@@ -32,22 +38,7 @@ const intervals = computed(() => [
 let refreshing: Promise<void> | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
-
-async function load() {
-  const url = base.value
-  // An answer after closing, unmounting or switching the connection is dropped.
-  const current = () => !unmounted && open.value && url === base.value
-  try {
-    const list = await api<ServerSession[]>(url)
-    if (!current()) return
-    sessions.value = list
-    updated.value = Date.now()
-    error.value = undefined
-  } catch (e) {
-    // The last data stays.
-    if (current()) error.value = errorMessage(e)
-  }
-}
+watch(loading, (v) => v || schedule())
 
 function schedule() {
   clearTimeout(timer)
@@ -55,11 +46,8 @@ function schedule() {
 }
 
 function refresh() {
-  const pending: Promise<void> = (refreshing ??= load().finally(() => {
-    if (refreshing === pending) refreshing = undefined
-    schedule()
-  }))
-  return pending
+  if (!loading.value) refreshing = reload()
+  return refreshing
 }
 
 function onVisibility() {
@@ -74,25 +62,20 @@ onBeforeUnmount(() => {
 })
 
 watch(interval, schedule)
-watch(
-  open,
-  (v) => {
-    if (v) return void refresh()
-    clearTimeout(timer)
-    sessions.value = []
-    updated.value = error.value = expanded.value = undefined
-    api(base.value, { method: 'DELETE' }).catch(() => {})
-  },
-  { immediate: true },
-)
+watch(open, (v) => {
+  if (v) return
+  clearTimeout(timer)
+  data.value = undefined
+  updated.value = error.value = expanded.value = undefined
+  api(base.value, { method: 'DELETE' }).catch(() => {})
+})
 // Another connection: its monitor session replaces the old one, which is closed.
 watch(base, (_, old) => {
   if (!open.value) return
   api(old, { method: 'DELETE' }).catch(() => {})
-  sessions.value = []
+  data.value = undefined
   updated.value = error.value = expanded.value = undefined
-  refreshing = undefined
-  void refresh()
+  refreshing = reload()
 })
 
 const blocking = computed(() => blockers(sessions.value))
@@ -134,12 +117,7 @@ async function stop() {
       icon: 'i-lucide-check',
     })
   } catch (e) {
-    toast.add({
-      title: t('sessions.actionFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('sessions.actionFailed'), e)
   }
   refresh()
 }
@@ -158,7 +136,7 @@ async function stop() {
             icon="i-lucide-refresh-cw"
             color="neutral"
             variant="outline"
-            :loading="!!refreshing"
+            :loading="loading"
             :title="t('sessions.refresh')"
             :aria-label="t('sessions.refresh')"
             @click="refresh"
@@ -280,7 +258,7 @@ async function stop() {
   </UModal>
 
   <UModal
-    :open="!!confirming"
+    v-model:open="confirmOpen"
     :title="t(confirming?.action === 'cancel' ? 'sessions.confirmCancel' : 'sessions.confirmTerminate')"
     :description="
       t(confirming?.action === 'cancel' ? 'sessions.confirmCancelHint' : 'sessions.confirmTerminateHint', {
@@ -288,7 +266,6 @@ async function stop() {
       })
     "
     :close="false"
-    @update:open="(v) => !v && (confirming = undefined)"
   >
     <template #body>
       <pre class="font-mono text-xs break-all whitespace-pre-wrap">{{

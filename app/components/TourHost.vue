@@ -7,7 +7,6 @@ import type { Tour } from '~/utils/tour'
 const props = defineProps<{ definition: Tour }>()
 
 const { t } = useI18n()
-const toast = useToast()
 const { running, setStatus, offerNext } = useTours()
 
 // Here, so the steps can use composables.
@@ -27,7 +26,7 @@ async function show(index: number) {
     if (step.target) await waitForElement(step.target)
     tour.goTo(index)
   } catch (e) {
-    toast.add({ title: t('tours.failed'), description: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+    toastError(t('tours.failed'), e)
     end('cancelled')
   } finally {
     busy.value = false

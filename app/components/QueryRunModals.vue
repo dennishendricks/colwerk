@@ -18,17 +18,28 @@ const emit = defineEmits<{ confirmUnfiltered: []; confirmRun: []; dryRun: []; ru
 const unfiltered = defineModel<PendingRun & { statements: string[] }>('unfiltered')
 const pending = defineModel<PendingRun>('pending')
 const planWarning = defineModel<PendingRun & { warnings: PlanWarning[] }>('planWarning')
+const unfilteredOpen = defineDialog(
+  () => unfiltered.value !== undefined,
+  () => (unfiltered.value = undefined),
+)
+const pendingOpen = defineDialog(
+  () => pending.value !== undefined,
+  () => (pending.value = undefined),
+)
+const planWarningOpen = defineDialog(
+  () => planWarning.value !== undefined,
+  () => (planWarning.value = undefined),
+)
 
 const { t, locale } = useI18n()
 </script>
 
 <template>
   <UModal
-    :open="unfiltered !== undefined"
+    v-model:open="unfilteredOpen"
     :title="t('query.unfilteredTitle')"
     :description="t('query.unfilteredDescription', { connection })"
     :close="false"
-    @update:open="(v) => !v && (unfiltered = undefined)"
   >
     <template #body>
       <pre class="max-h-64 overflow-auto rounded bg-elevated p-3 font-mono text-xs">{{
@@ -44,11 +55,10 @@ const { t, locale } = useI18n()
   </UModal>
 
   <UModal
-    :open="pending !== undefined"
+    v-model:open="pendingOpen"
     :title="t('query.confirmWriteTitle')"
     :description="t(mcp ? 'query.confirmMcpWriteDescription' : 'query.confirmWriteDescription', { connection })"
     :close="false"
-    @update:open="(v) => !v && (pending = undefined)"
   >
     <template #body>
       <pre class="max-h-64 overflow-auto rounded bg-elevated p-3 font-mono text-xs">{{ pending?.sql }}</pre>
@@ -79,11 +89,10 @@ const { t, locale } = useI18n()
   </UModal>
 
   <UModal
-    :open="planWarning !== undefined"
+    v-model:open="planWarningOpen"
     :title="t('query.planWarningTitle')"
     :description="t('query.planWarningDescription', { connection })"
     :close="false"
-    @update:open="(v) => !v && (planWarning = undefined)"
   >
     <template #body>
       <ul class="text-sm">

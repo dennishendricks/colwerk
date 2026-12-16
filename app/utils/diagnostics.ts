@@ -14,11 +14,6 @@ export async function exportDiagnostics() {
     if (!path) return
     toast.add({ title: t('diagnostics.saved'), description: path, color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
-    toast.add({
-      title: t('diagnostics.failed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('diagnostics.failed'), e)
   }
 }

@@ -24,14 +24,14 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import type { Dialect } from '#core'
+import type { SplitDialect } from '#core'
 import { editorDialects } from '~~/engines/editor.ts'
 import type { LintOptions } from '~/utils/sql-lint'
 import type { AssistLoad } from '~/utils/sql-assist'
 import type { SchemaModel } from '~/utils/sql-scope'
 
 const props = defineProps<{
-  dialect?: Dialect
+  dialect: SplitDialect
   schema: Record<string, Record<string, string[]>>
   defaultSchema?: string
   /** What completion and linting know beyond `schema`: foreign keys, functions, aliases need columns. */
@@ -181,7 +181,7 @@ let view: EditorView | undefined
 
 function languageExtension() {
   return sql({
-    dialect: editorDialects[sqlDialect(props.dialect ?? 'postgres')].codemirror,
+    dialect: editorDialects[props.dialect].codemirror,
     schema: props.schema,
     defaultSchema: props.defaultSchema,
     upperCaseKeywords: false,
@@ -190,7 +190,7 @@ function languageExtension() {
 
 // One source for the editor's lifetime: CodeMirror tells sources apart by identity.
 const assist = assistCompletion(() => ({
-  dialect: sqlDialect(props.dialect ?? 'postgres'),
+  dialect: props.dialect,
   model: props.schemaModel,
   load: props.load,
 }))
@@ -198,7 +198,7 @@ const assist = assistCompletion(() => ({
 function lintExtension() {
   if (!props.lint.names && !props.lint.writes) return []
   return assistLinter(
-    () => ({ dialect: sqlDialect(props.dialect ?? 'postgres'), model: props.schemaModel, options: props.lint }),
+    () => ({ dialect: props.dialect, model: props.schemaModel, options: props.lint }),
     (d) => t(`lint.${d.key}`, d.params),
   )
 }
@@ -324,7 +324,7 @@ function runnableSql(): { sql: string; from: number } {
   const sel = state.selection.main
   if (!sel.empty) return { sql: state.sliceDoc(sel.from, sel.to), from: sel.from }
   const doc = state.doc.toString()
-  const range = statementAt(doc, sqlDialect(props.dialect ?? 'postgres'), sel.head)
+  const range = statementAt(doc, props.dialect, sel.head)
   if (!range) return { sql: '', from: 0 }
   // Select what is about to run, so it is visible which statement was executed.
   view.dispatch({ selection: { anchor: range.from, head: range.to } })

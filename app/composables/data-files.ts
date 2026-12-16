@@ -3,9 +3,8 @@ import { fileFormat, isRemote } from '~~/core/transfer/file-formats.ts'
 import { forgetSchemas } from './schema'
 
 // Data files (CSV, TSV, Parquet, JSON, Excel) and URLs: each becomes a view of a files connection (DuckDB), queried
-// in a new tab. Module-level state like `variablePrompt`; the modals are in FileQueryModals.vue.
+// in a new tab. The modal for a URL is in FileQueryModals.vue (`urlPrompt` of composables/dialogs.ts).
 
-export const urlPromptOpen = ref(false)
 /** Files are dragged over the window. */
 export const dropActive = ref(false)
 
@@ -58,7 +57,7 @@ export function useDataFiles() {
         )
       }
     } catch (e) {
-      error(t('app.openFailed'), errorMessage(e))
+      toastError(t('app.openFailed'), e)
     }
   }
 
@@ -72,7 +71,7 @@ export function useDataFiles() {
         try {
           await openDatabaseFile(path, /\.duckdb$/i.test(path) ? 'duckdb' : 'sqlite')
         } catch (e) {
-          error(t('app.openFailed'), errorMessage(e))
+          toastError(t('app.openFailed'), e)
         }
       } else if (fileFormat(path)) data.push(path)
       else unsupported.push(basename(path))
@@ -88,7 +87,7 @@ export function useDataFiles() {
       const path = await fileDialog('open', t('dialog.open'))
       if (path) await openPaths([path])
     } catch (e) {
-      error(t('app.openFailed'), errorMessage(e))
+      toastError(t('app.openFailed'), e)
     }
   }
 

@@ -1,7 +1,7 @@
 <!-- Dialog for the values of a query's `${name}` variables before it runs, each inserted as SQL or bound as a parameter -->
 <script setup lang="ts">
 // Dialog for the values of a query's `${name}` variables, open while `variablePrompt` belongs to the tab
-defineProps<{ tabId: string }>()
+const props = defineProps<{ tabId: string }>()
 
 const { t } = useI18n()
 
@@ -25,16 +25,11 @@ function cancelVariables() {
   variablePrompt.value?.done()
   variablePrompt.value = undefined
 }
+const open = defineDialog(() => variablePrompt.value?.tabId === props.tabId, cancelVariables)
 </script>
 
 <template>
-  <UModal
-    :open="variablePrompt?.tabId === tabId"
-    :title="t('query.variablesTitle')"
-    :description="t('query.variablesHint')"
-    :close="false"
-    @update:open="(v) => !v && cancelVariables()"
-  >
+  <UModal v-model:open="open" :title="t('query.variablesTitle')" :description="t('query.variablesHint')" :close="false">
     <template #body>
       <form id="query-variables" class="flex flex-col gap-3" @submit.prevent="confirmVariables">
         <UFormField v-for="(_, name) in variablePrompt?.values" :key="name" :label="name">

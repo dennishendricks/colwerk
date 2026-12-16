@@ -7,27 +7,18 @@ const emit = defineEmits<{ select: [entry: AuditEntry] }>()
 
 const { connections, connectionOf, connectionItems: allConnections } = useConnections()
 const { t, locale } = useI18n()
-const entries = ref<AuditEntry[]>([])
-const retentionDays = ref(30)
-const error = ref<string>()
+const {
+  data: log,
+  error,
+  reload,
+} = useLoad(open, () => api<{ retentionDays: number; entries: AuditEntry[] }>('/api/mcp/audit'))
+const entries = computed(() => log.value?.entries ?? [])
+const retentionDays = computed(() => log.value?.retentionDays ?? 30)
 const connectionFilter = ref('all')
 const period = ref<'hour' | 'day' | 'week' | 'all'>('all')
 
 const PERIOD_MS = { hour: 3_600_000, day: 86_400_000, week: 604_800_000 }
 const MAX_SHOWN = 500
-
-async function load() {
-  error.value = undefined
-  try {
-    const log = await api<{ retentionDays: number; entries: AuditEntry[] }>('/api/mcp/audit')
-    entries.value = log.entries
-    retentionDays.value = log.retentionDays
-  } catch (e) {
-    error.value = errorMessage(e)
-  }
-}
-
-watch(open, (v) => v && load(), { immediate: true })
 
 const connectionItems = computed(() => [{ label: t('audit.allConnections'), value: 'all' }, ...allConnections.value])
 const periodItems = (['hour', 'day', 'week', 'all'] as const).map((p) => ({
@@ -69,7 +60,8 @@ function select(e: AuditEntry) {
 async function setRetention(n: number) {
   try {
     await api('/api/mcp/audit', { method: 'POST', body: { retentionDays: n } })
-    await load()
+    error.value = undefined
+    await reload()
   } catch (e) {
     error.value = errorMessage(e)
   }
@@ -78,7 +70,7 @@ async function setRetention(n: number) {
 async function clear() {
   try {
     await api('/api/mcp/audit', { method: 'DELETE' })
-    entries.value = []
+    if (log.value) log.value.entries = []
   } catch (e) {
     error.value = errorMessage(e)
   }

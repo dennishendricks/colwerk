@@ -49,6 +49,10 @@ const planItems = computed(() => [
 
 // Another connection needs another session; closing the old one rolls back its open transaction, so confirm first.
 const pendingConnection = ref<string>()
+const switchOpen = defineDialog(
+  () => !!pendingConnection.value,
+  () => (pendingConnection.value = undefined),
+)
 
 function selectConnection(id: string) {
   if (props.tab.transaction) pendingConnection.value = id
@@ -194,11 +198,10 @@ async function confirmConnection() {
   </div>
 
   <UModal
-    :open="!!pendingConnection"
+    v-model:open="switchOpen"
     :title="t('query.switchConnectionTitle')"
     :description="t('query.switchConnectionDescription')"
     :close="false"
-    @update:open="(v) => !v && (pendingConnection = undefined)"
   >
     <template #footer>
       <div class="flex w-full justify-end gap-2">

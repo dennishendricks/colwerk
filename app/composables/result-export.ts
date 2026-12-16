@@ -11,7 +11,7 @@ export function useResultExport(
   viewedPin: ComputedRef<PinnedResult | undefined>,
   grid: Readonly<ShallowRef<{ view(): { columns: ResultColumn[]; rows: CellValue[][] }; cutCount: number } | null>>,
 ) {
-  const { driverOf } = useConnections()
+  const { dialectOf } = useConnections()
   const { exportResult } = useExecution()
   const { t, locale } = useI18n()
   const toast = useToast()
@@ -25,7 +25,7 @@ export function useResultExport(
   const insertTable = ref('')
   const insertBatch = ref(100)
   const shownSource = computed(() => viewedPin.value?.source ?? tab.source)
-  const insertDialect = computed(() => sqlDialect(driverOf(shownSource.value?.connectionId)?.dialect ?? 'postgres'))
+  const insertDialect = computed(() => dialectOf(shownSource.value?.connectionId))
   const defaultInsertTable = computed(() => {
     const source = shownSource.value
     const statement = shown.value?.statement
@@ -54,10 +54,7 @@ export function useResultExport(
     return (
       !!source &&
       !!statement &&
-      isReadOnlyStatement(
-        source.sql.slice(statement.from, statement.to),
-        sqlDialect(driverOf(source.connectionId)?.dialect ?? 'postgres'),
-      )
+      isReadOnlyStatement(source.sql.slice(statement.from, statement.to), dialectOf(source.connectionId))
     )
   })
   const scopeItems = computed(() => [
@@ -97,12 +94,7 @@ export function useResultExport(
         })
       else toast.add({ title: t('query.exportCancelled'), color: 'neutral', icon: 'i-lucide-square' })
     } catch (e) {
-      toast.add({
-        title: t('query.exportFailed'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      })
+      toastError(t('query.exportFailed'), e)
     }
   }
 

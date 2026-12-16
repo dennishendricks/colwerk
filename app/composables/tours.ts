@@ -82,15 +82,7 @@ export function useTours() {
           color: 'neutral',
           variant: 'ghost',
           // Counts as completed. The toast closes itself after the click.
-          onClick: () =>
-            setStatus(tour.id, 'completed').catch((e) =>
-              toast.add({
-                title: t('tours.failed'),
-                description: errorMessage(e),
-                color: 'error',
-                icon: 'i-lucide-circle-alert',
-              }),
-            ),
+          onClick: () => setStatus(tour.id, 'completed').catch((e) => toastError(t('tours.failed'), e)),
         },
         { label: t('tours.start'), icon: 'i-lucide-play', onClick: () => start(tour) },
       ],

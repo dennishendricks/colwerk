@@ -117,12 +117,7 @@ async function offerReleasePage(manual: boolean) {
   } catch (e) {
     // No connection, no release or repository not public: no update hint.
     if (manual) {
-      toast.add({
-        title: t('update.failed'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      })
+      toastError(t('update.failed'), e)
     }
   }
 }

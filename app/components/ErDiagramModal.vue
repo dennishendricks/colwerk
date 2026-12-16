@@ -113,12 +113,7 @@ async function save() {
     await api('/api/files/write', { method: 'POST', body: { path, sql: text.value } })
     toast.add({ title: t('common.saved'), description: path, color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
-    toast.add({
-      title: t('er.saveFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('er.saveFailed'), e)
   }
 }
 </script>
