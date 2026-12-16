@@ -92,6 +92,7 @@
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
 - `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);
 - `composables/zoom.ts`: Font size of the editor and the result grid, kept in a cookie
+- `plugins/colors.ts`: Applies the color palettes of the settings: Nuxt UI writes the shades of each, main.css picks per color mode
 - `plugins/i18n.ts`: UI strings (app/composables/i18n.ts) as `$i18n`, `$t` and `<i18n-t>`; applies the language chosen in the application menu, without one the detected system language stays
 - `plugins/motion.client.ts`: Lets modals grow from the element that opened them (`.modal-motion` in main.css): the last pointer press is recorded and forgotten on any key, so modals opened by shortcut scale in place
 - `tours/column-profile.ts`: Tour: profile of a result column with the column's statistics in its table, on the demo table `customers` (docs: data/statistics)

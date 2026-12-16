@@ -47,7 +47,7 @@ Jeder Tab hat in der Werkzeugleiste eigene Werte:
   geändert hat, ist dann unbekannt.
 
 Beide Werte werden mit dem Tab gespeichert und beim Duplizieren übernommen. Neue Tabs übernehmen die Standardwerte aus
-dem Bereich **Editor** der [Einstellungen](/de/docs/reference/data-directory/#einstellungen).
+dem Abschnitt **Allgemein** der [Einstellungen](/de/docs/reference/data-directory/#einstellungen).
 
 ## Abbrechen
 

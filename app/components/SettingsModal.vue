@@ -5,8 +5,14 @@ import type { CsvOptions } from '#core'
 import { isValidPattern, type MaskMethod, maskMethods, type MaskRule } from '~~/core/mcp/masking.ts'
 import { HISTORY_LIMITS } from '~~/core/data/history.ts'
 import { type SettingsSection, settingsSections } from '~/composables/settings'
+import tailwindColors from 'tailwindcss/colors'
 import {
+  accentPalettes,
+  type ColorOptions,
+  defaultColorOptions,
   type EditorOptions,
+  neutralPalettes,
+  primaryPalettes,
   queryRowLimits,
   queryTimeouts,
   type SettingsPatch,
@@ -15,7 +21,7 @@ import {
 } from '~~/core/data/settings.ts'
 
 const open = defineModel<boolean>('open', { default: false })
-const section = defineModel<SettingsSection>('section', { default: 'editor' })
+const section = defineModel<SettingsSection>('section', { default: 'general' })
 const emit = defineEmits<{ audit: [] }>()
 
 const { t } = useI18n()
@@ -85,6 +91,42 @@ const commaStyles = computed(() => [
 const setEditor = <K extends keyof EditorOptions>(key: K, value: EditorOptions[K]) =>
   update({ editor: { [key]: value } })
 
+// The reset button is disabled while the colors are Colwerk's own.
+const colorsDefault = computed(() =>
+  (Object.keys(defaultColorOptions) as (keyof ColorOptions)[]).every(
+    (k) => settings.value.colors[k] === defaultColorOptions[k],
+  ),
+)
+const paletteItems = (palettes: readonly string[]) =>
+  palettes.map((p) => ({ label: p === 'brand' ? 'Colwerk' : p[0]!.toUpperCase() + p.slice(1), value: p }))
+const colorFields = computed(() =>
+  [
+    {
+      key: 'primary',
+      label: t('settings.colorPrimary'),
+      hint: t('settings.colorPrimaryHint'),
+      palettes: primaryPalettes,
+    },
+    {
+      key: 'neutral',
+      label: t('settings.colorNeutral'),
+      hint: t('settings.colorNeutralHint'),
+      palettes: neutralPalettes,
+    },
+    { key: 'keyword', label: t('settings.colorKeyword'), palettes: accentPalettes },
+    { key: 'string', label: t('settings.colorString'), palettes: accentPalettes },
+    { key: 'number', label: t('settings.colorNumber'), palettes: accentPalettes },
+    { key: 'type', label: t('settings.colorType'), palettes: accentPalettes },
+  ].map((f) => ({ ...f, key: f.key as keyof ColorOptions, items: paletteItems(f.palettes) })),
+)
+// Shade 500 of a palette as the swatch; the brand palette is defined in main.css.
+const swatch = (palette: unknown) =>
+  palette === 'brand'
+    ? 'var(--color-brand-500)'
+    : (tailwindColors[palette as keyof typeof tailwindColors] as Record<number, string> | undefined)?.[500]
+
+const setColor = <K extends keyof ColorOptions>(key: K, value: ColorOptions[K]) => update({ colors: { [key]: value } })
+
 const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) => update({ csv: { [key]: value } })
 
 const setSqlFormat = <K extends keyof SqlFormatOptions>(key: K, value: SqlFormatOptions[K]) =>
@@ -132,35 +174,81 @@ async function update(patch: SettingsPatch) {
       <div class="flex min-h-[28rem] gap-6">
         <UNavigationMenu :items="sections" orientation="vertical" class="w-44 shrink-0" />
         <div class="min-w-0 flex-1">
-          <section v-if="section === 'editor'" class="space-y-3">
-            <h3 class="font-semibold">{{ t('settings.editor') }}</h3>
-            <p class="text-sm text-muted">{{ t('settings.editorHint') }}</p>
-            <div class="grid gap-3">
-              <UFormField :label="t('settings.rowLimit')" :hint="t('settings.rowLimitHint')">
+          <section v-if="section === 'general'" class="space-y-6">
+            <div class="space-y-3">
+              <h3 class="font-semibold">{{ t('settings.editor') }}</h3>
+              <p class="text-sm text-muted">{{ t('settings.editorHint') }}</p>
+              <div class="grid gap-3">
+                <UFormField :label="t('settings.rowLimit')" :hint="t('settings.rowLimitHint')">
+                  <UInputNumber
+                    :model-value="settings.editor.rowLimit"
+                    :min="queryRowLimits.min"
+                    :max="queryRowLimits.max"
+                    :step="100"
+                    :step-snapping="false"
+                    class="w-full"
+                    @update:model-value="(v) => v != null && setEditor('rowLimit', v)"
+                  />
+                </UFormField>
+                <UFormField :label="t('settings.timeout')" :hint="t('settings.timeoutHint')">
+                  <UInputNumber
+                    :model-value="settings.editor.timeout"
+                    :min="queryTimeouts.min"
+                    :max="queryTimeouts.max"
+                    :step="10"
+                    :step-snapping="false"
+                    class="w-full"
+                    @update:model-value="(v) => v != null && setEditor('timeout', v)"
+                  />
+                </UFormField>
+              </div>
+              <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
+              <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
+            </div>
+            <USeparator />
+            <div class="space-y-3">
+              <h3 class="font-semibold">{{ t('settings.colors') }}</h3>
+              <p class="text-sm text-muted">{{ t('settings.colorsHint') }}</p>
+              <div class="grid gap-3">
+                <UFormField v-for="f in colorFields" :key="f.key" :label="f.label" :hint="f.hint">
+                  <USelect
+                    :model-value="settings.colors[f.key]"
+                    :items="f.items"
+                    class="w-full"
+                    @update:model-value="(v) => setColor(f.key, v as ColorOptions[typeof f.key])"
+                  >
+                    <template #leading="{ modelValue }">
+                      <span class="block size-3 rounded-full" :style="{ backgroundColor: swatch(modelValue) }" />
+                    </template>
+                    <template #item-leading="{ item }">
+                      <span class="block size-3 rounded-full" :style="{ backgroundColor: swatch(item.value) }" />
+                    </template>
+                  </USelect>
+                </UFormField>
+              </div>
+              <UButton
+                icon="i-lucide-rotate-ccw"
+                color="neutral"
+                variant="outline"
+                :label="t('settings.colorsReset')"
+                :disabled="colorsDefault"
+                @click="update({ colors: defaultColorOptions })"
+              />
+            </div>
+            <USeparator />
+            <div class="space-y-3">
+              <h3 class="font-semibold">{{ t('settings.history') }}</h3>
+              <p class="text-sm text-muted">{{ t('settings.historyHint') }}</p>
+              <UFormField :label="t('settings.historyLimit')" :hint="t('settings.historyLimitHint')">
                 <UInputNumber
-                  :model-value="settings.editor.rowLimit"
-                  :min="queryRowLimits.min"
-                  :max="queryRowLimits.max"
-                  :step="100"
-                  :step-snapping="false"
+                  :model-value="settings.history.limit"
+                  :min="HISTORY_LIMITS.min"
+                  :max="HISTORY_LIMITS.max"
                   class="w-full"
-                  @update:model-value="(v) => v != null && setEditor('rowLimit', v)"
-                />
-              </UFormField>
-              <UFormField :label="t('settings.timeout')" :hint="t('settings.timeoutHint')">
-                <UInputNumber
-                  :model-value="settings.editor.timeout"
-                  :min="queryTimeouts.min"
-                  :max="queryTimeouts.max"
-                  :step="10"
-                  :step-snapping="false"
-                  class="w-full"
-                  @update:model-value="(v) => v != null && setEditor('timeout', v)"
+                  @update:model-value="(v) => v != null && setHistoryLimit(v)"
                 />
               </UFormField>
             </div>
-            <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
-            <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
           </section>
           <section v-else-if="section === 'csv'" class="space-y-3">
             <h3 class="font-semibold">{{ t('settings.csv') }}</h3>
@@ -311,19 +399,6 @@ async function update(patch: SettingsPatch) {
                 :disabled="!newPattern.trim() || newPatternInvalid"
               />
             </form>
-          </section>
-          <section v-else-if="section === 'history'" class="space-y-3">
-            <h3 class="font-semibold">{{ t('settings.history') }}</h3>
-            <p class="text-sm text-muted">{{ t('settings.historyHint') }}</p>
-            <UFormField :label="t('settings.historyLimit')" :hint="t('settings.historyLimitHint')">
-              <UInputNumber
-                :model-value="settings.history.limit"
-                :min="HISTORY_LIMITS.min"
-                :max="HISTORY_LIMITS.max"
-                class="w-full"
-                @update:model-value="(v) => v != null && setHistoryLimit(v)"
-              />
-            </UFormField>
           </section>
           <SettingsMcp v-else-if="section === 'mcp'" @audit="emit('audit')" />
         </div>

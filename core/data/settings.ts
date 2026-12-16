@@ -55,8 +55,55 @@ export interface EditorOptions {
 
 export const defaultEditorOptions: EditorOptions = { lintNames: true, lintWrites: true, rowLimit: 200, timeout: 60 }
 
+/** Tailwind palettes the colors can use: shade 700 of each reaches 4.5:1 on white, shade 300 on the dark backgrounds. */
+export const accentPalettes = [
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const
+/** Gray palettes for backgrounds, text and comments; Tailwind's `olive` misses 4.5:1 for muted text on white. */
+export const neutralPalettes = ['slate', 'gray', 'zinc', 'neutral', 'stone', 'mauve', 'mist', 'taupe'] as const
+/** `brand` is Colwerk's own palette (app/assets/css/main.css). */
+export const primaryPalettes = ['brand', ...accentPalettes] as const
+
+type AccentPalette = (typeof accentPalettes)[number]
+
+/** Palettes of the UI and the SQL highlighting; Nuxt UI derives the shades of both color modes (app/plugins/colors.ts). */
+export interface ColorOptions {
+  primary: (typeof primaryPalettes)[number]
+  neutral: (typeof neutralPalettes)[number]
+  keyword: AccentPalette
+  string: AccentPalette
+  number: AccentPalette
+  type: AccentPalette
+}
+
+export const defaultColorOptions: ColorOptions = {
+  primary: 'brand',
+  neutral: 'stone',
+  keyword: 'violet',
+  string: 'green',
+  number: 'orange',
+  type: 'sky',
+}
+
 export interface Settings {
   editor: EditorOptions
+  colors: ColorOptions
   csv: CsvOptions
   sqlFormat: SqlFormatOptions
   /** PII masking of exports and MCP answers (core/mcp/masking.ts). */
@@ -70,6 +117,7 @@ export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> }
 
 export const defaultSettings: Settings = {
   editor: defaultEditorOptions,
+  colors: defaultColorOptions,
   csv: defaultCsvOptions,
   sqlFormat: defaultSqlFormatOptions,
   masking: { rules: parseMaskRules(undefined) },
@@ -98,12 +146,22 @@ export function parseSettings(value: unknown): Settings {
   const limit = section(value, 'history').limit
   const editor = section(value, 'editor')
   const e = defaultEditorOptions
+  const colors = section(value, 'colors')
+  const c = defaultColorOptions
   return {
     editor: {
       lintNames: bool(editor.lintNames, e.lintNames),
       lintWrites: bool(editor.lintWrites, e.lintWrites),
       rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
       timeout: int(editor.timeout, queryTimeouts, e.timeout),
+    },
+    colors: {
+      primary: pick(primaryPalettes, colors.primary, c.primary),
+      neutral: pick(neutralPalettes, colors.neutral, c.neutral),
+      keyword: pick(accentPalettes, colors.keyword, c.keyword),
+      string: pick(accentPalettes, colors.string, c.string),
+      number: pick(accentPalettes, colors.number, c.number),
+      type: pick(accentPalettes, colors.type, c.type),
     },
     csv: {
       delimiter: pick(csvDelimiters, csv.delimiter, d.delimiter),

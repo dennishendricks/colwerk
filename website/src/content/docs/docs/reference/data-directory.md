@@ -49,20 +49,35 @@ key stays in the old computer's keychain; enter them again.
 everywhere. The [command palette](/docs/editor/tabs/#command-palette) opens it at a section by its name. Each change is
 saved at once in `settings.json`.
 
-| Section       | Content                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Editor        | Row limit and timeout of new tabs, and the editor's [checks](/docs/editor/#checks).          |
-| CSV           | Separator, encoding, quoting and escaping of [CSV exports](/docs/data/export/#csv-settings). |
-| Format SQL    | How [Format](/docs/editor/#format-settings) writes SQL.                                      |
-| PII masking   | The [patterns](/docs/data/masking/#patterns) of the columns to mask.                         |
-| Query history | How many queries the [history](/docs/editor/tabs/#query-history) keeps (10 to 1000).         |
-| MCP           | The configuration of [MCP clients](/docs/mcp/) and the button to the audit log.              |
+| Section     | Content                                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General     | Row limit and timeout of new tabs, the editor's [checks](/docs/editor/#checks), the [colors](#colors) and how many queries the [history](/docs/editor/tabs/#query-history) keeps (10 to 1000). |
+| CSV         | Separator, encoding, quoting and escaping of [CSV exports](/docs/data/export/#csv-settings).                                                                                                   |
+| Format SQL  | How [Format](/docs/editor/#format-settings) writes SQL.                                                                                                                                        |
+| PII masking | The [patterns](/docs/data/masking/#patterns) of the columns to mask.                                                                                                                           |
+| MCP         | The configuration of [MCP clients](/docs/mcp/) and the button to the audit log.                                                                                                                |
 
 Other settings live where they apply:
 
 - **Per connection**: color, read-only and the [guard rails](/docs/connections/#guard-rails).
 - **Per tab**: row limit, timeout and variables.
 - **View menu**: language, appearance and font size.
+
+### Colors
+
+Six colors, each a palette, apply to the light and the dark design alike: Colwerk takes darker shades on light
+backgrounds and lighter ones on dark backgrounds, so text stays readable in both.
+
+| Color                      | Used for                             |
+| -------------------------- | ------------------------------------ |
+| Accent                     | Buttons, links, selection            |
+| Grays                      | Backgrounds, text, borders, comments |
+| SQL keywords               | `SELECT`, `FROM`, `WHERE` …          |
+| Strings                    | `'text'`                             |
+| Numbers, booleans and NULL | `42`, `TRUE`, `NULL`                 |
+| Data types                 | `INTEGER`, `VARCHAR` …               |
+
+**Reset colors** goes back to Colwerk's own colors.
 
 ## Environment variables
 
