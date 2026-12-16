@@ -77,7 +77,7 @@
 - `transfer/export/timestamp.ts`: Parsing of ISO dates and timestamps for the typed export formats (Parquet, XLSX)
 - `transfer/export/xlsx.ts`: XLSX: one sheet with inline strings (no shared-strings table, so a single pass is enough), written through a streaming deflate into a minimal ZIP container
 - `transfer/export/zip.ts`: Minimal streaming ZIP writer (deflate, data descriptors, no ZIP64), used by the XLSX export
-- `transfer/file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it and the extensions that needs
+- `transfer/file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it
 - `transfer/import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `transfer/import.ts`: Data import: one session reads the source and another writes the target
 - `transfer/text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
