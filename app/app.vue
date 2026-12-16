@@ -176,7 +176,7 @@ function openAudit() {
   settingsOpen.value = false
   auditOpen.value = true
 }
-const settingsSection = ref<SettingsSection>('editor')
+const settingsSection = ref<SettingsSection>('general')
 const schemaTree = useTemplateRef('schemaTree')
 // Searches the schema tree's connection, so the selected table is queried on the same one; commands without it.
 const quickOpenConnectionId = computed(() =>

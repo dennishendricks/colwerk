@@ -39,20 +39,24 @@ body,
   --ui-primary: var(--ui-color-primary-400);
 }
 
+/*
+ * SQL highlighting from the palettes of the settings (app/plugins/colors.ts). Shade 700 keeps 4.5:1 on light
+ * backgrounds and 300 on dark ones for every palette offered (core/data/settings.ts); comments use the grays.
+ */
 :root {
-  --sql-keyword: #7c3aed;
-  --sql-string: #15803d;
-  --sql-number: #c2410c;
-  --sql-comment: #71717a;
-  --sql-type: #0369a1;
+  --sql-keyword: var(--ui-color-sql-keyword-700);
+  --sql-string: var(--ui-color-sql-string-700);
+  --sql-number: var(--ui-color-sql-number-700);
+  --sql-comment: var(--ui-color-neutral-500);
+  --sql-type: var(--ui-color-sql-type-700);
 }
 
 .dark {
-  --sql-keyword: #c4b5fd;
-  --sql-string: #86efac;
-  --sql-number: #fdba74;
-  --sql-comment: #a1a1aa;
-  --sql-type: #7dd3fc;
+  --sql-keyword: var(--ui-color-sql-keyword-300);
+  --sql-string: var(--ui-color-sql-string-300);
+  --sql-number: var(--ui-color-sql-number-300);
+  --sql-comment: var(--ui-color-neutral-400);
+  --sql-type: var(--ui-color-sql-type-300);
 }
 
 /*
