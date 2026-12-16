@@ -18,19 +18,40 @@ export async function streamResult(
 ): Promise<void> {
   refuseWrites(await wb.config(key.connectionId, key.scope), sql)
   if (limit === undefined) return wb.runTab(key, (s) => s.stream(sql, sink, params))
+  const first = firstRows(sink, limit)
+  return wb.runTab(key, async (s) => {
+    try {
+      await s.stream(sql, first.sink, params)
+    } catch (e) {
+      // The stop of `firstRows`, wrapped or not by the driver.
+      if (!first.full()) throw e
+    }
+  })
+}
+
+/**
+ * A sink that passes on the first `limit` rows to `sink`. Then it refuses the next batch: a sink that fails is the
+ * only way RowSink has to stop a driver's stream, so the stream fails once the sink is `full`.
+ */
+function firstRows(sink: RowSink, limit: number): { sink: RowSink; full: () => boolean } {
   let left = limit
-  const limited: RowSink = {
-    columns: (columns) => sink.columns(columns),
-    rows: async (rows) => {
-      if (left <= 0) throw new Error('limit reached')
-      await sink.rows(rows.length > left ? rows.slice(0, left) : rows)
-      left -= rows.length
-      if (left <= 0) throw new Error('limit reached')
+  return {
+    sink: {
+      columns: (columns) => sink.columns(columns),
+      rows: async (rows) => {
+        if (left > 0) {
+          await sink.rows(rows.length > left ? rows.slice(0, left) : rows)
+          left -= rows.length
+        }
+        if (left <= 0) throw new StreamFull()
+      },
     },
+    full: () => left <= 0,
   }
-  return wb.runTab(key, (s) =>
-    s.stream(sql, limited, params).catch((e) => {
-      if (left > 0) throw e
-    }),
-  )
+}
+
+class StreamFull extends Error {
+  constructor() {
+    super('The stream has all the rows it needs.')
+  }
 }
