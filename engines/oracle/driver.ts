@@ -1,24 +1,24 @@
 // Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries)
 import oracledb from 'oracledb'
 import type { Connection, ExecuteOptions, Metadata, ResultSet } from 'oracledb'
-import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { groupForeignKeys, upperCaseForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
+import { lines, reference } from '../../core/drivers/catalog-rows.ts'
 import { forEachStatement, takeRows } from '../../core/drivers/script.ts'
 import { TransactionTracker } from '../../core/drivers/transaction.ts'
 import { jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
 import {
   AppError,
+  type Catalog,
   type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
   DbError,
   type Driver,
   type IndexInfo,
-  type IntrospectRequest,
-  type IntrospectResult,
-  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type ResultSet as ColwerkResultSet,
+  type RoutineInfo,
   type RowSink,
   type ServerSession,
   type Session,
@@ -29,6 +29,11 @@ import {
 import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 
 const CANCELLED = 'ORA-01013'
+
+/** A row of a catalog query; unquoted column aliases come back in upper case. */
+type Row = Record<string, string | number | null>
+
+const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0')
 
@@ -368,120 +373,96 @@ class OracleSession implements Session {
     await this.query(`alter system ${action === 'cancel' ? 'cancel sql' : 'kill session'} '${id}'`)
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    type Row = Record<string, string | number | null>
-    const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
+  readonly catalog: Catalog = {
     // One database per connection: the pluggable database (or the database) of the service.
-    if (req.kind === 'databases') {
-      const rows = await this.query<Row>(`select sys_context('userenv', 'con_name') as name from dual`)
-      return rows.map((r) => ({ name: r.NAME as string })) as IntrospectResult<R>
-    }
-    if (req.kind === 'schemas') {
-      const rows = await this.query<Row>(SQL.schemas)
-      return rows.map((r) => ({ name: r.NAME as string })) as IntrospectResult<R>
-    }
-    if (req.kind === 'tables') {
-      const rows = await this.query<Row>(SQL.tables, { s: req.schema })
-      return rows.map((r): TableInfo => ({
-        schema: req.schema,
+    databases: async () =>
+      (await this.query<Row>(`select sys_context('userenv', 'con_name') as name from dual`)).map((r) => ({
+        name: r.NAME as string,
+      })),
+    schemas: async () => (await this.query<Row>(SQL.schemas)).map((r) => ({ name: r.NAME as string })),
+    tables: async (schema) =>
+      (await this.query<Row>(SQL.tables, { s: schema })).map((r): TableInfo => ({
+        schema,
         name: r.NAME as string,
         kind: r.KIND as TableInfo['kind'],
         rowEstimate: r.ROW_ESTIMATE === null ? null : Number(r.ROW_ESTIMATE),
         comment: str(r.comment),
         partitioning: str(r.PARTITIONING),
         clustering: str(r.CLUSTERING),
-      })) as IntrospectResult<R>
-    }
-    if (req.kind === 'columns') {
-      const rows = await this.query<Row>(SQL.columns, { s: req.schema, t: req.table })
-      return rows.map((r): ColumnInfo => {
-        const [schema, table, column] = str(r.REF)?.split('\n') ?? []
-        return {
-          name: r.NAME as string,
-          type: r.TYPE as string,
-          nullable: r.NULLABLE === 'Y',
-          primaryKey: Number(r.PK) > 0,
-          references: schema && table && column ? { schema, table, column } : undefined,
-          indexes: r.IDX ? String(r.IDX).split('\n') : [],
-          comment: str(r.comment),
-        }
-      }) as IntrospectResult<R>
-    }
-    if (req.kind === 'indexes') {
-      const rows = await this.query<Row>(SQL.indexes, { s: req.schema, t: req.table })
-      return rows.map((r): IndexInfo => ({
+      })),
+    columns: async (schema, table) =>
+      (await this.query<Row>(SQL.columns, { s: schema, t: table })).map((r): ColumnInfo => ({
         name: r.NAME as string,
-        columns: r.COLS ? String(r.COLS).split('\n') : [],
+        type: r.TYPE as string,
+        nullable: r.NULLABLE === 'Y',
+        primaryKey: Number(r.PK) > 0,
+        references: reference(r.REF),
+        indexes: lines(r.IDX),
+        comment: str(r.comment),
+      })),
+    indexes: async (schema, table) =>
+      (await this.query<Row>(SQL.indexes, { s: schema, t: table })).map((r): IndexInfo => ({
+        name: r.NAME as string,
+        columns: lines(r.COLS),
         unique: r.UNIQUENESS === 'UNIQUE',
         primary: Number(r.PK) > 0,
-      })) as IntrospectResult<R>
-    }
-    if (req.kind === 'routines') {
-      const rows = await this.query<Row>(SQL.routines, { s: req.schema })
-      return rows.map((r) => ({ name: r.NAME, kind: r.KIND })) as IntrospectResult<R>
-    }
-    if (req.kind === 'foreignKeys') {
-      const rows = await this.query<Row>(SQL.foreignKeys, { s: req.schema, t: req.table ?? null })
-      return groupForeignKeys(
-        rows.map((r): ForeignKeyRow => ({
-          name: r.NAME as string,
-          schema: r.schema as string,
-          table: r.table as string,
-          col: r.COL as string,
-          ref_schema: r.REF_SCHEMA as string,
-          ref_table: r.REF_TABLE as string,
-          ref_col: r.REF_COL as string,
-        })),
-      ) as IntrospectResult<R>
-    }
-    if (req.kind === 'sequences') {
-      const rows = await this.query<Row>(SQL.sequences, { s: req.schema })
-      return rows.map((r) => ({ name: r.NAME })) as IntrospectResult<R>
-    }
-    if (req.kind === 'triggers') {
-      const rows = await this.query<Row>(SQL.triggers, { s: req.schema, t: req.table ?? null })
-      return rows.map((r) => ({ name: r.NAME, table: r.table, event: r.EVENT })) as IntrospectResult<R>
-    }
-    if (req.kind === 'checks') {
-      const rows = await this.query<Row>(SQL.checks, { s: req.schema, t: req.table })
-      return rows.map((r) => ({ name: r.NAME, expression: r.EXPRESSION })) as IntrospectResult<R>
-    }
-    // Kinds not in the manifest's schemaObjects.
-    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
-    const isMview = async () => Number((await this.query<Row>(SQL.isMview, { s: req.schema, n: req.name }))[0]!.N) > 0
+      })),
+    routines: async (schema) =>
+      (await this.query<Row>(SQL.routines, { s: schema })).map((r) => ({
+        name: r.NAME as string,
+        kind: r.KIND as RoutineInfo['kind'],
+      })),
+    foreignKeys: async (schema, table) =>
+      groupForeignKeys(
+        (await this.query<Row>(SQL.foreignKeys, { s: schema, t: table ?? null })).map(upperCaseForeignKeyRow),
+      ),
+    ddl: (schema, name, object) => this.ddl(schema, name, object),
+    sequences: async (schema) =>
+      (await this.query<Row>(SQL.sequences, { s: schema })).map((r) => ({ name: r.NAME as string })),
+    triggers: async (schema, table) =>
+      (await this.query<Row>(SQL.triggers, { s: schema, t: table ?? null })).map((r) => ({
+        name: r.NAME as string,
+        table: r.table as string,
+        event: r.EVENT as string,
+      })),
+    checks: async (schema, table) =>
+      (await this.query<Row>(SQL.checks, { s: schema, t: table })).map((r) => ({
+        name: r.NAME as string,
+        expression: r.EXPRESSION as string,
+      })),
+  }
+
+  private async ddl(schema: string, name: string, object: 'table' | 'view' | 'routine'): Promise<string | undefined> {
+    const isMview = async () => Number((await this.query<Row>(SQL.isMview, { s: schema, n: name }))[0]!.N) > 0
     const types =
-      req.object === 'routine'
-        ? (await this.query<Row>(SQL.routineTypes, { s: req.schema, n: req.name })).map((r) => r.TYPE as string)
-        : req.object === 'view' && (await isMview())
+      object === 'routine'
+        ? (await this.query<Row>(SQL.routineTypes, { s: schema, n: name })).map((r) => r.TYPE as string)
+        : object === 'view' && (await isMview())
           ? ['MATERIALIZED_VIEW']
-          : [req.object.toUpperCase()]
-    const notFound = () =>
-      new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
-        params: { name: `${req.schema}.${req.name}` },
-      })
-    if (!types.length) throw notFound()
+          : [object.toUpperCase()]
+    if (!types.length) return undefined
     await this.query(SQL.ddlTransforms)
     const text = (rows: Row[]) => String(Object.values(rows[0] ?? {})[0] ?? '').trim()
     const ddl: string[] = []
     for (const type of types) {
-      const rows = await this.query<Row>(SQL.ddl, { type, n: req.name, s: req.schema }).catch((e: DbError) => {
-        throw e.code === 'ORA-31603' ? notFound() : e
+      const rows = await this.query<Row>(SQL.ddl, { type, n: name, s: schema }).catch((e: DbError) => {
+        if (e.code === 'ORA-31603') return undefined
+        throw e
       })
+      if (!rows) return undefined
       ddl.push(text(rows))
     }
     // Indexes and comments are objects of their own; ORA-31608: the table has none.
-    if (req.object === 'table') {
+    if (object === 'table') {
       for (const type of ['INDEX', 'COMMENT']) {
-        const rows = await this.query<Row>(SQL.dependentDdl, { type, n: req.name, s: req.schema }).catch(
-          (e: DbError) => {
-            if (e.code === 'ORA-31608') return []
-            throw e
-          },
-        )
+        const rows = await this.query<Row>(SQL.dependentDdl, { type, n: name, s: schema }).catch((e: DbError) => {
+          if (e.code === 'ORA-31608') return []
+          throw e
+        })
         if (rows.length) ddl.push(text(rows))
       }
     }
-    return ddl.join('\n\n') as IntrospectResult<R>
+    return ddl.join('\n\n')
   }
 
   async close(): Promise<void> {
