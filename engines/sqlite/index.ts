@@ -11,6 +11,7 @@ export const sqlite = defineEngine({
     supportsSchemas: true,
     supportsDryRun: true,
     supportsEditing: true,
+    supportsDataCompare: true,
     supportsImport: true,
     schemaObjects: ['triggers'],
   },

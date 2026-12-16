@@ -1,6 +1,6 @@
 // Shared by the compare routes: running data compares to cancel and validation of their request bodies
 import { isAbsolute } from 'node:path'
-import type { SchemaRef, SplitDialect, TableRef } from '#core'
+import { type Dialect, type SchemaRef, type SplitDialect, sqlDialect, type TableRef } from '#core'
 
 /** Data compares in progress by id, to cancel them. */
 export const runningCompares = new Map<string, AbortController>()
@@ -9,7 +9,7 @@ export const runningCompares = new Map<string, AbortController>()
 export async function compareDialect(
   sourceId: string,
   targetId: string,
-  supported: readonly SplitDialect[],
+  supported: readonly Dialect[],
 ): Promise<SplitDialect> {
   const [source, target] = await Promise.all([store.get(sourceId), store.get(targetId)])
   if (source.dialect !== target.dialect) {
@@ -19,14 +19,14 @@ export async function compareDialect(
       data: { key: 'compareDialects' },
     })
   }
-  if (!(supported as readonly string[]).includes(source.dialect)) {
+  if (!supported.includes(source.dialect)) {
     throw createError({
       statusCode: 400,
       message: 'Comparing is not available for this database engine.',
       data: { key: 'compareUnsupported' },
     })
   }
-  return source.dialect as SplitDialect
+  return sqlDialect(source.dialect)
 }
 
 const text = (value: unknown, name: string) => {

@@ -4,6 +4,7 @@ import { qualified, type SqlDialect, standard } from '../../core/engine/dialect.
 export const postgresSql: SqlDialect = {
   ...standard,
   id: 'postgres',
+  caseSensitiveNames: true,
   split: {
     countParens: true,
     nestedComments: true,

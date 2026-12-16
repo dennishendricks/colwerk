@@ -83,6 +83,10 @@ const withCapability = (key: keyof DriverInfo['capabilities']) => dialects.filte
 export const dryRunDialects: Dialect[] = withCapability('supportsDryRun')
 /** Engines whose results can be edited in the grid. */
 export const editDialects: Dialect[] = withCapability('supportsEditing')
+/** Engines whose schemas can be compared. */
+export const schemaCompareDialects: Dialect[] = withCapability('supportsSchemaCompare')
+/** Engines whose tables can be compared. */
+export const dataCompareDialects: Dialect[] = withCapability('supportsDataCompare')
 
 /** The SQL a connection of `dialect` speaks. */
 export const sqlDialect = (dialect: Dialect): SplitDialect => engines[dialect].sql

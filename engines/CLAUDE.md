@@ -9,13 +9,14 @@
 - `clickhouse/runtime.ts`: Server only: ClickHouse's plans with their indexes and the plan check's estimates
 - `drivers.ts`: Server only: how the driver of each engine is loaded and, where it needs a download first, installed, and the runtime of each SQL dialect (engines/<name>/runtime.ts)
 - `duckdb/bindings.ts`: Loads the Node-API addon `@duckdb/node-bindings`
+- `duckdb/compare.ts`: Server only: DuckDB's data compare: nested types cannot be compared
 - `duckdb/dialect.ts`: DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse)
 - `duckdb/driver.ts`: DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
 - `duckdb/editor.ts`: DuckDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `duckdb/index.ts`: DuckDB database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `duckdb/install.ts`: Server only: DuckDB's native library
 - `duckdb/native.ts`: DuckDB through its C API, as exposed 1:1 by the Node-API addon `@duckdb/node-bindings`
-- `duckdb/runtime.ts`: Server only: DuckDB's text plans, also those of the lakehouses (engines/lakehouse)
+- `duckdb/runtime.ts`: Server only: DuckDB's text plans, also those of the lakehouses (engines/lakehouse), and data compare (./compare.ts)
 - `duckdb/vectors.ts`: Decoders of DuckDB vectors: read in place from the vectors' memory and converted to the unified value model
 - `editor.ts`: App only: the editor support of each SQL dialect (engines/<name>/editor.ts): CodeMirror's dialect for syntax highlighting, sql-formatter's language and the built-in functions for completion
 - `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT and UPSERT … WITH PRIMARY KEY
@@ -28,17 +29,19 @@
 - `index.ts`: The engines Colwerk supports
 - `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **25 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
+- `mssql/compare.ts`: Server only: SQL Server's data and schema compare: catalog snapshot, computed and identity columns, key order and the DDL of the deploy script
 - `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings and MERGE upserts
 - `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **30 KB: grep, then read in parts**
 - `mssql/editor.ts`: SQL Server in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
-- `mssql/runtime.ts`: Server only: SQL Server's Showplan XML, the plan check's scans of SHOWPLAN_ALL and the statistics histograms
+- `mssql/runtime.ts`: Server only: SQL Server's Showplan XML, the plan check's scans of SHOWPLAN_ALL, the statistics histograms and compare (./compare.ts)
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
+- `mysql/compare.ts`: Server only: MySQL's and MariaDB's data and schema compare: catalog snapshot, generated columns, key order and the DDL of the deploy script
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
 - `mysql/driver.ts`: exports mysqlDriver; **23 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
-- `mysql/runtime.ts`: Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics and the dry run's check for tables that cannot roll back
+- `mysql/runtime.ts`: Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics, the dry run's check for tables that cannot roll back and compare (./compare.ts)
 - `mysql/stats.ts`: Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
 - `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types and MERGE upserts
 - `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **22 KB: grep, then read in parts**
@@ -46,14 +49,16 @@
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `oracle/runtime.ts`: Server only: Oracle's plans through DBMS_XPLAN and the statistics DBMS_STATS gathered
 - `oracle/stats.ts`: Oracle's column statistics from ALL_TAB_COLUMNS, as DBMS_STATS (usually the nightly maintenance job) gathered them
+- `postgres/compare.ts`: Server only: PostgreSQL's data and schema compare: catalog snapshot, writable columns, key order and the DDL of the deploy script
 - `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings and `on conflict` upserts
 - `postgres/driver.ts`: PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values; **24 KB: grep, then read in parts**
 - `postgres/editor.ts`: PostgreSQL in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `postgres/index.ts`: PostgreSQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
-- `postgres/runtime.ts`: Server only: PostgreSQL's JSON plans, the plan check's sequential scans and the statistics of pg_stats
+- `postgres/runtime.ts`: Server only: PostgreSQL's JSON plans, the plan check's sequential scans, the statistics of pg_stats and compare (./compare.ts)
 - `postgres/stats.ts`: PostgreSQL's column statistics from pg_stats, as ANALYZE (or autovacuum) gathered them
+- `sqlite/compare.ts`: Server only: SQLite's data compare: generated columns and the binary order of text keys
 - `sqlite/dialect.ts`: SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns
 - `sqlite/driver.ts`: exports sqliteDriver; **21 KB: grep, then read in parts**
 - `sqlite/editor.ts`: SQLite in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `sqlite/index.ts`: SQLite database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
-- `sqlite/runtime.ts`: Server only: SQLite's query plan, indented by step
+- `sqlite/runtime.ts`: Server only: SQLite's query plan, indented by step, and data compare (./compare.ts)

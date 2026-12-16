@@ -1,10 +1,14 @@
 import { createReadStream } from 'node:fs'
 import { type FileHandle, open, rename, rm } from 'node:fs/promises'
 import { trackPartFile } from '../data/part-files.ts'
+import { sqlDialects } from '../../engines/index.ts'
+import { sqlLiteral } from '../sql/literals.ts'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types/index.ts'
 import type { Workbench } from '../session/workbench.ts'
-import { flag, qualified, query, quoteIdent, stringLiteral } from './sql.ts'
+import type { CompareHook, WritableColumns } from './hook.ts'
+import { compareHook } from './registry.ts'
+import { qualified, quoteIdent } from './sql.ts'
 import { type DataCompareRequest, type DataCompareResult, SAMPLE_LIMIT, SCRIPT_LIMIT, type TableRef } from './types.ts'
 
 type Row = CellValue[]
@@ -70,34 +74,10 @@ export function pull(start: (sink: RowSink) => Promise<void>): { next(): Promise
 
 const NUMBER =
   /^(u?(tiny|small|medium|big|huge)?int(eger)?(\(|\s|$|\d)|serial|smallserial|bigserial|decimal|numeric|real|double|float|money|smallmoney|number|ubigint|uinteger|usmallint|utinyint)/i
-const UNSUPPORTED: Partial<Record<SplitDialect, RegExp>> = {
-  postgres: /\[\]|geometry|geography/i,
-  duckdb: /\[\d*\]$|^(struct|map|union)\b/i,
-  mysql: /^(geometry|point|linestring|polygon|multipoint|multilinestring|multipolygon|geometrycollection)$/i,
-  mssql: /^(geometry|geography|xml|sql_variant|hierarchyid)/i,
-}
-const CHARACTER: Partial<Record<SplitDialect, RegExp>> = {
-  postgres: /char|text|name|citext/i,
-  mysql: /char|text|enum|^set/i,
-  mssql: /char|text/i,
-}
 
-function keyKind(dialect: SplitDialect, type: string): KeyKind {
-  if (dialect === 'mssql' && /^uniqueidentifier/i.test(type)) return 'guid'
-  return NUMBER.test(type) ? 'number' : 'text'
-}
-
-/** Position of a key column in `order by`. Text keys sort in binary order, so that the database agrees with `compareKeys`. */
-function orderBy(dialect: SplitDialect, name: string, type: string, kind: KeyKind): string {
-  const column = quoteIdent(dialect, name)
-  if (kind === 'number') return column
-  if (dialect === 'sqlite') return `${column} collate binary`
-  if (dialect === 'mssql') {
-    if (kind === 'guid') return `cast(${column} as char(36)) collate Latin1_General_100_BIN2`
-    return CHARACTER.mssql!.test(type) ? `${column} collate Latin1_General_100_BIN2` : column
-  }
-  if (!CHARACTER[dialect]?.test(type)) return column
-  return dialect === 'postgres' ? `${column} collate "C"` : dialect === 'mysql' ? `cast(${column} as binary)` : column
+function keyKind(hook: CompareHook, type: string): KeyKind {
+  if (NUMBER.test(type)) return 'number'
+  return hook.guidType?.test(type) ? 'guid' : 'text'
 }
 
 function compareDecimal(a: string, b: string): number {
@@ -139,73 +119,15 @@ export function compareKeys(kind: KeyKind, a: CellValue, b: CellValue): number {
   return compareText(String(a), String(b))
 }
 
-const BINARY = /bytea|blob|binary|varbinary|image/i
-
 /** SQL literal of a value of a column of `type`, as the drivers return it (see CellValue). */
 export function literal(dialect: SplitDialect, value: CellValue, type: string): string {
-  const float = dialect === 'postgres' || dialect === 'duckdb'
-  if (value === null) return 'null'
-  if (typeof value === 'boolean') return float ? String(value) : value ? '1' : '0'
-  if (typeof value === 'number') return String(value)
-  if (typeof value === 'string') {
-    if (NUMBER.test(type)) {
-      if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(value)) return value
-      if (float && /^[+-]?(NaN|Infinity)$/i.test(value)) return `'${value}'::float8`
-    }
-    if (BINARY.test(type) && value.startsWith('0x')) {
-      const hex = value.slice(2)
-      if (dialect === 'postgres') return `'\\x${hex}'::bytea`
-      if (dialect === 'duckdb') return `from_hex('${hex}')`
-      if (dialect === 'sqlite') return `X'${hex}'`
-      return hex || dialect === 'mssql' ? `0x${hex}` : `''`
-    }
-    // The PostgreSQL driver parses JSON, so a string in a json column is a JSON string.
-    if (dialect === 'postgres' && /json/i.test(type)) return stringLiteral(dialect, JSON.stringify(value))
-    return stringLiteral(dialect, value)
-  }
-  return stringLiteral(dialect, JSON.stringify(value))
+  return compareHook(dialect).literal?.(value, type) ?? sqlLiteral(dialect, value, type)
 }
 
-/** Columns that cannot be written (generated, computed, rowversion) and identity columns of a table. */
-async function writable(wb: Workbench, dialect: SplitDialect, ref: TableRef) {
-  const S = (s: string) => stringLiteral(dialect, s)
-  const run = (sql: string) =>
-    wb.metadata(ref.connectionId, ref.database, (s) => query<Record<string, unknown>>(s, sql))
-  const generated = new Set<string>()
-  const identity = new Map<string, string>()
-  const name = (r: Record<string, unknown>) => String(r.name)
-  if (dialect === 'postgres') {
-    const rows = await run(
-      `select a.attname as name, a.attidentity as identity, a.attgenerated as generated
-       from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname = ${S(ref.schema)} and c.relname = ${S(ref.table)} and a.attnum > 0 and not a.attisdropped`,
-    )
-    for (const r of rows) {
-      if (r.generated) generated.add(name(r))
-      if (r.identity) identity.set(name(r), r.identity === 'a' ? 'always' : 'by default')
-    }
-  } else if (dialect === 'mysql') {
-    const rows = await run(
-      `select column_name as name, extra as extra from information_schema.columns
-       where table_schema = ${S(ref.schema)} and table_name = ${S(ref.table)}`,
-    )
-    for (const r of rows) if (/VIRTUAL|STORED|PERSISTENT/i.test(String(r.extra))) generated.add(name(r))
-  } else if (dialect === 'mssql') {
-    const rows = await run(
-      `select c.name, c.is_identity as is_identity, c.is_computed as is_computed, type_name(c.system_type_id) as type
-       from sys.columns c where c.object_id = object_id(${S(qualified(dialect, ref.schema, ref.table))})`,
-    )
-    for (const r of rows) {
-      if (flag(r.is_computed) || r.type === 'timestamp') generated.add(name(r))
-      if (flag(r.is_identity)) identity.set(name(r), 'identity')
-    }
-  } else if (dialect === 'sqlite') {
-    const rows = await run(`select name, hidden from pragma_table_xinfo(${S(ref.table)}, ${S(ref.schema)})`)
-    // Hidden 2 and 3 are generated columns.
-    for (const r of rows) if (r.hidden === 2 || r.hidden === 3) generated.add(name(r))
-  }
-  return { generated, identity }
-}
+const writable = (wb: Workbench, hook: CompareHook, ref: TableRef): Promise<WritableColumns> =>
+  hook.writableColumns
+    ? wb.metadata(ref.connectionId, ref.database, (s) => hook.writableColumns!(s, ref))
+    : Promise.resolve({ generated: new Set(), identity: new Map() })
 
 type Side = 'source' | 'target'
 
@@ -262,14 +184,20 @@ class Script {
   }
 
   /** The script text, or null when it was too large for memory (it is then written to `path` if there was one). */
-  async finish(header: string[], begin: string, insertOn: string | undefined, insertOff: string | undefined) {
+  async finish(
+    header: string[],
+    begin: string,
+    commit: string,
+    insertOn: string | undefined,
+    insertOff: string | undefined,
+  ) {
     const framed = (deletes: string[], updates: string[], inserts: string[]) => [
       ...header,
       begin,
       ...deletes,
       ...updates,
       ...(inserts.length && insertOn ? [insertOn, ...inserts, insertOff!] : inserts),
-      'commit;',
+      commit,
     ]
     if (this.memory) {
       const { delete: d, update: u, insert: i } = this.memory
@@ -291,7 +219,7 @@ class Script {
         for await (const chunk of createReadStream(`${this.path}.${SUFFIX[k]}.part`)) await out.write(chunk)
         if (k === 'insert' && insertOn) await out.write(`${insertOff}\n`)
       }
-      await out.write('commit;\n')
+      await out.write(`${commit}\n`)
       ok = true
     } finally {
       await out.close()
@@ -326,8 +254,10 @@ export async function compareData(
   signal: AbortSignal,
 ): Promise<DataCompareResult> {
   const { id, source, target } = request
+  const hook = compareHook(dialect)
+  const d = sqlDialects[dialect]
   const ident = (name: string) => quoteIdent(dialect, name)
-  const sameName = (a: string, b: string) => (dialect === 'postgres' ? a === b : a.toLowerCase() === b.toLowerCase())
+  const sameName = (a: string, b: string) => (d.caseSensitiveNames ? a === b : a.toLowerCase() === b.toLowerCase())
   const columnsOf = (ref: TableRef) =>
     wb.introspect(ref.connectionId, { kind: 'columns', schema: ref.schema, table: ref.table }, true, ref.database)
   const [sourceColumns, targetColumns, sourceIndexes, sourceMeta, targetMeta] = await Promise.all([
@@ -339,8 +269,8 @@ export async function compareData(
       true,
       source.database,
     ),
-    writable(wb, dialect, source),
-    writable(wb, dialect, target),
+    writable(wb, hook, source),
+    writable(wb, hook, target),
   ])
 
   const common = sourceColumns.flatMap((s) => {
@@ -356,7 +286,7 @@ export async function compareData(
   if (!keys.length || keys.includes(undefined)) {
     throw new AppError('compareNoKey', 'The table has no primary key or a key column is not on both sides.')
   }
-  const unsupported = UNSUPPORTED[dialect]
+  const unsupported = hook.unsupportedType
   for (const c of common) {
     for (const column of [c.source, c.target]) {
       if (unsupported?.test(column.type)) {
@@ -368,11 +298,14 @@ export async function compareData(
   }
 
   const keyIndexes = keys.map((k) => common.indexOf(k!))
-  const kinds = keys.map((k) => keyKind(dialect, k!.source.type))
+  const kinds = keys.map((k) => keyKind(hook, k!.source.type))
+  // Text keys sort in binary order, so that the database agrees with `compareKeys`.
+  const orderBy = (name: string, type: string, kind: KeyKind) =>
+    kind === 'number' ? ident(name) : (hook.keyOrder?.(ident(name), type) ?? ident(name))
 
   const sides = { source, target }
   const select = (side: 'source' | 'target') =>
-    `select ${common.map((c) => ident(c[side].name)).join(', ')} from ${qualified(dialect, sides[side].schema, sides[side].table)} order by ${keys.map((k, i) => orderBy(dialect, k![side].name, k![side].type, kinds[i]!)).join(', ')}`
+    `select ${common.map((c) => ident(c[side].name)).join(', ')} from ${qualified(dialect, sides[side].schema, sides[side].table)} order by ${keys.map((k, i) => orderBy(k![side].name, k![side].type, kinds[i]!)).join(', ')}`
   const tab = (side: Side) => compareTab(id, side)
   const cancelBoth = () =>
     Promise.all((['source', 'target'] as const).map((side) => wb.cancel(tab(side)).catch(() => {})))
@@ -387,8 +320,11 @@ export async function compareData(
   const targetTable = qualified(dialect, target.schema, target.table)
   const typeOf = common.map((c) => c.target.type)
   const identityColumns = common.filter((c) => targetMeta.identity.has(c.target.name))
-  const overriding =
-    dialect === 'postgres' && identityColumns.some((c) => targetMeta.identity.get(c.target.name) === 'always')
+  const identityInsert =
+    hook.identityInsert?.(
+      targetTable,
+      identityColumns.map((c) => targetMeta.identity.get(c.target.name)!),
+    ) ?? {}
   const lit = (row: Row, i: number) => literal(dialect, row[i]!, typeOf[i]!)
   const where = (row: Row) => keyIndexes.map((i) => `${ident(common[i]!.target.name)} = ${lit(row, i)}`).join(' and ')
   const script = new Script(request.path)
@@ -428,7 +364,7 @@ export async function compareData(
         sample(samples.onlyInSource, s!)
         await script.add(
           'insert',
-          `insert into ${targetTable} (${common.map((c) => ident(c.target.name)).join(', ')})${overriding ? ' overriding system value' : ''} values (${s!.map((_, i) => lit(s!, i)).join(', ')});`,
+          `insert into ${targetTable} (${common.map((c) => ident(c.target.name)).join(', ')})${identityInsert.clause ?? ''} values (${s!.map((_, i) => lit(s!, i)).join(', ')});`,
         )
         s = await advance('source', keyOf(s!))
       } else if (order > 0) {
@@ -452,13 +388,12 @@ export async function compareData(
       }
     }
     if (signal.aborted) throw new AppError('cancelled', 'Query was cancelled')
-    const insertTable = dialect === 'mssql' && identityColumns.length ? targetTable : undefined
-    const begin = { mysql: 'start transaction;', mssql: 'begin transaction;' }[dialect as string] ?? 'begin;'
     const text = await script.finish(
       [`-- Sync ${source.schema}.${source.table} → ${target.schema}.${target.table} (Colwerk)`],
-      begin,
-      insertTable && `set identity_insert ${insertTable} on;`,
-      insertTable && `set identity_insert ${insertTable} off;`,
+      `${d.transaction!.begin};`,
+      `${d.transaction!.commit};`,
+      identityInsert.before,
+      identityInsert.after,
     )
     return {
       columns: columnNames,

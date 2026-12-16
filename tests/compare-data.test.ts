@@ -79,21 +79,23 @@ test('compareKeys orders numbers numerically and text by code point', () => {
 })
 
 test('literals per dialect', () => {
-  assertEquals(literal('postgres', null, 'text'), 'null')
-  assertEquals(literal('postgres', true, 'boolean'), 'true')
+  assertEquals(literal('postgres', null, 'text'), 'NULL')
+  assertEquals(literal('postgres', true, 'boolean'), 'TRUE')
   assertEquals(literal('mssql', false, 'bit'), '0')
   assertEquals(literal('mysql', 5, 'int'), '5')
   assertEquals(literal('postgres', '12345678901234567890', 'numeric(30,0)'), '12345678901234567890')
-  assertEquals(literal('postgres', 'NaN', 'double precision'), `'NaN'::float8`)
+  assertEquals(literal('postgres', 'NaN', 'double precision'), `'NaN'`)
   assertEquals(literal('postgres', "it's", 'text'), `'it''s'`)
   // Hex, so the script reads the same with and without NO_BACKSLASH_ESCAPES.
   assertEquals(literal('mysql', "a\\b'c", 'varchar(10)'), `_utf8mb4 X'615c622763'`)
   assertEquals(literal('mysql', "it's", 'varchar(10)'), `'it''s'`)
   assertEquals(literal('mssql', 'ä', 'nvarchar(10)'), `N'ä'`)
   assertEquals(literal('postgres', '0xdeadbeef', 'bytea'), `'\\xdeadbeef'::bytea`)
-  assertEquals(literal('duckdb', '0xdeadbeef', 'BLOB'), `from_hex('deadbeef')`)
-  assertEquals(literal('mysql', '0xdeadbeef', 'blob'), '0xdeadbeef')
-  assertEquals(literal('mysql', '0x', 'blob'), `''`)
+  assertEquals(literal('duckdb', '0xdeadbeef', 'BLOB'), `unhex('deadbeef')`)
+  assertEquals(literal('mysql', '0xdeadbeef', 'blob'), `X'deadbeef'`)
+  assertEquals(literal('mysql', '0x', 'blob'), `X''`)
+  // MySQL's DATETIME takes no `T` and zone; Colwerk's sessions run in UTC.
+  assertEquals(literal('mysql', '2024-01-02T03:04:05Z', 'datetime'), `'2024-01-02 03:04:05'`)
   assertEquals(literal('mssql', '0xdeadbeef', 'varbinary(max)'), '0xdeadbeef')
   assertEquals(literal('sqlite', '0xdeadbeef', 'BLOB'), `X'deadbeef'`)
   assertEquals(literal('postgres', { a: [1, "x'"] }, 'jsonb'), `'{"a":[1,"x''"]}'`)
@@ -103,6 +105,8 @@ test('literals per dialect', () => {
 
 interface Engine {
   dialect: 'duckdb' | 'sqlite'
+  /** First statement of the sync script. */
+  begin: string
   create: string
   /** Inserts the rows 1..n. */
   fill: (n: number) => string
@@ -112,6 +116,7 @@ interface Engine {
 
 const duckdb: Engine = {
   dialect: 'duckdb',
+  begin: 'begin transaction;',
   create: `create table t (id integer primary key, name varchar, amount decimal(10,2), ts timestamp, b blob, flag boolean, j json)`,
   fill: (
     n,
@@ -121,6 +126,7 @@ const duckdb: Engine = {
 }
 const sqlite: Engine = {
   dialect: 'sqlite',
+  begin: 'begin;',
   create: `create table t (id integer primary key, name text, amount real, ts text, b blob, flag integer, j text)`,
   fill: (n) => `with recursive r(i) as (select 1 union all select i + 1 from r where i < ${n})
     insert into t select i, 'name ' || i, (i * 7 % 100000) / 100.0, '2024-01-01T00:00:00', cast('b' || i as blob), i % 2, '{"a":' || i || '}' from r`,
@@ -187,7 +193,10 @@ for (const engine of [duckdb, sqlite]) {
         result.samples.onlyInSource.map((r) => r[0]),
         [1000, 1001, 2048],
       )
-      assert(result.script!.startsWith('-- Sync main.t → main.t (Colwerk)\nbegin;\ndelete from'), result.script!)
+      assert(
+        result.script!.startsWith(`-- Sync main.t → main.t (Colwerk)\n${engine.begin}\ndelete from`),
+        result.script!,
+      )
       await run('cmp-b', result.script!)
       const after = await compare()
       assertEquals(after.counts, { same: n, onlyInSource: 0, onlyInTarget: 0, different: 0 })
@@ -214,7 +223,7 @@ for (const engine of [duckdb, sqlite]) {
       const lines = (await readFile(path, 'utf8')).trimEnd().split('\n')
       assertEquals(lines.slice(0, 3), [
         '-- Sync main.t → main.t (Colwerk)',
-        'begin;',
+        engine.begin,
         'delete from "main"."t" where "id" = 20001;',
       ])
       assertEquals(lines.at(-1), 'commit;')

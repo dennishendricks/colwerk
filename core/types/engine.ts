@@ -23,6 +23,10 @@ export interface DriverCapabilities {
   supportsDryRun: boolean
   /** Results of plain single-table queries can be edited in the grid (transactional DML). */
   supportsEditing: boolean
+  /** Two schemas can be compared and the deploy script written (the runtime's `compare.schema`, core/compare). */
+  supportsSchemaCompare: boolean
+  /** Two tables can be compared and the sync script written (the runtime's `compare`, core/compare/data.ts). */
+  supportsDataCompare: boolean
   /** Data can be imported into its tables (not the catalogs behind lakehouses). */
   supportsImport: boolean
   /** Its tables and views (an in-memory DuckDB database) can be saved as tables of a DuckDB file (files). */

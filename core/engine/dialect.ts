@@ -83,6 +83,8 @@ export interface SqlDialect {
   plainIdent: RegExp
   /** Quoted identifier; always quoted, so reserved words and any case survive. */
   quoteIdent(name: string): string
+  /** Names that differ only in case are different objects (compare matches names exactly, not case-insensitively). */
+  caseSensitiveNames: boolean
   stringLiteral(value: string): string
   booleanLiteral(value: boolean): string
   /** Literal of binary data, `hex` without `0x`. */
@@ -170,6 +172,7 @@ export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textTy
   split: {},
   plainIdent: /^[A-Za-z_][A-Za-z0-9_$]*$/,
   quoteIdent: (name) => `"${doubled(name, '"')}"`,
+  caseSensitiveNames: false,
   stringLiteral: (value) => `'${doubled(value, "'")}'`,
   booleanLiteral: (value) => (value ? 'TRUE' : 'FALSE'),
   binaryLiteral: (hex) => `X'${hex}'`,

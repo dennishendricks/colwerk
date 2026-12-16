@@ -16,6 +16,7 @@ const clickhouseParamType = ({ type, value }: QueryParam) =>
 export const clickhouseSql: SqlDialect = {
   ...standard,
   id: 'clickhouse',
+  caseSensitiveNames: true,
   split: {
     backslashEscapes: true,
     hashComments: true,

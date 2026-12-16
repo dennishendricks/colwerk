@@ -6,16 +6,15 @@
 - `analysis/column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
 - `analysis/plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
 - `analysis/plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
-- `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData; **21 KB: grep, then read in parts**
+- `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData
+- `compare/hook.ts`: Contract of a dialect's compare hook (engines/<name>/compare.ts, part of its runtime): the catalog queries and SQL of the data and schema compare that differ by engine, and the DDL renderer the schema compare's hooks extend
 - `compare/index.ts`: exports compareSchemas
+- `compare/registry.ts`: The compare hooks of the dialects' runtimes (engines/drivers.ts); the engines never import this file, so it closes no import cycle with engines/<name>/compare.ts
 - `compare/schema-diff.ts`: exports Change, TableDiff, SchemaDiff, diffSnapshots
 - `compare/schema-script.ts`: exports deployScript
-- `compare/snapshot-mssql.ts`: exports snapshotMssql
-- `compare/snapshot-mysql.ts`: exports snapshotMysql
-- `compare/snapshot-postgres.ts`: exports snapshotPostgres
 - `compare/snapshot.ts`: exports Snapshot, group, groupByTable, append, buildTables, toViews
-- `compare/sql.ts`: exports qualified, replaceSchema, query, normalize, flag, MSSQL_VIEW_HEAD
-- `compare/types.ts`: exports schemaCompareDialects, dataCompareDialects, SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, +8 more
+- `compare/sql.ts`: exports qualified, replaceSchema, query, normalize, flag
+- `compare/types.ts`: exports SchemaRef, TableRef, SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotTable, SnapshotView, SchemaSnapshot, DiffStatus, PartDiff, +6 more
 - `connections/connection-body.ts`: Body of a connection to save or test (POST /api/connections, /api/connections/test) as a zod schema: checked against the engine's manifest and normalised to a ConnectionInput
 - `connections/import/ads.ts`: Connection import from Azure Data Studio: its settings.json (JSON with comments), connections and their groups
 - `connections/import/beekeeper.ts`: Connection import from Beekeeper Studio: the connections in its `app.db`, passwords decrypted with the key of its `.key` file
@@ -45,7 +44,7 @@
 - `engine/dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
-- `engine/runtime.ts`: Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan check and dry run checks in an open session; never part of the app
+- `engine/runtime.ts`: Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan check, dry run checks and compare in an open session; never part of the app
 - `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
