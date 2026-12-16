@@ -1,9 +1,10 @@
 // Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries)
 import oracledb from 'oracledb'
-import type { Connection, ExecuteOptions, Metadata, Result, ResultSet } from 'oracledb'
+import type { Connection, ExecuteOptions, Metadata, ResultSet } from 'oracledb'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
-import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
-import { maskLiterals, splitStatements } from '../../core/sql/split.ts'
+import { forEachStatement, takeRows } from '../../core/drivers/script.ts'
+import { TransactionTracker } from '../../core/drivers/transaction.ts'
+import { jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
 import {
   AppError,
   type CellValue,
@@ -235,18 +236,13 @@ const SQL = {
     order by s.sid`,
 }
 
-/** Statement that starts a transaction: until COMMIT or ROLLBACK, statements are no longer committed one by one. */
-const TRANSACTION_START = /^(?:set\s+transaction|savepoint)\b/
-const TRANSACTION_END = /^(?:commit|rollback)\b(?!\s+(?:work\s+)?to\b)/
-
 // Booleans as 1 and 0: before 23ai SQL has no BOOLEAN to bind to.
 const bindValue = (p: QueryParam) =>
   p.type === 'boolean' && p.value !== null ? (p.value === 'true' ? 1 : 0) : jsValue(p)
 
 class OracleSession implements Session {
   private running = false
-  /** Inside a transaction started by `set transaction` or `savepoint`; otherwise every statement commits. */
-  private inTransaction = false
+  private transaction = new TransactionTracker('oracle')
 
   constructor(private conn: Connection) {}
 
@@ -262,31 +258,19 @@ class OracleSession implements Session {
     let affected: number | undefined
     this.running = true
     try {
-      for (const range of splitStatements(sql, 'oracle')) {
-        const text = sql.slice(range.from, range.to)
-        const code = maskLiterals(text, 'oracle').trim().toLowerCase()
-        if (TRANSACTION_START.test(code)) this.inTransaction = true
-        const bound = bindParams(text, 'oracle', params)
-        let result: Result<unknown[]>
-        try {
-          result = await this.conn.execute<unknown[]>(bound.sql, bound.values.map(bindValue), {
+      await forEachStatement(sql, 'oracle', { params, wrap: (e) => wrap(e, 0) }, async (bound, range) => {
+        const result = await this.transaction.run(sql.slice(range.from, range.to), () =>
+          this.conn.execute<unknown[]>(bound.sql, bound.values.map(bindValue), {
             resultSet: true,
             outFormat: oracledb.OUT_FORMAT_ARRAY,
-            autoCommit: !this.inTransaction,
+            autoCommit: !this.transaction.open,
             fetchTypeHandler,
-          })
-        } catch (e) {
-          const err = wrap(e, 0)
-          if (err.position !== undefined) err.position = range.from + bound.offset(err.position)
-          throw err
-        }
-        if (TRANSACTION_END.test(code)) this.inTransaction = false
+          }),
+        )
         if (result.resultSet) await onResult(result.resultSet, range)
         for (const rs of (result.implicitResults ?? []) as ResultSet<unknown[]>[]) await onResult(rs, range)
         if (result.rowsAffected !== undefined) affected = (affected ?? 0) + result.rowsAffected
-      }
-    } catch (e) {
-      throw wrap(e)
+      })
     } finally {
       this.running = false
     }
@@ -299,12 +283,13 @@ class OracleSession implements Session {
     const affectedRows = await this.run(sql, params, async (rs, statement) => {
       try {
         const rows = await rs.getRows(rowLimit + 1)
-        sets.push({
-          columns: resultColumns(rs.metaData),
-          rows: rows.slice(0, rowLimit).map((r) => r.map(normalizeValue)),
-          truncated: rows.length > rowLimit,
-          statement,
-        })
+        const set: ColwerkResultSet = { columns: resultColumns(rs.metaData), rows: [], truncated: false, statement }
+        takeRows(
+          set,
+          rows.map((r) => r.map(normalizeValue)),
+          rowLimit,
+        )
+        sets.push(set)
       } finally {
         await rs.close()
       }
@@ -313,7 +298,7 @@ class OracleSession implements Session {
       resultSets: sets,
       affectedRows: sets.length ? undefined : affectedRows,
       durationMs: performance.now() - started,
-      transaction: this.inTransaction ? 'open' : 'idle',
+      transaction: this.transaction.state,
     }
   }
 
@@ -340,7 +325,7 @@ class OracleSession implements Session {
   }
 
   async transactionState(): Promise<TransactionState | undefined> {
-    return this.inTransaction ? 'open' : 'idle'
+    return this.transaction.state
   }
 
   private async query<T>(sql: string, binds: Record<string, string | null> = {}): Promise<T[]> {

@@ -1,6 +1,7 @@
 // DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
-import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
-import { lineStart, splitStatements } from '../../core/sql/split.ts'
+import { type BoundStatement, bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
+import { runScript } from '../../core/drivers/script.ts'
+import { lineStart } from '../../core/sql/split.ts'
 import {
   AppError,
   type CellValue,
@@ -16,7 +17,6 @@ import {
   type IntrospectResult,
   isSchemaObjectRequest,
   type QueryResult,
-  type ResultSet,
   type RoutineInfo,
   type RowSink,
   type SchemaInfo,
@@ -32,6 +32,14 @@ function wrap(e: unknown): DbError {
   // `cancel` interrupts the connection; DuckDB has no statement timeout of its own that would raise this.
   if (message.startsWith('INTERRUPT Error')) return new AppError('cancelled', 'Query was cancelled')
   return e instanceof DbError ? e : new DbError(message)
+}
+
+/** The error of a statement, located in its `sql` from DuckDB's context lines. */
+function located(e: unknown, { sql }: BoundStatement): DbError {
+  const err = wrap(e)
+  const at = errorPosition(sql, err.message)
+  if (at !== undefined) err.position = at
+  return err
 }
 
 /**
@@ -143,44 +151,21 @@ export class DuckDBSession implements Session {
 
   // Scripts run statement by statement, so every result set is returned and limited on its own.
   execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
-    return this.serial(async () => {
-      const started = performance.now()
-      const ranges = splitStatements(sql, 'duckdb')
-      const resultSets: ResultSet[] = []
-      let affectedRows: number | undefined
-      for (const [i, { from, to }] of ranges.entries()) {
-        const bound = bindParams(sql.slice(from, to), 'duckdb', params)
+    return this.serial(() =>
+      runScript(sql, 'duckdb', { rowLimit, params, wrap: located }, async (bound, statement) => {
+        const result = await this.conn.query(bound.sql, bound.values.map(duckdbValue))
         try {
-          const result = await this.conn.query(bound.sql, bound.values.map(duckdbValue))
-          try {
-            if (result.rowsChanged) affectedRows = (affectedRows ?? 0) + result.rowsChanged
-            // DML reports its count as a single column `Count`, DDL returns nothing; only queries become result sets.
-            if (!result.isQuery) continue
-            const rows: CellValue[][] = []
-            for (let chunk; rows.length <= rowLimit && (chunk = await result.next());) rows.push(...chunk)
-            resultSets.push({
-              columns: result.columns,
-              rows: rows.slice(0, rowLimit),
-              truncated: rows.length > rowLimit,
-              statement: { from, to },
-            })
-          } finally {
-            result.close()
-          }
-        } catch (e) {
-          const err = wrap(e)
-          const at = errorPosition(bound.sql, err.message)
-          if (at !== undefined) err.position = from + bound.offset(at)
-          if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
-          throw err
+          const affectedRows = result.rowsChanged || undefined
+          // DML reports its count as a single column `Count`, DDL returns nothing; only queries become result sets.
+          if (!result.isQuery) return { resultSets: [], affectedRows }
+          const rows: CellValue[][] = []
+          for (let chunk; rows.length <= rowLimit && (chunk = await result.next());) rows.push(...chunk)
+          return { resultSets: [{ columns: result.columns, rows, statement }], affectedRows }
+        } finally {
+          result.close()
         }
-      }
-      return {
-        resultSets,
-        affectedRows: resultSets.length ? undefined : affectedRows,
-        durationMs: performance.now() - started,
-      }
-    })
+      }),
+    )
   }
 
   stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {

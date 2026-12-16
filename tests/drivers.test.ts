@@ -409,6 +409,10 @@ for (const c of cases) {
     const sql = `select \${n} frm x`
     const err = await assertRejects(() => s.execute(sql, { rowLimit: 1, params }), DbError)
     assertEquals(err.position, name === 'mssql' ? 0 : sql.length - 1)
+    // In a script, the failing statement's error is located in the script.
+    const failing = `select \${n} as a${dual};\nselect \${n} frm x`
+    const scriptErr = await assertRejects(() => s.execute(failing, { rowLimit: 1, params }), DbError)
+    assertEquals(scriptErr.position, name === 'mssql' ? failing.indexOf('\n') + 1 : failing.length - 1)
   })
 
   test.skipIf(ignore)(`${name}: transaction state`, async () => {
