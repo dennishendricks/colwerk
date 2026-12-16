@@ -13,7 +13,6 @@ const props = defineProps<{ tab: QueryTab }>()
 const emit = defineEmits<{ newConnection: [] }>()
 
 const { driverOf, dialectOf } = useConnections()
-const { activeTabId } = useTabs()
 const { run: runSql, cancel, loadMore } = useExecution()
 const run = runOf(props.tab)
 const { defaultSchema, completionSchema } = useSchema()
@@ -26,6 +25,7 @@ const toast = useToast()
 const {
   connection,
   editor,
+  editorSnapshot,
   pending,
   pendingUnfiltered,
   planWarning,
@@ -111,31 +111,26 @@ async function format() {
 
 const busy = computed(() => run.running || !!run.exporting)
 
-// Every open tab keeps its panel mounted, so the shortcuts only apply to the visible one.
-const active = computed(() => props.tab.id === activeTabId.value)
-defineShortcuts(computed(() => (active.value ? { meta_shift_f: { usingInput: true, handler: format } } : {})))
+// Only the active tab's panel is mounted (app.vue).
+defineShortcuts({ meta_shift_f: { usingInput: true, handler: format } })
 // Application menu (desktop app); app.vue builds the menu and enables the items.
-defineMenuHandlers(() =>
-  active.value
-    ? {
-        run: execute,
-        explain: () => showPlan(),
-        cancel: () => cancel(props.tab),
-        format: format,
-        commit: () => runSql(props.tab, 'COMMIT'),
-        rollback: () => runSql(props.tab, 'ROLLBACK'),
-        export: download,
-        // Guided tours (runMenuAction): the profile of the first column of the shown result.
-        'column-profile': () => shown.value?.columns.length && profileColumn(0),
-      }
-    : {},
-)
+defineMenuHandlers({
+  run: execute,
+  explain: () => showPlan(),
+  cancel: () => cancel(props.tab),
+  format: format,
+  commit: () => runSql(props.tab, 'COMMIT'),
+  rollback: () => runSql(props.tab, 'ROLLBACK'),
+  export: download,
+  // Guided tours (runMenuAction): the profile of the first column of the shown result.
+  'column-profile': () => shown.value?.columns.length && profileColumn(0),
+})
 
 // Ctrl+C cancels like in a terminal. On macOS the key has no other use; elsewhere it is copy, so it
 // only cancels when nothing is selected that it would copy.
 const { macOS } = useKbd()
 function onKeydown(e: KeyboardEvent) {
-  if (!active.value || !busy.value || !driver.value?.capabilities.supportsCancel) return
+  if (!busy.value || !driver.value?.capabilities.supportsCancel) return
   if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'c') return
   if (!macOS.value && (editor.value?.hasSelection() || !window.getSelection()?.isCollapsed)) return
   e.preventDefault()
@@ -242,6 +237,7 @@ const status = computed(() => {
         <LazySqlEditor
           :ref="setEditor"
           v-model="tab.sql"
+          v-model:snapshot="editorSnapshot"
           :dialect="dialectOf(tab.connectionId)"
           :schema="schemaTarget ? completionSchema(schemaTarget) : {}"
           :default-schema="schemaTarget ? defaultSchema(schemaTarget) : undefined"
@@ -461,7 +457,6 @@ const status = computed(() => {
       @run-warned="runWarned"
       @show-plan="showWarnedPlan"
     />
-    <VariablesModal :tab-id="tab.id" />
     <LazyGridColumnProfile v-if="profiled" v-model:open="profiledOpen" v-bind="profiled" />
   </div>
 </template>

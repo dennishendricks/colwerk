@@ -325,15 +325,14 @@ defineMenuHandlers({
           <TabBarActions @mcp="openSettings('mcp')" />
         </div>
         <div class="min-h-0 flex-1">
-          <!-- v-show keeps each tab's editor state alive while switching. -->
+          <!-- Only the active tab's panel is mounted; what it shows is kept by the tab (composables/tab-panel.ts). -->
           <QueryPanel
-            v-for="tab in tabs"
-            v-show="tab.id === activeTabId"
-            :id="`panel-${tab.id}`"
-            :key="tab.id"
+            v-if="activeTab"
+            :id="`panel-${activeTab.id}`"
+            :key="activeTab.id"
             role="tabpanel"
-            :aria-labelledby="`tab-${tab.id}`"
-            :tab="tab"
+            :aria-labelledby="`tab-${activeTab.id}`"
+            :tab="activeTab"
             @new-connection="openModal()"
           />
           <div v-if="!activeTab" class="flex h-full items-center justify-center text-muted">
@@ -379,6 +378,7 @@ defineMenuHandlers({
     <LazyAuditModal v-model:open="dialogs.audit" @select="(e) => openInNewTab(e.connectionId!, e.sql!)" />
     <LazyDataImportModal />
     <CloseTabsModal />
+    <VariablesModal />
     <LazyTourHost v-if="runningTour" :key="runningTour.id" :definition="runningTour" />
     <UModal
       v-model:open="confirmingDisconnect"

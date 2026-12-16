@@ -1,5 +1,6 @@
 // State of a query tab's panel that outlives its mount: shown result, grid views, search, export, confirmations, and
 // releasing a large result in the background
+import type { EditorState, StateEffect } from '@codemirror/state'
 import type { EffectScope } from 'vue'
 import type { CutCell, ResultSet } from '#core'
 import type { GridEdit } from './grid-edits'
@@ -14,6 +15,17 @@ export interface PanelEditor {
   runnableSql(): { sql: string; from: number }
   hasSelection(): boolean
   focus(): void
+}
+
+/** The SQL editor as it was unmounted, taken over by its next mount (SqlEditor.vue). */
+export interface EditorSnapshot {
+  /** Content, selection and undo history; the next mount reconfigures it with its extensions. */
+  state: EditorState
+  scroll: StateEffect<unknown>
+  /** Position of the error mark, if the editor still showed it. */
+  error?: number
+  /** The error position of the tab's run when the editor was unmounted; another one is shown at the next mount. */
+  errorAt?: number
 }
 
 // A large result of a tab in the background is dropped after a while to free memory; the query stays and can run again.
@@ -45,6 +57,7 @@ function createPanel(tab: QueryTab, run: TabRun) {
   const connection = computed(() => connectionOf(tab.connectionId))
   // Set while the panel is mounted.
   const editor = shallowRef<PanelEditor | null>(null)
+  const editorSnapshot = shallowRef<EditorSnapshot>()
   const queryRun = useQueryRun(tab, editor, connection)
 
   const pinned = usePinnedResults(tab)
@@ -159,6 +172,7 @@ function createPanel(tab: QueryTab, run: TabRun) {
   return {
     connection,
     editor,
+    editorSnapshot,
     ...queryRun,
     ...pinned,
     ...editability,

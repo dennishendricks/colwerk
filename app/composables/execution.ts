@@ -15,10 +15,9 @@ interface VariableInput {
   modes: Record<string, VariableMode>
 }
 
-/** Open variables dialog (rendered by the tab's QueryPanel): resolves with the entries, `undefined` if cancelled. */
+/** Open variables dialog (VariablesModal in app.vue): resolves with the entries, `undefined` if cancelled. */
 export const variablePrompt = ref<
   VariableInput & {
-    tabId: string
     names: string[]
     done: (input?: VariableInput) => void
   }
@@ -59,7 +58,6 @@ export function useExecution() {
     const names = variableNames(uses)
     const input = await new Promise<VariableInput | undefined>((done) => {
       variablePrompt.value = {
-        tabId: tab.id,
         names,
         values: Object.fromEntries(names.map((n) => [n, tab.variables?.[n] ?? ''])),
         modes: Object.fromEntries(names.map((n) => [n, tab.variableTypes?.[n] ?? 'sql'])),

@@ -1,8 +1,6 @@
 <!-- Dialog for the values of a query's `${name}` variables before it runs, each inserted as SQL or bound as a parameter -->
 <script setup lang="ts">
-// Dialog for the values of a query's `${name}` variables, open while `variablePrompt` belongs to the tab
-const props = defineProps<{ tabId: string }>()
-
+// Dialog for the values of a query's `${name}` variables, open while `variablePrompt` is set (by any tab of the window)
 const { t } = useI18n()
 
 const modeItems = computed(() =>
@@ -25,7 +23,7 @@ function cancelVariables() {
   variablePrompt.value?.done()
   variablePrompt.value = undefined
 }
-const open = defineDialog(() => variablePrompt.value?.tabId === props.tabId, cancelVariables)
+const open = defineDialog(() => !!variablePrompt.value, cancelVariables)
 </script>
 
 <template>
