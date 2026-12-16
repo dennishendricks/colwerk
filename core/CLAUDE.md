@@ -41,12 +41,14 @@
 - `engine/dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
+- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `engine/runtime.ts`: Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan check and dry run checks in an open session; never part of the app
 - `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 - `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
 - `mcp/masking.ts`: PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
+- `mcp/read.ts`: Read-only queries of MCP clients: the check of the SQL, the dialect's read-only guard, masking and size limits
 - `mcp/session.ts`: Whether MCP clients get sessions of their own (own login or DuckDB sandbox) and the configuration they connect with
 - `mcp/token.ts`: The bearer token of MCP clients: created once, kept in the OS keychain or a file next to the data
 - `platform/child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
@@ -68,6 +70,7 @@
 - `sql/params.ts`: Query variables `${name}` and bound parameters: the uses in a statement and their dialect's placeholders
 - `sql/split.ts`: Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or SELECT
 - `sql/tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
+- `sql/tokens.ts`: SQL tokens: identifiers (quoted ones unquoted) and punctuation, strings and comments skipped; the names a query uses
 - `transfer/duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
 - `transfer/export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
 - `transfer/export/file.ts`: Writes exports to the path chosen in the save dialog through a temporary `.part` file; cancels running exports

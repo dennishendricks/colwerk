@@ -45,29 +45,27 @@ WHEN NOT TO USE: For exact counts or aggregates; use run-query.`,
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, table }) {
-    return audited('column-stats', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      await tableOf(connection, schema, table, db)
-      const stats = await dbCall(() => workbench.tableStats(sessionId(connection), schema, table, db))
-      const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
-      return structured({
-        rowEstimate: stats.rows,
-        analyzedAt: stats.analyzedAt,
-        sampleRows: stats.sample?.rows ?? null,
-        columns: stats.columns.map(({ min, max, top, ...c }) => {
-          const masked = !!masking && !!maskMethodOf(c.name, masking)
-          return masked
-            ? { ...c, masked }
-            : {
-                ...c,
-                masked,
-                min: short(min),
-                max: short(max),
-                top: top.map((t) => ({ value: short(t.value), fraction: t.fraction })),
-              }
-        }),
-      })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    await tableOf(connection, schema, table, db)
+    const stats = await dbCall(() => workbench.tableStats(sessionId(connection), schema, table, db))
+    const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
+    return structured({
+      rowEstimate: stats.rows,
+      analyzedAt: stats.analyzedAt,
+      sampleRows: stats.sample?.rows ?? null,
+      columns: stats.columns.map(({ min, max, top, ...c }) => {
+        const masked = !!masking && !!maskMethodOf(c.name, masking)
+        return masked
+          ? { ...c, masked }
+          : {
+              ...c,
+              masked,
+              min: short(min),
+              max: short(max),
+              top: top.map((t) => ({ value: short(t.value), fraction: t.fraction })),
+            }
+      }),
     })
   },
 })

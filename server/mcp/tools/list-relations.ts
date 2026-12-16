@@ -34,16 +34,14 @@ the list down with "table".`,
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, table }) {
-    return audited('list-relations', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      if (table === undefined) await schemaOf(connection, schema, db)
-      else await tableOf(connection, schema, table, db)
-      const relations = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'foreignKeys', schema, table }, false, db),
-      )
-      const { items, complete } = limitList(relations)
-      return structured({ relations: items, complete })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    if (table === undefined) await schemaOf(connection, schema, db)
+    else await tableOf(connection, schema, table, db)
+    const relations = await dbCall(() =>
+      workbench.introspect(sessionId(connection), { kind: 'foreignKeys', schema, table }, false, db),
+    )
+    const { items, complete } = limitList(relations)
+    return structured({ relations: items, complete })
   },
 })

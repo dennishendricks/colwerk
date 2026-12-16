@@ -51,33 +51,31 @@ Names are not unique; identify a connection by connectionId.
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler() {
-    return audited('list-connections', undefined, async () => {
-      const connections = await store.list()
-      return structured({
-        connections: await Promise.all(
-          connections.map(async (c) => {
-            const base = {
-              connectionId: c.id,
-              name: c.name,
-              folder: c.folder ?? null,
-              dialect: c.dialect,
-              dialectLabel: drivers.find((d) => d.dialect === c.dialect)?.label ?? c.dialect,
-              readOnly: c.readOnly === true,
+    const connections = await store.list()
+    return structured({
+      connections: await Promise.all(
+        connections.map(async (c) => {
+          const base = {
+            connectionId: c.id,
+            name: c.name,
+            folder: c.folder ?? null,
+            dialect: c.dialect,
+            dialectLabel: drivers.find((d) => d.dialect === c.dialect)?.label ?? c.dialect,
+            readOnly: c.readOnly === true,
+          }
+          try {
+            return { ...base, databases: await probe(c), status: 'connected' as const }
+          } catch (e) {
+            const database = c.database ?? c.file
+            return {
+              ...base,
+              databases: database ? [database] : [],
+              status: 'unreachable' as const,
+              error: (e as Error).message,
             }
-            try {
-              return { ...base, databases: await probe(c), status: 'connected' as const }
-            } catch (e) {
-              const database = c.database ?? c.file
-              return {
-                ...base,
-                databases: database ? [database] : [],
-                status: 'unreachable' as const,
-                error: (e as Error).message,
-              }
-            }
-          }),
-        ),
-      })
+          }
+        }),
+      ),
     })
   },
 })

@@ -31,22 +31,20 @@ WHEN NOT TO USE: When the user wants to see, edit or run the query themselves; u
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, sql, limit }) {
-    return audited('run-query', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const result = await readQuery(connection, sql, limit, { database: await databaseOf(connection, database) })
-      const set = result.resultSets[0]
-      return structured({
-        columns: set?.columns ?? [],
-        rows: set?.rows ?? [],
-        rowCount: set?.rows.length ?? 0,
-        durationMs: Math.round(result.durationMs),
-        truncated: set?.truncated ?? false,
-        ...(set?.truncated && {
-          note: result.sizeLimited
-            ? 'The result exceeds the size limit of an answer (1 MB) and was cut off. Select fewer or shorter columns, or narrow it down.'
-            : `The result has more than ${limit} rows and was cut off. Narrow it down with filters or aggregations.`,
-        }),
-      })
+    const connection = await connectionOf(connectionId)
+    const result = await readQuery(connection, sql, limit, { database: await databaseOf(connection, database) })
+    const set = result.resultSets[0]
+    return structured({
+      columns: set?.columns ?? [],
+      rows: set?.rows ?? [],
+      rowCount: set?.rows.length ?? 0,
+      durationMs: Math.round(result.durationMs),
+      truncated: set?.truncated ?? false,
+      ...(set?.truncated && {
+        note: result.sizeLimited
+          ? 'The result exceeds the size limit of an answer (1 MB) and was cut off. Select fewer or shorter columns, or narrow it down.'
+          : `The result has more than ${limit} rows and was cut off. Narrow it down with filters or aggregations.`,
+      }),
     })
   },
 })
