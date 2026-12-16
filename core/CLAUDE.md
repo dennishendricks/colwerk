@@ -67,6 +67,7 @@
 - `sql/params.ts`: Query variables `${name}` and bound parameters: the uses in a statement and their dialect's placeholders
 - `sql/split.ts`: Splits scripts into statements by the dialect's rules, masks literals and classifies statements as read-only or SELECT
 - `sql/tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
+- `sql/tokens.ts`: SQL tokens: identifiers (quoted ones unquoted) and punctuation, strings and comments skipped; the names a query uses
 - `transfer/duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
 - `transfer/export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
 - `transfer/export/file.ts`: Writes exports to the path chosen in the save dialog through a temporary `.part` file; cancels running exports
