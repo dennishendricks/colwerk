@@ -54,39 +54,37 @@ Pass all tables a query needs at once (up to ${MAX_TABLES}).`,
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, tables }) {
-    return audited('describe-table', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      const described = await Promise.all(
-        [...new Set(tables)].map(async (table) => {
-          const info = await tableOf(connection, schema, table, db)
-          const [columns, indexes] = await Promise.all([
-            dbCall(() => workbench.introspect(sessionId(connection), { kind: 'columns', schema, table }, false, db)),
-            dbCall(() => workbench.introspect(sessionId(connection), { kind: 'indexes', schema, table }, false, db)),
-          ])
-          const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
-          return {
-            table,
-            type: info.kind,
-            rowEstimate: info.rowEstimate,
-            comment: info.comment,
-            partitioning: info.partitioning,
-            clustering: info.clustering,
-            columns: columns.map((c) => ({
-              name: c.name,
-              type: c.type,
-              nullable: c.nullable,
-              primaryKey: c.primaryKey,
-              references: c.references ?? null,
-              indexes: c.indexes,
-              comment: c.comment,
-              ...(masking && maskMethodOf(c.name, masking) && { masked: true as const }),
-            })),
-            indexes,
-          }
-        }),
-      )
-      return structured({ schema, tables: described })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    const described = await Promise.all(
+      [...new Set(tables)].map(async (table) => {
+        const info = await tableOf(connection, schema, table, db)
+        const [columns, indexes] = await Promise.all([
+          dbCall(() => workbench.introspect(sessionId(connection), { kind: 'columns', schema, table }, false, db)),
+          dbCall(() => workbench.introspect(sessionId(connection), { kind: 'indexes', schema, table }, false, db)),
+        ])
+        const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
+        return {
+          table,
+          type: info.kind,
+          rowEstimate: info.rowEstimate,
+          comment: info.comment,
+          partitioning: info.partitioning,
+          clustering: info.clustering,
+          columns: columns.map((c) => ({
+            name: c.name,
+            type: c.type,
+            nullable: c.nullable,
+            primaryKey: c.primaryKey,
+            references: c.references ?? null,
+            indexes: c.indexes,
+            comment: c.comment,
+            ...(masking && maskMethodOf(c.name, masking) && { masked: true as const }),
+          })),
+          indexes,
+        }
+      }),
+    )
+    return structured({ schema, tables: described })
   },
 })

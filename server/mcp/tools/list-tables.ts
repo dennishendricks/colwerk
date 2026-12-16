@@ -31,17 +31,15 @@ the list down with "filter".`,
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, filter }) {
-    return audited('list-tables', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      const tables = await tablesOf(connection, schema, db)
-      const needle = filter?.toLowerCase()
-      const { items, complete } = limitList(
-        tables
-          .filter((t) => !needle || t.name.toLowerCase().includes(needle))
-          .map((t) => ({ name: t.name, type: t.kind, rowEstimate: t.rowEstimate, comment: t.comment })),
-      )
-      return structured({ tables: items, complete })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    const tables = await tablesOf(connection, schema, db)
+    const needle = filter?.toLowerCase()
+    const { items, complete } = limitList(
+      tables
+        .filter((t) => !needle || t.name.toLowerCase().includes(needle))
+        .map((t) => ({ name: t.name, type: t.kind, rowEstimate: t.rowEstimate, comment: t.comment })),
+    )
+    return structured({ tables: items, complete })
   },
 })

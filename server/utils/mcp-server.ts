@@ -99,10 +99,22 @@ function find<T extends { name: string }>(items: T[], name: unknown): T {
   return item
 }
 
+/** The connection a tool call is recorded with in the audit log (compare-schemas: its source) and its SQL input. */
+function auditOf(args: Record<string, unknown>) {
+  const connectionId = args.connectionId ?? args.sourceConnectionId
+  return {
+    connectionId: typeof connectionId === 'string' ? connectionId : undefined,
+    sql: typeof args.sql === 'string' ? args.sql : undefined,
+  }
+}
+
 async function callTool(server: McpServer, params: Record<string, unknown>): Promise<ToolResult> {
   const tool = find(server.tools, params.name)
   try {
-    const result = await tool.handler(parseArgs(tool.inputSchema, params.arguments))
+    const args = parseArgs(tool.inputSchema, params.arguments)
+    const { connectionId, sql } = auditOf(args)
+    // Every call is recorded in the audit log (server/utils/mcp.ts), also when it fails.
+    const result = await audited(tool.name, connectionId, async () => tool.handler(args), sql)
     return typeof result === 'string' ? { content: [{ type: 'text', text: result }] } : result
   } catch (e) {
     return { content: [{ type: 'text', text: (e as Error).message }], isError: true }
@@ -113,11 +125,17 @@ async function readResource(server: McpServer, uri: string): Promise<ResourceCon
   for (const resource of server.resources) {
     const t = template(resource.uri)
     if (!t) {
-      if (resource.uri === uri) return resource.handler(new URL(uri), {})
+      if (resource.uri === uri)
+        return audited(`resource:${resource.name}`, undefined, () => resource.handler(new URL(uri), {}))
       continue
     }
     const m = uri.match(t.pattern)
-    if (m) return resource.handler(new URL(uri), Object.fromEntries(t.names.map((n, i) => [n, m[i + 1]!])))
+    if (m) {
+      const variables = Object.fromEntries(t.names.map((n, i) => [n, m[i + 1]!]))
+      return audited(`resource:${resource.name}`, variables.connectionId, () =>
+        resource.handler(new URL(uri), variables),
+      )
+    }
   }
   throw new RpcError(-32002, `Resource not found: ${uri}`)
 }

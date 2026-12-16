@@ -23,18 +23,16 @@ running it with run-query or handing it over with open-query. The same checks as
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, sql }) {
-    return audited('explain-query', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      await checkRead(connection, sql)
-      const { plan, format } = await guarded(connection, db, (tabId, id) =>
-        workbench.explain(tabId, id, sql, false, QUERY_TIMEOUT_SECONDS, db),
-      )
-      return structured({
-        plan: plan.slice(0, MAX_PLAN_LENGTH),
-        format: format ?? 'text',
-        truncated: plan.length > MAX_PLAN_LENGTH,
-      })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    await checkRead(connection, sql)
+    const { plan, format } = await guarded(connection, db, (tabId, id) =>
+      workbench.explain(tabId, id, sql, false, QUERY_TIMEOUT_SECONDS, db),
+    )
+    return structured({
+      plan: plan.slice(0, MAX_PLAN_LENGTH),
+      format: format ?? 'text',
+      truncated: plan.length > MAX_PLAN_LENGTH,
     })
   },
 })

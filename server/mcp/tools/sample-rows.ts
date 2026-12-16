@@ -19,16 +19,14 @@ WHEN NOT TO USE: For analyses, counts or anything that needs all rows; use run-q
   outputSchema: { rows: z.array(z.record(z.string(), z.unknown())) },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, table, limit }) {
-    return audited('sample-rows', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      await tableOf(connection, schema, table, db)
-      const { dialect } = connection
-      const sql = `select * from ${quoteName(schema, dialect)}.${quoteName(table, dialect)}`
-      const set = (await readQuery(connection, sql, limit, { source: { schema, table }, database: db })).resultSets[0]
-      return structured({
-        rows: set?.rows.map((row) => Object.fromEntries(set.columns.map((c, i) => [c.name, row[i]]))) ?? [],
-      })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    await tableOf(connection, schema, table, db)
+    const { dialect } = connection
+    const sql = `select * from ${quoteName(schema, dialect)}.${quoteName(table, dialect)}`
+    const set = (await readQuery(connection, sql, limit, { source: { schema, table }, database: db })).resultSets[0]
+    return structured({
+      rows: set?.rows.map((row) => Object.fromEntries(set.columns.map((c, i) => [c.name, row[i]]))) ?? [],
     })
   },
 })

@@ -21,16 +21,14 @@ A source longer than ${MCP_ANSWER_CHARS} characters is cut ("complete: false").`
   outputSchema: { ddl: z.string(), complete: z.boolean() },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema, name, object }) {
-    return audited('get-ddl', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      if (object === 'routine') await schemaOf(connection, schema, db)
-      else await tableOf(connection, schema, name, db)
-      const ddl = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'ddl', schema, name, object }, false, db),
-      )
-      const { text, complete } = limitText(ddl)
-      return structured({ ddl: text, complete })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    if (object === 'routine') await schemaOf(connection, schema, db)
+    else await tableOf(connection, schema, name, db)
+    const ddl = await dbCall(() =>
+      workbench.introspect(sessionId(connection), { kind: 'ddl', schema, name, object }, false, db),
+    )
+    const { text, complete } = limitText(ddl)
+    return structured({ ddl: text, complete })
   },
 })
