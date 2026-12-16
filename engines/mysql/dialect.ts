@@ -12,6 +12,7 @@ import {
 import { mysqlScans } from '../../core/analysis/plan-check.ts'
 import { referencedTables } from '../../core/sql/tables.ts'
 import { AppError, type Session } from '../../core/types/index.ts'
+import { toHex } from '../../core/values/model.ts'
 import { mysqlStats } from './stats.ts'
 
 // The session runs in UTC and MySQL rejects the T/Z form for DATETIME.
@@ -31,8 +32,12 @@ export const mysqlSql: SqlDialect = {
     routine: /^create\s+(or\s+replace\s+)?(definer\s*=\s*\S+\s+)?(aggregate\s+)?(procedure|function|trigger|event)\b/,
   },
   quoteIdent: (name) => `\`${name.replaceAll('`', '``')}\``,
-  // `''` instead of `\'`: still a quote when the server runs with NO_BACKSLASH_ESCAPES (the driver turns it off).
-  stringLiteral: (value) => `'${value.replaceAll('\\', '\\\\').replaceAll("'", "''")}'`,
+  // Generated SQL also runs outside Colwerk's sessions (exports), where NO_BACKSLASH_ESCAPES may be on: a string with a
+  // backslash is written as hex with a character set introducer, which reads the same in both modes.
+  stringLiteral: (value) =>
+    value.includes('\\')
+      ? `_utf8mb4 X'${toHex(new TextEncoder().encode(value)).slice(2)}'`
+      : `'${value.replaceAll("'", "''")}'`,
   // Colwerk's MySQL sessions run with time_zone '+00:00'; TIMESTAMP values arrive with `Z`.
   timestampLiteral(value) {
     return this.stringLiteral(utcText(value))

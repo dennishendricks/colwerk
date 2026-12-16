@@ -74,7 +74,8 @@ Tabellenkalkulation geöffnet wird; ist sie aus, werden die Werte unverändert g
 - **Zeilen je INSERT**: Standard 100 (bis 10.000, auf SQL Server bis 1.000).
 
 Binärwerte werden zu Literalen des Dialekts. Arrays, Structs und Maps werden als JSON-Text geschrieben; solche Spalten
-brauchen beim Laden der Datei eventuell einen Cast.
+brauchen beim Laden der Datei eventuell einen Cast. Auf MySQL und MariaDB werden Strings mit Backslash als Hex geschrieben
+(`_utf8mb4 X'…'`), damit die Datei gleich geladen wird, ob der Server mit `NO_BACKSLASH_ESCAPES` läuft oder nicht.
 
 ### Grenzen von Excel
 

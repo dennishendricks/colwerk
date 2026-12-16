@@ -71,7 +71,8 @@ unchanged.
 - **Rows per INSERT**: default 100 (up to 10,000, on SQL Server up to 1,000).
 
 Binary values become literals of the dialect. Arrays, structs and maps are written as JSON text; such columns may need a
-cast when you load the file.
+cast when you load the file. On MySQL and MariaDB, strings with a backslash are written as hex (`_utf8mb4 X'…'`), so the
+file loads the same whether the server runs with `NO_BACKSLASH_ESCAPES` or not.
 
 ### Limits of Excel
 

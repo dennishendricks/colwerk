@@ -559,12 +559,12 @@ for (const c of cases) {
         await s.execute('create temporary table colwerk_lit_so (v text)', { rowLimit: 1 })
         const values = [`a\\'b\\\\c'\\`, `'); drop table colwerk_lit_so; -- `]
         await s.execute(`insert into colwerk_lit_so values (${lit(values[0]!)})`, { rowLimit: 1 })
-        // Without backslashes the literal is the same in both modes.
+        // Generated SQL also runs outside Colwerk's sessions: the literals mean the same in both modes.
         await s.execute(`set session sql_mode = 'NO_BACKSLASH_ESCAPES'`, { rowLimit: 1 })
-        await s.execute(`insert into colwerk_lit_so values (${lit(values[1]!)})`, { rowLimit: 1 })
+        for (const v of values) await s.execute(`insert into colwerk_lit_so values (${lit(v)})`, { rowLimit: 1 })
         assertEquals(
           await run('select v from colwerk_lit_so'),
-          values.map((v) => [v]),
+          [values[0], ...values].map((v) => [v]),
         )
       } finally {
         await s.close()

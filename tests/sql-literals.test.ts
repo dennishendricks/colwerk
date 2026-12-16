@@ -15,7 +15,11 @@ for (const d of dialects) {
     assertEquals(qualifiedName(d, ['s', 't']), `${quoteIdent(d, 's')}.${quoteIdent(d, 't')}`)
     assertEquals(
       stringLiteral(d, `it's a \\`),
-      pick(d, { mysql: `'it''s a \\\\'`, clickhouse: `'it\\'s a \\\\'`, mssql: `N'it''s a \\'` }, `'it''s a \\'`),
+      pick(
+        d,
+        { mysql: `_utf8mb4 X'697427732061205c'`, clickhouse: `'it\\'s a \\\\'`, mssql: `N'it''s a \\'` },
+        `'it''s a \\'`,
+      ),
     )
   })
 
@@ -69,7 +73,11 @@ for (const d of dialects) {
 
 test('sql literals: a MySQL string cannot end early, with or without backslash escapes', () => {
   assertEquals(stringLiteral('mysql', "'); drop table t; -- "), `'''); drop table t; -- '`)
-  assertEquals(stringLiteral('mysql', "\\'); drop table t; -- "), `'\\\\''); drop table t; -- '`)
+  // A backslash is an escape only without NO_BACKSLASH_ESCAPES, so such strings are written as hex.
+  assertEquals(
+    stringLiteral('mysql', "\\'); drop table t; -- "),
+    `_utf8mb4 X'5c27293b2064726f70207461626c6520743b202d2d20'`,
+  )
 })
 
 test('sql literals: only SQL Server limits the rows of an INSERT', () => {
