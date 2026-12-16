@@ -200,7 +200,8 @@ export function useTabs() {
   const toast = useToast()
 
   async function restoreTabs() {
-    const { windows } = await api<{ windows: Record<string, SavedWorkspace> }>('/api/workspace')
+    // The server keeps the tabs as they were saved.
+    const { windows } = (await api('/api/workspace')) as { windows: Record<string, SavedWorkspace> }
     const own = windows[windowLabel] ?? { tabs: [] }
     tabs.value = own.tabs.map((t) => ({ ...t, running: false, resultIndex: 0 }))
     activeTabId.value = tabs.value.some((t) => t.id === own.activeTabId) ? own.activeTabId : tabs.value[0]?.id
@@ -362,7 +363,7 @@ export function useTabs() {
     try {
       path ??= (await fileDialog('open', t('dialog.open'))) ?? undefined
       if (!path) return
-      const { sql } = await api<{ sql: string }>('/api/files/read', { method: 'POST', body: { path } })
+      const { sql } = await api('/api/files/read', { method: 'POST', body: { path } })
       if (/\.sqlplan$/i.test(path)) {
         const statements = parseShowplan(sql)
         const tab = addTab(connectionId, database)

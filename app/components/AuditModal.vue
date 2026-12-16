@@ -11,7 +11,7 @@ const {
   data: log,
   error,
   reload,
-} = useLoad(open, () => api<{ retentionDays: number; entries: AuditEntry[] }>('/api/mcp/audit'))
+} = useLoad(open, () => api('/api/mcp/audit'))
 const entries = computed(() => log.value?.entries ?? [])
 const retentionDays = computed(() => log.value?.retentionDays ?? 30)
 const connectionFilter = ref('all')

@@ -1,4 +1,6 @@
 // Calls to /api with the session token, error messages in the UI's language and server-sent events
+import type { NitroFetchRequest, TypedInternalResponse } from 'nitropack/types'
+
 const TOKEN_KEY = 'colwerk-token'
 
 /** Reads the session token from `#token=…` (also in the desktop app, see src-tauri) and keeps it for reloads. */
@@ -30,14 +32,20 @@ export const hostKeyToConfirm = ref<{ host: string; port: number; fingerprint: s
 // browser, 5 min) plus the server's timeout of introspection (2 min).
 const API_TIMEOUT_MS = 8 * 60_000
 
-/** `timeout: false` for calls that run statements, transfer data or wait for the user; they are not given up. */
-export async function api<T = unknown>(
-  url: string,
-  options?: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; timeout?: false },
-): Promise<T> {
+/**
+ * `timeout: false` for calls that run statements, transfer data or wait for the user; they are not given up. The
+ * response type is the one of the route's handler (Nitro's route types); bodies are typed by the schemas in core.
+ */
+export async function api<R extends NitroFetchRequest, M extends 'GET' | 'POST' | 'DELETE' = 'GET'>(
+  url: R,
+  options?: { method?: M; body?: unknown; timeout?: false },
+): Promise<TypedInternalResponse<R, unknown, Lowercase<M>>> {
   const { timeout, ...rest } = options ?? {}
   try {
-    return (await fetcher(url, { ...rest, timeout: timeout === false ? undefined : API_TIMEOUT_MS })) as T
+    return (await fetcher(url as string, {
+      ...rest,
+      timeout: timeout === false ? undefined : API_TIMEOUT_MS,
+    })) as TypedInternalResponse<R, unknown, Lowercase<M>>
   } catch (e) {
     const data = (e as { data?: { data?: { key?: string; params?: Record<string, string> } } }).data?.data
     if (data?.key === 'secretLocked' && data.params) vaultToUnlock.value = data.params as typeof vaultToUnlock.value

@@ -1,7 +1,7 @@
 <!-- Column statistics of a table of the schema tree: NULL share, distinct values, min/max and the most frequent
      values per column, from the catalog statistics or a small sample; never reads the whole table -->
 <script setup lang="ts">
-import type { CellValue, TableStats } from '#core'
+import type { CellValue } from '#core'
 import { cellText } from '~~/core/values/model.ts'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -10,7 +10,7 @@ const props = defineProps<{ connectionId: string; database?: string; schema: str
 const { t, locale } = useI18n()
 
 const { data: stats, error } = useLoad(open, () =>
-  api<TableStats>(`/api/connections/${props.connectionId}/stats`, {
+  api(`/api/connections/${props.connectionId}/stats`, {
     method: 'POST',
     body: { schema: props.schema, table: props.table, database: props.database },
   }),

@@ -8,7 +8,7 @@ const emit = defineEmits<{ select: [entry: HistoryEntry] }>()
 
 const { connectionOf } = useConnections()
 const { t, locale } = useI18n()
-const { data, error } = useLoad(open, () => api<HistoryEntry[]>('/api/history'))
+const { data, error } = useLoad(open, () => api('/api/history'))
 const entries = computed(() => data.value ?? [])
 const search = ref('')
 const currentOnly = ref(true)

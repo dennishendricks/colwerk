@@ -14,7 +14,7 @@ const { t } = useI18n()
 const history = ref<HistoryEntry[]>([])
 // Loaded each time the empty state appears, so it shows the queries run since.
 onMounted(async () => {
-  history.value = await api<HistoryEntry[]>('/api/history').catch(() => [])
+  history.value = await api('/api/history').catch(() => [])
 })
 
 // The current connection's queries; without one, those of any existing connection (entries of deleted ones can't run).

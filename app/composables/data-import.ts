@@ -188,7 +188,7 @@ export function useDataImport() {
     busy.value = true
     error.value = undefined
     try {
-      const { columns, rows } = await api<{ columns: ResultColumn[]; rows: CellValue[][] }>('/api/imports/preview', {
+      const { columns, rows } = await api('/api/imports/preview', {
         method: 'POST',
         timeout: false,
         body: { source: source.value },
@@ -279,14 +279,14 @@ export function useDataImport() {
     error.value = undefined
     const poll = setInterval(async () => {
       try {
-        const p = await api<ImportProgress>(`/api/imports/${id}`)
+        const p = await api(`/api/imports/${id}`)
         if (importId.value === id) progress.value = p
       } catch {
         // Not started yet or already finished.
       }
     }, 500)
     try {
-      summary.value = await api<ImportSummary>(`/api/imports/${id}/start`, {
+      summary.value = await api(`/api/imports/${id}/start`, {
         method: 'POST',
         timeout: false,
         body: {

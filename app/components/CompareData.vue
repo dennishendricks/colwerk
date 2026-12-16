@@ -91,7 +91,7 @@ async function run(path?: string) {
   error.value = undefined
   result.value = undefined
   try {
-    result.value = await api<DataCompareResult>('/api/compare/data', {
+    result.value = await api('/api/compare/data', {
       method: 'POST',
       timeout: false,
       body: {

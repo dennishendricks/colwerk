@@ -77,7 +77,7 @@ export async function fileDialog(
 ): Promise<string | null> {
   if (isDesktop)
     return kind === 'save' ? save({ title, defaultPath: defaultName }) : open({ title, directory: kind === 'folder' })
-  const { path } = await api<{ path: string | null }>('/api/dialog', {
+  const { path } = await api('/api/dialog', {
     method: 'POST',
     timeout: false,
     body: { kind, title, defaultName },

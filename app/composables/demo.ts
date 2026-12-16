@@ -27,7 +27,7 @@ export function useDemo() {
    * are always created the same, so a schema the app has cached stays valid.
    */
   async function connect(variant: DemoVariant = 'default') {
-    const { connectionId } = await api<{ connectionId: string }>('/api/demo', { method: 'POST', body: { variant } })
+    const { connectionId } = await api('/api/demo', { method: 'POST', body: { variant } })
     await load()
     activeConnectionId.value = connectionId
     return connectionId
