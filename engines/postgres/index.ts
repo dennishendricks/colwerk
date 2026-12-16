@@ -17,6 +17,8 @@ export const postgres = defineEngine({
     supportsSsh: true,
     supportsDryRun: true,
     supportsEditing: true,
+    supportsSchemaCompare: true,
+    supportsDataCompare: true,
     supportsImport: true,
     schemaObjects: ['sequences', 'triggers', 'types', 'checks'],
   },

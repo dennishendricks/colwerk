@@ -12,6 +12,7 @@ export const duckdb = defineEngine({
     locksDatabase: true,
     supportsDryRun: true,
     supportsEditing: true,
+    supportsDataCompare: true,
     supportsImport: true,
     mcpSandbox: true,
     schemaObjects: ['sequences', 'types', 'checks'],

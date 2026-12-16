@@ -16,6 +16,8 @@ export const mysql = defineEngine({
     supportsSsh: true,
     supportsDryRun: true,
     supportsEditing: true,
+    supportsSchemaCompare: true,
+    supportsDataCompare: true,
     supportsImport: true,
     databasesAsSchemas: true,
     schemaObjects: ['sequences', 'triggers', 'checks'],

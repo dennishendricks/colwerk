@@ -32,10 +32,12 @@ export { checkRead, guarded, QUERY_TIMEOUT_SECONDS, type ReadAudit, type ReadCon
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql/split.ts'
 export { type ParamType, paramTypes, type QueryParam, type QueryParams } from './sql/params.ts'
 export {
+  dataCompareDialects,
   engines,
   isLakehouse,
   lakehouseDialects,
   type LakehouseDialect,
+  schemaCompareDialects,
   sqlDialect,
   sqlDialects,
 } from '../engines/index.ts'

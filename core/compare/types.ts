@@ -1,9 +1,5 @@
 import type { CellValue } from '../types/index.ts'
 
-/** Engines of the schema compare (ALTER covers everything) and of the data compare. */
-export const schemaCompareDialects = ['postgres', 'mysql', 'mssql'] as const
-export const dataCompareDialects = ['postgres', 'mysql', 'mssql', 'sqlite', 'duckdb'] as const
-
 /** MySQL: `schema` is the database. */
 export interface SchemaRef {
   connectionId: string

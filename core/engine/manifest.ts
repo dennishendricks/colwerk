@@ -12,6 +12,8 @@ const NONE: DriverCapabilities = {
   supportsSsh: false,
   supportsDryRun: false,
   supportsEditing: false,
+  supportsSchemaCompare: false,
+  supportsDataCompare: false,
   supportsImport: false,
   saveToDuckdb: false,
   databasesAsSchemas: false,
