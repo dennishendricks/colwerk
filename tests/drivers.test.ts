@@ -16,7 +16,7 @@ import {
   type Session,
 } from '../core/types/index.ts'
 import type { QueryParams } from '../core/sql/params.ts'
-import { reachable, tempDir, testConnections } from './helpers.ts'
+import { catalogKinds, reachable, tempDir, testConnections } from './helpers.ts'
 
 /** Rows of the only result set. */
 function rows(r: QueryResult) {
@@ -960,6 +960,11 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     await assertRejects(() =>
       introspect(s, { kind: 'ddl', schema: c.schema, name: 'does_not_exist_so', object: 'view' }),
     )
+  })
+
+  test.skipIf(ignore)(`${name}: the catalog has a method for each of the manifest's schemaObjects`, async () => {
+    const { catalog, manifest } = catalogKinds(await session(), name)
+    assertEquals(catalog, manifest)
   })
 
   test.skipIf(ignore)(

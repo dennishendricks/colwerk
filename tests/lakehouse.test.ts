@@ -10,7 +10,7 @@ import { installExtensions, missingExtensions } from '../engines/lakehouse/drive
 import { driverStatus, loadDriver } from '../core/engine/registry.ts'
 import type { ConnectionConfig, Session } from '../core/types/index.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
-import { reachable, tempDir } from './helpers.ts'
+import { catalogKinds, reachable, tempDir } from './helpers.ts'
 
 let dir: string
 
@@ -79,6 +79,8 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
   const config: ConnectionConfig = { id: 'lake-delta', name: 'delta', dialect: 'delta', file: dir }
   const s = await (await loadDriver('delta')).connect(config)
   try {
+    const { catalog, manifest } = catalogKinds(s, 'delta')
+    assertEquals(catalog, manifest)
     assertEquals(await introspect(s, { kind: 'schemas' }), [{ name: 'main' }])
     const tables = await introspect(s, { kind: 'tables', schema: 'main' })
     assertEquals(

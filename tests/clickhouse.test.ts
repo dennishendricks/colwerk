@@ -6,7 +6,7 @@ import { loadDriver } from '../core/engine/registry.ts'
 import type { QueryParams } from '../core/sql/params.ts'
 import { DbError, type QueryResult, type Session } from '../core/types/index.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
-import { reachable, testConnections } from './helpers.ts'
+import { catalogKinds, reachable, testConnections } from './helpers.ts'
 
 const config = testConnections.clickhouse
 const ignore = !(await reachable(config))
@@ -151,6 +151,11 @@ test.skipIf(ignore)('clickhouse: stream and cancel', async () => {
 
 test.skipIf(ignore)('clickhouse: no foreign keys', async () => {
   assertEquals(await introspect(await session(), { kind: 'foreignKeys', schema: 'default' }), [])
+})
+
+test.skipIf(ignore)("clickhouse: the catalog has a method for each of the manifest's schemaObjects", async () => {
+  const { catalog, manifest } = catalogKinds(await session(), 'clickhouse')
+  assertEquals(catalog, manifest)
 })
 
 test.skipIf(ignore)('clickhouse: introspection', async () => {
