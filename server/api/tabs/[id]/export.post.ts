@@ -2,14 +2,38 @@ import { isAbsolute } from 'node:path'
 import {
   cancelExports,
   type CellValue,
-  type CutCell,
+  databaseField,
+  type ExportFormat,
   type ExportOptions,
   isReadOnlyStatement,
-  type QueryParams,
+  paramsField,
   type ResultColumn,
   sqlDialect,
   writeExport,
 } from '#core'
+import { z } from 'zod'
+
+const exportBody = z.object({
+  format: z.custom<ExportFormat>(),
+  // Any absolute path on purpose: the user picks it in a native dialog. Only the app's own frontend can call this,
+  // through the per-launch session token (server/middleware/security.ts).
+  path: z.string({ error: 'path must be an absolute path' }).refine(isAbsolute, 'path must be an absolute path'),
+  connectionId: z.string({ error: 'connectionId is required' }).optional(),
+  database: databaseField,
+  sql: z.string({ error: 'connectionId and sql, or columns and rows are required' }).optional(),
+  params: paramsField,
+  // Checked below: without both the statement runs again. Not parsed cell by cell, they may be large.
+  columns: z.custom<ResultColumn[]>().optional(),
+  rows: z.custom<CellValue[][]>().optional(),
+  cut: z.array(z.object({ row: z.number(), column: z.number(), key: z.number() })).optional(),
+  limit: z
+    .custom<number>()
+    .optional()
+    .transform((l) => (Number.isInteger(l) && l! >= 0 ? l : undefined)),
+  insert: z.custom<{ table: string[]; batchSize: number }>().optional(),
+  /** Mask PII columns (core/mcp/masking.ts); the connection's column lists apply if `connectionId` is given. */
+  mask: z.custom<boolean>().optional(),
+})
 
 // Two scopes: with `rows` the rows already shown in the grid are encoded as they are, their `cut` cells with the full
 // values the server kept; otherwise the statement runs again in the tab's session and its full result is written, its
@@ -18,29 +42,9 @@ import {
 // Answers once the file at `path` is complete.
 export default defineEventHandler(async (event) => {
   const tabId = getRouterParam(event, 'id')!
-  const body = await readBody<{
-    format: string
-    path?: string
-    connectionId?: string
-    database?: string
-    sql?: string
-    params?: QueryParams
-    columns?: ResultColumn[]
-    rows?: CellValue[][]
-    cut?: Pick<CutCell, 'row' | 'column' | 'key'>[]
-    limit?: number
-    insert?: { table: string[]; batchSize: number }
-    /** Mask PII columns (core/mcp/masking.ts); the connection's column lists apply if `connectionId` is given. */
-    mask?: boolean
-  }>(event)
+  const body = await readBodyWith(event, exportBody)
   const format = parseFormat(body.format)
-  const { path } = body
-  // Any absolute path on purpose: the user picks it in a native dialog. Only the app's own frontend can call this,
-  // through the per-launch session token (server/middleware/security.ts).
-  if (typeof path !== 'string' || !isAbsolute(path)) {
-    throw createError({ statusCode: 400, message: 'path must be an absolute path' })
-  }
-  const { connectionId, sql } = body
+  const { path, connectionId, sql } = body
   let options: ExportOptions | undefined
   if (format === 'insert') {
     if (typeof connectionId !== 'string') throw createError({ statusCode: 400, message: 'connectionId is required' })
@@ -89,9 +93,7 @@ export default defineEventHandler(async (event) => {
       message: 'The full result can only be exported for a single read-only statement',
     })
   }
-  const database = parseDatabase(body.database)
-  const params = parseParams(body.params)
-  const limit = Number.isInteger(body.limit) && body.limit! >= 0 ? body.limit : undefined
+  const { database, params, limit } = body
   const masked = await dbCall(() =>
     writeExport(
       tabId,

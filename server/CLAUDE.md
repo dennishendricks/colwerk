@@ -89,6 +89,7 @@
 - `routes/mcp-proof.get.ts`: GET /mcp-proof?nonce=…: the HMAC of the stdio bridge's nonce with the MCP token and this server's port, so the bridge (launcher/mcp-bridge.ts) knows it talks to Colwerk before it sends the token
 - `routes/mcp.ts`: The MCP endpoint (definitions in server/mcp): one JSON-RPC message per POST, answered as JSON; no SSE stream, so GET and DELETE are refused
 - `utils/audit.ts`: Audit log of MCP tool calls in mcp-audit.jsonl: appending, reading, clearing and the retention setting
+- `utils/body.ts`: Request bodies checked with zod schemas: the first issue answers 400 with its message (and the key of its UI text)
 - `utils/colwerk.ts`: Server singletons (connection store, workbench), dbCall error mapping and validation of connection request bodies
 - `utils/compare.ts`: Shared by the compare routes: running data compares to cancel and validation of their request bodies
 - `utils/editor.ts`: Pushes requests from the server to open editor windows (via /api/events), e.g. a query prepared by an MCP client

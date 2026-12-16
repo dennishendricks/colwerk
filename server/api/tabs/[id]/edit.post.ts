@@ -1,39 +1,27 @@
-const MAX_TIMEOUT = 86_400
+import { databaseField, timeoutField } from '#core'
+import { z } from 'zod'
+
 const MAX_STATEMENTS = 10_000
+const required = 'connectionId and statements are required'
+
+const editBody = z.object({
+  connectionId: z.string({ error: required }),
+  database: databaseField,
+  statements: z
+    .array(
+      z.string({ error: required }).refine((s) => s.trim() !== '', required),
+      { error: required },
+    )
+    .min(1, required)
+    .max(MAX_STATEMENTS, required),
+  timeout: timeoutField,
+})
 
 export default defineEventHandler(async (event) => {
   const tabId = getRouterParam(event, 'id')!
-  const { connectionId, database, statements, timeout } = await readBody<{
-    connectionId: string
-    database?: string
-    statements: string[]
-    timeout?: number
-  }>(event)
-  if (
-    typeof connectionId !== 'string' ||
-    !Array.isArray(statements) ||
-    !statements.length ||
-    statements.length > MAX_STATEMENTS ||
-    statements.some((s) => typeof s !== 'string' || !s.trim())
-  ) {
-    throw createError({ statusCode: 400, message: 'connectionId and statements are required' })
-  }
-  const seconds = Math.min(Math.max(Math.trunc(Number(timeout) || 60), 1), MAX_TIMEOUT)
-  const db = parseDatabase(database)
-  const executedAt = new Date().toISOString()
+  const { connectionId, database, statements, timeout } = await readBodyWith(event, editBody)
   const sql = statements.map((s) => `${s};`).join('\n')
-  try {
-    const result = await dbCall(() => workbench.applyEdits(tabId, connectionId, statements, seconds, db))
-    recordHistory({ connectionId, sql, executedAt, durationMs: result.durationMs, affectedRows: result.affectedRows })
-    return result
-  } catch (e) {
-    recordHistory({
-      connectionId,
-      sql,
-      executedAt,
-      durationMs: Date.now() - Date.parse(executedAt),
-      error: (e as Error).message,
-    })
-    throw e
-  }
+  return withHistory(connectionId, sql, () =>
+    dbCall(() => workbench.applyEdits(tabId, connectionId, statements, timeout, database)),
+  )
 })
