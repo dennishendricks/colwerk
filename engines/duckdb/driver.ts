@@ -173,7 +173,7 @@ export class DuckDBSession implements Session {
         const result = await this.conn.query(bound.sql, bound.values.map(duckdbValue))
         try {
           sink.columns(result.columns)
-          for (let chunk; (chunk = await result.next());) await sink.rows(chunk)
+          for (let chunk; (chunk = await result.next());) if ((await sink.rows(chunk)) === false) break
         } finally {
           result.close()
         }

@@ -14,7 +14,7 @@ async function probe(connection: ConnectionSummary): Promise<string[]> {
   try {
     return await Promise.race([
       (async () => {
-        await workbench.introspect(sessionId(connection), { kind: 'schemas' })
+        await workbench.introspect(connection.id, { kind: 'schemas' }, false, undefined, mcpScope(connection))
         return databasesOf(connection)
       })(),
       timeout,

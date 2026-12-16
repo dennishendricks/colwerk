@@ -60,8 +60,12 @@ Pass all tables a query needs at once (up to ${MAX_TABLES}).`,
       [...new Set(tables)].map(async (table) => {
         const info = await tableOf(connection, schema, table, db)
         const [columns, indexes] = await Promise.all([
-          dbCall(() => workbench.introspect(sessionId(connection), { kind: 'columns', schema, table }, false, db)),
-          dbCall(() => workbench.introspect(sessionId(connection), { kind: 'indexes', schema, table }, false, db)),
+          dbCall(() =>
+            workbench.introspect(connection.id, { kind: 'columns', schema, table }, false, db, mcpScope(connection)),
+          ),
+          dbCall(() =>
+            workbench.introspect(connection.id, { kind: 'indexes', schema, table }, false, db, mcpScope(connection)),
+          ),
         ])
         const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
         return {

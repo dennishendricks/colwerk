@@ -289,7 +289,7 @@ class ClickHouseSession implements Session {
       (columns) => sink.columns(columns),
       (rows) =>
         sink.rows(rows).then(
-          () => true,
+          (more) => more !== false,
           (e) => {
             failed = e
             return false

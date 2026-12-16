@@ -13,7 +13,7 @@
 - `api/connections/[id]/masking.post.ts`: POST /api/connections/:id/masking; Sets the masked and unmasked columns of a connection without closing its sessions (unlike saving the connection)
 - `api/connections/[id]/save-duckdb.post.ts`: POST /api/connections/:id/save-duckdb; Saves the tables and views of a files connection as tables of a DuckDB file; answers with the number of tables
 - `api/connections/[id]/sessions/[session]/stop.post.ts`: POST /api/connections/:id/sessions/:session/stop
-- `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions; Closes the monitor's session when the monitor is closed
+- `api/connections/[id]/sessions/index.delete.ts`: DELETE /api/connections/:id/sessions
 - `api/connections/[id]/sessions/index.get.ts`: GET /api/connections/:id/sessions
 - `api/connections/[id]/stats.post.ts`: POST /api/connections/:id/stats; Column statistics of a table from the catalog, or from a sample of limited size where it has none
 - `api/connections/export.post.ts`: POST /api/connections/export

@@ -20,6 +20,7 @@ import {
   type Session,
 } from '../core/types/index.ts'
 import { Workbench } from '../core/session/workbench.ts'
+import { applyEdits } from '../core/session/writes.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 
@@ -251,13 +252,17 @@ for (const { config, create } of saveCases) {
   test(`${config.dialect}: applyEdits commits, or rolls everything back`, async () => {
     const wb = new Workbench(async () => config)
     const id = config.id
-    const values = async () => (await wb.execute('tab', id, 'select v from t order by id', 10, 10)).resultSets[0]!.rows
-    await wb.execute('tab', id, `${create}; insert into t values (1, 'a'), (2, 'b')`, 1, 10)
+    const values = async () =>
+      (await wb.execute({ owner: 'tab', connectionId: id }, 'select v from t order by id', 10, 10)).resultSets[0]!.rows
+    await wb.execute({ owner: 'tab', connectionId: id }, `${create}; insert into t values (1, 'a'), (2, 'b')`, 1, 10)
     const update = (n: number, v: string) => `update t set v = '${v}' where id = ${n}`
-    const saved = await wb.applyEdits('tab', id, [update(1, 'x')], 10)
+    const saved = await applyEdits(wb, { owner: 'tab', connectionId: id }, [update(1, 'x')], 10)
     assertEquals(saved.affectedRows, 1)
     assertEquals(await values(), [['x'], ['b']])
-    const err = await assertRejects(() => wb.applyEdits('tab', id, [update(2, 'y'), update(99, 'z')], 10), AppError)
+    const err = await assertRejects(
+      () => applyEdits(wb, { owner: 'tab', connectionId: id }, [update(2, 'y'), update(99, 'z')], 10),
+      AppError,
+    )
     assertEquals([err.key, err.params], ['editRowCount', { n: 2 }])
     assertEquals(await values(), [['x'], ['b']])
     await wb.closeAll()
@@ -266,11 +271,17 @@ for (const { config, create } of saveCases) {
 
 test('applyEdits refuses read-only connections and engines without transactions before connecting', async () => {
   const readOnly = new Workbench(async () => ({ id: 'edit-ro', name: 'duck', dialect: 'duckdb', readOnly: true }))
-  const err = await assertRejects(() => readOnly.applyEdits('tab', 'edit-ro', ['delete from t'], 10), AppError)
+  const err = await assertRejects(
+    () => applyEdits(readOnly, { owner: 'tab', connectionId: 'edit-ro' }, ['delete from t'], 10),
+    AppError,
+  )
   assertEquals(err.key, 'editReadOnly')
   // Unreachable: a connection attempt would fail with another error.
   const clickhouse = new Workbench(async () => ({ id: 'edit-ch', name: 'ch', dialect: 'clickhouse', port: 1 }))
-  const other = await assertRejects(() => clickhouse.applyEdits('tab', 'edit-ch', ['delete from t'], 10), AppError)
+  const other = await assertRejects(
+    () => applyEdits(clickhouse, { owner: 'tab', connectionId: 'edit-ch' }, ['delete from t'], 10),
+    AppError,
+  )
   assertEquals(other.key, 'editUnsupported')
 })
 
@@ -310,10 +321,10 @@ for (const { config, create } of containerCases) {
   test.skipIf(!(await reachable(config)))(`${config.dialect}: grid edits round-trip`, async () => {
     const wb = new Workbench(async () => config)
     const id = config.id
-    await wb.execute('tab', id, 'drop table if exists wb_edit_t', 1, 10)
+    await wb.execute({ owner: 'tab', connectionId: id }, 'drop table if exists wb_edit_t', 1, 10)
     try {
-      await wb.execute('tab', id, create, 1, 10)
-      await wb.execute('tab', id, `insert into wb_edit_t values (1, 'a'), (2, 'b')`, 1, 10)
+      await wb.execute({ owner: 'tab', connectionId: id }, create, 1, 10)
+      await wb.execute({ owner: 'tab', connectionId: id }, `insert into wb_edit_t values (1, 'a'), (2, 'b')`, 1, 10)
       const dialect = config.dialect as EditTarget['dialect']
       const t: EditTarget = {
         ...target(dialect),
@@ -333,14 +344,16 @@ for (const { config, create } of containerCases) {
         ],
         edited,
       )
-      assertEquals((await wb.applyEdits('tab', id, statements, 10)).affectedRows, 3)
-      const rows = (await wb.execute('tab', id, 'select id, v from wb_edit_t order by id', 10, 10)).resultSets[0]!.rows
+      assertEquals((await applyEdits(wb, { owner: 'tab', connectionId: id }, statements, 10)).affectedRows, 3)
+      const rows = (
+        await wb.execute({ owner: 'tab', connectionId: id }, 'select id, v from wb_edit_t order by id', 10, 10)
+      ).resultSets[0]!.rows
       assertEquals(rows, [
         [1, "O'Brien"],
         [3, 'c'],
       ])
     } finally {
-      await wb.execute('tab', id, 'drop table if exists wb_edit_t', 1, 10)
+      await wb.execute({ owner: 'tab', connectionId: id }, 'drop table if exists wb_edit_t', 1, 10)
       await wb.closeAll()
     }
   })

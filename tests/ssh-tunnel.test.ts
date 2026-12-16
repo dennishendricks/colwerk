@@ -37,7 +37,8 @@ function workbench(config: ConnectionConfig, hostKeys: string[] = []) {
   )
 }
 
-const select = (wb: Workbench, tab: string, id: string) => wb.execute(tab, id, 'select 42 as x', 10, 10)
+const select = (wb: Workbench, tab: string, id: string) =>
+  wb.execute({ owner: tab, connectionId: id }, 'select 42 as x', 10, 10)
 
 let firstContact: Promise<AppError> | undefined
 /**

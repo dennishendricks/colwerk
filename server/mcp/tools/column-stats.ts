@@ -1,5 +1,5 @@
 // MCP tool column-stats: NULL share, distinct values, min/max and most frequent values of a table's columns, from the catalog statistics or a small sample
-import { type CellValue, maskMethodOf } from '#core'
+import { type CellValue, maskMethodOf, tableStatsOf } from '#core'
 import { z } from 'zod'
 import { connectionInput, schemaInput } from '../../utils/mcp-inputs.ts'
 
@@ -48,7 +48,9 @@ WHEN NOT TO USE: For exact counts or aggregates; use run-query.`,
     const connection = await connectionOf(connectionId)
     const db = await databaseOf(connection, database)
     await tableOf(connection, schema, table, db)
-    const stats = await dbCall(() => workbench.tableStats(sessionId(connection), schema, table, db))
+    const stats = await dbCall(() =>
+      tableStatsOf(workbench, { connectionId, database: db, scope: mcpScope(connection) }, schema, table),
+    )
     const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table }) : undefined
     return structured({
       rowEstimate: stats.rows,

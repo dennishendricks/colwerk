@@ -1,4 +1,6 @@
+import { planWarnings } from '#core'
+
 export default defineEventHandler(async (event) => {
-  const { tabId, connectionId, sql, db, params } = await readStatementBody(event)
-  return { warnings: await dbCall(() => workbench.planWarnings(tabId, connectionId, sql, db, params)) }
+  const { key, sql, params } = await readStatementBody(event)
+  return { warnings: await dbCall(() => planWarnings(workbench, key, sql, params)) }
 })

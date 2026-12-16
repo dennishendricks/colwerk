@@ -240,7 +240,7 @@ test('files: tables and views are saved as tables of a DuckDB file', async () =>
   const wb = new Workbench(async () => config)
   const path = join(dir, 'saved.duckdb')
   try {
-    await wb.execute('t', 'files-save', 'create table extra as select 42 as n', 1, 10)
+    await wb.execute({ owner: 't', connectionId: 'files-save' }, 'create table extra as select 42 as n', 1, 10)
     assertEquals(await saveToDuckdb(wb, 'files-save', path), 3)
   } finally {
     await wb.closeAll()

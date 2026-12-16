@@ -1,4 +1,4 @@
-import { drivers } from '#core'
+import { drivers, stopServerSession } from '#core'
 import { z } from 'zod'
 
 const stopBody = z.object({ action: z.enum(['cancel', 'terminate'], { error: 'Invalid action' }) })
@@ -15,6 +15,6 @@ export default defineEventHandler(async (event) => {
       data: { key: 'sessionActionUnsupported' },
     })
   }
-  await dbCall(() => workbench.stopSession(id, session, action))
+  await dbCall(() => stopServerSession(workbench, id, session, action))
   return { ok: true }
 })

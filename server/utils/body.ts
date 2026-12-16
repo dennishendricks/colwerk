@@ -1,6 +1,6 @@
 // Request bodies checked with zod schemas: the first issue answers 400 with its message (and the key of its UI text)
 import { isAbsolute } from 'node:path'
-import { statementBody } from '#core'
+import { type SessionKey, statementBody } from '#core'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
 
@@ -34,10 +34,13 @@ export async function readBodyWith<S extends z.ZodType>(event: H3Event, schema: 
 
 /**
  * Body of a statement request of a tab (/api/tabs/:id/…, core/session/statement-body.ts) with the route's `extra`
- * fields: timeout (`seconds`) and row limit (`limit`) clamped, an empty database the connection's default (`db`).
+ * fields: timeout (`seconds`) and row limit (`limit`) clamped, an empty database the connection's default (`db`);
+ * `key` is the tab's session.
  */
 export async function readStatementBody<S extends z.ZodRawShape = Record<never, never>>(event: H3Event, extra?: S) {
   const body = await readBodyWith(event, statementBody.and(z.object(extra ?? ({} as S))))
   const { database: db, timeout: seconds, rowLimit: limit } = body
-  return { ...body, tabId: getRouterParam(event, 'id')!, db, seconds, limit }
+  const tabId = getRouterParam(event, 'id')!
+  const key: SessionKey = { connectionId: body.connectionId, database: db, owner: tabId }
+  return { ...body, tabId, key, db, seconds, limit }
 }

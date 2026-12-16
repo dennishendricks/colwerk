@@ -1,4 +1,4 @@
-import { databaseField, timeoutField } from '#core'
+import { applyEdits, databaseField, timeoutField } from '#core'
 import { z } from 'zod'
 
 const MAX_STATEMENTS = 10_000
@@ -22,6 +22,6 @@ export default defineEventHandler(async (event) => {
   const { connectionId, database, statements, timeout } = await readBodyWith(event, editBody)
   const sql = statements.map((s) => `${s};`).join('\n')
   return withHistory(connectionId, sql, () =>
-    dbCall(() => workbench.applyEdits(tabId, connectionId, statements, timeout, database)),
+    dbCall(() => applyEdits(workbench, { connectionId, database, owner: tabId }, statements, timeout)),
   )
 })

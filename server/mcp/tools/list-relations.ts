@@ -39,7 +39,7 @@ the list down with "table".`,
     if (table === undefined) await schemaOf(connection, schema, db)
     else await tableOf(connection, schema, table, db)
     const relations = await dbCall(() =>
-      workbench.introspect(sessionId(connection), { kind: 'foreignKeys', schema, table }, false, db),
+      workbench.introspect(connection.id, { kind: 'foreignKeys', schema, table }, false, db, mcpScope(connection)),
     )
     const { items, complete } = limitList(relations)
     return structured({ relations: items, complete })

@@ -1,6 +1,7 @@
 // Read-only queries of MCP clients: the check of the SQL, the dialect's read-only guard, masking and size limits
 import { engines, sqlDialect, sqlDialects } from '../../engines/index.ts'
 import type { ConnectionSummary } from '../connections/store.ts'
+import type { SessionKey, SessionScope } from '../session/session-key.ts'
 import type { Workbench } from '../session/workbench.ts'
 import { isSelectStatement } from '../sql/split.ts'
 import { AppError, DbError, type QueryResult } from '../types/index.ts'
@@ -19,9 +20,9 @@ export interface ReadAudit {
 
 /** What the reads need from the server. */
 export interface ReadContext {
-  workbench: Pick<Workbench, 'execute' | 'closeTab'>
-  /** Workbench id of the connection's MCP sessions; throws if it is disconnected. */
-  sessionId(connection: ConnectionSummary): string
+  workbench: Pick<Workbench, 'execute' | 'close'>
+  /** Scope of the connection's MCP introspection (see ownMcpSessions); throws if it is disconnected. */
+  scope(connection: ConnectionSummary): SessionScope
   /** Whether MCP answers of `connection` are masked. */
   masks(connection: ConnectionSummary): boolean
   /** Masking options for results of `connection`. */
@@ -65,21 +66,21 @@ export async function guarded<T>(
   context: ReadContext,
   connection: ConnectionSummary,
   database: string | undefined,
-  fn: (tabId: string, id: string) => Promise<T>,
+  fn: (key: SessionKey) => Promise<T>,
 ): Promise<T> {
   const dialect = sqlDialect(connection.dialect)
-  const tabId = `mcp:${crypto.randomUUID()}`
+  // Always a session of the MCP configuration (scope `mcp`, see mcpConfig): one statement per call.
+  const key: SessionKey = { connectionId: connection.id, scope: 'mcp', database, owner: crypto.randomUUID() }
   let statement = false
   try {
-    // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
-    context.sessionId(connection)
-    const id = `mcp:${connection.id}`
+    // Refuses disconnected connections.
+    context.scope(connection)
     // On read-only connections the session setting may already protect; setting it again may be refused.
     if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
-      await context.workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
+      await context.workbench.execute(key, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS)
     }
     statement = true
-    return await fn(tabId, id)
+    return await fn(key)
   } catch (e) {
     if (!(e instanceof DbError)) throw e
     const hint =
@@ -100,7 +101,7 @@ export async function guarded<T>(
     error.transaction = e.transaction
     throw error
   } finally {
-    await context.workbench.closeTab(tabId)
+    await context.workbench.close(key.owner)
   }
 }
 
@@ -134,8 +135,8 @@ async function maskedQuery(
   options: { source?: MaskOptions['source']; database?: string },
 ): Promise<QueryResult> {
   const masking = await checkRead(context, connection, sql, options.source)
-  const result = await guarded(context, connection, options.database, (tabId, id) =>
-    context.workbench.execute(tabId, id, sql, rowLimit, QUERY_TIMEOUT_SECONDS, options.database),
+  const result = await guarded(context, connection, options.database, (key) =>
+    context.workbench.execute(key, sql, rowLimit, QUERY_TIMEOUT_SECONDS),
   )
   const details = context.audit
   if (details) details.rowCount = result.resultSets[0]?.rows.length ?? 0

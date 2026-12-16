@@ -429,15 +429,22 @@ class MssqlSession implements Session {
     let pending: Promise<void> = Promise.resolve()
     let failed: unknown
     let error: unknown
+    // The sink has enough rows: the request is cancelled and the stream ends without an error.
+    let full = false
 
-    // Pauses the request until the sink has taken the batch; a failing sink cancels the request.
+    // Pauses the request until the sink has taken the batch; a failing or full sink cancels the request.
     const flush = () => {
-      if (!batch.length || failed) return
+      if (!batch.length || failed || full) return
       const rows = batch.map((r) => r.map((v, i) => cell(v, types![i]!)))
       batch = []
       request.pause()
       pending = sink.rows(rows).then(
-        () => void request.resume(),
+        (more) => {
+          request.resume()
+          if (more !== false) return
+          full = true
+          request.cancel()
+        },
         (e) => {
           failed = e
           request.resume()
@@ -457,7 +464,7 @@ class MssqlSession implements Session {
         sink.columns(columns)
       })
       request.on('row', (row: unknown[]) => {
-        if (!active || failed) return
+        if (!active || failed || full) return
         batch.push(row)
         if (batch.length >= STREAM_BATCH) flush()
       })
@@ -469,7 +476,7 @@ class MssqlSession implements Session {
         await pending
         this.current = null
         if (failed) reject(failed)
-        else if (error) reject(wrap(error))
+        else if (error && !full) reject(wrap(error))
         else resolve()
       })
       send(request, bindParams(text, 'mssql', params))

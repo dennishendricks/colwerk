@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   workbench.connect(id)
   // In a session of its own and not through the execute route, so the setup stays out of the history. The session
   // stays open: an in-memory database lives only while a session has it open (deleting the connection closes it).
-  await dbCall(() => workbench.execute(`demo:${id}`, id, DEMO_SETUP_SQL, 1, 60))
+  await dbCall(() => workbench.execute({ connectionId: id, owner: `demo:${id}` }, DEMO_SETUP_SQL, 1, 60))
   // Tables listed before the setup (e.g. after a tour dropped one) would stay cached.
   await dbCall(() => workbench.introspect(id, { kind: 'tables', schema: 'main' }, true))
   return { connectionId: id }

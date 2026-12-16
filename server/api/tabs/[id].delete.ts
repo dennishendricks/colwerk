@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const tabId = getRouterParam(event, 'id')!
   cancelExports(tabId)
   await workbench.cancel(tabId).catch(() => {})
-  await workbench.closeTab(tabId)
+  await workbench.close(tabId)
   workbench.cells.drop(tabId)
   return { ok: true }
 })

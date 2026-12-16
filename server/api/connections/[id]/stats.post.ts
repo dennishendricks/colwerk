@@ -1,6 +1,6 @@
 // Column statistics of a table from the catalog, or from a sample of limited size where it has none.
 // With `request` set, `/api/stats/<request>/cancel` abandons the call while it waits on the metadata session.
-import { databaseField } from '#core'
+import { databaseField, tableStatsOf } from '#core'
 import { z } from 'zod'
 
 const statsBody = z.object({
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const controller = new AbortController()
   if (request !== undefined) pendingStats.set(request, controller)
   try {
-    return await dbCall(() => workbench.tableStats(id, schema, table, database, controller.signal))
+    return await dbCall(() => tableStatsOf(workbench, { connectionId: id, database }, schema, table, controller.signal))
   } finally {
     if (request !== undefined && pendingStats.get(request) === controller) pendingStats.delete(request)
   }

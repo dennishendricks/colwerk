@@ -2,8 +2,8 @@
 import { z } from 'zod'
 
 export default defineEventHandler(async (event) => {
-  const { tabId, connectionId, sql, offset, limit, seconds, db, params } = await readStatementBody(event, {
+  const { key, sql, offset, limit, seconds, params } = await readStatementBody(event, {
     offset: z.int({ error: 'offset must be a non-negative integer' }).min(0, 'offset must be a non-negative integer'),
   })
-  return dbCall(() => workbench.loadMore(tabId, connectionId, sql, offset, limit, seconds, db, params))
+  return dbCall(() => workbench.loadMore(key, sql, offset, limit, seconds, params))
 })

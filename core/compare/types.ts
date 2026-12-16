@@ -1,8 +1,11 @@
+import type { SessionScope } from '../session/session-key.ts'
 import type { CellValue } from '../types/index.ts'
 
 /** MySQL: `schema` is the database. */
 export interface SchemaRef {
   connectionId: string
+  /** The login to read with (MCP tools); default the editor's. */
+  scope?: SessionScope
   database?: string
   schema: string
 }

@@ -99,7 +99,7 @@ for (const c of cases) {
     const wb = new Workbench(async () => c.config)
     const id = c.config.id
     // Each statement on its own: CREATE VIEW must start a batch on SQL Server.
-    const run = (sql: string) => wb.execute('setup', id, sql, 10, 60)
+    const run = (sql: string) => wb.execute({ owner: 'setup', connectionId: id }, sql, 10, 60)
     const clean = async () => {
       for (const s of ['cmp_src', 'cmp_tgt']) for (const sql of c.cleanup(s)) await run(sql)
     }

@@ -8,6 +8,7 @@ import {
   paramsField,
   type ResultColumn,
   sqlDialect,
+  streamResult,
   writeExport,
 } from '#core'
 import { z } from 'zod'
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
       tabId,
       format,
       path,
-      (sink) => workbench.stream(tabId, connectionId, sql, sink, database, params, limit),
+      (sink) => streamResult(workbench, { connectionId, database, owner: tabId }, sql, sink, params, limit),
       options,
       csv,
       mask,

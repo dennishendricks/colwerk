@@ -27,10 +27,13 @@ export interface ServerSession {
   blockedBy: string[]
 }
 
-/** Receives a streamed result. `rows` is awaited (backpressure); if it rejects, the statement is aborted. */
+/**
+ * Receives a streamed result. `rows` is awaited (backpressure); if it resolves to `false` the sink has enough and the
+ * driver stops reading, the stream then ends without an error; if it rejects, the statement is aborted.
+ */
 export interface RowSink {
   columns(columns: ResultColumn[]): void
-  rows(rows: CellValue[][]): Promise<void>
+  rows(rows: CellValue[][]): Promise<boolean | void>
 }
 
 /** One dedicated database connection. */

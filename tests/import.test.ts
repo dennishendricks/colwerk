@@ -70,7 +70,7 @@ beforeAll(async () => {
   } catch {
     // The excel extension is not available offline.
   }
-  await wb.execute('t', 'duck', 'create table src (id integer, name varchar)', 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'duck' }, 'create table src (id integer, name varchar)', 1, 10)
 })
 
 afterAll(async () => {
@@ -109,10 +109,13 @@ async function plan(
 }
 
 const count = async (connection: string, table: string) =>
-  Number((await wb.execute('q', connection, `select count(*) from ${table}`, 1, 10)).resultSets[0]!.rows[0]![0])
+  Number(
+    (await wb.execute({ owner: 'q', connectionId: connection }, `select count(*) from ${table}`, 1, 10)).resultSets[0]!
+      .rows[0]![0],
+  )
 
 const rowsOf = async (connection: string, sql: string) =>
-  (await wb.execute('q', connection, sql, 100, 10)).resultSets[0]!.rows
+  (await wb.execute({ owner: 'q', connectionId: connection }, sql, 100, 10)).resultSets[0]!.rows
 
 function create(p: ImportPlan, keys: string[] = []): ImportPlan {
   const { dialect, schema, table } = p.target
@@ -162,8 +165,8 @@ test('append, truncate and upsert', async () => {
   await run(
     create(await plan(source, 'up', {}, 'duckdb', { connectionId: 'duck', schema: 'main', dialect: 'duckdb' }), ['id']),
   )
-  await wb.execute('t', 'duck', "update up set name = 'changed' where id < 3", 1, 10)
-  await wb.execute('t', 'duck', 'delete from up where id = 3', 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'duck' }, "update up set name = 'changed' where id < 3", 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'duck' }, 'delete from up where id = 3', 1, 10)
   const upsert = await run(
     await plan(source, 'up', { strategy: 'upsert', keys: ['id'] }, 'duckdb', {
       connectionId: 'duck',
@@ -184,7 +187,12 @@ test('failed rows are skipped or stop the import', async () => {
   await writeFile(path, 'id,name\n1,a\n2,b\n3,\n4,d\n')
   const source: ImportSource = { kind: 'file', path }
   for (const table of ['skip', 'stop']) {
-    await wb.execute('t', 'lite', `create table ${table} (id integer, name text not null)`, 1, 10)
+    await wb.execute(
+      { owner: 't', connectionId: 'lite' },
+      `create table ${table} (id integer, name text not null)`,
+      1,
+      10,
+    )
   }
   const skip = await runImport(
     wb,
@@ -212,7 +220,7 @@ test('an atomic import leaves no rows on a failure or a cancel', async () => {
   const path = file('nulls-atomic.csv')
   await writeFile(path, 'id,name\n1,a\n2,b\n3,\n4,d\n')
   const source: ImportSource = { kind: 'file', path }
-  await wb.execute('t', 'lite', 'create table atomic (id integer, name text not null)', 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'lite' }, 'create table atomic (id integer, name text not null)', 1, 10)
   const failed = await runImport(
     wb,
     'atomic',
@@ -258,8 +266,7 @@ test('cancelling stops the import and keeps the batches written', async () => {
 
 test('a table is copied between engines', async () => {
   await wb.execute(
-    't',
-    'duck',
+    { owner: 't', connectionId: 'duck' },
     `create table mixed as select 1 as i, 12.50::decimal(10,2) as d, timestamp '2024-01-02 03:04:05' as ts, 'ab'::blob as b, 'x''y' as s, true as f`,
     1,
     10,
@@ -279,10 +286,9 @@ test('a table is copied between engines', async () => {
 })
 
 test.skipIf(!(await reachable(testConnections.postgres)))('a Postgres table is copied to DuckDB', async () => {
-  await wb.execute('t', 'pg', 'drop table if exists import_src', 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'pg' }, 'drop table if exists import_src', 1, 10)
   await wb.execute(
-    't',
-    'pg',
+    { owner: 't', connectionId: 'pg' },
     `create table import_src as select i as id, 'n' || i as name, (i * 1.25)::numeric(10,2) as amount from generate_series(1, 5) i`,
     1,
     10,
@@ -293,7 +299,7 @@ test.skipIf(!(await reachable(testConnections.postgres)))('a Postgres table is c
   const summary = await runImport(wb, 'pg', p, noProgress(), new AbortController().signal)
   assertEquals([summary.inserted, summary.error], [5, undefined])
   assertEquals(await rowsOf('duck', 'select name, amount from from_pg where id = 4'), [['n4', '5.00']])
-  await wb.execute('t', 'pg', 'drop table import_src', 1, 10)
+  await wb.execute({ owner: 't', connectionId: 'pg' }, 'drop table import_src', 1, 10)
 })
 
 test('only a read-only query can be imported', async () => {

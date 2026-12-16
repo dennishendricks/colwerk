@@ -7,13 +7,13 @@ import { replaceSchema } from './sql.ts'
 import type { SchemaCompareResult, SchemaRef, SchemaSnapshot } from './types.ts'
 
 export * from './types.ts'
-export { compareData, compareTab } from './data.ts'
+export { compareData } from './data.ts'
 
 async function snapshot(wb: Workbench, dialect: SplitDialect, ref: SchemaRef): Promise<SchemaSnapshot> {
   const hook = schemaHook(dialect)
   return {
     schema: ref.schema,
-    ...(await wb.metadata(ref.connectionId, ref.database, (s) => hook.snapshot(s, ref.schema))),
+    ...(await wb.metadata(ref.connectionId, ref.database, (s) => hook.snapshot(s, ref.schema), ref.scope)),
   }
 }
 

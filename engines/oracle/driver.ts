@@ -316,8 +316,7 @@ class OracleSession implements Session {
         sink.columns(resultColumns(rs.metaData))
         for (;;) {
           const rows = await rs.getRows(STREAM_BATCH)
-          if (!rows.length) break
-          await sink.rows(rows.map((r) => r.map(normalizeValue) as CellValue[]))
+          if (!rows.length || (await sink.rows(rows.map((r) => r.map(normalizeValue) as CellValue[]))) === false) break
         }
       } finally {
         await rs.close()

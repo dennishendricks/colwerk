@@ -283,8 +283,9 @@ class SqliteSession implements Session {
         if ('columns' in data) return sink.columns(data.columns)
         const worker = this.worker
         try {
-          await sink.rows(data.rows.map((r) => r.map(cell)))
-          worker.postMessage({ op: 'next' })
+          const more = await sink.rows(data.rows.map((r) => r.map(cell)))
+          // A sink with enough rows ends the statement like the end of its result.
+          worker.postMessage({ op: more === false ? 'abort' : 'next' })
         } catch (e) {
           // A failing sink stops the statement; the session stays usable.
           failed = e
