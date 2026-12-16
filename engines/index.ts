@@ -1,7 +1,7 @@
 // The engines Colwerk supports. A new engine is a folder next to this file with its manifest (index.ts), driver
-// (driver.ts), and, unless it speaks an existing one, SQL dialect (dialect.ts) and editor support (editor.ts); it is
-// listed here, in engines/drivers.ts (server only) and in engines/editor.ts (app only). The compiler points out a
-// missing entry.
+// (driver.ts), and, unless it speaks an existing one, SQL dialect (dialect.ts), its runtime (runtime.ts) and editor
+// support (editor.ts); it is listed here, in engines/drivers.ts (server only) and in engines/editor.ts (app only). The
+// compiler points out a missing entry.
 import type { DriverInfo } from '../core/types/index.ts'
 import { clickhouse } from './clickhouse/index.ts'
 import { duckdb } from './duckdb/index.ts'

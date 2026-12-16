@@ -3,8 +3,6 @@ import type { CellValue, ResultSet } from '../types/index.ts'
 
 /** Default `scanRowThreshold`. */
 export const DEFAULT_SCAN_ROWS = 1_000_000
-// Derived from the dialects (see their `planCheck`), which parse their plans with the functions below.
-export { planCheckDialects } from '../../engines/index.ts'
 
 /** A table the plan reads completely; `rows` when the plan itself estimates them (otherwise from the table statistics). */
 export interface Scan {

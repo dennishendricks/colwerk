@@ -120,11 +120,21 @@ test('upsert per dialect', async () => {
   assertEquals(
     upsertSql('mssql', table, columns, ['id'], rows),
     [
-      'merge into [public].[t] with (holdlock) as target',
-      "using (values (1, N'a')) as source ([id], [v])",
-      'on target.[id] = source.[id]',
-      'when matched then update set [v] = source.[v]',
+      'merge into [public].[t] with (holdlock) target',
+      "using (values (1, N'a')) source ([id], [v])",
+      'on (target.[id] = source.[id])',
+      'when matched then update set target.[v] = source.[v]',
       'when not matched then insert ([id], [v]) values (source.[id], source.[v]);',
+    ].join('\n'),
+  )
+  assertEquals(
+    upsertSql('oracle', table, columns, ['id'], [...rows, [2, 'b']]),
+    [
+      'merge into "public"."t" target',
+      `using (select 1 as "id", 'a' as "v" from dual union all select 2 as "id", 'b' as "v" from dual) source`,
+      'on (target."id" = source."id")',
+      'when matched then update set target."v" = source."v"',
+      'when not matched then insert ("id", "v") values (source."id", source."v")',
     ].join('\n'),
   )
   assertEquals(upsertSql('mssql', table, [columns[0]!], ['id'], [[1]]).includes('when matched'), false)

@@ -1,5 +1,5 @@
 // DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse).
-import { boundedDecimal, explainLines, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import { boundedDecimal, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const duckdbSql: SqlDialect = {
   ...standard,
@@ -34,7 +34,6 @@ export const duckdbSql: SqlDialect = {
   },
   decimalType: boundedDecimal(38),
   textType: () => 'varchar',
-  explain: async (ctx) => ({ plan: await explainLines(ctx, ctx.analyze ? 'explain analyze' : 'explain') }),
   // As a subquery, so CTEs and ORDER BY work too; a trailing semicolon would end it early.
   summarize: (query) => `summarize select * from (${query.trim().replace(/;$/, '')})`,
   tableSample: (percent) => `tablesample ${percent}%`,
