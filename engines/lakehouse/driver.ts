@@ -6,16 +6,14 @@ import { readdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import {
   AppError,
+  type Catalog,
   type ConnectionConfig,
   type ExecuteOptions,
   type DatabaseInfo,
   DbError,
   type Driver,
-  type IntrospectRequest,
-  type IntrospectResult,
   type QueryResult,
   type RowSink,
-  type TableInfo,
 } from '../../core/types/index.ts'
 import { connect, type Connection } from '../duckdb/native.ts'
 import type { LakehouseDialect } from './index.ts'
@@ -333,6 +331,7 @@ class LakehouseSession extends DuckDBSession {
     private lake: Lake,
   ) {
     super(conn)
+    this.catalog = this.lakeCatalog(this.catalog)
   }
 
   /** Runs the setup statements when they have changed since the last call. */
@@ -431,35 +430,70 @@ class LakehouseSession extends DuckDBSession {
     return super.stream(sql, sink, params)
   }
 
-  override async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    try {
-      await this.prepare()
-      if (req.kind === 'databases' && this.lake.databases) return (await this.lake.databases()) as IntrospectResult<R>
-      // Listing schemas or tables also picks up Delta tables created since.
-      if (req.kind === 'schemas' || req.kind === 'tables') await this.discover()
-    } catch (e) {
-      throw wrap(e)
+  /** DuckDB's catalog after the setup; the lakes list no other schema objects (no `schemaObjects`). */
+  private lakeCatalog({ sequences, types, checks, ...duck }: Catalog): Catalog {
+    // Errors of the setup and discovery stay as `wrap` made them; DuckDB's go through DuckDB's wrap.
+    const setUp = async (discover = false) => {
+      try {
+        await this.prepare()
+        if (discover) await this.discover()
+      } catch (e) {
+        throw wrap(e)
+      }
     }
     // Tables of an attached catalog are loaded on first use; until then DuckDB lists them with a placeholder column.
-    const table =
-      req.kind === 'columns'
-        ? { schema: req.schema, name: req.table }
-        : req.kind === 'ddl' && req.object === 'table'
-          ? { schema: req.schema, name: req.name }
-          : undefined
-    if (this.lake.catalog && table) {
-      await this.rows(`describe ${ident(this.lake.catalog)}.${ident(table.schema)}.${ident(table.name)}`).catch(
-        () => {},
-      )
+    const load = async (schema: string, name: string) => {
+      if (!this.lake.catalog) return
+      await this.rows(`describe ${ident(this.lake.catalog)}.${ident(schema)}.${ident(name)}`).catch(() => {})
     }
-    if (req.kind === 'ddl' && req.object === 'table' && this.lakeTables.has(`${req.schema}\0${req.name}`)) {
-      return super.introspect({ ...req, object: 'view' })
+    return {
+      ...duck,
+      databases: async () => {
+        await setUp()
+        if (!this.lake.databases) return duck.databases()
+        try {
+          return await this.lake.databases()
+        } catch (e) {
+          throw wrap(e)
+        }
+      },
+      // Listing schemas or tables also picks up Delta tables created since.
+      schemas: async () => {
+        await setUp(true)
+        return duck.schemas()
+      },
+      tables: async (schema) => {
+        await setUp(true)
+        return (await duck.tables(schema)).map((t) =>
+          this.lakeTables.has(`${t.schema}\0${t.name}`) ? { ...t, kind: 'table' } : t,
+        )
+      },
+      columns: async (schema, table) => {
+        await setUp()
+        await load(schema, table)
+        return duck.columns(schema, table)
+      },
+      indexes: async (schema, table) => {
+        await setUp()
+        return duck.indexes(schema, table)
+      },
+      routines: async (schema) => {
+        await setUp()
+        return duck.routines(schema)
+      },
+      foreignKeys: async (schema, table) => {
+        await setUp()
+        return duck.foreignKeys(schema, table)
+      },
+      ddl: async (schema, name, object) => {
+        await setUp()
+        if (object !== 'table') return duck.ddl(schema, name, object)
+        await load(schema, name)
+        return duck.ddl(schema, name, this.lakeTables.has(`${schema}\0${name}`) ? 'view' : 'table')
+      },
+      // Errors already wrapped above pass unchanged.
+      wrap: (e) => (e instanceof DbError ? e : duck.wrap!(e)),
     }
-    const result = await super.introspect(req)
-    if (req.kind !== 'tables') return result
-    return (result as TableInfo[]).map((t) =>
-      this.lakeTables.has(`${t.schema}\0${t.name}`) ? { ...t, kind: 'table' } : t,
-    ) as IntrospectResult<R>
   }
 }
 
