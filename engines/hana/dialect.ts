@@ -4,6 +4,7 @@ import { boundedDecimal, insertRows, qualified, type SqlDialect, standard, utcTe
 export const hanaSql: SqlDialect = {
   ...standard,
   id: 'hana',
+  caseSensitiveNames: true,
   split: {
     routine: /^do\b|^create\s+(or\s+replace\s+)?(procedure|function|trigger)\b/,
   },

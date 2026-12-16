@@ -4,6 +4,7 @@ import { type Canonical, mergeUpsert, qualified, type SqlDialect, standard } fro
 export const oracleSql: SqlDialect = {
   ...standard,
   id: 'oracle',
+  caseSensitiveNames: true,
   split: {
     alternativeQuotes: true,
     slashLines: true,

@@ -121,7 +121,7 @@
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
 - `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
 - `utils/column-profile.ts`: The column profile lives in core (the table statistics profile their sample on the server); re-exported for the app's auto-imports
-- `utils/compare.ts`: Constants of the compare from core, re-exported for the app's auto-imports
+- `utils/compare.ts`: Constants of the compare from core and the engines, re-exported for the app's auto-imports
 - `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
