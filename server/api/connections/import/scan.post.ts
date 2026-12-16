@@ -1,13 +1,11 @@
-import { isAbsolute } from 'node:path'
 import { AppError, findImportFile, importPaths, previewConnectionImport, readImport } from '#core'
+import { z } from 'zod'
+
+const scanBody = z.object({ source: importSourceField, path: absolutePath('path must be absolute').optional() })
 
 // Reads the connections of a source's file without saving anything; `path` is the chosen file, else the default one.
 export default defineEventHandler(async (event) => {
-  const { source, path } = await readBody<{ source?: string; path?: string }>(event)
-  const known = importSource(source)
-  if (path !== undefined && !(typeof path === 'string' && isAbsolute(path))) {
-    throw createError({ statusCode: 400, message: 'path must be absolute' })
-  }
+  const { source: known, path } = await readBodyWith(event, scanBody)
   return dbCall(async () => {
     const file = path ?? findImportFile(known)
     if (!file) {

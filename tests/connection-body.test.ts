@@ -17,6 +17,8 @@ const ssh = { ssh: true, sshHost: 'jump', sshUser: 'me', sshSecret: 'pw' }
 test('the error of an invalid body: status, message and key', async () => {
   const cases: [unknown, string, string?][] = [
     [{ ...pg, dialect: 'nope' }, 'Unknown dialect'],
+    [{ name: 'no dialect' }, 'Unknown dialect'],
+    [undefined, 'Unknown dialect'],
     [{ ...pg, name: '' }, 'Name is required', 'nameRequired'],
     [{ ...pg, port: 0 }, 'Invalid port', 'invalidPort'],
     [{ ...pg, port: '65536' }, 'Invalid port', 'invalidPort'],

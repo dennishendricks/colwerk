@@ -1,4 +1,3 @@
-import { isAbsolute } from 'node:path'
 import {
   cancelExports,
   type CellValue,
@@ -14,10 +13,10 @@ import {
 import { z } from 'zod'
 
 const exportBody = z.object({
-  format: z.custom<ExportFormat>(),
+  format: z.custom<ExportFormat>().optional(),
   // Any absolute path on purpose: the user picks it in a native dialog. Only the app's own frontend can call this,
   // through the per-launch session token (server/middleware/security.ts).
-  path: z.string({ error: 'path must be an absolute path' }).refine(isAbsolute, 'path must be an absolute path'),
+  path: absolutePath(),
   connectionId: z.string({ error: 'connectionId is required' }).optional(),
   database: databaseField,
   sql: z.string({ error: 'connectionId and sql, or columns and rows are required' }).optional(),

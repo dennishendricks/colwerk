@@ -7,6 +7,7 @@ export {
   type ConnectionSummary,
 } from './connections/store.ts'
 export { splitMssqlBackslashes } from './connections/mssql-address.ts'
+export { type ConnectionBody, connectionBody } from './connections/connection-body.ts'
 export { defaultDataDir } from './data/dir.ts'
 export { readJsonFile, serializer, writeAtomic } from './data/atomic-file.ts'
 export { removeLeftPartFiles, trackPartFile } from './data/part-files.ts'

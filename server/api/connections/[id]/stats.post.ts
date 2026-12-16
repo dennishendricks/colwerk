@@ -1,21 +1,26 @@
 // Column statistics of a table from the catalog, or from a sample of limited size where it has none.
 // With `request` set, `/api/stats/<request>/cancel` abandons the call while it waits on the metadata session.
+import { databaseField } from '#core'
+import { z } from 'zod'
+
+const statsBody = z.object({
+  schema: z.string({ error: 'schema and table must be strings' }),
+  table: z.string({ error: 'schema and table must be strings' }),
+  database: databaseField,
+  request: z
+    .custom<string>()
+    .optional()
+    .transform((r) => (typeof r === 'string' ? r : undefined)),
+})
+
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
-  const { schema, table, database, request } = await readBody<{
-    schema?: unknown
-    table?: unknown
-    database?: string
-    request?: unknown
-  }>(event)
-  if (typeof schema !== 'string' || typeof table !== 'string') {
-    throw createError({ statusCode: 400, message: 'schema and table must be strings' })
-  }
+  const { schema, table, database, request } = await readBodyWith(event, statsBody)
   const controller = new AbortController()
-  if (typeof request === 'string') pendingStats.set(request, controller)
+  if (request !== undefined) pendingStats.set(request, controller)
   try {
-    return await dbCall(() => workbench.tableStats(id, schema, table, parseDatabase(database), controller.signal))
+    return await dbCall(() => workbench.tableStats(id, schema, table, database, controller.signal))
   } finally {
-    if (typeof request === 'string' && pendingStats.get(request) === controller) pendingStats.delete(request)
+    if (request !== undefined && pendingStats.get(request) === controller) pendingStats.delete(request)
   }
 })

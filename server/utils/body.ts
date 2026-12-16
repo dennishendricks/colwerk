@@ -1,4 +1,5 @@
 // Request bodies checked with zod schemas: the first issue answers 400 with its message (and the key of its UI text)
+import { isAbsolute } from 'node:path'
 import { statementBody } from '#core'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
@@ -12,6 +13,10 @@ function issueError(error: z.ZodError) {
     data: issue!.code === 'custom' ? (issue!.params as { key: string } | undefined) : undefined,
   })
 }
+
+/** A path chosen in a native dialog (`/api/dialog`), so any absolute path. */
+export const absolutePath = (message = 'path must be an absolute path') =>
+  z.string({ error: message }).refine(isAbsolute, message)
 
 /** `value` as `schema` parses it, else a 400 error. */
 export function parseWith<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {

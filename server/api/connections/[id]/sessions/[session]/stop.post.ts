@@ -1,10 +1,12 @@
-import { drivers, type SessionAction } from '#core'
+import { drivers } from '#core'
+import { z } from 'zod'
+
+const stopBody = z.object({ action: z.enum(['cancel', 'terminate'], { error: 'Invalid action' }) })
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
   const session = decodeURIComponent(getRouterParam(event, 'session')!)
-  const { action } = await readBody<{ action: SessionAction }>(event)
-  if (action !== 'cancel' && action !== 'terminate') throw createError({ statusCode: 400, message: 'Invalid action' })
+  const { action } = await readBodyWith(event, stopBody)
   const { dialect } = await store.get(id)
   if (!drivers.find((d) => d.dialect === dialect)?.capabilities.sessionActions.includes(action)) {
     throw createError({
