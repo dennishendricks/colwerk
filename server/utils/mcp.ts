@@ -1,21 +1,21 @@
-// Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read-only query guard
+// Shared by the MCP tools: request handling, audit, sessions, schema lookups and the read guard (core/mcp/read.ts)
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
   AppError,
+  checkRead as checkSql,
   type ConnectionSummary,
-  createMasker,
   type Dialect,
   drivers,
   engines,
-  isSelectStatement,
-  limitRows,
+  guarded as guard,
   limitText,
   MCP_SCHEMA_TABLES,
   type MaskOptions,
   maskMethodOf,
-  maskViolation,
   ownMcpSessions,
-  type QueryResult,
+  type ReadAudit,
+  type ReadContext,
+  readQuery as read,
   sqlDialect,
   sqlDialects,
   type TableInfo,
@@ -43,9 +43,6 @@ export async function mcpRequest<T>(clientName: string, next: () => Promise<T>):
   }
 }
 
-/** Statement timeout for queries run by an MCP client. */
-export const QUERY_TIMEOUT_SECONDS = 30
-
 export async function connectionOf(connectionId: string): Promise<ConnectionSummary> {
   const config = (await store.list()).find((c) => c.id === connectionId)
   if (!config) {
@@ -69,7 +66,7 @@ export function sessionId(connection: ConnectionSummary): string {
 }
 
 // Details a tool call adds to its audit entry while it runs (readQuery fills in the SQL and row count).
-const auditing = new AsyncLocalStorage<{ sql?: string; rowCount?: number; masked?: string[] }>()
+const auditing = new AsyncLocalStorage<ReadAudit>()
 
 /** Runs a tool call and records it in the audit log (server/utils/audit.ts), also when it fails. Never records result rows. */
 export async function audited<T>(
@@ -78,7 +75,7 @@ export async function audited<T>(
   fn: () => Promise<T>,
   sql?: string,
 ): Promise<T> {
-  const details: { sql?: string; rowCount?: number; masked?: string[] } = { sql }
+  const details: ReadAudit = { sql }
   const at = new Date().toISOString()
   const started = performance.now()
   let failure: { message: string; timeout: boolean } | undefined
@@ -170,120 +167,34 @@ export async function tableOf(
 // Not `quoteIdent`: the app's auto-import of that name also reaches the MCP tools, through the types of the /mcp route.
 export const quoteName = (name: string, dialect: Dialect) => sqlDialects[sqlDialect(dialect)].quoteIdent(name)
 
-/**
- * Checks that `sql` is one SELECT/WITH statement and, with masking on (connection option `maskMcp`), names no masked
- * column; returns the masking options. Records the SQL in the audit entry first, so that refused SQL is logged too.
- */
-export async function checkRead(
-  connection: ConnectionSummary,
-  sql: string,
-  source?: MaskOptions['source'],
-): Promise<MaskOptions | undefined> {
-  const dialect = sqlDialect(connection.dialect)
-  const details = auditing.getStore()
-  if (details) details.sql = sql
-  if (!isSelectStatement(sql, dialect)) {
-    throw createError({ statusCode: 400, message: 'Only a single SELECT or WITH statement is allowed.' })
-  }
-  const masking = masksMcp(connection) ? await maskOptions(connection, source) : undefined
-  const violation = masking && maskViolation(sql, dialect, masking)
-  if (violation) {
-    throw createError({
-      statusCode: 400,
-      message: `${violation} Masked columns contain personal data and cannot be read, filtered or joined on by MCP clients.`,
-    })
-  }
-  return masking
-}
+// The read-only guard lives in core (core/mcp/read.ts); here it gets the server's sessions, masking and audit entry, and
+// its errors their HTTP status.
+const readContext = (): ReadContext => ({
+  workbench,
+  sessionId,
+  masks: masksMcp,
+  maskOptions,
+  audit: auditing.getStore(),
+})
 
-/**
- * Runs `fn` in a tab of its own inside the dialect's `readOnlyGuard`, closed afterwards. Database errors get a hint
- * for the assistant: the dialect to write, or check-query after a timeout. With masking on, the database's message of
- * the statement is replaced by its error code.
- */
-export async function guarded<T>(
+/** See checkRead of core/mcp/read.ts. */
+export const checkRead = (connection: ConnectionSummary, sql: string, source?: MaskOptions['source']) =>
+  dbCall(() => checkSql(readContext(), connection, sql, source))
+
+/** See guarded of core/mcp/read.ts. */
+export const guarded = <T>(
   connection: ConnectionSummary,
   database: string | undefined,
   fn: (tabId: string, id: string) => Promise<T>,
-): Promise<T> {
-  const dialect = sqlDialect(connection.dialect)
-  const tabId = `mcp:${crypto.randomUUID()}`
-  let statement = false
-  try {
-    return await dbCall(async () => {
-      // Always a session of the MCP configuration (`mcp:<id>`, see mcpConfig): one statement per call.
-      sessionId(connection)
-      const id = `mcp:${connection.id}`
-      // On read-only connections the session setting may already protect; setting it again may be refused.
-      if (!(engines[connection.dialect].capabilities.readOnlySession && connection.readOnly)) {
-        await workbench.execute(tabId, id, sqlDialects[dialect].readOnlyGuard, 1, QUERY_TIMEOUT_SECONDS, database)
-      }
-      statement = true
-      return fn(tabId, id)
-    })
-  } catch (e) {
-    const err = e as { statusCode?: number; message: string; data?: { code?: string; key?: string } }
-    if (err.statusCode !== 400) throw e
-    const hint =
-      err.data?.code === 'ETIMEOUT'
-        ? ' Narrow the query down, or call check-query to find full scans of large tables.'
-        : ` Write SQL in the dialect '${connection.dialect}' (see list-connections) and check names with describe-table.`
-    // Messages of the statement may quote values (`invalid input syntax for type integer: "jane@example.com"`); errors
-    // of Colwerk itself (with a key) and of the login before it do not.
-    const message =
-      statement && masksMcp(connection) && !err.data?.key
-        ? `The database refused the query (error code ${err.data?.code ?? 'unknown'}). Its message is withheld because ` +
-          'the connection masks personal data.'
-        : err.message
-    throw createError({ statusCode: 400, message: message + hint, data: err.data })
-  } finally {
-    await workbench.closeTab(tabId)
-  }
-}
+) => dbCall(() => guard(readContext(), connection, database, fn))
 
-/**
- * Runs one SELECT/WITH statement (see checkRead) in a session of its own, closed afterwards. Masked columns of the
- * result are replaced; `source` is the table a generated statement reads (sample-rows). Long cells are cut, and rows
- * past the size limit of an answer left out (`sizeLimited`, core/mcp/limits.ts).
- */
-export async function readQuery(
+/** See readQuery of core/mcp/read.ts. */
+export const readQuery = (
   connection: ConnectionSummary,
   sql: string,
   rowLimit: number,
-  options: { source?: MaskOptions['source']; database?: string } = {},
-): Promise<QueryResult & { sizeLimited?: boolean }> {
-  const masked = await maskedQuery(connection, sql, rowLimit, options)
-  let sizeLimited = false
-  const resultSets = masked.resultSets.map((set) => {
-    const { rows, dropped } = limitRows(set.rows)
-    sizeLimited ||= dropped
-    return { ...set, rows, truncated: set.truncated || dropped }
-  })
-  return { ...masked, resultSets, sizeLimited }
-}
-
-async function maskedQuery(
-  connection: ConnectionSummary,
-  sql: string,
-  rowLimit: number,
-  options: { source?: MaskOptions['source']; database?: string },
-): Promise<QueryResult> {
-  const masking = await checkRead(connection, sql, options.source)
-  const result = await guarded(connection, options.database, (tabId, id) =>
-    workbench.execute(tabId, id, sql, rowLimit, QUERY_TIMEOUT_SECONDS, options.database),
-  )
-  const details = auditing.getStore()
-  if (details) details.rowCount = result.resultSets[0]?.rows.length ?? 0
-  if (!masking) return result
-  const masked = new Set<string>()
-  const resultSets = result.resultSets.map((set) => {
-    const masker = createMasker(set.columns, masking)
-    for (const name of masker.masked) masked.add(name)
-    return { ...set, columns: masker.columns, rows: masker.mask(set.rows) }
-  })
-  if (details && masked.size) details.masked = [...masked]
-  return { ...result, resultSets }
-}
+  options?: { source?: MaskOptions['source']; database?: string },
+) => dbCall(() => read(readContext(), connection, sql, rowLimit, options))
 
 /** A tool result with `structuredContent` (matching the tool's `outputSchema`) and the same JSON as text for older clients. */
 export const structured = <T extends Record<string, unknown>>(value: T) => ({

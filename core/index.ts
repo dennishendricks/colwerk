@@ -28,6 +28,7 @@ export { trustHostKey } from './connections/ssh-tunnel.ts'
 export { mcpConfig, ownMcpSessions } from './mcp/session.ts'
 export { limitList, limitRows, limitText, MCP_ANSWER_CHARS, MCP_LIST_ITEMS, MCP_SCHEMA_TABLES } from './mcp/limits.ts'
 export { withoutLogin } from './mcp/login.ts'
+export { checkRead, guarded, QUERY_TIMEOUT_SECONDS, type ReadAudit, type ReadContext, readQuery } from './mcp/read.ts'
 export { isReadOnlyStatement, isSelectStatement, type SplitDialect } from './sql/split.ts'
 export { type ParamType, paramTypes, type QueryParam, type QueryParams } from './sql/params.ts'
 export {

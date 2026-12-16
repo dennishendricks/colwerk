@@ -1,4 +1,5 @@
 // MCP tool explain-query: execution plan of a read-only query, without running it
+import { QUERY_TIMEOUT_SECONDS } from '#core'
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
