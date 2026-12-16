@@ -27,7 +27,7 @@ import {
 } from '#core'
 import type { H3Event } from 'h3'
 import { isAbsolute } from 'node:path'
-import { isRemote } from '~~/core/transfer/file-formats.ts'
+import { isRemote } from '../../core/transfer/file-formats.ts'
 
 export const store = new ConnectionStore()
 // MCP sessions have ids `mcp:<connectionId>` where they log in differently, and for queries (server/utils/mcp.ts).
