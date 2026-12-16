@@ -39,7 +39,7 @@ tabs with an open transaction or a running query or export, cannot be moved to a
 
 ## Query history
 
-The history icon in the tab bar (or **Query → History …**) lists the last queries you ran (50 by default, **Settings → Query history** keeps 10 to 1000), newest first, with
+The history icon in the tab bar (or **Query → History …**) lists the last queries you ran (50 by default, **Settings → General** keeps 10 to 1000), newest first, with
 connection, time, duration, row count and error. SQL and error messages are kept up to 10,000 characters; longer ones
 are cut off. Search the SQL, or turn off **Current connection only** to see all.
 Click an entry to open it in a new tab; it is not run. **Clear history** deletes all entries. An empty tab shows the

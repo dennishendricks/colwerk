@@ -50,20 +50,35 @@ dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Compu
 überall gelten. Über die [Befehlspalette](/de/docs/editor/tabs/#befehlspalette) öffnest du sie über den Namen eines
 Abschnitts direkt bei diesem Abschnitt. Jede Änderung wird sofort in `settings.json` gespeichert.
 
-| Abschnitt       | Inhalt                                                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Editor          | Zeilenlimit und Timeout neuer Tabs und die [Prüfungen](/de/docs/editor/#prüfungen) des Editors.                               |
-| CSV             | Trennzeichen, Zeichenkodierung, Anführungszeichen und Maskierung bei [CSV-Exporten](/de/docs/data/export/#csv-einstellungen). |
-| SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                  |
-| PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                      |
-| Abfrageverlauf  | Wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000).                                  |
-| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und der Button zum Protokoll.                                              |
+| Abschnitt       | Inhalt                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Allgemein       | Zeilenlimit und Timeout neuer Tabs, die [Prüfungen](/de/docs/editor/#prüfungen) des Editors, die [Farben](#farben) und wie viele Abfragen der [Verlauf](/de/docs/editor/tabs/#abfrageverlauf) behält (10 bis 1000). |
+| CSV             | Trennzeichen, Zeichenkodierung, Anführungszeichen und Maskierung bei [CSV-Exporten](/de/docs/data/export/#csv-einstellungen).                                                                                       |
+| SQL formatieren | Wie [Formatieren](/de/docs/editor/#formatierungseinstellungen) SQL schreibt.                                                                                                                                        |
+| PII-Maskierung  | Die [Muster](/de/docs/data/masking/#muster) der zu maskierenden Spalten.                                                                                                                                            |
+| MCP             | Die Konfiguration der [MCP-Clients](/de/docs/mcp/) und der Button zum Protokoll.                                                                                                                                    |
 
 Andere Einstellungen liegen dort, wo sie gelten:
 
 - **Pro Verbindung**: Farbe, Schreibschutz und die [Schutzfunktionen](/de/docs/connections/#schutzfunktionen).
 - **Pro Tab**: Zeilenlimit, Timeout und Variablen.
 - **Menü Darstellung**: Sprache, Design und Schriftgröße.
+
+### Farben
+
+Sechs Farben, jede eine Palette, gelten für das helle und das dunkle Design: Colwerk nimmt auf hellem Hintergrund
+dunklere Töne und auf dunklem hellere, damit Text in beiden gut lesbar bleibt.
+
+| Farbe                           | Verwendet für                          |
+| ------------------------------- | -------------------------------------- |
+| Akzent                          | Buttons, Links, Auswahl                |
+| Grautöne                        | Hintergründe, Text, Rahmen, Kommentare |
+| SQL-Schlüsselwörter             | `SELECT`, `FROM`, `WHERE` …            |
+| Zeichenketten                   | `'Text'`                               |
+| Zahlen, Wahrheitswerte und NULL | `42`, `TRUE`, `NULL`                   |
+| Datentypen                      | `INTEGER`, `VARCHAR` …                 |
+
+**Farben zurücksetzen** stellt die Farben von Colwerk wieder her.
 
 ## Umgebungsvariablen
 

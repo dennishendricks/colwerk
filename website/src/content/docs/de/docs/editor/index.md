@@ -34,7 +34,7 @@ Colwerk unterstreicht wahrscheinliche Fehler, kurz nachdem du mit dem Tippen auf
 - **UPDATE oder DELETE ohne WHERE**: „… ohne WHERE betrifft alle Zeilen“.
 
 Beide Prüfungen lassen sich im Menü neben dem Button **Ausführen** („Tabellen- und Spaltennamen prüfen“, „Bei
-UPDATE/DELETE ohne WHERE warnen“) oder im Bereich **Editor** der Einstellungen abschalten. Die Einstellung gilt für alle
+UPDATE/DELETE ohne WHERE warnen“) oder unter **Einstellungen → Allgemein** abschalten. Die Einstellung gilt für alle
 Tabs.
 
 Meldet die Datenbank einen Fehler mit Position, markiert Colwerk die Stelle im Editor und setzt den Cursor dorthin.

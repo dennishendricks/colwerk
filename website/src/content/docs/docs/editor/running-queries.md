@@ -42,7 +42,7 @@ Every tab has its own values in the toolbar:
   closes the tab's session and frees the tab; the next run opens a new session. Whether the statement changed
   anything is then unknown.
 
-Both are saved with the tab and copied when you duplicate it. New tabs take the defaults from the **Editor** section
+Both are saved with the tab and copied when you duplicate it. New tabs take the defaults from the section **General**
 of the [settings](/docs/reference/data-directory/#settings).
 
 ## Cancel

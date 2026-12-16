@@ -28,7 +28,7 @@ Ein Doppelklick auf eine Tabelle im Schemabaum fragt alle ihre Spalten ab. :kbd[
 
 Neue Tabs starten mit einem Limit von 200 Zeilen und einem Timeout von 60 Sekunden: genug, um deine Daten zu sehen, und
 zu wenig, um den Server zu belasten. Beides lässt sich in der Werkzeugleiste jedes Tabs ändern; die Vorgaben für neue
-Tabs stehen im Abschnitt **Editor** der Einstellungen.
+Tabs stehen unter **Einstellungen → Allgemein**.
 
 ## Das Fenster
 
