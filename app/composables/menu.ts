@@ -61,8 +61,9 @@ export function useApplicationMenu(view: MenuViewActions) {
   // Also the commands of the command palette (QuickOpen.vue), in the browser too.
   const menu = computed((): ApplicationMenuItem[] => {
     const tab = activeTab.value
-    const busy = !!tab && (tab.running || !!tab.exporting)
-    const shown = tab?.result?.resultSets[tab.resultIndex]
+    const run = tab && runOf(tab)
+    const busy = !!run && (run.running || !!run.exporting)
+    const shown = run?.result?.resultSets[run.resultIndex]
     const item = (label: string, id: string, enabled = true, accelerator?: string): ApplicationMenuItem => ({
       label,
       id,
@@ -106,7 +107,7 @@ export function useApplicationMenu(view: MenuViewActions) {
           canToggle.value && !togglingConnection.value,
         ),
         'separator',
-        item(t('menu.exportResult'), 'export', !!tab && !tab.error && !!shown?.columns.length && !busy),
+        item(t('menu.exportResult'), 'export', !!run && !run.error && !!shown?.columns.length && !busy),
         item(t('menu.importData'), 'import-data'),
         'separator',
         item(t('menu.closeTab'), 'close-tab', !!tab, 'CmdOrCtrl+W'),
@@ -116,17 +117,17 @@ export function useApplicationMenu(view: MenuViewActions) {
         item(t('menu.format'), 'format', !!tab?.sql.trim(), 'CmdOrCtrl+Shift+F'),
       ]),
       submenu(t('menu.query'), [
-        item(t('menu.run'), 'run', !!tab?.connectionId && !tab.exporting),
+        item(t('menu.run'), 'run', !!tab?.connectionId && !run?.exporting),
         item(t('menu.explain'), 'explain', !!tab?.connectionId && !busy, 'CmdOrCtrl+E'),
         item(
           t('menu.cancel'),
           'cancel',
-          busy && tab?.exporting !== 'cancelled' && !!driverOf(tab?.connectionId)?.capabilities.supportsCancel,
+          busy && run?.exporting !== 'cancelled' && !!driverOf(tab?.connectionId)?.capabilities.supportsCancel,
         ),
         'separator',
         // A failed transaction can only be rolled back.
-        item('Commit', 'commit', tab?.transaction === 'open' && !busy),
-        item('Rollback', 'rollback', !!tab?.transaction && !busy),
+        item('Commit', 'commit', run?.transaction === 'open' && !busy),
+        item('Rollback', 'rollback', !!run?.transaction && !busy),
         'separator',
         item(t('menu.history'), 'history'),
       ]),

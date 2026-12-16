@@ -1,11 +1,11 @@
 <!-- Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare -->
 <script setup lang="ts">
 // Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
-/* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
-import type { PinnedResult, QueryTab } from '~/composables/tabs'
+/* eslint-disable vue/no-mutating-props -- `run` is the shared reactive run state of the tab (runOf), edited in place on purpose. */
+import type { PinnedResult, TabRun } from '~/composables/tab-run'
 
 defineProps<{
-  tab: QueryTab
+  run: TabRun
   items: { label: string; value: number }[]
   viewedPin?: PinnedResult
   pinView?: PinnedResult
@@ -32,28 +32,28 @@ function pinLabel(pin: PinnedResult) {
       :label="item.label"
       size="xs"
       color="neutral"
-      :variant="item.value === tab.resultIndex && !viewedPin ? 'soft' : 'ghost'"
-      :aria-pressed="item.value === tab.resultIndex && !viewedPin"
+      :variant="item.value === run.resultIndex && !viewedPin ? 'soft' : 'ghost'"
+      :aria-pressed="item.value === run.resultIndex && !viewedPin"
       @click="emit('select', item.value)"
     />
-    <UFieldGroup v-for="pin in tab.pinned" :key="pin.id" size="xs" class="shrink-0">
+    <UFieldGroup v-for="pin in run.pinned" :key="pin.id" size="xs" class="shrink-0">
       <UButton
         icon="i-lucide-pin"
         :label="pinLabel(pin)"
         :title="pinLabel(pin)"
         color="neutral"
-        :variant="pin.id === tab.viewPin ? 'soft' : 'ghost'"
-        :aria-pressed="pin.id === tab.viewPin"
+        :variant="pin.id === run.viewPin ? 'soft' : 'ghost'"
+        :aria-pressed="pin.id === run.viewPin"
         class="max-w-52"
         :ui="{ label: 'truncate' }"
-        @click="tab.viewPin = pin.id"
+        @click="run.viewPin = pin.id"
       />
       <UButton
         icon="i-lucide-x"
         :title="t('query.closePin')"
         :aria-label="t('query.closePin')"
         color="neutral"
-        :variant="pin.id === tab.viewPin ? 'soft' : 'ghost'"
+        :variant="pin.id === run.viewPin ? 'soft' : 'ghost'"
         @click="emit('close', pin.id)"
       />
     </UFieldGroup>
@@ -73,11 +73,11 @@ function pinLabel(pin: PinnedResult) {
       :label="t('query.compare')"
       size="xs"
       color="neutral"
-      :variant="tab.compare ? 'soft' : 'outline'"
-      :aria-pressed="!!tab.compare"
+      :variant="run.compare ? 'soft' : 'outline'"
+      :aria-pressed="!!run.compare"
       class="shrink-0"
       :disabled="!canCompare"
-      @click="tab.compare = !tab.compare"
+      @click="run.compare = !run.compare"
     />
   </span>
 </template>

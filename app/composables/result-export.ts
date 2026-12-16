@@ -3,7 +3,8 @@ import type { ComputedRef, ShallowRef } from 'vue'
 import type { CellValue, ExportFormat, ResultColumn, ResultSet } from '#core'
 import { insertSql, maxInsertRows } from '~~/core/sql/literals.ts'
 import { markdownTable, uniqueNames } from '~~/core/values/model.ts'
-import type { PinnedResult, QueryTab } from './tabs'
+import { type PinnedResult, runOf } from './tab-run'
+import type { QueryTab } from './tabs'
 
 export function useResultExport(
   tab: QueryTab,
@@ -15,6 +16,7 @@ export function useResultExport(
   const { exportResult } = useExecution()
   const { t, locale } = useI18n()
   const toast = useToast()
+  const run = runOf(tab)
 
   const exportFormat = ref<ExportFormat>('csv')
   const exportScope = ref<'shown' | 'full'>('shown')
@@ -24,7 +26,7 @@ export function useResultExport(
   // Target of INSERT statements (export, copy): the only table of the shown statement, else a placeholder.
   const insertTable = ref('')
   const insertBatch = ref(100)
-  const shownSource = computed(() => viewedPin.value?.source ?? tab.source)
+  const shownSource = computed(() => viewedPin.value?.source ?? run.source)
   const insertDialect = computed(() => dialectOf(shownSource.value?.connectionId))
   const defaultInsertTable = computed(() => {
     const source = shownSource.value
@@ -49,7 +51,7 @@ export function useResultExport(
   }))
   // The full result runs the statement of the shown result set again, which must not repeat side effects.
   const canExportFull = computed(() => {
-    const source = viewedPin.value?.source ?? tab.source
+    const source = viewedPin.value?.source ?? run.source
     const statement = shown.value?.statement
     return (
       !!source &&

@@ -48,7 +48,13 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     if (newTab) return openTab(table, sql, true)
     const { connectionId, database } = target.value
     let tab = tabs.value.find((t) => t.id === activeTabId.value)
-    if (!tab || tab.connectionId !== connectionId || tab.database !== database || tab.running || tab.exporting)
+    if (
+      !tab ||
+      tab.connectionId !== connectionId ||
+      tab.database !== database ||
+      runOf(tab).running ||
+      runOf(tab).exporting
+    )
       tab = addTab(connectionId, database)
     const prev = tab.sql
     tab.sql = !prev.trim() ? sql : `${prev}${prev.trimEnd().endsWith(';') ? '' : ';'}\n\n${sql}`

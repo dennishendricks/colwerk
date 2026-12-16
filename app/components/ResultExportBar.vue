@@ -3,10 +3,10 @@
 // Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
 import type { ExportFormat } from '#core'
 import type { EditBlock } from '~/utils/table-edit'
-import type { QueryTab } from '~/composables/tabs'
+import type { TabRun } from '~/composables/tab-run'
 
 defineProps<{
-  tab: QueryTab
+  run: TabRun
   truncated?: boolean
   scopeItems: { label: string; value: string; disabled?: boolean }[]
   copyItems: { label: string; onSelect: () => void }[]
@@ -77,8 +77,8 @@ const formatItems = [
       size="xs"
       variant="soft"
       :label="t('query.saveAs')"
-      :loading="!!tab.exporting"
-      :disabled="tab.running"
+      :loading="!!run.exporting"
+      :disabled="run.running"
       @click="emit('download')"
     />
     <UDropdownMenu :items="copyItems">

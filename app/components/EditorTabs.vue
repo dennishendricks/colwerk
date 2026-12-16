@@ -121,13 +121,13 @@ function commitRename(tab: QueryTab) {
       @keydown="onTabKeydown($event, tab)"
       @contextmenu="isDesktop && onTabContextmenu($event, tab)"
     >
-      <UIcon v-if="tab.running" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
+      <UIcon v-if="runOf(tab).running" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
       <UIcon
-        v-else-if="tab.transaction"
+        v-else-if="runOf(tab).transaction"
         name="i-lucide-triangle-alert"
-        :class="tab.transaction === 'failed' ? 'text-error' : 'text-warning'"
+        :class="runOf(tab).transaction === 'failed' ? 'text-error' : 'text-warning'"
         class="motion-enter size-3.5"
-        :title="tab.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
+        :title="runOf(tab).transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
       />
       <UIcon v-if="tab.mcp" name="i-lucide-sparkles" class="size-3.5 shrink-0 text-warning" :title="t('tabs.mcp')" />
       <span

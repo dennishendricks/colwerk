@@ -90,6 +90,7 @@
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
 - `composables/schema.ts`: Schema tree state, loaded lazily per level and per connection and database
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
+- `composables/tab-run.ts`: Run state of the open tabs, in memory next to the saved tab: results, plans, errors, exports and the transaction
 - `composables/tabs.ts`: Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 - `composables/tours.ts`: Guided tours (app/tours): the ones that exist, each one's status for the user (tours.json via /api/tours) and the one running (TourHost.vue)
 - `composables/window-keys.ts`: Window-wide keys that defineShortcuts cannot match: zooming (⌘+ / ⌘- / ⌘0) and switching tabs (⇧⌘[ / ⇧⌘]);

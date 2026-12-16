@@ -9,7 +9,7 @@ const open = defineDialog(
 )
 
 const closeDescription = computed(() => {
-  const transaction = closingTabs.value.some((x) => x.transaction)
+  const transaction = closingTabs.value.some((x) => runOf(x).transaction)
   if (closingTabs.value.length > 1) {
     return t(transaction ? 'app.closeTabsTransaction' : 'app.closeTabsQuery', { n: closingTabs.value.length })
   }
