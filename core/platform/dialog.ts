@@ -3,27 +3,9 @@
 // opens there. Only used in the browser (dev server, self-hosted binary); the desktop app uses Tauri's
 // dialog plugin (app/utils/desktop.ts).
 import { Buffer } from 'node:buffer'
-import { spawn } from 'node:child_process'
 import process from 'node:process'
-import { childEnv } from './child-env.ts'
+import { run } from './process.ts'
 import { AppError } from '../types/index.ts'
-
-function run(
-  cmd: string,
-  args: string[],
-  env?: Record<string, string>,
-): Promise<{ code: number; stdout: string; stderr: string } | undefined> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { windowsHide: true, env: childEnv(env) })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (d) => (stdout += d))
-    child.stderr.on('data', (d) => (stderr += d))
-    // undefined: the tool is not installed.
-    child.on('error', (e) => ((e as { code?: string }).code === 'ENOENT' ? resolve(undefined) : reject(e)))
-    child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }))
-  })
-}
 
 /**
  * Shows an open or save dialog; resolves with the chosen absolute path, undefined if cancelled. `title` comes
@@ -97,14 +79,13 @@ if ($d.ShowDialog($owner) -ne 'OK') { exit 1 }
 `
   const encoded = Buffer.from(script, 'utf16le').toString('base64')
   const r = await run('powershell', ['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', encoded], {
-    COLWERK_DIALOG_NAME: name,
-    COLWERK_DIALOG_TITLE: title,
+    env: { COLWERK_DIALOG_NAME: name, COLWERK_DIALOG_TITLE: title },
   })
   return r && { ...r, cancelled: r.code === 1 }
 }
 
 async function linux(kind: 'open' | 'save' | 'folder', name: string, title: string) {
-  // Both exit with 1 when cancelled.
+  // Both exit with 1 when cancelled; run() gives undefined when zenity is not installed.
   const zenity = await run('zenity', [
     '--file-selection',
     `--title=${title}`,

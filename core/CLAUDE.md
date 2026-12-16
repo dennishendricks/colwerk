@@ -40,7 +40,7 @@
 - `engine/dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
-- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 - `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
@@ -50,6 +50,8 @@
 - `platform/child-env.ts`: Environment for child processes (CLIs, dialogs, the browser): the server's own without its tokens
 - `platform/dialog.ts`: Native file dialogs through the platform's command line tools: macOS `osascript`, Windows PowerShell with Windows Forms, Linux `zenity` or `kdialog`
 - `platform/keychain.ts`: Stores secrets per data directory in the OS keychain through the platform's command line tools: macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API
+- `platform/process.ts`: Runs a command line tool without shell and captures its output: input on stdin, environment without the server's tokens
+- `platform/secret-slot.ts`: A secret of the data directory kept in the OS keychain, otherwise in a file (mode 0600) next to the data
 - `session/connector.ts`: Opens driver sessions for the workbench: secrets resolved on every connect, SSH tunnels shared per connection
 - `session/introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
 - `session/page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
@@ -65,6 +67,7 @@
 - `sql/tables.ts`: Finds the tables a query names after FROM, JOIN, UPDATE and INTO
 - `transfer/duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
 - `transfer/export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
+- `transfer/export/file.ts`: Writes exports to the path chosen in the save dialog through a temporary `.part` file; cancels running exports
 - `transfer/export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
 - `transfer/export/parquet.ts`: Parquet export through DuckDB's `COPY … (FORMAT parquet)`
 - `transfer/export/text.ts`: Text formats that write every batch as it arrives: CSV, JSON, NDJSON, Markdown and INSERT statements

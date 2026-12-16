@@ -1,9 +1,11 @@
-// Exports written to a file (server/utils/exports.ts): temporary file, cancelling, masking and option parsing
+// Exports written to a file (core/transfer/export/file.ts): temporary file, cancelling, masking; option parsing of
+// server/utils/exports.ts
 import { afterAll, beforeAll, test } from 'bun:test'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import type { ExportOptions } from '../core/transfer/export/index.ts'
+import { abortExports, cancelExports, writeExport } from '../core/transfer/export/file.ts'
 import type { MaskOptions } from '../core/mcp/masking.ts'
 import { AppError, type RowSink } from '../core/types/index.ts'
 import { assertEquals, assertRejects } from './assert.ts'
@@ -13,18 +15,7 @@ serverGlobals()
 
 // Through a variable, so that type checking (tsconfig.bun.json) does not follow it into the Nitro sources.
 const path = '../server/utils/exports.ts'
-const { writeExport, cancelExports, abortExports, parseFormat, parseInsertOptions } = (await import(path)) as {
-  writeExport(
-    tabId: string,
-    format: string,
-    path: string,
-    produce: (sink: RowSink) => Promise<void>,
-    options?: ExportOptions,
-    csv?: unknown,
-    mask?: MaskOptions,
-  ): Promise<string[]>
-  cancelExports(tabId: string): void
-  abortExports(): Promise<void>
+const { parseFormat, parseInsertOptions } = (await import(path)) as {
   parseFormat(value: unknown): string
   parseInsertOptions(body: unknown, dialect: ExportOptions['dialect']): ExportOptions
 }

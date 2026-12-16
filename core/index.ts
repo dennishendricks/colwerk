@@ -39,6 +39,7 @@ export {
   type ExportOptions,
   removeStaleExportDirs,
 } from './transfer/export/index.ts'
+export { abortExports, cancelExports, runningExports, writeExport } from './transfer/export/file.ts'
 export { fileDialog } from './platform/dialog.ts'
 export {
   defaultSettings,
