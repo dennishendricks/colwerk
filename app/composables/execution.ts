@@ -255,7 +255,7 @@ export function useExecution() {
     return warnings
   }
 
-  /** Saves grid edits (see Workbench.applyEdits); resolves with the affected rows. */
+  /** Saves grid edits (see applyEdits in core/session/writes.ts); resolves with the affected rows. */
   async function applyEdits(tab: QueryTab, statements: string[]): Promise<number> {
     const state = runOf(tab)
     const { affectedRows } = await api(`/api/tabs/${tab.id}/edit`, {

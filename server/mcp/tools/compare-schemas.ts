@@ -54,8 +54,8 @@ target connection if they want to apply it; never run it yourself.`,
       compareSchemas(
         workbench,
         dialect,
-        { connectionId: sessionId(source), database: sourceDb, schema: input.sourceSchema },
-        { connectionId: sessionId(target), database: targetDb, schema: input.targetSchema },
+        { connectionId: source.id, scope: mcpScope(source), database: sourceDb, schema: input.sourceSchema },
+        { connectionId: target.id, scope: mcpScope(target), database: targetDb, schema: input.targetSchema },
       ),
     )
     return structured({

@@ -5,8 +5,8 @@
 - `analysis/column-profile.ts`: Profile of one column over the rows at hand (the rows loaded, a sample): distinct values, NULL share, min/max, most frequent values and a histogram
 - `analysis/column-stats.ts`: Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
 - `analysis/plan-check.ts`: Full-scan check before a query runs: finds the tables an execution plan reads completely, per engine
-- `analysis/plans.ts`: Execution plans in an open session: the plan shown to the user (`explainPlan`) and the scans of the plan check
-- `compare/data.ts`: exports pull, compareKeys, literal, compareTab, compareData
+- `analysis/plans.ts`: Execution plans of a tab's statements: the plan shown to the user (`explain`, `explainPlan` in an open session) and the full-scan warnings of the plan check (`planWarnings`, `planScans`)
+- `compare/data.ts`: exports pull, compareKeys, literal, compareData
 - `compare/hook.ts`: Contract of a dialect's compare hook (engines/<name>/compare.ts, part of its runtime): the catalog queries and SQL of the data and schema compare that differ by engine, and the DDL renderer the schema compare's hooks extend
 - `compare/index.ts`: exports compareSchemas
 - `compare/registry.ts`: The compare hooks of the dialects' runtimes (engines/drivers.ts); the engines never import this file, so it closes no import cycle with engines/<name>/compare.ts
@@ -45,7 +45,7 @@
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
 - `engine/runtime.ts`: Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan check, dry run checks and compare in an open session; never part of the app
-- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/writes.ts, ./session/monitor.ts, ./session/stream.ts, ./analysis/plans.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 - `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
@@ -60,12 +60,16 @@
 - `platform/secret-slot.ts`: A secret of the data directory kept in the OS keychain, otherwise in a file (mode 0600) next to the data
 - `session/connector.ts`: Opens driver sessions for the workbench: secrets resolved on every connect, SSH tunnels shared per connection
 - `session/introspection-cache.ts`: Introspection results of the workbench per connection and database, filled lazily and dropped from a request down
+- `session/monitor.ts`: Session monitor of a connection: the server's sessions and stopping them, in a session of its own per connection
 - `session/page-cursor.ts`: Pages of a read-only statement's result from one stream held open between them, so "load more" reads on where the last page ended instead of running the statement again
 - `session/result-limits.ts`: Size limits of the results the editor gets: long cells are cut, their full values kept for a while to be fetched one at a time, and rows past a budget of characters per run are left out (the result set counts as truncated)
+- `session/session-key.ts`: Keys of the workbench's sessions (which connection and login, whose session and what for) and the connection check the features on top of the workbench start with
 - `session/statement-body.ts`: Bodies of the statement requests of a tab (/api/tabs/:id/…) as zod schemas, shared by the server routes and the app
+- `session/stream.ts`: Streams the full result of a statement through a tab's session, or only its first rows
 - `session/table-edit.ts`: Editing result rows: whether a result is editable, its table and key, and the DELETE, UPDATE and INSERT statements of the changes
 - `session/utils.ts`: Helpers around an open database session, shared by the workbench and the plan queries
-- `session/workbench.ts`: The open database sessions of the server: one per editor tab, metadata sessions per connection, cached introspection; **31 KB: grep, then read in parts**
+- `session/workbench.ts`: The open database sessions of the server: one per owner and purpose (editor tab, MCP call, compare, import), metadata sessions per connection, cached introspection; **22 KB: grep, then read in parts**
+- `session/writes.ts`: Statements that write beside a tab's own session, in a session of their own: dry runs and saved grid edits
 - `sql/dml.ts`: Detects the kind of a single data-modifying statement (INSERT, UPDATE, DELETE, MERGE), also behind a WITH
 - `sql/guard.ts`: Text checks against unintended writes, on top of the statement splitter
 - `sql/literals.ts`: SQL text of identifiers and values in a dialect, for generated statements (INSERT export, data import)

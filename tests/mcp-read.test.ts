@@ -13,7 +13,7 @@ import { MCP_ANSWER_CHARS } from '../core/mcp/limits.ts'
 
 let dir: string
 const configs: Record<string, ConnectionConfig> = {}
-const wb = new Workbench(async (id) => configs[id.replace(/^mcp:/, '')]!)
+const wb = new Workbench(async (id) => configs[id]!)
 
 const summary = { hasPassword: false, hasSshSecret: false, hasMcpPassword: false }
 const lite: ConnectionSummary = { id: 'read-lite', name: 'lite', dialect: 'sqlite', file: '', ...summary }
@@ -25,9 +25,14 @@ beforeAll(async () => {
   duck.file = join(dir, 'read.duckdb')
   for (const c of [lite, duck]) {
     configs[c.id] = c
-    await wb.execute('setup', c.id, 'create table customers (id int, email text)', 1, 10)
-    await wb.execute('setup', c.id, "insert into customers values (1, 'jane@example.com')", 1, 10)
-    await wb.closeTab('setup')
+    await wb.execute({ owner: 'setup', connectionId: c.id }, 'create table customers (id int, email text)', 1, 10)
+    await wb.execute(
+      { owner: 'setup', connectionId: c.id },
+      "insert into customers values (1, 'jane@example.com')",
+      1,
+      10,
+    )
+    await wb.close('setup')
   }
 })
 
@@ -43,7 +48,7 @@ const maskOptions = async (_: unknown, source?: MaskOptions['source']): Promise<
 })
 
 function context(masks: boolean, audit: ReadAudit = {}): ReadContext {
-  return { workbench: wb, sessionId: (c) => c.id, masks: () => masks, maskOptions, audit }
+  return { workbench: wb, scope: () => 'ui', masks: () => masks, maskOptions, audit }
 }
 
 test('mcp read: only one SELECT or WITH statement passes the check, refused SQL is still audited', async () => {
@@ -72,13 +77,13 @@ test('mcp read: under masking, masked columns and whole rows are refused before 
 test('mcp read: the read-only guard refuses writes that pass by the check', async () => {
   const insert = "insert into customers values (2, 'x')"
   const e = await assertRejects(
-    () => guarded(context(false), lite, undefined, (tab, id) => wb.execute(tab, id, insert, 1, 10)),
+    () => guarded(context(false), lite, undefined, (key) => wb.execute(key, insert, 1, 10)),
     DbError,
   )
   assertMatch(e.message, /readonly|read-only|query_only/i)
   assertMatch(e.message, /Write SQL in the dialect 'sqlite'/)
   // DuckDB's guard is a transaction that is rolled back when the tab closes.
-  await guarded(context(false), duck, undefined, (tab, id) => wb.execute(tab, id, insert, 1, 10))
+  await guarded(context(false), duck, undefined, (key) => wb.execute(key, insert, 1, 10))
   const rows = await readQuery(context(false), duck, 'select count(*) as n from customers', 10)
   assertEquals(rows.resultSets[0]!.rows, [['1']])
 })
@@ -96,7 +101,7 @@ test('mcp read: under masking, the message of a refused statement is withheld', 
 test('mcp read: errors of the session before the statement keep their message under masking', async () => {
   const disconnected: ReadContext = {
     ...context(true),
-    sessionId: () => {
+    scope: () => {
       throw new AppError('disconnected', 'The connection is disconnected.', { code: 'EDISCONNECTED' })
     },
   }

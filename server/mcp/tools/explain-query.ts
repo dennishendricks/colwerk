@@ -1,5 +1,5 @@
 // MCP tool explain-query: execution plan of a read-only query, without running it
-import { QUERY_TIMEOUT_SECONDS } from '#core'
+import { explain, QUERY_TIMEOUT_SECONDS } from '#core'
 import { z } from 'zod'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
@@ -26,8 +26,8 @@ running it with run-query or handing it over with open-query. The same checks as
     const connection = await connectionOf(connectionId)
     const db = await databaseOf(connection, database)
     await checkRead(connection, sql)
-    const { plan, format } = await guarded(connection, db, (tabId, id) =>
-      workbench.explain(tabId, id, sql, false, QUERY_TIMEOUT_SECONDS, db),
+    const { plan, format } = await guarded(connection, db, (key) =>
+      explain(workbench, key, sql, false, QUERY_TIMEOUT_SECONDS),
     )
     return structured({
       plan: plan.slice(0, MAX_PLAN_LENGTH),

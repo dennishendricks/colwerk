@@ -15,7 +15,9 @@ import {
   ownMcpSessions,
   type ReadAudit,
   type ReadContext,
+  type SessionScope,
   readQuery as read,
+  type SessionKey,
   sqlDialect,
   sqlDialects,
   type TableInfo,
@@ -38,7 +40,7 @@ export async function mcpRequest<T>(clientName: string, next: () => Promise<T>):
     if (--running === 0) {
       const ids = [...sandboxes]
       sandboxes.clear()
-      await Promise.all(ids.map((id) => workbench.closeConnection(id)))
+      await Promise.all(ids.map((id) => workbench.closeConnection(id, 'mcp')))
     }
   }
 }
@@ -54,15 +56,14 @@ export async function connectionOf(connectionId: string): Promise<ConnectionSumm
   return config
 }
 
-/** Workbench id of the connection's MCP sessions (see ownMcpSessions); call inside dbCall. */
-export function sessionId(connection: ConnectionSummary): string {
+/** Scope of the connection's MCP sessions in the workbench (see ownMcpSessions); call inside dbCall. */
+export function mcpScope(connection: ConnectionSummary): SessionScope {
   if (workbench.isDisconnected(connection.id)) {
     throw new AppError('disconnected', 'The connection is disconnected.', { code: 'EDISCONNECTED' })
   }
-  if (!ownMcpSessions(connection)) return connection.id
-  const id = `mcp:${connection.id}`
-  if (engines[connection.dialect].capabilities.mcpSandbox) sandboxes.add(id)
-  return id
+  if (!ownMcpSessions(connection)) return 'ui'
+  if (engines[connection.dialect].capabilities.mcpSandbox) sandboxes.add(connection.id)
+  return 'mcp'
 }
 
 // Details a tool call adds to its audit entry while it runs (readQuery fills in the SQL and row count).
@@ -109,7 +110,9 @@ const supportsDatabases = (connection: ConnectionSummary) =>
 /** The databases a tool can address: those of the server where the engine can switch, otherwise the configured one. */
 export async function databasesOf(connection: ConnectionSummary): Promise<string[]> {
   if (supportsDatabases(connection)) {
-    const databases = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'databases' }))
+    const databases = await dbCall(() =>
+      workbench.introspect(connection.id, { kind: 'databases' }, false, undefined, mcpScope(connection)),
+    )
     return databases.map((d) => d.name)
   }
   const database = connection.database ?? connection.file
@@ -133,7 +136,9 @@ export async function databaseOf(connection: ConnectionSummary, database?: strin
 
 /** Checks that `schema` exists (its name is the database on MySQL and ClickHouse). */
 export async function schemaOf(connection: ConnectionSummary, schema: string, database?: string): Promise<void> {
-  const schemas = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, database))
+  const schemas = await dbCall(() =>
+    workbench.introspect(connection.id, { kind: 'schemas' }, false, database, mcpScope(connection)),
+  )
   if (!schemas.some((s) => s.name === schema)) {
     throw createError({
       statusCode: 404,
@@ -145,7 +150,9 @@ export async function schemaOf(connection: ConnectionSummary, schema: string, da
 /** The tables and views of `schema`, which must exist. */
 export async function tablesOf(connection: ConnectionSummary, schema: string, database?: string): Promise<TableInfo[]> {
   await schemaOf(connection, schema, database)
-  return dbCall(() => workbench.introspect(sessionId(connection), { kind: 'tables', schema }, false, database))
+  return dbCall(() =>
+    workbench.introspect(connection.id, { kind: 'tables', schema }, false, database, mcpScope(connection)),
+  )
 }
 
 export async function tableOf(
@@ -171,7 +178,7 @@ export const quoteName = (name: string, dialect: Dialect) => sqlDialects[sqlDial
 // its errors their HTTP status.
 const readContext = (): ReadContext => ({
   workbench,
-  sessionId,
+  scope: mcpScope,
   masks: masksMcp,
   maskOptions,
   audit: auditing.getStore(),
@@ -185,7 +192,7 @@ export const checkRead = (connection: ConnectionSummary, sql: string, source?: M
 export const guarded = <T>(
   connection: ConnectionSummary,
   database: string | undefined,
-  fn: (tabId: string, id: string) => Promise<T>,
+  fn: (key: SessionKey) => Promise<T>,
 ) => dbCall(() => guard(readContext(), connection, database, fn))
 
 /** See readQuery of core/mcp/read.ts. */
@@ -219,7 +226,13 @@ export async function schemaMarkdown(connectionId: string, schema: string): Prom
   }
   for (const t of tables.slice(0, MCP_SCHEMA_TABLES)) {
     const columns = await dbCall(() =>
-      workbench.introspect(sessionId(connection), { kind: 'columns', schema, table: t.name }),
+      workbench.introspect(
+        connection.id,
+        { kind: 'columns', schema, table: t.name },
+        false,
+        undefined,
+        mcpScope(connection),
+      ),
     )
     const masking = masksMcp(connection) ? await maskOptions(connection, { schema, table: t.name }) : undefined
     lines.push('', `## ${t.name} (${t.kind}${t.rowEstimate === null ? '' : `, ~${t.rowEstimate} rows`})`)

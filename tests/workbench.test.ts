@@ -6,6 +6,10 @@ import { join } from 'node:path'
 import { AppError, type ConnectionConfig, DbError, type Session, type TransactionState } from '../core/types/index.ts'
 import type { PlanFormat } from '../core/engine/runtime.ts'
 import { Workbench } from '../core/session/workbench.ts'
+import { serverSessions } from '../core/session/monitor.ts'
+import { streamResult } from '../core/session/stream.ts'
+import { explain } from '../core/analysis/plans.ts'
+import { tableStatsOf } from '../core/analysis/column-stats.ts'
 import { CELL_CHARS, limitResult } from '../core/session/result-limits.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
 
@@ -18,15 +22,22 @@ function workbench(config: ConnectionConfig) {
 test('timeout cancels the statement', async () => {
   const wb = workbench({ id: 'wb-timeout', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const started = performance.now()
-  await assertRejects(() => wb.execute('tab', 'wb-timeout', SLOW, 1, 1), Error, 'did not finish within 1 s')
+  await assertRejects(
+    () => wb.execute({ owner: 'tab', connectionId: 'wb-timeout' }, SLOW, 1, 1),
+    Error,
+    'did not finish within 1 s',
+  )
   assert(performance.now() - started < 5_000, 'timeout took too long')
-  assertEquals((await wb.execute('tab', 'wb-timeout', 'select 1 as x', 10, 1)).resultSets[0]!.rows, [[1]])
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-timeout' }, 'select 1 as x', 10, 1)).resultSets[0]!.rows,
+    [[1]],
+  )
   await wb.closeAll()
 })
 
 test('embedded databases have no session monitor', async () => {
   const wb = workbench({ id: 'wb-sessions', name: 'duck', dialect: 'duckdb', file: ':memory:' })
-  const err = await assertRejects(() => wb.sessions('wb-sessions'), AppError)
+  const err = await assertRejects(() => serverSessions(wb, 'wb-sessions'), AppError)
   assertEquals(err.key, 'sessionsUnsupported')
   await wb.closeAll()
 })
@@ -35,13 +46,13 @@ test('embedded databases have no session monitor', async () => {
 test('a statement of a script can be run again for its full result', async () => {
   const wb = workbench({ id: 'wb-script', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const script = `SET VARIABLE anzahl = 300;\nSELECT range + 1 AS id FROM range(getvariable('anzahl'));`
-  const shown = (await wb.execute('tab', 'wb-script', script, 5, 10)).resultSets[0]!
+  const shown = (await wb.execute({ owner: 'tab', connectionId: 'wb-script' }, script, 5, 10)).resultSets[0]!
   assertEquals(shown.rows.length, 5)
   assert(shown.truncated)
   const { from, to } = shown.statement!
   const rows: unknown[][] = []
   const sink = { columns() {}, rows: async (chunk: unknown[][]) => void rows.push(...chunk) }
-  await wb.stream('tab', 'wb-script', script.slice(from, to), sink, undefined)
+  await streamResult(wb, { owner: 'tab', connectionId: 'wb-script' }, script.slice(from, to), sink)
   assertEquals(rows.length, 300)
   assertEquals(rows[299], ['300'])
   await wb.closeAll()
@@ -52,10 +63,20 @@ test('a stream with a limit writes only the first rows and leaves the session us
   const wb = workbench({ id: 'wb-limit', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const rows: unknown[][] = []
   const sink = { columns() {}, rows: async (chunk: unknown[][]) => void rows.push(...chunk) }
-  await wb.stream('tab', 'wb-limit', 'SELECT range AS id FROM range(100000)', sink, undefined, undefined, 2500)
+  await streamResult(
+    wb,
+    { owner: 'tab', connectionId: 'wb-limit' },
+    'SELECT range AS id FROM range(100000)',
+    sink,
+    undefined,
+    2500,
+  )
   assertEquals(rows.length, 2500)
   assertEquals(rows[2499], ['2499'])
-  assertEquals((await wb.execute('tab', 'wb-limit', 'select 1 as x', 10, 10)).resultSets[0]!.rows, [[1]])
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-limit' }, 'select 1 as x', 10, 10)).resultSets[0]!.rows,
+    [[1]],
+  )
   await wb.closeAll()
 })
 
@@ -63,7 +84,8 @@ test('a stream with a limit writes only the first rows and leaves the session us
 test('load more cuts long cells and keeps their full values', async () => {
   const wb = workbench({ id: 'wb-cut', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const sql = `SELECT range AS id, repeat('x', ${CELL_CHARS + 10}) AS v FROM range(5) ORDER BY id`
-  const first = limitResult(wb.cells, 'tab', await wb.execute('tab', 'wb-cut', sql, 2, 10)).resultSets[0]!
+  const first = limitResult(wb.cells, 'tab', await wb.execute({ owner: 'tab', connectionId: 'wb-cut' }, sql, 2, 10))
+    .resultSets[0]!
   assertEquals(
     first.cut?.map((c) => [c.row, c.column, c.length]),
     [
@@ -72,7 +94,7 @@ test('load more cuts long cells and keeps their full values', async () => {
     ],
   )
   assertEquals((first.rows[0]![1] as string).length, CELL_CHARS)
-  const page = await wb.loadMore('tab', 'wb-cut', sql, 2, 2, 10)
+  const page = await wb.loadMore({ owner: 'tab', connectionId: 'wb-cut' }, sql, 2, 2, 10)
   assertEquals(
     page.cut?.map((c) => c.row),
     [2, 3],
@@ -85,37 +107,40 @@ test('load more cuts long cells and keeps their full values', async () => {
 test('load more appends the next page of a truncated result', async () => {
   const wb = workbench({ id: 'wb-more', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const sql = 'SELECT range AS id FROM range(25000) ORDER BY id'
-  const first = (await wb.execute('tab', 'wb-more', sql, 10, 10)).resultSets[0]!
+  const first = (await wb.execute({ owner: 'tab', connectionId: 'wb-more' }, sql, 10, 10)).resultSets[0]!
   assert(first.truncated)
   // Pages across the driver's stream batches.
-  const page = await wb.loadMore('tab', 'wb-more', sql, 10, 10_000, 10)
+  const page = await wb.loadMore({ owner: 'tab', connectionId: 'wb-more' }, sql, 10, 10_000, 10)
   assertEquals(page.rows.length, 10_000)
   assertEquals(page.rows[0], ['10'])
   assertEquals(page.rows.at(-1), ['10009'])
   assert(page.truncated)
-  const last = await wb.loadMore('tab', 'wb-more', sql, 20_000, 5_000, 10)
+  const last = await wb.loadMore({ owner: 'tab', connectionId: 'wb-more' }, sql, 20_000, 5_000, 10)
   assertEquals(last.rows.length, 5_000)
   assertEquals(last.rows.at(-1), ['24999'])
   assert(!last.truncated)
-  const beyond = await wb.loadMore('tab', 'wb-more', sql, 25_000, 10, 10)
+  const beyond = await wb.loadMore({ owner: 'tab', connectionId: 'wb-more' }, sql, 25_000, 10, 10)
   assertEquals(beyond, { rows: [], truncated: false })
   // The session is usable after an aborted stream.
-  assertEquals((await wb.execute('tab', 'wb-more', 'select 1 as x', 10, 10)).resultSets[0]!.rows, [[1]])
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-more' }, 'select 1 as x', 10, 10)).resultSets[0]!.rows,
+    [[1]],
+  )
   await wb.closeAll()
 })
 
 test('load more reads on in the stream of the previous page instead of running the statement again', async () => {
   const wb = workbench({ id: 'wb-cursor', name: 'duck', dialect: 'duckdb', file: ':memory:' })
-  await wb.execute('tab', 'wb-cursor', 'create sequence s', 10, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-cursor' }, 'create sequence s', 10, 10)
   // Each run of the statement draws new numbers from the sequence.
   const sql = `select nextval('s') as v from range(30)`
-  const first = await wb.loadMore('tab', 'wb-cursor', sql, 0, 10, 10)
-  const second = await wb.loadMore('tab', 'wb-cursor', sql, 10, 10, 10)
+  const first = await wb.loadMore({ owner: 'tab', connectionId: 'wb-cursor' }, sql, 0, 10, 10)
+  const second = await wb.loadMore({ owner: 'tab', connectionId: 'wb-cursor' }, sql, 10, 10, 10)
   assertEquals(Number(second.rows[0]![0]), Number(first.rows.at(-1)![0]) + 1)
   assert(second.truncated)
   // Another statement closes the cursor; the next page runs the statement again.
-  await wb.execute('tab', 'wb-cursor', 'select 1', 10, 10)
-  const third = await wb.loadMore('tab', 'wb-cursor', sql, 20, 10, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-cursor' }, 'select 1', 10, 10)
+  const third = await wb.loadMore({ owner: 'tab', connectionId: 'wb-cursor' }, sql, 20, 10, 10)
   assert(Number(third.rows[0]![0]) > Number(second.rows.at(-1)![0]) + 1)
   assert(!third.truncated)
   await wb.closeAll()
@@ -123,23 +148,28 @@ test('load more reads on in the stream of the previous page instead of running t
 
 test('load more refuses statements that are not read-only', async () => {
   const wb = workbench({ id: 'wb-more-write', name: 'duck', dialect: 'duckdb', file: ':memory:' })
-  await wb.execute('tab', 'wb-more-write', 'create table t (id int)', 10, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-more-write' }, 'create table t (id int)', 10, 10)
   for (const sql of ['insert into t values (1) returning id', 'select 1; select 2']) {
-    const err = await assertRejects(() => wb.loadMore('tab', 'wb-more-write', sql, 0, 10, 10), AppError)
+    const err = await assertRejects(
+      () => wb.loadMore({ owner: 'tab', connectionId: 'wb-more-write' }, sql, 0, 10, 10),
+      AppError,
+    )
     assertEquals(err.key, 'loadMoreReadOnly')
   }
-  assertEquals((await wb.execute('tab', 'wb-more-write', 'select count(*) as n from t', 10, 10)).resultSets[0]!.rows, [
-    ['0'],
-  ])
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-more-write' }, 'select count(*) as n from t', 10, 10))
+      .resultSets[0]!.rows,
+    [['0']],
+  )
   await wb.closeAll()
 })
 
 test('closing a tab cancels its statement', async () => {
   const wb = workbench({ id: 'wb-close', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const started = performance.now()
-  const running = assertRejects(() => wb.execute('tab', 'wb-close', SLOW, 1, 600))
+  const running = assertRejects(() => wb.execute({ owner: 'tab', connectionId: 'wb-close' }, SLOW, 1, 600))
   await new Promise((r) => setTimeout(r, 500))
-  await wb.closeTab('tab')
+  await wb.close('tab')
   await running
   assert(performance.now() - started < 5_000, 'cancel took too long')
   await wb.closeAll()
@@ -148,11 +178,14 @@ test('closing a tab cancels its statement', async () => {
 test('execute reports the transaction state, also on errors', async () => {
   const wb = workbench({ id: 'wb-tx', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   assertEquals(wb.hasOpenTransaction('wb-tx'), false)
-  assertEquals((await wb.execute('tab', 'wb-tx', 'begin', 1, 10)).transaction, 'open')
+  assertEquals((await wb.execute({ owner: 'tab', connectionId: 'wb-tx' }, 'begin', 1, 10)).transaction, 'open')
   assertEquals(wb.hasOpenTransaction('wb-tx'), true)
-  const err = await assertRejects(() => wb.execute('tab', 'wb-tx', `select 'x'::int`, 1, 10), DbError)
+  const err = await assertRejects(
+    () => wb.execute({ owner: 'tab', connectionId: 'wb-tx' }, `select 'x'::int`, 1, 10),
+    DbError,
+  )
   assertEquals(err.transaction, 'failed')
-  assertEquals((await wb.execute('tab', 'wb-tx', 'rollback', 1, 10)).transaction, 'idle')
+  assertEquals((await wb.execute({ owner: 'tab', connectionId: 'wb-tx' }, 'rollback', 1, 10)).transaction, 'idle')
   assertEquals(wb.hasOpenTransaction('wb-tx'), false)
   await wb.closeAll()
 })
@@ -162,23 +195,26 @@ test('a session lost while idle is reopened, unless a transaction was open', asy
   const wb = workbench({ id: 'wb-lost', name: 'duck', dialect: 'duckdb', file: ':memory:' })
   const loseSession = async () => {
     const tabs = (wb as unknown as { tabs: Map<string, { session: Promise<{ close(): Promise<void> }> }> }).tabs
-    await (await tabs.get('tab')!.session).close()
+    await (await tabs.get(JSON.stringify(['tab', 'main']))!.session).close()
     setSystemTime(new Date(Date.now() + 60_000))
   }
   try {
-    await wb.execute('tab', 'wb-lost', 'create table t (id int)', 1, 10)
+    await wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'create table t (id int)', 1, 10)
     await loseSession()
-    const result = await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)
+    const result = await wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'select 1 as x', 1, 10)
     assert(result.reconnected)
     // A new in-memory database: the table of the lost session is gone.
-    await assertRejects(() => wb.execute('tab', 'wb-lost', 'select * from t', 1, 10), DbError)
-    assert(!(await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)).reconnected)
+    await assertRejects(() => wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'select * from t', 1, 10), DbError)
+    assert(!(await wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'select 1 as x', 1, 10)).reconnected)
 
-    await wb.execute('tab', 'wb-lost', 'begin', 1, 10)
+    await wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'begin', 1, 10)
     await loseSession()
-    const err = await assertRejects(() => wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10), AppError)
+    const err = await assertRejects(
+      () => wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'select 1 as x', 1, 10),
+      AppError,
+    )
     assertEquals(err.key, 'connectionLostTransaction')
-    const next = await wb.execute('tab', 'wb-lost', 'select 1 as x', 1, 10)
+    const next = await wb.execute({ owner: 'tab', connectionId: 'wb-lost' }, 'select 1 as x', 1, 10)
     assertEquals([next.transaction, next.reconnected], ['idle', undefined])
   } finally {
     setSystemTime()
@@ -201,7 +237,8 @@ test('duckdb: file reconnects after garbage collection', async () => {
   const hung = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('connect hung')), 5_000)))
   try {
     assertEquals(
-      (await Promise.race([wb.execute('tab', 'wb-gc', 'select 1 as x', 10, 10), hung])).resultSets[0]!.rows,
+      (await Promise.race([wb.execute({ owner: 'tab', connectionId: 'wb-gc' }, 'select 1 as x', 10, 10), hung]))
+        .resultSets[0]!.rows,
       [[1]],
     )
   } finally {
@@ -216,12 +253,19 @@ test('duckdb: read-only file', async () => {
   const file = join(dir, 'ro.duckdb')
   const config: ConnectionConfig = { id: 'wb-ro', name: 'duck', dialect: 'duckdb', file }
   const wb = workbench(config)
-  await wb.execute('tab', 'wb-ro', 'create table t as select 1 as x', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-ro' }, 'create table t as select 1 as x', 1, 10)
   // Switching an existing connection to read-only, as after editing it.
   await wb.closeConnection('wb-ro')
   config.readOnly = true
-  assertEquals((await wb.execute('tab', 'wb-ro', 'select x from t', 10, 10)).resultSets[0]!.rows, [[1]])
-  await assertRejects(() => wb.execute('tab', 'wb-ro', 'insert into t values (2)', 1, 10), Error, 'read-only')
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-ro' }, 'select x from t', 10, 10)).resultSets[0]!.rows,
+    [[1]],
+  )
+  await assertRejects(
+    () => wb.execute({ owner: 'tab', connectionId: 'wb-ro' }, 'insert into t values (2)', 1, 10),
+    Error,
+    'read-only',
+  )
   await wb.closeAll()
   await rm(dir, { recursive: true })
 })
@@ -231,16 +275,23 @@ test('duckdb: disconnect releases the file until connect', async () => {
   const dir = await tempDir()
   const file = join(dir, 'disconnect.duckdb')
   const wb = workbench({ id: 'wb-disc', name: 'duck', dialect: 'duckdb', file })
-  await wb.execute('tab', 'wb-disc', 'create table t as select 1 as x', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-disc' }, 'create table t as select 1 as x', 1, 10)
   await wb.introspect('wb-disc', { kind: 'schemas' })
   await wb.disconnect('wb-disc')
   const other = workbench({ id: 'wb-disc-other', name: 'duck', dialect: 'duckdb', file, readOnly: true })
-  assertEquals((await other.execute('tab', 'wb-disc-other', 'select x from t', 10, 10)).resultSets[0]!.rows, [[1]])
+  assertEquals(
+    (await other.execute({ owner: 'tab', connectionId: 'wb-disc-other' }, 'select x from t', 10, 10)).resultSets[0]!
+      .rows,
+    [[1]],
+  )
   await other.closeAll()
   const err = await assertRejects(() => wb.introspect('wb-disc', { kind: 'tables', schema: 'main' }), DbError)
   assertEquals(err.code, 'EDISCONNECTED')
   wb.connect('wb-disc')
-  assertEquals((await wb.execute('tab', 'wb-disc', 'select x from t', 10, 10)).resultSets[0]!.rows, [[1]])
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-disc' }, 'select x from t', 10, 10)).resultSets[0]!.rows,
+    [[1]],
+  )
   await wb.closeAll()
   await rm(dir, { recursive: true })
 })
@@ -298,23 +349,31 @@ for (const c of explainCases) {
   test.skipIf(ignore)(`${c.config.dialect}: explain in the tab session`, async () => {
     const wb = workbench(c.config)
     const id = c.config.id
-    await wb.execute('tab', id, c.create, 1, 10)
+    await wb.execute({ owner: 'tab', connectionId: id }, c.create, 1, 10)
     const select = `select x from ${c.table} where x % 2 = 0;`
-    const plan = await wb.explain('tab', id, select, false, 10)
+    const plan = await explain(wb, { owner: 'tab', connectionId: id }, select, false, 10)
     assertEquals(plan.format, c.format)
     if (c.format === 'showplan') assertMatch(plan.plan, /<ShowPlanXML/)
     else assertMatch(plan.plan, c.plan ?? /wb_explain_t/)
     if (c.analyze) {
-      const actual = await wb.explain('tab', id, select, true, 10)
+      const actual = await explain(wb, { owner: 'tab', connectionId: id }, select, true, 10)
       assertEquals(actual.format, c.format)
       if (c.format === 'showplan') assertMatch(actual.plan, /<ShowPlanXML/)
       else assert(actual.plan.trim())
     }
-    await assertRejects(() => wb.explain('tab', id, `insert into ${c.table} values (1)`, true, 10), Error, 'read-only')
-    await assertRejects(() => wb.explain('tab', id, 'select 1; select 2', false, 10), Error, 'single statement')
+    await assertRejects(
+      () => explain(wb, { owner: 'tab', connectionId: id }, `insert into ${c.table} values (1)`, true, 10),
+      Error,
+      'read-only',
+    )
+    await assertRejects(
+      () => explain(wb, { owner: 'tab', connectionId: id }, 'select 1; select 2', false, 10),
+      Error,
+      'single statement',
+    )
     // SQL Server: SHOWPLAN and STATISTICS XML are switched off again, so statements run normally afterwards.
-    await wb.execute('tab', id, `insert into ${c.table} values (2)`, 1, 10)
-    assertEquals((await wb.execute('tab', id, select, 10, 10)).resultSets[0]!.rows, [[2]])
+    await wb.execute({ owner: 'tab', connectionId: id }, `insert into ${c.table} values (2)`, 1, 10)
+    assertEquals((await wb.execute({ owner: 'tab', connectionId: id }, select, 10, 10)).resultSets[0]!.rows, [[2]])
     await wb.closeAll()
   })
 }
@@ -332,7 +391,8 @@ for (const c of databaseCases) {
     const wb = workbench(c.config)
     const id = c.config.id
     const current = async (database?: string) =>
-      (await wb.execute('tab', id, c.current, 1, 10, database)).resultSets[0]!.rows[0]![0]
+      (await wb.execute({ owner: 'tab', connectionId: id, database: database }, c.current, 1, 10)).resultSets[0]!
+        .rows[0]![0]
     assertEquals(await current(), c.config.database)
     assertEquals(await current(c.other), c.other)
     assertEquals(await current(), c.config.database)
@@ -347,10 +407,10 @@ test('refreshing a table drops its cached indexes; DDL is never cached', async (
   const indexes = async () =>
     (await wb.introspect('wb-cache', { kind: 'indexes', schema: 'main', table: 't' })).map((i) => i.name)
   const ddl = () => wb.introspect('wb-cache', { kind: 'ddl', schema: 'main', name: 't', object: 'table' })
-  await wb.execute('tab', 'wb-cache', 'create table t (x int)', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-cache' }, 'create table t (x int)', 1, 10)
   assertEquals(await indexes(), [])
   assert(!(await ddl()).includes('t_x'))
-  await wb.execute('tab', 'wb-cache', 'create index t_x on t (x)', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-cache' }, 'create index t_x on t (x)', 1, 10)
   assertEquals(await indexes(), [])
   assert((await ddl()).includes('t_x'))
   await wb.introspect('wb-cache', { kind: 'columns', schema: 'main', table: 't' }, true)
@@ -362,14 +422,14 @@ test('read-only: statement check refuses writes before they run', async () => {
   const dir = await tempDir()
   const config: ConnectionConfig = { id: 'wb-ro-check', name: 'lite', dialect: 'sqlite', file: join(dir, 'ro.sqlite') }
   const wb = workbench(config)
-  await wb.execute('tab', 'wb-ro-check', 'create table t (x int)', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-ro-check' }, 'create table t (x int)', 1, 10)
   await wb.closeConnection('wb-ro-check')
   config.readOnly = true
-  await wb.execute('tab', 'wb-ro-check', 'select 1', 1, 10)
-  await wb.execute('tab', 'wb-ro-check', 'begin', 1, 10)
-  await wb.execute('tab', 'wb-ro-check', 'rollback', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-ro-check' }, 'select 1', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-ro-check' }, 'begin', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-ro-check' }, 'rollback', 1, 10)
   const sql = 'select 1;\nupdate t set x = 2'
-  const err = await assertRejects(() => wb.execute('tab', 'wb-ro-check', sql, 1, 10), DbError)
+  const err = await assertRejects(() => wb.execute({ owner: 'tab', connectionId: 'wb-ro-check' }, sql, 1, 10), DbError)
   assertEquals((err as AppError).key, 'readOnly')
   assertEquals(err.position, sql.indexOf('update'))
   await wb.closeAll()
@@ -378,8 +438,14 @@ test('read-only: statement check refuses writes before they run', async () => {
 
 test('duckdb: in-memory read-only connection reads and refuses writes', async () => {
   const wb = workbench({ id: 'wb-ro-mem', name: 'duck', dialect: 'duckdb', file: ':memory:', readOnly: true })
-  assertEquals((await wb.execute('tab', 'wb-ro-mem', 'select 1 as x', 1, 10)).resultSets[0]!.rows, [[1]])
-  const err = await assertRejects(() => wb.execute('tab', 'wb-ro-mem', 'create table t (x int)', 1, 10), DbError)
+  assertEquals(
+    (await wb.execute({ owner: 'tab', connectionId: 'wb-ro-mem' }, 'select 1 as x', 1, 10)).resultSets[0]!.rows,
+    [[1]],
+  )
+  const err = await assertRejects(
+    () => wb.execute({ owner: 'tab', connectionId: 'wb-ro-mem' }, 'create table t (x int)', 1, 10),
+    DbError,
+  )
   assertEquals((err as AppError).key, 'readOnly')
   await wb.closeAll()
 })
@@ -445,15 +511,15 @@ test('an idle tab session is closed, the next statement reports a new session', 
   const { wb, log } = fakeWorkbench()
   jest.useFakeTimers()
   try {
-    await wb.execute('tab', 'fake', 'select 1', 10, 600)
+    await wb.execute({ owner: 'tab', connectionId: 'fake' }, 'select 1', 10, 600)
     jest.advanceTimersByTime(60 * 60_000 + 1)
   } finally {
     jest.useRealTimers()
   }
   await new Promise((r) => setTimeout(r, 10))
   assertEquals(log, ['1 execute select 1', '1 close'])
-  assertEquals((await wb.execute('tab', 'fake', 'select 2', 10, 600)).reconnected, true)
-  assertEquals((await wb.execute('tab', 'fake', 'select 3', 10, 600)).reconnected, undefined)
+  assertEquals((await wb.execute({ owner: 'tab', connectionId: 'fake' }, 'select 2', 10, 600)).reconnected, true)
+  assertEquals((await wb.execute({ owner: 'tab', connectionId: 'fake' }, 'select 3', 10, 600)).reconnected, undefined)
   assertEquals(log.slice(2), ['2 execute select 2', '2 execute select 3'])
   await wb.closeAll()
 })
@@ -462,7 +528,7 @@ test('an idle tab session with an open transaction stays open', async () => {
   const { wb, log } = fakeWorkbench(undefined, undefined, { transaction: 'open' })
   jest.useFakeTimers()
   try {
-    await wb.execute('tab', 'fake', 'begin', 10, 600)
+    await wb.execute({ owner: 'tab', connectionId: 'fake' }, 'begin', 10, 600)
     jest.advanceTimersByTime(2 * 60 * 60_000)
   } finally {
     jest.useRealTimers()
@@ -476,25 +542,25 @@ test('an idle tab session with an open transaction stays open', async () => {
 test('closing the tabs of a window that is gone reports a rolled back transaction on next use', async () => {
   const state: { transaction: TransactionState } = { transaction: 'open' }
   const { wb, log } = fakeWorkbench(undefined, undefined, state)
-  await wb.execute('tx', 'fake', 'begin', 10, 600)
+  await wb.execute({ owner: 'tx', connectionId: 'fake' }, 'begin', 10, 600)
   state.transaction = 'idle'
-  await wb.execute('plain', 'fake', 'select 1', 10, 600)
+  await wb.execute({ owner: 'plain', connectionId: 'fake' }, 'select 1', 10, 600)
   await wb.closeTabs(['tx', 'plain', 'unknown'])
   assertEquals(log, ['1 execute begin', '2 execute select 1', '1 close', '2 close'])
   assertEquals(wb.openTransactions(), 0)
-  const err = await assertRejects(() => wb.execute('tx', 'fake', 'commit', 10, 600), AppError)
+  const err = await assertRejects(() => wb.execute({ owner: 'tx', connectionId: 'fake' }, 'commit', 10, 600), AppError)
   assertEquals(err.key, 'tabSessionClosedTransaction')
   // Reported once: the next statement runs in a new session.
-  assertEquals((await wb.execute('tx', 'fake', 'select 2', 10, 600)).reconnected, undefined)
-  assertEquals((await wb.execute('plain', 'fake', 'select 3', 10, 600)).reconnected, true)
+  assertEquals((await wb.execute({ owner: 'tx', connectionId: 'fake' }, 'select 2', 10, 600)).reconnected, undefined)
+  assertEquals((await wb.execute({ owner: 'plain', connectionId: 'fake' }, 'select 3', 10, 600)).reconnected, true)
   await wb.closeAll()
 })
 
 test('switching the database of a tab cancels its running statement before closing the session', async () => {
   const { wb, log } = fakeWorkbench()
-  const running = assertRejects(() => wb.execute('tab', 'fake', 'slow', 10, 600))
+  const running = assertRejects(() => wb.execute({ owner: 'tab', connectionId: 'fake' }, 'slow', 10, 600))
   await new Promise((r) => setTimeout(r, 10))
-  await wb.execute('tab', 'fake', 'select 1', 10, 600, 'other')
+  await wb.execute({ owner: 'tab', connectionId: 'fake', database: 'other' }, 'select 1', 10, 600)
   await running
   assertEquals(log, ['1 execute slow', '1 cancel', '1 close', '2 execute select 1'])
   await wb.closeAll()
@@ -503,7 +569,7 @@ test('switching the database of a tab cancels its running statement before closi
 // Saving, deleting or disconnecting a connection closes its tabs (closeConnection).
 test('closing the sessions of a connection cancels a running statement before closing', async () => {
   const { wb, log } = fakeWorkbench()
-  const running = assertRejects(() => wb.execute('tab', 'fake', 'slow', 10, 600))
+  const running = assertRejects(() => wb.execute({ owner: 'tab', connectionId: 'fake' }, 'slow', 10, 600))
   await new Promise((r) => setTimeout(r, 10))
   await wb.closeConnection('fake')
   await running
@@ -557,7 +623,7 @@ test('table statistics abandoned while waiting on the metadata session do not ru
   let release!: () => void
   const busy = wb.metadata('fake', undefined, () => new Promise<void>((r) => (release = r)))
   const controller = new AbortController()
-  const stats = assertRejects(() => wb.tableStats('fake', 'main', 't', undefined, controller.signal))
+  const stats = assertRejects(() => tableStatsOf(wb, { connectionId: 'fake' }, 'main', 't', controller.signal))
   await new Promise((r) => setTimeout(r, 10))
   controller.abort()
   release()
@@ -565,7 +631,7 @@ test('table statistics abandoned while waiting on the metadata session do not ru
   await stats
   assert(!log.some((l) => l.includes('execute')), log.join(', '))
   // Not abandoned, the statistics read their sample.
-  await wb.tableStats('fake', 'main', 't').catch(() => {})
+  await tableStatsOf(wb, { connectionId: 'fake' }, 'main', 't').catch(() => {})
   assert(
     log.some((l) => l.includes('execute')),
     log.join(', '),
@@ -579,10 +645,10 @@ test('two runs that switch the connection of a tab do not leave a session behind
     'wb-b': { id: 'wb-b', name: 'b', dialect: 'duckdb', file: ':memory:' },
   }
   const wb = new Workbench(async (id) => configs[id]!)
-  await wb.execute('tab', 'wb-a', 'select 1', 1, 10)
+  await wb.execute({ owner: 'tab', connectionId: 'wb-a' }, 'select 1', 1, 10)
   const runs = await Promise.allSettled([
-    wb.execute('tab', 'wb-b', 'select 1', 1, 10),
-    wb.execute('tab', 'wb-b', 'select 1', 1, 10),
+    wb.execute({ owner: 'tab', connectionId: 'wb-b' }, 'select 1', 1, 10),
+    wb.execute({ owner: 'tab', connectionId: 'wb-b' }, 'select 1', 1, 10),
   ])
   const refused = runs.filter((r) => r.status === 'rejected')
   assertEquals(refused.length, 1)
@@ -602,7 +668,7 @@ test('a statement that does not settle after its cancel frees the tab and drops 
   const { wb, log } = fakeWorkbench(new Set(), new Set([1]))
   jest.useFakeTimers()
   try {
-    const running = wb.execute('tab', 'fake', 'hang', 10, 1).catch((e) => e)
+    const running = wb.execute({ owner: 'tab', connectionId: 'fake' }, 'hang', 10, 1).catch((e) => e)
     // Timeout, grace after the cancel, time given to close.
     await advance(1_000 + 5_000 + 3_000 + 1_000)
     const err = (await running) as AppError
@@ -611,7 +677,7 @@ test('a statement that does not settle after its cancel frees the tab and drops 
   } finally {
     jest.useRealTimers()
   }
-  await wb.execute('tab', 'fake', 'select 1', 10, 1)
+  await wb.execute({ owner: 'tab', connectionId: 'fake' }, 'select 1', 10, 1)
   assertEquals(log.at(-1), '2 execute select 1')
   await wb.closeAll()
 })

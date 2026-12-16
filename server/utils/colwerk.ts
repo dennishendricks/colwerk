@@ -15,15 +15,14 @@ import { z } from 'zod'
 import { parseWith } from './body.ts'
 
 export const store = new ConnectionStore()
-// MCP sessions have ids `mcp:<connectionId>` where they log in differently, and for queries (server/utils/mcp.ts).
+// Sessions of scope `mcp` log in as MCP clients do (server/utils/mcp.ts).
 export const workbench = new Workbench(
-  async (id) => (id.startsWith('mcp:') ? mcpConfig(await store.get(id.slice(4))) : store.get(id)),
-  (id, fingerprint) => store.setSshHostKey(id.replace(/^mcp:/, ''), fingerprint),
+  async (id, scope) => (scope === 'mcp' ? mcpConfig(await store.get(id)) : store.get(id)),
+  (id, fingerprint) => store.setSshHostKey(id, fingerprint),
 )
 
 /** Closes the sessions of a connection, the editor's and the MCP clients'. */
-export const closeSessions = (id: string) =>
-  Promise.all([workbench.closeConnection(id), workbench.closeConnection(`mcp:${id}`)])
+export const closeSessions = (id: string) => workbench.closeConnection(id)
 
 /**
  * Maps database errors to 400 with the driver message; everything else stays a 500. Errors of Colwerk

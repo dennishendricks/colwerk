@@ -53,13 +53,15 @@ skipped, so narrow the search down with "schema".`,
       await schemaOf(connection, schema, db)
       schemas = [schema]
     } else {
-      const all = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, db))
+      const all = await dbCall(() =>
+        workbench.introspect(connection.id, { kind: 'schemas' }, false, db, mcpScope(connection)),
+      )
       schemas = all.map((s) => s.name)
     }
     const tables: TableInfo[] = []
     for (const name of schemas) {
       const found = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'tables', schema: name }, false, db),
+        workbench.introspect(connection.id, { kind: 'tables', schema: name }, false, db, mcpScope(connection)),
       )
       tables.push(...found.map((t) => ({ ...t, schema: name })))
     }
@@ -67,7 +69,13 @@ skipped, so narrow the search down with "schema".`,
     const results = []
     for (const t of tables.slice(0, MAX_TABLES)) {
       const columns = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'columns', schema: t.schema, table: t.name }, false, db),
+        workbench.introspect(
+          connection.id,
+          { kind: 'columns', schema: t.schema, table: t.name },
+          false,
+          db,
+          mcpScope(connection),
+        ),
       )
       const matching = columns.filter((c) => hit(c.name) || hit(c.comment))
       const matched = hit(t.name) || hit(t.comment)

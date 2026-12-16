@@ -143,7 +143,7 @@ async function setup(engine: Engine) {
   })
   const configs: Record<string, ConnectionConfig> = { 'cmp-a': config('cmp-a'), 'cmp-b': config('cmp-b') }
   const wb = new Workbench(async (id) => configs[id]!)
-  const run = (id: string, sql: string) => wb.execute(`setup-${id}`, id, sql, 10, 120)
+  const run = (id: string, sql: string) => wb.execute({ owner: `setup-${id}`, connectionId: id }, sql, 10, 120)
   const schema = engine.dialect === 'sqlite' ? 'main' : 'main'
   const compare = (path?: string, signal = new AbortController().signal) =>
     compareData(

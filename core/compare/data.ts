@@ -5,6 +5,7 @@ import { sqlDialects } from '../../engines/index.ts'
 import { sqlLiteral } from '../sql/literals.ts'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type CellValue, type ColumnInfo, type RowSink } from '../types/index.ts'
+import { streamResult } from '../session/stream.ts'
 import type { Workbench } from '../session/workbench.ts'
 import type { CompareHook, WritableColumns } from './hook.ts'
 import { compareHook } from './registry.ts'
@@ -128,11 +129,6 @@ const writable = (wb: Workbench, hook: CompareHook, ref: TableRef): Promise<Writ
   hook.writableColumns
     ? wb.metadata(ref.connectionId, ref.database, (s) => hook.writableColumns!(s, ref))
     : Promise.resolve({ generated: new Set(), identity: new Map() })
-
-type Side = 'source' | 'target'
-
-/** Tab (and so session) a side of a compare streams in; the cancel route needs the names. */
-export const compareTab = (id: string, side: Side) => `compare:${id}:${side}`
 
 type Kind = 'delete' | 'update' | 'insert'
 const SUFFIX: Record<Kind, string> = { delete: 'd', update: 'u', insert: 'i' }
@@ -306,14 +302,17 @@ export async function compareData(
   const sides = { source, target }
   const select = (side: 'source' | 'target') =>
     `select ${common.map((c) => ident(c[side].name)).join(', ')} from ${qualified(dialect, sides[side].schema, sides[side].table)} order by ${keys.map((k, i) => orderBy(k![side].name, k![side].type, kinds[i]!)).join(', ')}`
-  const tab = (side: Side) => compareTab(id, side)
-  const cancelBoth = () =>
-    Promise.all((['source', 'target'] as const).map((side) => wb.cancel(tab(side)).catch(() => {})))
+  // Each side streams in a session of the compare (owner `id`, purpose the side); `cancel(id)` reaches both.
+  const stream = (side: 'source' | 'target', sink: RowSink) => {
+    const { connectionId, database } = sides[side]
+    return streamResult(wb, { connectionId, database, owner: id, purpose: side }, select(side), sink)
+  }
+  const cancelBoth = () => wb.cancel(id).catch(() => {})
   const onAbort = () => void cancelBoth()
   signal.addEventListener('abort', onAbort)
   const rows = {
-    source: pull((sink) => wb.stream(tab('source'), source.connectionId, select('source'), sink, source.database)),
-    target: pull((sink) => wb.stream(tab('target'), target.connectionId, select('target'), sink, target.database)),
+    source: pull((sink) => stream('source', sink)),
+    target: pull((sink) => stream('target', sink)),
   }
 
   const columnNames = common.map((c) => c.source.name)
@@ -412,7 +411,7 @@ export async function compareData(
     signal.removeEventListener('abort', onAbort)
     rows.source.close()
     rows.target.close()
-    await Promise.all([wb.closeTab(tab('source')), wb.closeTab(tab('target'))])
+    await wb.close(id)
     await script.dispose()
   }
 }

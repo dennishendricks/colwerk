@@ -4,8 +4,10 @@ import { type SplitDialect, sqlDialects } from '../../engines/index.ts'
 import { dialectRuntimes } from '../../engines/drivers.ts'
 import { profileColumn } from './column-profile.ts'
 import { qualified } from '../engine/dialect.ts'
+import { connectionFor, type ConnectionRef } from '../session/session-key.ts'
 import { CONNECTION_LOST, withTimeout } from '../session/utils.ts'
-import { type CellValue, type ColumnInfo, DbError, type ResultSet, type Session } from '../types/index.ts'
+import type { Workbench } from '../session/workbench.ts'
+import { AppError, type CellValue, type ColumnInfo, DbError, type ResultSet, type Session } from '../types/index.ts'
 
 export const SAMPLE_ROWS = 10_000
 const TIMEOUT_SECONDS = 30
@@ -140,4 +142,36 @@ export async function tableStats(
       }
     }),
   }
+}
+
+/**
+ * Column statistics of a table or materialized view (see `tableStats`), on the connection's metadata session: from the
+ * catalog, and a sample of limited size where it has none. Once `signal` aborts, the statistics are skipped if they
+ * have not started yet, so an abandoned request does not hold up the introspection queued behind it.
+ */
+export async function tableStatsOf(
+  wb: Workbench,
+  ref: ConnectionRef,
+  schema: string,
+  table: string,
+  signal?: AbortSignal,
+): Promise<TableStats> {
+  const { connectionId, database, scope } = ref
+  const info = (await wb.introspect(connectionId, { kind: 'tables', schema }, false, database, scope)).find(
+    (t) => t.name === table,
+  )
+  if (!info || info.kind === 'view') {
+    throw new AppError('statsTable', 'Statistics are available for tables and materialized views only.')
+  }
+  const columns = await wb.introspect(connectionId, { kind: 'columns', schema, table }, false, database, scope)
+  const { dialect } = await connectionFor(wb, ref)
+  return wb.metadata(
+    connectionId,
+    database,
+    (s) => {
+      signal?.throwIfAborted()
+      return tableStats(s, dialect, schema, table, columns, info.rowEstimate)
+    },
+    scope,
+  )
 }

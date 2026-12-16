@@ -15,6 +15,11 @@ export { mcpProof } from './mcp/token.ts'
 export { addToHistory, type HistoryEntry } from './data/history.ts'
 export * from './mcp/audit.ts'
 export { Workbench } from './session/workbench.ts'
+export type { ConnectionRef, SessionKey, SessionPurpose, SessionScope } from './session/session-key.ts'
+export { applyEdits, dryRun } from './session/writes.ts'
+export { closeMonitor, serverSessions, stopServerSession } from './session/monitor.ts'
+export { streamResult } from './session/stream.ts'
+export { explain, planWarnings } from './analysis/plans.ts'
 export { API_BODY_BYTES, CELL_CHARS, limitResult, MAX_LOADED_ROWS } from './session/result-limits.ts'
 export {
   databaseField,
@@ -23,7 +28,7 @@ export {
   statementBody,
   timeoutField,
 } from './session/statement-body.ts'
-export { type ColumnStats, SAMPLE_ROWS, type TableStats } from './analysis/column-stats.ts'
+export { type ColumnStats, SAMPLE_ROWS, type TableStats, tableStatsOf } from './analysis/column-stats.ts'
 export { trustHostKey } from './connections/ssh-tunnel.ts'
 export { mcpConfig, ownMcpSessions } from './mcp/session.ts'
 export { limitList, limitRows, limitText, MCP_ANSWER_CHARS, MCP_LIST_ITEMS, MCP_SCHEMA_TABLES } from './mcp/limits.ts'

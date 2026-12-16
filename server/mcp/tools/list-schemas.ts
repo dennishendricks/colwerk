@@ -23,7 +23,7 @@ At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were le
     // MySQL lists every database as a schema: filter instead of switching.
     const mysql = engines[connection.dialect].capabilities.databasesAsSchemas
     let schemas = await dbCall(() =>
-      workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
+      workbench.introspect(connection.id, { kind: 'schemas' }, false, mysql ? undefined : db, mcpScope(connection)),
     )
     if (mysql && database) schemas = schemas.filter((s) => s.name === database)
     // Tables are counted only for the schemas listed.
@@ -34,10 +34,11 @@ At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were le
         items.map(async ({ name }) => {
           const tables = await dbCall(() =>
             workbench.introspect(
-              sessionId(connection),
+              connection.id,
               { kind: 'tables', schema: name },
               false,
               mysql ? undefined : db,
+              mcpScope(connection),
             ),
           )
           return {

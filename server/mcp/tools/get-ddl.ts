@@ -26,7 +26,7 @@ A source longer than ${MCP_ANSWER_CHARS} characters is cut ("complete: false").`
     if (object === 'routine') await schemaOf(connection, schema, db)
     else await tableOf(connection, schema, name, db)
     const ddl = await dbCall(() =>
-      workbench.introspect(sessionId(connection), { kind: 'ddl', schema, name, object }, false, db),
+      workbench.introspect(connection.id, { kind: 'ddl', schema, name, object }, false, db, mcpScope(connection)),
     )
     const { text, complete } = limitText(ddl)
     return structured({ ddl: text, complete })

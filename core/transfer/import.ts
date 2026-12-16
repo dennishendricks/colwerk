@@ -19,6 +19,8 @@ import { loadDriver } from '../engine/registry.ts'
 import { insertSql, maxInsertRows, qualifiedName } from '../sql/literals.ts'
 import { isReadOnlyStatement, type SplitDialect } from '../sql/split.ts'
 import { AppError, type CellValue, type ResultColumn, type RowSink, type Session } from '../types/index.ts'
+import type { SessionKey } from '../session/session-key.ts'
+import { streamResult } from '../session/stream.ts'
 import type { Workbench } from '../session/workbench.ts'
 
 export type ImportSource =
@@ -108,13 +110,12 @@ export async function previewImport(
   if (source.kind === 'file') {
     result = (await withFileSession(source.path, (s, sql) => s.execute(sql, { rowLimit: 20 }))).resultSets[0]
   } else {
-    const tab = `import-preview:${crypto.randomUUID()}`
+    const owner = crypto.randomUUID()
     try {
-      result = (
-        await workbench.execute(tab, source.connectionId, sourceSql(source, sourceDialect), 20, 60, source.database)
-      ).resultSets[0]
+      const key = { connectionId: source.connectionId, database: source.database, owner, purpose: 'source' } as const
+      result = (await workbench.execute(key, sourceSql(source, sourceDialect), 20, 60)).resultSets[0]
     } finally {
-      await workbench.closeTab(tab)
+      await workbench.close(owner)
     }
   }
   if (!result) throw new AppError('noResultSet', 'The statement returned no result set.')
@@ -156,10 +157,14 @@ export async function runImport(
   }
   const { dialect } = target
   const table = [target.schema, target.table]
-  const targetTab = `import:${id}:target`
-  const sourceTab = `import:${id}:source`
-  const exec = (sql: string, rowLimit = 1) =>
-    workbench.execute(targetTab, target.connectionId, sql, rowLimit, 3600, target.database)
+  // Both sessions belong to the import: `cancel(id)` and `close(id)` reach them.
+  const targetKey: SessionKey = {
+    connectionId: target.connectionId,
+    database: target.database,
+    owner: id,
+    purpose: 'target',
+  }
+  const exec = (sql: string, rowLimit = 1) => workbench.execute(targetKey, sql, rowLimit, 3600)
   const started = Date.now()
   const errors: string[] = []
   // Rows of the batch that failed and stopped the import.
@@ -235,7 +240,7 @@ export async function runImport(
     // The target too: its statements may run long (timeout 3600 s).
     const onAbort = () => {
       void cancel()
-      void workbench.cancel(targetTab).catch(() => {})
+      void workbench.cancel(id).catch(() => {})
     }
     signal.addEventListener('abort', onAbort)
     try {
@@ -264,8 +269,15 @@ export async function runImport(
     } else {
       const sql = sourceSql(source, plan.sourceDialect)
       await readAll(
-        (s) => workbench.stream(sourceTab, source.connectionId, sql, s, source.database),
-        () => workbench.cancel(sourceTab),
+        (s) =>
+          streamResult(
+            workbench,
+            { connectionId: source.connectionId, database: source.database, owner: id, purpose: 'source' },
+            sql,
+            s,
+          ),
+        // Cancelled with the target: `cancel(id)` reaches all sessions of the import.
+        async () => {},
       )
     }
     if (plan.atomic) await exec(commitSql(dialect))
@@ -286,7 +298,6 @@ export async function runImport(
       durationMs: Date.now() - started,
     }
   } finally {
-    await workbench.closeTab(sourceTab)
-    await workbench.closeTab(targetTab)
+    await workbench.close(id)
   }
 }
