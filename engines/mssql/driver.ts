@@ -1,6 +1,6 @@
 import sql from 'mssql'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
-import { bindParams, jsValue, type QueryParams } from '../../core/sql/params.ts'
+import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../../core/sql/params.ts'
 import { lineStart, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
@@ -16,7 +16,6 @@ import {
   type IntrospectResult,
   type QueryResult,
   type ResultColumn,
-  type ResultSet,
   type RoutineInfo,
   type RowSink,
   type SchemaInfo,
@@ -29,6 +28,7 @@ import {
 import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
+import { runScript, type StatementResult } from '../../core/drivers/script.ts'
 import { type ClrGeometry, clrGeometryToText } from '../../core/values/geometry.ts'
 
 type ColumnMeta = sql.IColumnMetadata[string]
@@ -55,9 +55,8 @@ function wrap(e: unknown, batch?: string): DbError {
  * Sends a batch as it is, or with bound values through sp_executesql: temporary tables and SET options the batch
  * creates end with it. Strings, dates and timestamps go as nvarchar, which converts to the type it is compared with.
  */
-function send(request: sql.Request, text: string, params?: QueryParams) {
-  const bound = bindParams(text, 'mssql', params)
-  if (!bound.values.length) return request.batch(text)
+function send(request: sql.Request, bound: BoundStatement) {
+  if (!bound.values.length) return request.batch(bound.sql)
   for (const [i, v] of bound.values.entries()) {
     const type =
       v.type === 'boolean'
@@ -346,45 +345,25 @@ class MssqlSession implements Session {
   }
 
   // `GO` is a client-side separator: the batches are sent one after another (variables do not survive a `GO`).
-  async execute(text: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
-    const started = performance.now()
+  execute(text: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     this.stopReason = null
-    const batches = splitStatements(text, 'mssql', { semicolons: false })
-    const resultSets: ResultSet[] = []
-    let affectedRows: number | undefined
-    for (const [i, { from, to }] of batches.entries()) {
-      try {
-        const n = await this.runBatch(
-          text.slice(from, to),
-          rowLimit,
-          resultSets,
-          batches.length === 1 ? from : undefined,
-          params,
-        )
-        if (n !== undefined) affectedRows = (affectedRows ?? 0) + n
-      } catch (e) {
-        const err = wrap(e)
-        if (err.position !== undefined) err.position += from
-        if (batches.length > 1) err.message = `Batch ${i + 1}: ${err.message}`
-        throw err
-      }
-    }
-    return {
-      resultSets,
-      affectedRows: resultSets.length ? undefined : affectedRows,
-      durationMs: performance.now() - started,
-    }
+    return runScript(
+      text,
+      'mssql',
+      { rowLimit, params, wrap: (e) => wrap(e), label: 'Batch', split: { semicolons: false } },
+      (bound, { from, to }, count) =>
+        this.runBatch(text.slice(from, to), bound, rowLimit, count === 1 ? from : undefined),
+    )
   }
 
-  /** Runs one batch, appends its result sets and resolves with the affected rows. */
+  /** Runs one batch (`bound`: `text` with its values) and resolves with its result sets and affected rows. */
   private runBatch(
     text: string,
+    bound: BoundStatement,
     rowLimit: number,
-    resultSets: ResultSet[],
     /** Offset of the batch in the script, when it is the only batch: then a single statement is located. */
     offset?: number,
-    params?: QueryParams,
-  ): Promise<number | undefined> {
+  ): Promise<StatementResult> {
     if (this.stopReason === 'cancel') {
       return Promise.reject(new AppError('cancelled', 'Query was cancelled', { code: 'ECANCEL' }))
     }
@@ -401,7 +380,7 @@ class MssqlSession implements Session {
     let affectedRows: number | undefined
     let error: unknown
 
-    return new Promise<number | undefined>((resolve, reject) => {
+    return new Promise<StatementResult>((resolve, reject) => {
       request.on('recordset', (cols: ColumnMeta[]) => {
         sets.push({ columns: cols.map((c) => ({ name: c.name, type: typeName(c) })), rows: [], truncated: false })
       })
@@ -423,18 +402,18 @@ class MssqlSession implements Session {
       })
       request.on('done', () => {
         this.current = null
-        if (error) return reject(wrap(error, text))
-        for (const s of sets) {
-          const range = single && offset !== undefined ? ranges[0] : undefined
-          resultSets.push({
+        if (error) return reject(wrap(error, bound.sql))
+        const range = single && offset !== undefined ? ranges[0] : undefined
+        resolve({
+          resultSets: sets.map((s) => ({
             ...s,
             rows: s.rows.map((r) => r.map((v, i) => cell(v, s.columns[i]!.type))),
             ...(range && { statement: { from: offset! + range.from, to: offset! + range.to } }),
-          })
-        }
-        resolve(affectedRows)
+          })),
+          affectedRows,
+        })
       })
-      send(request, text, params)
+      send(request, bound)
     })
   }
 
@@ -493,7 +472,7 @@ class MssqlSession implements Session {
         else if (error) reject(wrap(error))
         else resolve()
       })
-      send(request, text, params)
+      send(request, bindParams(text, 'mssql', params))
     })
   }
 

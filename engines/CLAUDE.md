@@ -31,7 +31,7 @@
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
-- `mysql/driver.ts`: exports mysqlDriver; **25 KB: grep, then read in parts**
+- `mysql/driver.ts`: exports mysqlDriver; **24 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mysql/stats.ts`: Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
