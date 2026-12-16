@@ -3,10 +3,9 @@
 import { AppError, type Catalog, type IntrospectRequest, type IntrospectResult, type Session } from '../types/index.ts'
 
 export async function introspect<R extends IntrospectRequest>(
-  session: Pick<Session, 'catalog' | 'introspect'>,
+  session: Pick<Session, 'catalog'>,
   request: R,
 ): Promise<IntrospectResult<R>> {
-  if (!session.catalog) return session.introspect!(request)
   const { catalog } = session
   let result: Awaited<ReturnType<typeof answer>>
   try {

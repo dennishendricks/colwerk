@@ -74,7 +74,6 @@ export function releasing(session: Session, release: () => void): Session {
     cancel: () => session.cancel(),
     transactionState: () => session.transactionState(),
     catalog: session.catalog,
-    introspect: session.introspect && ((request) => session.introspect!(request)),
     sessions: session.sessions && (() => session.sessions!()),
     stopSession: session.stopSession && ((id, action) => session.stopSession!(id, action)),
     close: () => session.close().finally(release),

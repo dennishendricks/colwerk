@@ -33,7 +33,10 @@ export interface DriverCapabilities {
   mcpSandbox: boolean
   /** A read-only connection already restricts the session, so the MCP read-only guard is not set again (ClickHouse). */
   readOnlySession: boolean
-  /** Schema objects beyond tables, views and routines the engine lists: introspect requests of the same kind. */
+  /**
+   * Schema objects beyond tables, views and routines the engine lists: introspect requests of the same kind, answered
+   * by the catalog method of that name.
+   */
   schemaObjects: SchemaObjectKind[]
 }
 

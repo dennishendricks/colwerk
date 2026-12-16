@@ -400,6 +400,12 @@ function fakeWorkbench(
   const connect = async (): Promise<Session> => {
     const n = ++opened
     let stop: (() => void) | undefined
+    const answer = async <T>(result: T) => {
+      log.push(`${n} introspect`)
+      if (hung.has(n)) await new Promise(() => {})
+      if (lost.has(n)) throw new DbError('connection reset', 'ECONNRESET')
+      return result
+    }
     return {
       execute(sql: string) {
         log.push(`${n} execute ${sql}`)
@@ -418,13 +424,16 @@ function fakeWorkbench(
       async transactionState() {
         return state.transaction
       },
-      async introspect(request: { kind: string }) {
-        log.push(`${n} introspect`)
-        if (hung.has(n)) await new Promise(() => {})
-        if (lost.has(n)) throw new DbError('connection reset', 'ECONNRESET')
-        // One table with one column, for the table statistics.
-        if (request.kind === 'tables') return [{ name: 't', kind: 'table', rowEstimate: null }]
-        return request.kind === 'columns' ? [{ name: 'c', type: 'integer' }] : []
+      // One table with one column, for the table statistics.
+      catalog: {
+        databases: () => answer([]),
+        schemas: () => answer([]),
+        tables: () => answer([{ name: 't', kind: 'table', rowEstimate: null }]),
+        columns: () => answer([{ name: 'c', type: 'integer' }]),
+        indexes: () => answer([]),
+        routines: () => answer([]),
+        foreignKeys: () => answer([]),
+        ddl: () => answer(''),
       },
     } as unknown as Session
   }
