@@ -32,8 +32,9 @@ const { openPaths } = useDataFiles()
 const { running: runningTour, offerTours } = useTours()
 if (windowLabel === 'main') offerTours()
 
+const { dialogs, closeAll } = useDialogs()
+
 const loadError = ref<string>()
-const modalOpen = ref(false)
 const editing = ref<ConnectionSummary>()
 
 let listening = false
@@ -145,7 +146,7 @@ watch(activeConnectionId, (id) => {
 
 function openModal(connection?: ConnectionSummary) {
   editing.value = connection
-  modalOpen.value = true
+  dialogs.connection = true
 }
 
 // Collapsed state is persisted with the panel sizes (auto-save-id).
@@ -160,21 +161,15 @@ watch(
   { immediate: true },
 )
 
-const shortcutsOpen = ref(false)
-const auditOpen = ref(false)
-const historyOpen = ref(false)
-const importOpen = ref(false)
-const exportOpen = ref(false)
-const compareOpen = ref(false)
-const aboutOpen = ref(false)
-const settingsOpen = ref(false)
-const quickOpen = ref(false)
-const sessionsOpen = ref(false)
-watch(activeConnectionId, () => (sessionsOpen.value = false))
+watch(activeConnectionId, () => (dialogs.sessions = false))
+defineDialog(
+  () => confirmingDisconnect.value,
+  () => (confirmingDisconnect.value = false),
+)
 // The audit log opens from the MCP section of the settings, which makes room for it.
 function openAudit() {
-  settingsOpen.value = false
-  auditOpen.value = true
+  dialogs.settings = false
+  dialogs.audit = true
 }
 const settingsSection = ref<SettingsSection>('general')
 const schemaTree = useTemplateRef('schemaTree')
@@ -182,10 +177,9 @@ const schemaTree = useTemplateRef('schemaTree')
 const quickOpenConnectionId = computed(() =>
   activeConnection.value?.disconnected ? undefined : activeConnectionId.value,
 )
-const openQuickOpen = () => (quickOpen.value = true)
 function openSettings(section: SettingsSection) {
   settingsSection.value = section
-  settingsOpen.value = true
+  dialogs.settings = true
 }
 
 // `?` has no usingInput, so it stays inactive while typing in the rename input.
@@ -197,11 +191,11 @@ defineShortcuts({
   meta_s: { usingInput: true, handler: () => saveFile(activeTab.value) },
   meta_shift_s: { usingInput: true, handler: () => saveFile(activeTab.value, true) },
   meta_b: { usingInput: true, handler: toggleSidebar },
-  meta_p: { usingInput: true, handler: openQuickOpen },
+  meta_p: { usingInput: true, handler: () => (dialogs.quickOpen = true) },
   ...Object.fromEntries(
     Array.from({ length: 9 }, (_, i) => [`meta_${i + 1}`, { usingInput: true, handler: () => selectTab(i) }]),
   ),
-  '?': () => (shortcutsOpen.value = !shortcutsOpen.value),
+  '?': () => (dialogs.shortcuts = !dialogs.shortcuts),
 })
 
 const { size } = useWindowKeys()
@@ -209,34 +203,13 @@ useHead({ htmlAttrs: { lang: locale, style: computed(() => `--font-size: ${size.
 
 const { menu } = useApplicationMenu({
   openMcp: () => openSettings('mcp'),
-  openMcpAudit: () => (auditOpen.value = true),
-  openHistory: () => (historyOpen.value = true),
-  openShortcuts: () => (shortcutsOpen.value = true),
-  openAbout: () => (aboutOpen.value = true),
-  openSettings: () => (settingsOpen.value = true),
   openConnection: () => openModal(),
-  openImport: () => (importOpen.value = true),
-  openExport: () => (exportOpen.value = true),
   toggleSidebar,
-  openQuickOpen,
 })
 // Not in the menu, for the guided tours (runMenuAction): opening the compare and closing what a tour opened.
 defineMenuHandlers({
-  compare: () => (compareOpen.value = true),
-  'close-dialogs': () => {
-    for (const open of [
-      modalOpen,
-      importOpen,
-      exportOpen,
-      shortcutsOpen,
-      settingsOpen,
-      auditOpen,
-      historyOpen,
-      compareOpen,
-      quickOpen,
-    ])
-      open.value = false
-  },
+  compare: () => (dialogs.compare = true),
+  'close-dialogs': closeAll,
 })
 </script>
 
@@ -273,7 +246,7 @@ defineMenuHandlers({
         <div class="space-y-1 p-2" data-tour="connections">
           <div class="flex gap-1">
             <div class="min-w-0 flex-1">
-              <ConnectionPicker @edit="openModal" @import="importOpen = true" @export="exportOpen = true" />
+              <ConnectionPicker @edit="openModal" />
             </div>
             <UButton
               v-if="activeConnection && canToggle"
@@ -296,7 +269,7 @@ defineMenuHandlers({
               variant="outline"
               :title="t('sessions.open')"
               :aria-label="t('sessions.open')"
-              @click="sessionsOpen = true"
+              @click="dialogs.sessions = true"
             />
           </div>
           <DatabasePicker />
@@ -349,14 +322,7 @@ defineMenuHandlers({
             :aria-label="t('app.newTab')"
             @click="addTab(activeConnectionId, activeDatabase)"
           />
-          <TabBarActions
-            @compare="compareOpen = true"
-            @history="historyOpen = true"
-            @mcp="openSettings('mcp')"
-            @shortcuts="shortcutsOpen = true"
-            @about="aboutOpen = true"
-            @settings="settingsOpen = true"
-          />
+          <TabBarActions @mcp="openSettings('mcp')" />
         </div>
         <div class="min-h-0 flex-1">
           <!-- v-show keeps each tab's editor state alive while switching. -->
@@ -369,7 +335,6 @@ defineMenuHandlers({
             :aria-labelledby="`tab-${tab.id}`"
             :tab="tab"
             @new-connection="openModal()"
-            @import-connections="importOpen = true"
           />
           <div v-if="!activeTab" class="flex h-full items-center justify-center text-muted">
             <UButton
@@ -383,17 +348,17 @@ defineMenuHandlers({
       </SplitterPanel>
     </SplitterGroup>
 
-    <LazyConnectionModal v-model:open="modalOpen" :connection="editing" />
-    <LazyConnectionImportModal v-model:open="importOpen" />
-    <LazyConnectionExportModal v-model:open="exportOpen" />
+    <LazyConnectionModal v-model:open="dialogs.connection" :connection="editing" />
+    <LazyConnectionImportModal v-model:open="dialogs.connectionImport" />
+    <LazyConnectionExportModal v-model:open="dialogs.connectionExport" />
     <FileQueryModals />
-    <LazyShortcutsModal v-model:open="shortcutsOpen" />
+    <LazyShortcutsModal v-model:open="dialogs.shortcuts" />
     <UnlockModal />
     <HostKeyModal />
-    <LazyAboutModal v-model:open="aboutOpen" />
-    <LazySettingsModal v-model:open="settingsOpen" v-model:section="settingsSection" @audit="openAudit" />
+    <LazyAboutModal v-model:open="dialogs.about" />
+    <LazySettingsModal v-model:open="dialogs.settings" v-model:section="settingsSection" @audit="openAudit" />
     <LazyQuickOpen
-      v-model:open="quickOpen"
+      v-model:open="dialogs.quickOpen"
       :connection-id="quickOpenConnectionId"
       :database="activeDatabase"
       :menu="menu"
@@ -402,16 +367,16 @@ defineMenuHandlers({
     />
     <LazySessionMonitorModal
       v-if="activeConnectionId"
-      v-model:open="sessionsOpen"
+      v-model:open="dialogs.sessions"
       :connection-id="activeConnectionId"
     />
-    <LazyCompareModal v-model:open="compareOpen" />
+    <LazyCompareModal v-model:open="dialogs.compare" />
     <LazyHistoryModal
-      v-model:open="historyOpen"
+      v-model:open="dialogs.history"
       :connection-id="activeTab?.connectionId ?? activeConnectionId"
       @select="(e) => openInNewTab(e.connectionId, e.sql)"
     />
-    <LazyAuditModal v-model:open="auditOpen" @select="(e) => openInNewTab(e.connectionId!, e.sql!)" />
+    <LazyAuditModal v-model:open="dialogs.audit" @select="(e) => openInNewTab(e.connectionId!, e.sql!)" />
     <LazyDataImportModal />
     <CloseTabsModal />
     <LazyTourHost v-if="runningTour" :key="runningTour.id" :definition="runningTour" />

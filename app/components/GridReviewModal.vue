@@ -10,6 +10,10 @@ const emit = defineEmits<{ saved: [] }>()
 const { t } = useI18n()
 
 const reviewOpen = ref(false)
+defineDialog(
+  () => reviewOpen.value,
+  () => (reviewOpen.value = false),
+)
 const statements = computed(() =>
   reviewOpen.value && props.edit ? editStatements(props.edit.target, props.rows, props.changes) : [],
 )

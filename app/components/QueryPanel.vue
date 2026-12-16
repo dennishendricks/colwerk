@@ -9,9 +9,9 @@ import { TRANSPOSE_LIMIT, transposeResult } from '~/utils/grid-transpose'
 import { MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 
 const props = defineProps<{ tab: QueryTab }>()
-const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
+const emit = defineEmits<{ newConnection: [] }>()
 
-const { driverOf, connectionOf } = useConnections()
+const { driverOf, connectionOf, dialectOf } = useConnections()
 const { activeTabId } = useTabs()
 const { run, cancel, loadMore, fullValue } = useExecution()
 const cellFullValue = (cell: CutCell) => fullValue(props.tab, cell)
@@ -76,6 +76,10 @@ const gridResult = computed(() =>
 const profiled = shallowRef<{ set: ResultSet; column: number; source?: QueryTab['source'] }>()
 const profileColumn = (column: number) =>
   (profiled.value = { set: shown.value!, column, source: viewedPin.value?.source ?? props.tab.source })
+const profiledOpen = defineDialog(
+  () => !!profiled.value,
+  () => (profiled.value = undefined),
+)
 
 const grid = useTemplateRef<{
   filteredCount?: number
@@ -106,15 +110,10 @@ const {
 async function format() {
   try {
     const { formatSql } = await import('~/utils/sql-format')
-    props.tab.sql = formatSql(props.tab.sql, sqlDialect(driver.value?.dialect ?? 'postgres'), settings.value.sqlFormat)
+    props.tab.sql = formatSql(props.tab.sql, dialectOf(props.tab.connectionId), settings.value.sqlFormat)
     editor.value?.focus()
   } catch (e) {
-    toast.add({
-      title: t('query.formatFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('query.formatFailed'), e)
   }
 }
 
@@ -136,13 +135,6 @@ defineMenuHandlers(() =>
         export: download,
         // Guided tours (runMenuAction): the profile of the first column of the shown result.
         'column-profile': () => shown.value?.columns.length && profileColumn(0),
-        // Guided tours (runMenuAction): closes the dialogs a run opened.
-        'close-dialogs': () => {
-          profiled.value = undefined
-          pending.value = undefined
-          pendingUnfiltered.value = undefined
-          planWarning.value = undefined
-        },
       }
     : {},
 )
@@ -200,10 +192,7 @@ const canLoadMore = computed(() => {
     !!source &&
     source.connectionId === props.tab.connectionId &&
     source.database === props.tab.database &&
-    isReadOnlyStatement(
-      source.sql.slice(set.statement.from, set.statement.to),
-      sqlDialect(driver.value?.dialect ?? 'postgres'),
-    )
+    isReadOnlyStatement(source.sql.slice(set.statement.from, set.statement.to), dialectOf(props.tab.connectionId))
   )
 })
 // At MAX_LOADED_ROWS "Load more" gives way to a hint to export the full result, which the server streams.
@@ -212,12 +201,7 @@ async function loadMoreRows() {
   try {
     await loadMore(props.tab)
   } catch (e) {
-    toast.add({
-      title: t('query.loadMoreFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('query.loadMoreFailed'), e)
   }
 }
 
@@ -295,7 +279,7 @@ const status = computed(() => {
         <LazySqlEditor
           ref="editor"
           v-model="tab.sql"
-          :dialect="driver?.dialect"
+          :dialect="dialectOf(tab.connectionId)"
           :schema="schemaTarget ? completionSchema(schemaTarget) : {}"
           :default-schema="schemaTarget ? defaultSchema(schemaTarget) : undefined"
           :schema-model="model"
@@ -490,7 +474,6 @@ const status = computed(() => {
             :connection-id="tab.connectionId"
             :database="tab.database"
             @new-connection="emit('newConnection')"
-            @import-connections="emit('importConnections')"
             @select="
               (e) => {
                 tab.sql = e.sql
@@ -534,11 +517,6 @@ const status = computed(() => {
       @show-plan="showWarnedPlan"
     />
     <VariablesModal :tab-id="tab.id" />
-    <LazyGridColumnProfile
-      v-if="profiled"
-      :open="!!profiled"
-      v-bind="profiled"
-      @update:open="(v: boolean) => !v && (profiled = undefined)"
-    />
+    <LazyGridColumnProfile v-if="profiled" v-model:open="profiledOpen" v-bind="profiled" />
   </div>
 </template>

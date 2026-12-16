@@ -9,23 +9,11 @@ const props = defineProps<{ connectionId: string; database?: string; schema: str
 
 const { t, locale } = useI18n()
 
-const stats = ref<TableStats>()
-const error = ref<string>()
-watch(
-  open,
-  async (v) => {
-    if (!v) return
-    stats.value = error.value = undefined
-    try {
-      stats.value = await api<TableStats>(`/api/connections/${props.connectionId}/stats`, {
-        method: 'POST',
-        body: { schema: props.schema, table: props.table, database: props.database },
-      })
-    } catch (e) {
-      error.value = errorMessage(e)
-    }
-  },
-  { immediate: true },
+const { data: stats, error } = useLoad(open, () =>
+  api<TableStats>(`/api/connections/${props.connectionId}/stats`, {
+    method: 'POST',
+    body: { schema: props.schema, table: props.table, database: props.database },
+  }),
 )
 
 const number = (n: number | null) => (n === null ? '–' : n.toLocaleString(locale.value))

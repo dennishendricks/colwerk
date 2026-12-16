@@ -47,7 +47,7 @@ const openTransaction = (state?: TransactionState) => (state === 'idle' ? undefi
 
 export function useExecution() {
   const { t } = useNuxtApp().$i18n
-  const { driverOf } = useConnections()
+  const { driverOf, dialectOf } = useConnections()
   const toast = useToast()
 
   /**
@@ -339,8 +339,7 @@ export function useExecution() {
     }
   }
 
-  const canRerun = (connectionId: string, sql: string) =>
-    isReadOnlyStatement(sql, sqlDialect(driverOf(connectionId)?.dialect ?? 'postgres'))
+  const canRerun = (connectionId: string, sql: string) => isReadOnlyStatement(sql, dialectOf(connectionId))
 
   /** The full value of a cut cell of the tab's results (core/session/result-limits.ts). */
   async function fullValue(tab: QueryTab, cell: CutCell): Promise<CellValue> {

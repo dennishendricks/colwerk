@@ -4,12 +4,10 @@
 const { t } = useI18n()
 const toast = useToast()
 
-const open = computed({
-  get: () => !!vaultToUnlock.value,
-  set: (v) => {
-    if (!v) vaultToUnlock.value = undefined
-  },
-})
+const open = defineDialog(
+  () => !!vaultToUnlock.value,
+  () => (vaultToUnlock.value = undefined),
+)
 const vault = computed(() => vaultToUnlock.value)
 const secret = ref('')
 const busy = ref(false)

@@ -2,10 +2,11 @@
 <script setup lang="ts">
 import type { ConnectionSummary } from '#core'
 
-const emit = defineEmits<{ edit: [connection?: ConnectionSummary]; import: []; export: [] }>()
+const emit = defineEmits<{ edit: [connection?: ConnectionSummary] }>()
 
 const { connections, activeConnectionId, activeConnection: active, driverOf } = useConnections()
 const { t } = useI18n()
+const { dialogs } = useDialogs()
 
 const open = ref(false)
 const collapsed = reactive(new Set<string>())
@@ -34,12 +35,12 @@ function edit(connection?: ConnectionSummary) {
 
 function importConnections() {
   open.value = false
-  emit('import')
+  dialogs.connectionImport = true
 }
 
 function exportConnections() {
   open.value = false
-  emit('export')
+  dialogs.connectionExport = true
 }
 
 function toggle(folder: string) {

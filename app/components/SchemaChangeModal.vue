@@ -36,12 +36,7 @@ async function run() {
     toast.add({ title: t(`schema.change.done.${props.change}`, { name: props.table.name }), icon: 'i-lucide-check' })
     open.value = false
   } catch (e) {
-    toast.add({
-      title: t('schema.change.failed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('schema.change.failed'), e)
   } finally {
     running.value = false
   }

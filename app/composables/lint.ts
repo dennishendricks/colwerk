@@ -4,19 +4,10 @@
 export function useLintSettings() {
   const { settings, save } = useSettings()
   const { t } = useI18n()
-  const toast = useToast()
   const option = (key: 'lintNames' | 'lintWrites') =>
     computed({
       get: () => settings.value.editor[key],
-      set: (value: boolean) =>
-        save({ editor: { [key]: value } }).catch((e) =>
-          toast.add({
-            title: t('settings.saveFailed'),
-            description: errorMessage(e),
-            color: 'error',
-            icon: 'i-lucide-circle-alert',
-          }),
-        ),
+      set: (value: boolean) => save({ editor: { [key]: value } }).catch((e) => toastError(t('settings.saveFailed'), e)),
     })
   return { names: option('lintNames'), writes: option('lintWrites') }
 }

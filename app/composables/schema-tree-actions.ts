@@ -90,12 +90,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     try {
       openTab(`${name} (DDL)`, await loadDdl(target.value, schema, name, object))
     } catch (e) {
-      toast.add({
-        title: t('schema.ddlUnavailable'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      })
+      toastError(t('schema.ddlUnavailable'), e)
     }
   }
 
@@ -128,15 +123,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
 
   // Files connections: their tables and views, saved as tables of a DuckDB file.
   const saving = ref(false)
-  const openSaved = (path: string) =>
-    openDatabaseFile(path, 'duckdb').catch((e) =>
-      toast.add({
-        title: t('app.openFailed'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      }),
-    )
+  const openSaved = (path: string) => openDatabaseFile(path, 'duckdb').catch((e) => toastError(t('app.openFailed'), e))
   async function saveToDuckdb() {
     if (saving.value) return
     const { connectionId } = target.value
@@ -158,12 +145,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
         actions: [{ label: t('files.openSaved'), onClick: () => openSaved(path) }],
       })
     } catch (e) {
-      toast.add({
-        title: t('files.saveFailed'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      })
+      toastError(t('files.saveFailed'), e)
     } finally {
       saving.value = false
     }

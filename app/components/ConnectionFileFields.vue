@@ -14,7 +14,6 @@ defineProps<{
 const form = defineModel<Partial<ConnectionInput>>('form', { required: true })
 const sources = defineModel<string>('sources', { default: '' })
 const clearPassword = defineModel<boolean>('clearPassword', { default: false })
-const toast = useToast()
 const { t } = useI18n()
 const { drivers } = useConnections()
 const target = computed(() => drivers.value.find((d) => d.dialect === form.value.dialect)?.form.target)
@@ -28,12 +27,7 @@ async function pickFile() {
     const path = await fileDialog(folder ? 'folder' : 'open', t(folder ? 'dialog.openFolder' : 'dialog.open'))
     if (path) form.value.file = path
   } catch (e) {
-    toast.add({
-      title: t('common.error'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('common.error'), e)
   } finally {
     picking.value = false
   }

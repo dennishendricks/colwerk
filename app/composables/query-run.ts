@@ -131,12 +131,7 @@ export function useQueryRun(
         icon: 'i-lucide-flask-conical',
       })
     } catch (e) {
-      toast.add({
-        title: t('query.dryRunFailed'),
-        description: errorMessage(e),
-        color: 'error',
-        icon: 'i-lucide-circle-alert',
-      })
+      toastError(t('query.dryRunFailed'), e)
     }
   }
 

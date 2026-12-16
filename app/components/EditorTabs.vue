@@ -18,7 +18,6 @@ const {
   cycleTab,
 } = useTabs()
 const { t } = useI18n()
-const toast = useToast()
 
 const colorOf = (connectionId?: string) => connectionOf(connectionId)?.color
 
@@ -86,14 +85,7 @@ function onTabContextmenu(e: MouseEvent, tab: QueryTab) {
       enabled: index < ids.length - 1,
       action: closeTabs(ids.slice(index + 1)),
     },
-  ]).catch((e) =>
-    toast.add({
-      title: t('common.actionFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    }),
-  )
+  ]).catch((e) => toastError(t('common.actionFailed'), e))
 }
 
 function commitRename(tab: QueryTab) {

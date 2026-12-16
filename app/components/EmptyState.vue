@@ -1,14 +1,14 @@
 <!-- Shown without an open tab: start actions and the recent queries of the connection -->
 <script setup lang="ts">
 import type { HistoryEntry } from '#core'
-import { urlPromptOpen } from '~/composables/data-files'
 
 const props = defineProps<{ connectionId?: string; database?: string }>()
-const emit = defineEmits<{ newConnection: []; importConnections: []; select: [entry: HistoryEntry] }>()
+const emit = defineEmits<{ newConnection: []; select: [entry: HistoryEntry] }>()
 
 const { connections } = useConnections()
 const { openFile } = useTabs()
 const { pickAndQuery } = useDataFiles()
+const { dialogs } = useDialogs()
 const { t } = useI18n()
 
 const history = ref<HistoryEntry[]>([])
@@ -54,7 +54,7 @@ const recent = computed(() => {
         :label="t('empty.importConnections')"
         color="neutral"
         variant="soft"
-        @click="emit('importConnections')"
+        @click="dialogs.connectionImport = true"
       />
       <UButton
         icon="i-lucide-file-spreadsheet"
@@ -69,7 +69,7 @@ const recent = computed(() => {
         :label="t('empty.queryUrl')"
         color="neutral"
         variant="soft"
-        @click="urlPromptOpen = true"
+        @click="dialogs.urlPrompt = true"
       />
     </div>
     <div v-if="recent.length" class="w-full max-w-xl">

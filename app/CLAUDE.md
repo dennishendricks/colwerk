@@ -31,7 +31,7 @@
 - `components/EmptyState.vue`: Shown without an open tab: start actions and the recent queries of the connection
 - `components/ErDiagram.vue`: SVG entity-relationship diagram of a laid-out model, with pan, zoom and double-click to open a table
 - `components/ErDiagramModal.vue`: ER diagram dialog for a schema or one table and its neighbors, with Mermaid and DBML export
-- `components/FileQueryModals.vue`: Dialog for the URL of a remote data file to query (opened through `urlPromptOpen` of composables/data-files.ts)
+- `components/FileQueryModals.vue`: Dialog for the URL of a remote data file to query (opened through `urlPrompt` of composables/dialogs.ts)
 - `components/GridCellDetail.vue`: Modal with the full value of one grid cell and a button to copy it
 - `components/GridCellEditor.vue`: Popover editor of one grid cell at a time, anchored at the cell
 - `components/GridColumnFilter.vue`: Popover with the text filter of one grid column, anchored at the column's header button
@@ -70,6 +70,7 @@
 - `composables/data-files.ts`: Data files and URLs queried through a files connection (DuckDB), each opened in a new tab
 - `composables/data-import.ts`: State and actions of the data import wizard (DataImportModal and its step components), one instance per modal
 - `composables/demo.ts`: Demo database of the guided tours (core/demo.ts): prepared by the server on every tour start, so a deleted demo connection comes back; each tour gets one tab on it
+- `composables/dialogs.ts`: The modals of the window in one record: menu, shortcuts, tours and buttons open them here, `closeAll` closes all
 - `composables/editor-schema.ts`: Schema of a query tab's connection for the editor's autocomplete, preloaded for the tables the SQL refers to
 - `composables/execution.ts`: Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
 - `composables/grid-columns.ts`: Column definitions of the result grid: header menus, resize handles, row menus, cell rendering, column filter
@@ -77,6 +78,7 @@
 - `composables/i18n.ts`: UI strings of i18n/locales and engines/<name>/locales: lookup, `{name}` interpolation, `{'…'}` literals and plurals
 - `composables/import.ts`: Opens the data import wizard with a preset source or target
 - `composables/lint.ts`: Switches for the editor's checks (names, writes without WHERE), kept in the settings (section Editor)
+- `composables/load.ts`: Loads a modal's data each time it opens: the data, the error in the UI's language, whether it loads, and reloading
 - `composables/masking.ts`: PII masking in the UI: which result columns a connection masks (patterns of the settings, its column lists) and changing its column lists from the grid's column menu
 - `composables/menu.ts`: Native application menu of the desktop app and the actions behind its items
 - `composables/pinned-results.ts`: Result sets of a query tab: the current one, pinned ones, and which of them is shown

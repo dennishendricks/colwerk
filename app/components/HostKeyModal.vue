@@ -3,12 +3,10 @@
 const { t } = useI18n()
 const toast = useToast()
 
-const open = computed({
-  get: () => !!hostKeyToConfirm.value,
-  set: (v) => {
-    if (!v) hostKeyToConfirm.value = undefined
-  },
-})
+const open = defineDialog(
+  () => !!hostKeyToConfirm.value,
+  () => (hostKeyToConfirm.value = undefined),
+)
 const server = computed(() => hostKeyToConfirm.value)
 const busy = ref(false)
 const error = ref<string>()

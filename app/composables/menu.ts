@@ -2,7 +2,6 @@
 import { ask } from '@tauri-apps/plugin-dialog'
 import { exit } from '@tauri-apps/plugin-process'
 import type { ApplicationMenuItem } from '~/utils/application-menu'
-import { urlPromptOpen } from './data-files'
 import { flushWorkspace } from './tabs'
 
 /**
@@ -36,16 +35,8 @@ export async function confirmQuit(): Promise<boolean> {
 /** Actions of the menu that open or toggle parts of the page owned by the caller. */
 interface MenuViewActions {
   openMcp: () => void
-  openMcpAudit: () => void
-  openHistory: () => void
-  openShortcuts: () => void
-  openAbout: () => void
-  openSettings: () => void
   openConnection: () => void
-  openImport: () => void
-  openExport: () => void
   toggleSidebar: () => void
-  openQuickOpen: () => void
 }
 
 // Native application menu (desktop app). On macOS the page sees each key first: a shortcut it handles calls
@@ -67,6 +58,7 @@ export function useApplicationMenu(view: MenuViewActions) {
   const { openImport } = useImport()
   const { pickAndQuery } = useDataFiles()
   const { tours, groups: tourGroups, start: startTour } = useTours()
+  const { dialogs } = useDialogs()
 
   // Also the commands of the command palette (QuickOpen.vue), in the browser too.
   const menu = computed((): ApplicationMenuItem[] => {
@@ -189,7 +181,7 @@ export function useApplicationMenu(view: MenuViewActions) {
 
   defineMenuHandlers({
     mcp: view.openMcp,
-    'mcp-audit': view.openMcpAudit,
+    'mcp-audit': () => (dialogs.audit = true),
     update: () => checkForUpdate(true),
     quit: async () => (await confirmQuit()) && exit(),
     privacy: () => openUrl(privacyUrl),
@@ -200,19 +192,19 @@ export function useApplicationMenu(view: MenuViewActions) {
     'duplicate-tab': () => duplicateTab(activeTab.value),
     open: () => openFile(activeConnectionId.value, activeDatabase.value),
     'query-file': () => pickAndQuery(),
-    'query-url': () => (urlPromptOpen.value = true),
+    'query-url': () => (dialogs.urlPrompt = true),
     save: () => saveFile(activeTab.value),
     'save-as': () => saveFile(activeTab.value, true),
     'new-connection': view.openConnection,
-    'import-connections': view.openImport,
-    'export-connections': view.openExport,
+    'import-connections': () => (dialogs.connectionImport = true),
+    'export-connections': () => (dialogs.connectionExport = true),
     'toggle-connection': () => toggleConnection(),
     'close-tab': () => requestClose(activeTab.value),
     'import-data': () =>
       openImport({ target: { connectionId: activeConnectionId.value, database: activeDatabase.value } }),
-    history: view.openHistory,
+    history: () => (dialogs.history = true),
     sidebar: view.toggleSidebar,
-    'quick-open': view.openQuickOpen,
+    'quick-open': () => (dialogs.quickOpen = true),
     'zoom-in': zoomIn,
     'zoom-out': zoomOut,
     'actual-size': resetZoom,
@@ -231,9 +223,9 @@ export function useApplicationMenu(view: MenuViewActions) {
     'previous-tab': () => cycleTab(-1),
     'next-tab': () => cycleTab(1),
     ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`tab-${i + 1}`, () => selectTab(i)])),
-    shortcuts: view.openShortcuts,
-    about: view.openAbout,
-    settings: view.openSettings,
+    shortcuts: () => (dialogs.shortcuts = true),
+    about: () => (dialogs.about = true),
+    settings: () => (dialogs.settings = true),
   })
   // The tours are loaded after the menu is first built.
   defineMenuHandlers(() => Object.fromEntries(tours.value.map((tour) => [`tour-${tour.id}`, () => startTour(tour)])))

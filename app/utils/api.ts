@@ -62,6 +62,11 @@ export function errorMessage(e: unknown): string {
   return err.data?.message ?? err.message ?? String(e)
 }
 
+/** Shows the error as a toast with `title`. */
+export function toastError(title: string, e: unknown) {
+  return useToast().add({ title, description: errorMessage(e), color: 'error', icon: 'i-lucide-circle-alert' })
+}
+
 /**
  * Reads the server-sent events at `url` and calls `onEvent` for each; reconnects when the stream ends
  * or fails. `fetch` instead of `EventSource`, which cannot send the token header.

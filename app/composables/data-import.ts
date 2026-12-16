@@ -17,13 +17,16 @@ export type DataImport = ReturnType<typeof useDataImport>
 
 export function useDataImport() {
   const { t } = useI18n()
-  const { connections, connectionOf, connectionItems, driverOf } = useConnections()
+  const { connections, connectionOf, connectionItems, driverOf, dialectOf } = useConnections()
   const { state, keyOf, loadTables, loadColumns, defaultSchema } = useSchema()
   const { schemaItems, tableItems, loadLevels } = useSchemaLevels()
   const { addTab } = useTabs()
   const { run } = useExecution()
 
-  const open = computed(() => !!importRequest.value)
+  const open = defineDialog(
+    () => !!importRequest.value,
+    () => close(),
+  )
 
   const step = ref(0)
   const error = ref<string>()
@@ -60,6 +63,10 @@ export function useDataImport() {
   const atomic = ref(false)
   const batchSize = ref(500)
   const confirming = ref(false)
+  defineDialog(
+    () => confirming.value,
+    () => (confirming.value = false),
+  )
   const importId = ref<string>()
   const progress = ref<ImportProgress>()
   const summary = ref<ImportSummary>()
@@ -72,7 +79,7 @@ export function useDataImport() {
   const target = computed(() =>
     targetConnectionId.value ? { connectionId: targetConnectionId.value, database: targetDatabase.value } : undefined,
   )
-  const targetDialect = computed(() => sqlDialect(targetConnection.value?.dialect ?? 'postgres'))
+  const targetDialect = computed(() => dialectOf(targetConnectionId.value))
   const canAtomic = computed(() => !!beginSql(targetDialect.value))
   const sourceDialect = computed(() => {
     const dialect = connectionOf(sourceConnectionId.value)?.dialect

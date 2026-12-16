@@ -2,7 +2,8 @@
      about -->
 <script setup lang="ts">
 // The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
-const emit = defineEmits<{ compare: []; history: []; mcp: []; shortcuts: []; settings: []; about: [] }>()
+const emit = defineEmits<{ mcp: [] }>()
+const { dialogs } = useDialogs()
 const { t } = useI18n()
 
 // Toggles between the system setting and its opposite; the opposite is stored as a fixed mode (localStorage),
@@ -32,7 +33,7 @@ const tutorialItems = computed(() =>
     class="ml-auto"
     :title="t('compare.open')"
     :aria-label="t('compare.open')"
-    @click="emit('compare')"
+    @click="dialogs.compare = true"
   />
   <UButton
     icon="i-lucide-history"
@@ -42,7 +43,7 @@ const tutorialItems = computed(() =>
     color="neutral"
     :title="t('app.history')"
     :aria-label="t('app.history')"
-    @click="emit('history')"
+    @click="dialogs.history = true"
   />
   <UButton
     v-if="!isDesktop"
@@ -62,7 +63,7 @@ const tutorialItems = computed(() =>
     color="neutral"
     :title="t('app.shortcuts')"
     :aria-label="t('app.shortcuts')"
-    @click="emit('shortcuts')"
+    @click="dialogs.shortcuts = true"
   />
   <!-- In the desktop app it is in the application menu (Help → Tutorials). -->
   <UDropdownMenu v-if="!isDesktop" :items="tutorialItems">
@@ -82,7 +83,7 @@ const tutorialItems = computed(() =>
     color="neutral"
     :title="t('app.settings')"
     :aria-label="t('app.settings')"
-    @click="emit('settings')"
+    @click="dialogs.settings = true"
   />
   <!-- In the desktop app it is in the application menu. -->
   <UButton
@@ -93,6 +94,6 @@ const tutorialItems = computed(() =>
     color="neutral"
     :title="t('app.about')"
     :aria-label="t('app.about')"
-    @click="emit('about')"
+    @click="dialogs.about = true"
   />
 </template>

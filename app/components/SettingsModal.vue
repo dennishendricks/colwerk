@@ -25,7 +25,6 @@ const section = defineModel<SettingsSection>('section', { default: 'general' })
 const emit = defineEmits<{ audit: [] }>()
 
 const { t } = useI18n()
-const toast = useToast()
 const { settings, save } = useSettings()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 
@@ -158,12 +157,7 @@ async function update(patch: SettingsPatch) {
   try {
     await save(patch)
   } catch (e) {
-    toast.add({
-      title: t('settings.saveFailed'),
-      description: errorMessage(e),
-      color: 'error',
-      icon: 'i-lucide-circle-alert',
-    })
+    toastError(t('settings.saveFailed'), e)
   }
 }
 </script>
