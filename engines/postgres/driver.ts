@@ -3,7 +3,7 @@ import pg from 'pg'
 import Cursor from 'pg-cursor'
 import { hexEwkbToText } from '../../core/values/geometry.ts'
 import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql/params.ts'
-import { splitStatements } from '../../core/sql/split.ts'
+import { runScript } from '../../core/drivers/script.ts'
 import {
   AppError,
   type CellValue,
@@ -16,7 +16,6 @@ import {
   type IntrospectResult,
   type QueryResult,
   type ResultColumn,
-  type ResultSet,
   type RowSink,
   type ServerSession,
   type Session,
@@ -314,40 +313,23 @@ class PostgresSession implements Session {
 
   // The extended protocol (cursor) accepts one statement only, so scripts run statement by statement,
   // each reading at most `rowLimit + 1` rows. Every statement commits on its own (no implicit transaction).
-  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
-    const started = performance.now()
-    const ranges = splitStatements(sql, 'postgres')
-    const resultSets: ResultSet[] = []
-    let affectedRows: number | undefined
-    for (const [i, { from, to }] of ranges.entries()) {
-      const bound = bindParams(sql.slice(from, to), 'postgres', params)
-      try {
-        const { rows: read, result } = await this.readCursor(bound.sql, values(bound), rowLimit + 1)
-        const fields = result.fields ?? []
-        if (fields.length) {
-          const truncated = read.length > rowLimit
-          const rows = truncated ? read.slice(0, rowLimit) : read
-          await this.resolveTypeNames(fields.map((f) => f.dataTypeID))
-          const columns = fields.map((f) => ({
-            name: f.name,
-            type: this.typeNames.get(f.dataTypeID) ?? String(f.dataTypeID),
-          }))
-          resultSets.push({ columns, rows: convertRows(columns, rows), truncated, statement: { from, to } })
-        } else if (result.command && DML.has(result.command)) {
-          affectedRows = (affectedRows ?? 0) + (result.rowCount ?? 0)
-        }
-      } catch (e) {
-        const err = this.wrap(e)
-        if (err.position !== undefined) err.position = from + bound.offset(err.position)
-        if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
-        throw err
+  execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
+    return runScript(sql, 'postgres', { rowLimit, params, wrap: (e) => this.wrap(e) }, async (bound, statement) => {
+      const { rows, result } = await this.readCursor(bound.sql, values(bound), rowLimit + 1)
+      const fields = result.fields ?? []
+      if (fields.length) {
+        await this.resolveTypeNames(fields.map((f) => f.dataTypeID))
+        const columns = fields.map((f) => ({
+          name: f.name,
+          type: this.typeNames.get(f.dataTypeID) ?? String(f.dataTypeID),
+        }))
+        return { resultSets: [{ columns, rows: convertRows(columns, rows), statement }] }
       }
-    }
-    return {
-      resultSets,
-      affectedRows: resultSets.length ? undefined : affectedRows,
-      durationMs: performance.now() - started,
-    }
+      return {
+        resultSets: [],
+        affectedRows: result.command && DML.has(result.command) ? (result.rowCount ?? 0) : undefined,
+      }
+    })
   }
 
   async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {

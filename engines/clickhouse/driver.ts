@@ -3,7 +3,6 @@
 import { type IncomingMessage, request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { type BoundStatement, bindParams, type QueryParams } from '../../core/sql/params.ts'
-import { splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
   type CellValue,
@@ -28,6 +27,7 @@ import {
 } from '../../core/types/index.ts'
 import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
+import { runScript, takeRows } from '../../core/drivers/script.ts'
 
 const QUERY_WAS_CANCELLED = '394'
 // Error text read at most: the server may echo large parts of the statement or data into it.
@@ -269,39 +269,17 @@ class ClickHouseSession implements Session {
     }
   }
 
-  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
-    const started = performance.now()
-    const ranges = splitStatements(sql, 'clickhouse')
-    const resultSets: ResultSet[] = []
-    let affectedRows: number | undefined
-    for (const [i, { from, to }] of ranges.entries()) {
-      const bound = bindParams(sql.slice(from, to), 'clickhouse', params)
+  execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
+    return runScript(sql, 'clickhouse', { rowLimit, params, wrap }, async (bound, statement) => {
       let set: ResultSet | undefined
-      try {
-        const { written } = await this.run(
-          bound.sql,
-          (columns) => resultSets.push((set = { columns, rows: [], truncated: false, statement: { from, to } })),
-          async (rows) => {
-            const room = rowLimit - set!.rows.length
-            set!.rows.push(...rows.slice(0, room))
-            set!.truncated = rows.length > room
-            return !set!.truncated
-          },
-          queryParams(bound),
-        )
-        if (!set) affectedRows = (affectedRows ?? 0) + written
-      } catch (e) {
-        const err = wrap(e)
-        if (err.position !== undefined) err.position = from + bound.offset(err.position)
-        if (ranges.length > 1) err.message = `Statement ${i + 1}: ${err.message}`
-        throw err
-      }
-    }
-    return {
-      resultSets,
-      affectedRows: resultSets.length ? undefined : affectedRows,
-      durationMs: performance.now() - started,
-    }
+      const { written } = await this.run(
+        bound.sql,
+        (columns) => (set = { columns, rows: [], truncated: false, statement }),
+        async (rows) => takeRows(set!, rows, rowLimit),
+        queryParams(bound),
+      )
+      return set ? { resultSets: [set] } : { resultSets: [], affectedRows: written }
+    })
   }
 
   async stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void> {

@@ -7,6 +7,13 @@ import type { QueryParams } from '../core/sql/params.ts'
 
 const wrap = (e: unknown) => (e instanceof DbError ? e : new DbError(String(e)))
 const columns = [{ name: 'x', type: 'int' }]
+const failure = (run: Promise<unknown>) =>
+  run.then(
+    () => {
+      throw new Error('no error')
+    },
+    (e: DbError) => e,
+  )
 
 test('script: statements run one by one with their ranges, result sets cut to the row limit', async () => {
   const sql = 'select 1; select 2;\nupdate t set x = 1'
@@ -52,10 +59,12 @@ test('script: the error of a statement is numbered and located in the script, bo
   const params: QueryParams = { long_name: { type: 'number', value: '1' } }
   const sql = 'select 1;\nselect ${long_name}, oops'
   const fail = (sql: string, label?: string) =>
-    runScript(sql, 'postgres', { rowLimit: 1, params, wrap, label }, async (bound) => {
-      if (!bound.sql.includes('oops')) return { resultSets: [] }
-      throw new DbError('syntax error', '42601', bound.sql.indexOf('oops'))
-    }).catch((e: DbError) => e)
+    failure(
+      runScript(sql, 'postgres', { rowLimit: 1, params, wrap, label }, async (bound) => {
+        if (!bound.sql.includes('oops')) return { resultSets: [] }
+        throw new DbError('syntax error', '42601', bound.sql.indexOf('oops'))
+      }),
+    )
   let err = await fail(sql)
   expect(err.message).toBe('Statement 2: syntax error')
   expect(err.position).toBe(sql.indexOf('oops'))
@@ -68,9 +77,11 @@ test('script: the error of a statement is numbered and located in the script, bo
 })
 
 test('script: errors that are no DbError go through wrap, without position', async () => {
-  const err = await runScript('select 1; select 2', 'postgres', { rowLimit: 1, wrap }, async () => {
-    throw new Error('boom')
-  }).catch((e: DbError) => e)
+  const err = await failure(
+    runScript('select 1; select 2', 'postgres', { rowLimit: 1, wrap }, async () => {
+      throw new Error('boom')
+    }),
+  )
   expect(err).toBeInstanceOf(DbError)
   expect(err.message).toBe('Statement 1: Error: boom')
   expect(err.position).toBeUndefined()
