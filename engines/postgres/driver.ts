@@ -6,14 +6,13 @@ import { type BoundStatement, bindParams, type QueryParams } from '../../core/sq
 import { runScript } from '../../core/drivers/script.ts'
 import {
   AppError,
+  type Catalog,
   type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
   DbError,
   type Driver,
   type ExecuteOptions,
-  type IntrospectRequest,
-  type IntrospectResult,
   type QueryResult,
   type ResultColumn,
   type RowSink,
@@ -438,47 +437,15 @@ class PostgresSession implements Session {
     return TX_STATUS[this.client.getTransactionStatus() ?? '']
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    const SQL = this.SQL
-    const DDL = { table: SQL.tableDdl, view: SQL.viewDdl, routine: SQL.routineDdl }
-    try {
-      if (req.kind === 'databases') return (await this.client.query(SQL.databases)).rows as IntrospectResult<R>
-      if (req.kind === 'schemas') {
-        return (await this.client.query(SQL.schemas)).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'tables') {
-        const res = await this.client.query<Omit<TableInfo, 'schema'>>(SQL.tables, [req.schema])
-        return res.rows.map((r) => ({ schema: req.schema, ...r })) as IntrospectResult<R>
-      }
-      if (req.kind === 'indexes') {
-        return (await this.client.query(SQL.indexes, [req.schema, req.table])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'routines') {
-        return (await this.client.query(SQL.routines, [req.schema])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'foreignKeys') {
-        return (await this.client.query(SQL.foreignKeys, [req.schema, req.table ?? null])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'sequences' || req.kind === 'types') {
-        return (await this.client.query(SQL[req.kind], [req.schema])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'triggers') {
-        return (await this.client.query(SQL.triggers, [req.schema, req.table ?? null])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'checks') {
-        return (await this.client.query(SQL.checks, [req.schema, req.table])).rows as IntrospectResult<R>
-      }
-      if (req.kind === 'ddl') {
-        const { rows } = await this.client.query<{ ddl: string }>(DDL[req.object], [req.schema, req.name])
-        if (!rows.length) {
-          throw new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
-            params: { name: `${req.schema}.${req.name}` },
-          })
-        }
-        // pg_get_functiondef ends without a semicolon; overloads come one after another.
-        return rows.map((r) => r.ddl.trimEnd().replace(/;?$/, ';')).join('\n\n') as IntrospectResult<R>
-      }
-      const res = await this.client.query(SQL.columns, [req.schema, req.table])
+  readonly catalog: Catalog = {
+    databases: async () => (await this.client.query(this.SQL.databases)).rows,
+    schemas: async () => (await this.client.query(this.SQL.schemas)).rows,
+    tables: async (schema) => {
+      const res = await this.client.query<Omit<TableInfo, 'schema'>>(this.SQL.tables, [schema])
+      return res.rows.map((r) => ({ schema, ...r }))
+    },
+    columns: async (schema, table) => {
+      const res = await this.client.query(this.SQL.columns, [schema, table])
       return res.rows.map((r): ColumnInfo => ({
         name: r.name,
         type: r.type,
@@ -487,10 +454,23 @@ class PostgresSession implements Session {
         references: r.ref ?? undefined,
         indexes: r.indexes,
         comment: r.comment,
-      })) as IntrospectResult<R>
-    } catch (e) {
-      throw wrap(e)
-    }
+      }))
+    },
+    indexes: async (schema, table) => (await this.client.query(this.SQL.indexes, [schema, table])).rows,
+    routines: async (schema) => (await this.client.query(this.SQL.routines, [schema])).rows,
+    foreignKeys: async (schema, table) => (await this.client.query(this.SQL.foreignKeys, [schema, table ?? null])).rows,
+    ddl: async (schema, name, object) => {
+      const DDL = { table: this.SQL.tableDdl, view: this.SQL.viewDdl, routine: this.SQL.routineDdl }
+      const { rows } = await this.client.query<{ ddl: string }>(DDL[object], [schema, name])
+      if (!rows.length) return undefined
+      // pg_get_functiondef ends without a semicolon; overloads come one after another.
+      return rows.map((r) => r.ddl.trimEnd().replace(/;?$/, ';')).join('\n\n')
+    },
+    sequences: async (schema) => (await this.client.query(this.SQL.sequences, [schema])).rows,
+    triggers: async (schema, table) => (await this.client.query(this.SQL.triggers, [schema, table ?? null])).rows,
+    types: async (schema) => (await this.client.query(this.SQL.types, [schema])).rows,
+    checks: async (schema, table) => (await this.client.query(this.SQL.checks, [schema, table])).rows,
+    wrap,
   }
 
   async close(): Promise<void> {
