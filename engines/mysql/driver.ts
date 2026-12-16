@@ -3,9 +3,10 @@ import type { Connection, ConnectionOptions, FieldPacket, ResultSetHeader, TypeC
 import { mysqlGeometryToText } from '../../core/values/geometry.ts'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
 import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../../core/sql/params.ts'
-import { mysqlServerScript, splitStatements, type StatementRange } from '../../core/sql/split.ts'
+import { mysqlServerScript, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
+  type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
   DbError,
@@ -17,7 +18,6 @@ import {
   isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
-  type ResultSet,
   type RowSink,
   type ServerSession,
   type Session,
@@ -28,6 +28,7 @@ import {
 import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/values/model.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
+import { runScript } from '../../core/drivers/script.ts'
 
 const ER_QUERY_INTERRUPTED = 1317
 // mysql2 maps type ids to names and vice versa in one object.
@@ -223,23 +224,51 @@ class MysqlSession implements Session {
     private config: ConnectionConfig,
   ) {}
 
-  execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
+  async execute(sql: string, { rowLimit, params }: ExecuteOptions): Promise<QueryResult> {
     // `DELIMITER` lines are for the mysql client; the server gets the script without them (same positions).
     sql = mysqlServerScript(sql)
     const ranges = splitStatements(sql, 'mysql')
     const bound = bindParams(ranges.length === 1 ? sql.slice(ranges[0]!.from, ranges[0]!.to) : sql, 'mysql', params)
     // A prepared statement holds one statement: a script with bound variables runs statement by statement.
-    if (bound.values.length && ranges.length > 1) return this.executeEach(sql, ranges, rowLimit, params)
+    if (bound.values.length && ranges.length > 1) {
+      return runScript(sql, 'mysql', { rowLimit, params, wrap: (e) => wrap(e) }, async (bound, statement) => {
+        const { sets, affectedRows } = await this.query(sql.slice(statement.from, statement.to), bound, rowLimit, true)
+        return { resultSets: sets.map((s) => ({ ...s, statement })), affectedRows }
+      })
+    }
     const started = performance.now()
+    const single = ranges.length <= 1
+    try {
+      const { sets, affectedRows } = await this.query(sql, bound, rowLimit, single)
+      return {
+        // Only a single statement is known to have produced its result set.
+        resultSets: sets.map((s) => ({ ...s, ...(single && ranges[0] && { statement: ranges[0] }) })),
+        affectedRows: sets.length ? undefined : affectedRows,
+        durationMs: performance.now() - started,
+      }
+    } catch (e) {
+      throw bound.values.length ? located(e as DbError, ranges[0]!.from, bound) : e
+    }
+  }
+
+  /**
+   * Sends `sql` (with `bound` values: its single statement) and reads its result sets up to `rowLimit` rows each.
+   * Errors are located in the text that was sent.
+   */
+  private query(
+    sql: string,
+    bound: BoundStatement,
+    rowLimit: number,
+    single: boolean,
+  ): Promise<{ sets: { columns: ResultColumn[]; rows: CellValue[][]; truncated: boolean }[]; affectedRows?: number }> {
     this.running = true
     this.stopReason = null
     // `KILL QUERY` would also drop the statements after the truncated one, so scripts read the rest and discard it.
-    const single = ranges.length <= 1
     const sets: { columns: ResultColumn[]; rows: unknown[][]; truncated: boolean }[] = []
     let affectedRows: number | undefined
     let limitKill: Promise<void> = Promise.resolve()
 
-    return new Promise<QueryResult>((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const query = this.send(sql, bound)
       query.on('fields', (f: FieldPacket[] | undefined) => {
         // A new result set starts (undefined for statements without rows).
@@ -267,9 +296,7 @@ class MysqlSession implements Session {
         reject(
           err.errno === ER_QUERY_INTERRUPTED
             ? new AppError('cancelled', 'Query was cancelled', { code: 'ER_QUERY_INTERRUPTED' })
-            : bound.values.length
-              ? located(wrap(err, bound.sql), ranges[0]!.from, bound)
-              : wrap(err, sql),
+            : wrap(err, bound.values.length ? bound.sql : sql),
         )
       })
       query.on('end', async () => {
@@ -277,49 +304,9 @@ class MysqlSession implements Session {
         // The kill must not reach the server after the next statement has started.
         await limitKill
         this.running = false
-        resolve({
-          resultSets: sets.map((s) => ({
-            ...s,
-            rows: s.rows.map((r) => r.map(normalizeValue)),
-            // Only a single statement is known to have produced its result set.
-            ...(single && ranges[0] && { statement: ranges[0] }),
-          })),
-          affectedRows: sets.length ? undefined : affectedRows,
-          durationMs: performance.now() - started,
-        })
+        resolve({ sets: sets.map((s) => ({ ...s, rows: s.rows.map((r) => r.map(normalizeValue)) })), affectedRows })
       })
     })
-  }
-
-  /** The statements of a script one by one, as `execute` runs a single one. */
-  private async executeEach(
-    sql: string,
-    ranges: StatementRange[],
-    rowLimit: number,
-    params?: QueryParams,
-  ): Promise<QueryResult> {
-    const started = performance.now()
-    const resultSets: ResultSet[] = []
-    let affectedRows: number | undefined
-    for (const [i, { from, to }] of ranges.entries()) {
-      try {
-        const r = await this.execute(sql.slice(from, to), { rowLimit, params })
-        for (const set of r.resultSets) {
-          resultSets.push({ ...set, statement: set.statement && { from, to } })
-        }
-        if (r.affectedRows !== undefined) affectedRows = (affectedRows ?? 0) + r.affectedRows
-      } catch (e) {
-        const err = wrap(e)
-        if (err.position !== undefined) err.position += from
-        err.message = `Statement ${i + 1}: ${err.message}`
-        throw err
-      }
-    }
-    return {
-      resultSets,
-      affectedRows: resultSets.length ? undefined : affectedRows,
-      durationMs: performance.now() - started,
-    }
   }
 
   /** Bound values go through a prepared statement (binary protocol), everything else as text. */
