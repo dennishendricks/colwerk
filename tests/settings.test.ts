@@ -2,6 +2,7 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import {
+  defaultColorOptions,
   defaultEditorOptions,
   defaultSettings,
   defaultSqlFormatOptions,
@@ -18,6 +19,7 @@ test('settings: keeps valid values and replaces missing or invalid ones by the d
     }),
     {
       editor: defaultEditorOptions,
+      colors: defaultColorOptions,
       csv: { delimiter: '\t', quote: "'", escape: 'double', encoding: 'utf-8-bom', escapeFormulas: true },
       sqlFormat: defaultSqlFormatOptions,
       masking: defaultSettings.masking,
@@ -46,6 +48,22 @@ test('settings: editor checks and the row limit and timeout of new tabs', () => 
   })
   assertEquals(parseSettings({ editor: { rowLimit: 0, timeout: 100_000 } }).editor, defaultEditorOptions)
   assertEquals(parseSettings({ editor: { rowLimit: 1.5 } }).editor.rowLimit, defaultEditorOptions.rowLimit)
+})
+
+test('settings: colors take only the palettes offered for each', () => {
+  assertEquals(parseSettings({ colors: { primary: 'blue', neutral: 'zinc', keyword: 'rose', type: 'teal' } }).colors, {
+    ...defaultColorOptions,
+    primary: 'blue',
+    neutral: 'zinc',
+    keyword: 'rose',
+    type: 'teal',
+  })
+  // Grays are no accent, the brand palette is primary only, `olive` misses the contrast of muted text.
+  assertEquals(
+    parseSettings({ colors: { primary: 'slate', neutral: 'olive', keyword: 'brand', string: 'gray', number: '#f00' } })
+      .colors,
+    defaultColorOptions,
+  )
 })
 
 test('settings: a save merges only its changed keys into the stored settings', () => {
