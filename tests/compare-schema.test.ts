@@ -11,6 +11,8 @@ import type {
   SnapshotTable,
 } from '../core/compare/types.ts'
 import type { SplitDialect } from '../core/sql/split.ts'
+import { dialectRuntimes } from '../engines/drivers.ts'
+import { dialects, engines } from '../engines/index.ts'
 import { assertEquals } from './assert.ts'
 
 const column = (name: string, type: string, extra: Partial<SnapshotColumn> = {}): SnapshotColumn => ({
@@ -250,7 +252,7 @@ alter table [dbo].[users] alter column [name] varchar(50) not null
 GO
 alter table [dbo].[users] add constraint [DF_users_name] default ('x') for [name]
 GO
-commit
+commit transaction
 GO
 `,
   )
@@ -278,4 +280,17 @@ test('replaceSchema rewrites qualifiers in every quoting style', () => {
   )
   // A name that needs quoting is quoted.
   assertEquals(replaceSchema('src.t', 'src', 'my schema', 'postgres'), '"my schema".t')
+})
+
+test('an engine compares exactly where the runtime of its dialect has the compare hook', () => {
+  for (const d of dialects) {
+    const { capabilities, sql } = engines[d]
+    const hook = dialectRuntimes[sql].compare
+    // Engines speaking another engine's dialect (the lakehouses speak DuckDB's) need not support compare.
+    const own = d === sql
+    if (capabilities.supportsDataCompare || own) assertEquals([d, capabilities.supportsDataCompare], [d, !!hook])
+    if (capabilities.supportsSchemaCompare || own) {
+      assertEquals([d, capabilities.supportsSchemaCompare], [d, !!hook?.schema])
+    }
+  }
 })

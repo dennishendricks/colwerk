@@ -1,13 +1,15 @@
-// Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics and the dry run's
-// check for tables that cannot roll back
+// Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics, the dry run's check
+// for tables that cannot roll back and compare (./compare.ts)
 import { mysqlScans } from '../../core/analysis/plan-check.ts'
 import { type DialectRuntime, explainLines } from '../../core/engine/runtime.ts'
 import { referencedTables } from '../../core/sql/tables.ts'
 import { AppError, type Session } from '../../core/types/index.ts'
 import { mysqlSql } from './dialect.ts'
 import { mysqlStats } from './stats.ts'
+import { mysqlCompare } from './compare.ts'
 
 export const mysqlRuntime: DialectRuntime = {
+  compare: mysqlCompare,
   explain: async (ctx) => {
     // One JSON document.
     const plan = await explainLines(ctx, ctx.analyze ? 'analyze format=json' : 'explain format=json')

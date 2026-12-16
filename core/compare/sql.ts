@@ -1,8 +1,9 @@
-import { quoteIdent, stringLiteral } from '../sql/literals.ts'
+import { sqlDialects } from '../../engines/index.ts'
+import { quoteIdent } from '../sql/literals.ts'
 import type { SplitDialect } from '../sql/split.ts'
 import { AppError, type Session } from '../types/index.ts'
 
-export { quoteIdent, stringLiteral }
+export { quoteIdent }
 
 export const qualified = (dialect: SplitDialect, schema: string, name: string) =>
   `${quoteIdent(dialect, schema)}.${quoteIdent(dialect, name)}`
@@ -11,13 +12,13 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * Rewrites the qualifiers `from.`, `"from".`, `` `from`. `` and `[from].` to `to`, in the quoting the text used.
- * Names match case-insensitively except in PostgreSQL.
+ * Names match case-insensitively unless the dialect's names are case-sensitive.
  */
 export function replaceSchema(text: string, from: string, to: string, dialect: SplitDialect): string {
   const name = escapeRegExp(from)
   const pattern = new RegExp(
     `(?<![\\w$."\`\\]])(?:${name}|"${escapeRegExp(from.replaceAll('"', '""'))}"|\`${name}\`|\\[${name}\\])\\.`,
-    dialect === 'postgres' ? 'g' : 'gi',
+    sqlDialects[dialect].caseSensitiveNames ? 'g' : 'gi',
   )
   return text.replace(pattern, (match) => `${/^\w/.test(match) && /^\w+$/.test(to) ? to : quoteIdent(dialect, to)}.`)
 }
@@ -35,7 +36,3 @@ export const normalize = (sql: string) => sql.replace(/\s+/g, ' ').trim().replac
 
 /** Truthy values of catalog columns: booleans arrive as true or 1 depending on the driver. */
 export const flag = (v: unknown) => v === true || v === 1 || v === '1' || v === 't'
-
-/** `create view <name>` of a SQL Server view definition (also `create or alter`), with the possibly qualified name. */
-export const MSSQL_VIEW_HEAD =
-  /^\s*create\s+(?:or\s+alter\s+)?view\s+(?:(?:\[[^\]]+\]|\w+)\s*\.\s*)?(?:\[[^\]]+\]|\w+)/i

@@ -1,14 +1,19 @@
-import type { Session } from '../types/index.ts'
-import { append, buildTables, group, groupByTable, type Snapshot, toViews } from './snapshot.ts'
-import { flag, query, quoteIdent, stringLiteral } from './sql.ts'
-import type { SnapshotColumn, SnapshotConstraint, SnapshotIndex } from './types.ts'
+// Server only: MySQL's and MariaDB's data and schema compare: catalog snapshot, generated columns, key order and the
+// DDL of the deploy script
+import { type CompareHook, Ddl } from '../../core/compare/hook.ts'
+import { append, buildTables, group, groupByTable, type Snapshot, toViews } from '../../core/compare/snapshot.ts'
+import { flag, query } from '../../core/compare/sql.ts'
+import type { SnapshotColumn, SnapshotConstraint, SnapshotIndex } from '../../core/compare/types.ts'
+import type { Session } from '../../core/types/index.ts'
+import { mysqlSql } from './dialect.ts'
 
-const q = (name: string) => quoteIdent('mysql', name)
+const q = (name: string) => mysqlSql.quoteIdent(name)
+const str = (value: string) => mysqlSql.stringLiteral(value)
 const NUMERIC = /^(tinyint|smallint|mediumint|int|bigint|decimal|float|double|bit)/i
 
 /** S is the database name. */
-export async function snapshotMysql(session: Session, schema: string): Promise<Snapshot> {
-  const S = stringLiteral('mysql', schema)
+async function snapshot(session: Session, schema: string): Promise<Snapshot> {
+  const S = str(schema)
   const [version] = await query<{ mariadb: unknown }>(session, `select version() like '%MariaDB%' as mariadb`)
   const isMariadb = flag(version!.mariadb)
   const skipped: string[] = []
@@ -83,7 +88,7 @@ export async function snapshotMysql(session: Session, schema: string): Promise<S
     } else if (value !== null) {
       if (/DEFAULT_GENERATED/i.test(extra)) {
         if (!/^current_timestamp/i.test(value)) value = `(${value})`
-      } else if (!NUMERIC.test(c.type)) value = stringLiteral('mysql', value)
+      } else if (!NUMERIC.test(c.type)) value = str(value)
     }
     const onUpdate = /on update (.*)$/i.exec(extra)?.[1]
     if (value !== null && onUpdate) value += ` on update ${onUpdate}`
@@ -153,4 +158,47 @@ export async function snapshotMysql(session: Session, schema: string): Promise<S
     views: toViews(views),
     skipped,
   }
+}
+
+class MysqlDdl extends Ddl {
+  columnDef(_table: string, c: SnapshotColumn): string {
+    const parts = [this.q(c.name), c.type]
+    if (c.generated)
+      parts.push(`generated always as (${c.generated.expression}) ${c.generated.stored ? 'stored' : 'virtual'}`)
+    parts.push(c.nullable ? 'null' : 'not null')
+    if (c.default !== null) parts.push(`default ${c.default}`)
+    if (c.identity) parts.push('auto_increment')
+    return parts.join(' ')
+  }
+
+  alterColumn(table: string, _old: SnapshotColumn, col: SnapshotColumn): string[] {
+    return [`alter table ${this.table(table)} modify column ${this.columnDef(table, col)}`]
+  }
+
+  // The primary key has no name of its own.
+  override constraintDef(c: SnapshotConstraint): string {
+    return c.type === 'primary' ? c.definition : super.constraintDef(c)
+  }
+
+  override dropConstraint(table: string, c: SnapshotConstraint): string {
+    const T = this.table(table)
+    if (c.type === 'primary') return `alter table ${T} drop primary key`
+    if (c.type === 'foreign') return `alter table ${T} drop foreign key ${this.q(c.name)}`
+    return super.dropConstraint(table, c)
+  }
+}
+
+export const mysqlCompare: CompareHook = {
+  async writableColumns(session, ref) {
+    const rows = await query(
+      session,
+      `select column_name as name, extra as extra from information_schema.columns
+       where table_schema = ${str(ref.schema)} and table_name = ${str(ref.table)}`,
+    )
+    const generated = rows.filter((r) => /VIRTUAL|STORED|PERSISTENT/i.test(String(r.extra))).map((r) => String(r.name))
+    return { generated: new Set(generated), identity: new Map() }
+  },
+  unsupportedType: /^(geometry|point|linestring|polygon|multipoint|multilinestring|multipolygon|geometrycollection)$/i,
+  keyOrder: (column, type) => (/char|text|enum|^set/i.test(type) ? `cast(${column} as binary)` : column),
+  schema: { snapshot, ddl: (schema) => new MysqlDdl(mysqlSql, schema) },
 }

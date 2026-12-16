@@ -1,14 +1,19 @@
-import { COLUMN_TYPE } from '../../engines/mssql/driver.ts'
-import type { Session } from '../types/index.ts'
-import { append, buildTables, group, groupByTable, type Snapshot, toViews } from './snapshot.ts'
-import { flag, query, quoteIdent, stringLiteral } from './sql.ts'
-import type { SnapshotConstraint, SnapshotIndex } from './types.ts'
+// Server only: SQL Server's data and schema compare: catalog snapshot, computed and identity columns, key order and
+// the DDL of the deploy script
+import { type CompareHook, Ddl, generatedChanged } from '../../core/compare/hook.ts'
+import { append, buildTables, group, groupByTable, type Snapshot, toViews } from '../../core/compare/snapshot.ts'
+import { flag, normalize, query } from '../../core/compare/sql.ts'
+import type { SnapshotColumn, SnapshotConstraint, SnapshotIndex, SnapshotView } from '../../core/compare/types.ts'
+import type { Session } from '../../core/types/index.ts'
+import { mssqlSql } from './dialect.ts'
 
-const q = (name: string) => quoteIdent('mssql', name)
+const q = (name: string) => mssqlSql.quoteIdent(name)
 const direction = (descending: unknown) => (flag(descending) ? 'DESC' : 'ASC')
 
-export async function snapshotMssql(session: Session, schema: string): Promise<Snapshot> {
-  const S = stringLiteral('mssql', schema)
+async function snapshot(session: Session, schema: string): Promise<Snapshot> {
+  // The driver (and with it tedious) is only loaded when it is needed.
+  const { COLUMN_TYPE } = await import('./driver.ts')
+  const S = mssqlSql.stringLiteral(schema)
   const skipped: string[] = []
   const tables = await query<{ name: string }>(
     session,
@@ -163,4 +168,94 @@ export async function snapshotMssql(session: Session, schema: string): Promise<S
     views: toViews(views),
     skipped,
   }
+}
+
+/** `create view <name>` of a view definition (also `create or alter`), with the possibly qualified name. */
+const VIEW_HEAD = /^\s*create\s+(?:or\s+alter\s+)?view\s+(?:(?:\[[^\]]+\]|\w+)\s*\.\s*)?(?:\[[^\]]+\]|\w+)/i
+
+class MssqlDdl extends Ddl {
+  // The default is its own constraint, added with the column.
+  columnDef(table: string, c: SnapshotColumn): string {
+    const name = this.q(c.name)
+    if (c.generated) return `${name} as ${c.generated.expression}${c.generated.stored ? ' persisted' : ''}`
+    const parts = [name, c.type]
+    if (c.identity) parts.push(`identity(${c.identity})`)
+    parts.push(c.nullable ? 'null' : 'not null')
+    if (c.default !== null) parts.push(`constraint ${this.defaultName(table, c.name)} default ${c.default}`)
+    return parts.join(' ')
+  }
+
+  /** The default constraints this script creates are named after table and column. */
+  defaultName = (table: string, column: string) => this.q(`DF_${table}_${column}`)
+
+  alterColumn(table: string, old: SnapshotColumn, col: SnapshotColumn): string[] {
+    if (generatedChanged(old, col) || !!old.identity !== !!col.identity) {
+      return [...this.dropColumn(table, old), this.addColumn(table, col)]
+    }
+    const T = this.table(table)
+    const c = this.q(col.name)
+    const typeChanged = old.type !== col.type
+    const nullChanged = old.nullable !== col.nullable
+    // A default constraint blocks changing the type of its column, so it is dropped and added again.
+    const redefine = typeChanged || normalize(old.default ?? '') !== normalize(col.default ?? '')
+    const out: string[] = []
+    if (redefine && old.defaultName) out.push(`alter table ${T} drop constraint ${this.q(old.defaultName)}`)
+    if (typeChanged || nullChanged) {
+      out.push(`alter table ${T} alter column ${c} ${col.type} ${col.nullable ? 'null' : 'not null'}`)
+    }
+    if (redefine && col.default !== null) {
+      out.push(`alter table ${T} add constraint ${this.defaultName(table, col.name)} default ${col.default} for ${c}`)
+    }
+    return out
+  }
+
+  override createView(view: SnapshotView, replace = false): string {
+    return view.definition.replace(VIEW_HEAD, `create ${replace ? 'or alter ' : ''}view ${this.table(view.name)}`)
+  }
+
+  override addColumn(table: string, c: SnapshotColumn): string {
+    return `alter table ${this.table(table)} add ${this.columnDef(table, c)}`
+  }
+
+  override dropColumn(table: string, c: SnapshotColumn): string[] {
+    const drop = super.dropColumn(table, c)
+    return c.defaultName ? [`alter table ${this.table(table)} drop constraint ${this.q(c.defaultName)}`, ...drop] : drop
+  }
+}
+
+const CHARACTER = /char|text/i
+const GUID = /^uniqueidentifier/i
+
+export const mssqlCompare: CompareHook = {
+  async writableColumns(session, ref) {
+    const table = mssqlSql.stringLiteral(`${q(ref.schema)}.${q(ref.table)}`)
+    const rows = await query(
+      session,
+      `select c.name, c.is_identity as is_identity, c.is_computed as is_computed, type_name(c.system_type_id) as type
+       from sys.columns c where c.object_id = object_id(${table})`,
+    )
+    const generated = new Set<string>()
+    const identity = new Map<string, string>()
+    for (const r of rows) {
+      if (flag(r.is_computed) || r.type === 'timestamp') generated.add(String(r.name))
+      if (flag(r.is_identity)) identity.set(String(r.name), 'identity')
+    }
+    return { generated, identity }
+  },
+  unsupportedType: /^(geometry|geography|xml|sql_variant|hierarchyid)/i,
+  guidType: GUID,
+  keyOrder(column, type) {
+    if (GUID.test(type)) return `cast(${column} as char(36)) collate Latin1_General_100_BIN2`
+    return CHARACTER.test(type) ? `${column} collate Latin1_General_100_BIN2` : column
+  },
+  identityInsert: (table, kinds) =>
+    kinds.length ? { before: `set identity_insert ${table} on;`, after: `set identity_insert ${table} off;` } : {},
+  schema: {
+    snapshot,
+    ddl: (schema) => new MssqlDdl(mssqlSql, schema),
+    // Seed and increment cannot be altered, so only whether there is an identity counts.
+    identity: (identity) => !!identity,
+    // The text of the view is kept as created, so the name in `create view` does not count.
+    viewBody: (definition) => definition.replace(VIEW_HEAD, ''),
+  },
 }

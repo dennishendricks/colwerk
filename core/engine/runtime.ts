@@ -1,7 +1,8 @@
 // Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan
-// check and dry run checks in an open session; never part of the app. Also helpers the runtimes share.
+// check, dry run checks and compare in an open session; never part of the app. Also helpers the runtimes share.
 import type { CatalogStats, StatsContext } from '../analysis/column-stats.ts'
 import type { Scan } from '../analysis/plan-check.ts'
+import type { CompareHook } from '../compare/hook.ts'
 import type { QueryParams } from '../sql/params.ts'
 import type { CellValue, QueryResult, Session } from '../types/index.ts'
 
@@ -31,6 +32,8 @@ export interface DialectRuntime {
   columnStats?(ctx: StatsContext): Promise<CatalogStats>
   /** Before a dry run of `statement` (MySQL: refuses tables that cannot roll back). */
   checkDryRun?(session: Session, statement: string): Promise<void>
+  /** Data and schema compare (core/compare); present where an engine of the dialect has supportsDataCompare. */
+  compare?: CompareHook
 }
 
 /** Plan from a prefixed EXPLAIN whose last column holds the plan text, one row per line. */

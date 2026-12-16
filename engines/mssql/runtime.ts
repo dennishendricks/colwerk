@@ -1,9 +1,11 @@
-// Server only: SQL Server's Showplan XML, the plan check's scans of SHOWPLAN_ALL and the statistics histograms
+// Server only: SQL Server's Showplan XML, the plan check's scans of SHOWPLAN_ALL, the statistics histograms and compare
+// (./compare.ts)
 import { mssqlScans } from '../../core/analysis/plan-check.ts'
 import type { DialectRuntime } from '../../core/engine/runtime.ts'
 import { bindParams, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
 import { AppError, type QueryResult } from '../../core/types/index.ts'
 import { mssqlStats } from './stats.ts'
+import { mssqlCompare } from './compare.ts'
 
 const SHOWPLAN_COLUMN = 'Microsoft SQL Server 2005 XML Showplan'
 
@@ -26,6 +28,7 @@ function declared(statement: string, params?: QueryParams): string {
 }
 
 export const mssqlRuntime: DialectRuntime = {
+  compare: mssqlCompare,
   async explain({ session: s, statement, analyze, run, dropSession, params }) {
     // SHOWPLAN_XML must be alone in its batch; while it is on, statements return plans instead of running, so a
     // session that cannot switch it off again is dropped. STATISTICS XML runs the statement and sends the actual

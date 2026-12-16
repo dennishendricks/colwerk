@@ -1,9 +1,8 @@
 import type { SplitDialect } from '../sql/split.ts'
 import type { Workbench } from '../session/workbench.ts'
 import { diffSnapshots } from './schema-diff.ts'
+import { schemaHook } from './registry.ts'
 import { deployScript } from './schema-script.ts'
-import { snapshotMysql } from './snapshot-mysql.ts'
-import { snapshotPostgres } from './snapshot-postgres.ts'
 import { replaceSchema } from './sql.ts'
 import type { SchemaCompareResult, SchemaRef, SchemaSnapshot } from './types.ts'
 
@@ -11,14 +10,11 @@ export * from './types.ts'
 export { compareData, compareTab } from './data.ts'
 
 async function snapshot(wb: Workbench, dialect: SplitDialect, ref: SchemaRef): Promise<SchemaSnapshot> {
-  // SQL Server's driver (tedious) is only loaded when it is needed.
-  const load =
-    dialect === 'postgres'
-      ? snapshotPostgres
-      : dialect === 'mysql'
-        ? snapshotMysql
-        : (await import('./snapshot-mssql.ts')).snapshotMssql
-  return { schema: ref.schema, ...(await wb.metadata(ref.connectionId, ref.database, (s) => load(s, ref.schema))) }
+  const hook = schemaHook(dialect)
+  return {
+    schema: ref.schema,
+    ...(await wb.metadata(ref.connectionId, ref.database, (s) => hook.snapshot(s, ref.schema))),
+  }
 }
 
 /** What to run on the target so that its schema equals the source's; both are of the same engine `dialect`. */

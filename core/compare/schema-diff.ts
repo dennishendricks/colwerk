@@ -1,5 +1,8 @@
+import { sqlDialects } from '../../engines/index.ts'
 import type { SplitDialect } from '../sql/split.ts'
-import { MSSQL_VIEW_HEAD, normalize } from './sql.ts'
+import type { SchemaCompareHook } from './hook.ts'
+import { schemaHook } from './registry.ts'
+import { normalize } from './sql.ts'
 import type {
   DiffStatus,
   SchemaSnapshot,
@@ -36,10 +39,9 @@ export interface SchemaDiff {
 /** The definition of an index without its name. */
 const unnamed = (i: SnapshotIndex) => normalize(i.definition.replaceAll(i.name, ''))
 
-function columnsEqual(dialect: SplitDialect, a: SnapshotColumn, b: SnapshotColumn): boolean {
+function columnsEqual(hook: SchemaCompareHook, a: SnapshotColumn, b: SnapshotColumn): boolean {
   const text = (v: string | null | undefined) => (v === null || v === undefined ? null : normalize(v))
-  // SQL Server compares only whether there is an identity: seed and increment cannot be altered.
-  const identity = (c: SnapshotColumn) => (dialect === 'mssql' ? !!c.identity : c.identity)
+  const identity = (c: SnapshotColumn) => (hook.identity ? hook.identity(c.identity) : c.identity)
   return (
     a.type === b.type &&
     a.nullable === b.nullable &&
@@ -51,18 +53,19 @@ function columnsEqual(dialect: SplitDialect, a: SnapshotColumn, b: SnapshotColum
 }
 
 /**
- * Matches the objects of both sides by name (PostgreSQL: exactly; otherwise case-insensitive) and compares them.
+ * Matches the objects of both sides by name (exactly where names are case-sensitive, otherwise ignoring case) and
+ * compares them.
  * `same` decides for objects that match by name; objects without a match by name that `alike` pairs count as the
  * same object (e.g. constraints with generated names).
  */
 function match<T extends { name: string }>(
-  dialect: SplitDialect,
+  caseSensitive: boolean,
   source: T[],
   target: T[],
   same: (a: T, b: T) => boolean,
   alike?: (a: T, b: T) => boolean,
 ): Change<T>[] {
-  const key = (name: string) => (dialect === 'postgres' ? name : name.toLowerCase())
+  const key = (name: string) => (caseSensitive ? name : name.toLowerCase())
   const targets = new Map(target.map((t) => [key(t.name), t]))
   const changes: Change<T>[] = []
   const unmatched: T[] = []
@@ -92,19 +95,21 @@ const statusOf = (changes: Change<unknown>[]): DiffStatus =>
 
 /** Differences of `source` to `target`: `added` is only in the source, `removed` only in the target. */
 export function diffSnapshots(dialect: SplitDialect, source: SchemaSnapshot, target: SchemaSnapshot): SchemaDiff {
+  const hook = schemaHook(dialect)
+  const exact = sqlDialects[dialect].caseSensitiveNames
   const constraintDefinition = (c: SnapshotConstraint) => `${c.type} ${normalize(c.definition)}`
-  const tables = match(dialect, source.tables, target.tables, () => true).map<TableDiff>((t) => {
+  const tables = match(exact, source.tables, target.tables, () => true).map<TableDiff>((t) => {
     if (!t.source || !t.target) return { ...t, columns: [], constraints: [], indexes: [] }
-    const columns = match(dialect, t.source.columns, t.target.columns, (a, b) => columnsEqual(dialect, a, b))
+    const columns = match(exact, t.source.columns, t.target.columns, (a, b) => columnsEqual(hook, a, b))
     const constraints = match(
-      dialect,
+      exact,
       t.source.constraints,
       t.target.constraints,
       (a, b) => constraintDefinition(a) === constraintDefinition(b),
       (a, b) => constraintDefinition(a) === constraintDefinition(b),
     )
     const indexes = match(
-      dialect,
+      exact,
       t.source.indexes,
       t.target.indexes,
       (a, b) => normalize(a.definition) === normalize(b.definition),
@@ -118,9 +123,7 @@ export function diffSnapshots(dialect: SplitDialect, source: SchemaSnapshot, tar
       indexes,
     }
   })
-  // SQL Server keeps the text of the view as created, so the name in `create view` does not count.
-  const body = (v: SnapshotView) =>
-    normalize(dialect === 'mssql' ? v.definition.replace(MSSQL_VIEW_HEAD, '') : v.definition)
-  const views = match(dialect, source.views, target.views, (a, b) => body(a) === body(b))
+  const body = (v: SnapshotView) => normalize(hook.viewBody ? hook.viewBody(v.definition) : v.definition)
+  const views = match(exact, source.views, target.views, (a, b) => body(a) === body(b))
   return { tables, views }
 }
