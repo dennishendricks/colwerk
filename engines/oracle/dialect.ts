@@ -1,5 +1,5 @@
 // Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types and MERGE upserts.
-import { type Canonical, literal, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import { type Canonical, mergeUpsert, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const oracleSql: SqlDialect = {
   ...standard,
@@ -83,23 +83,7 @@ export const oracleSql: SqlDialect = {
       : `rename ${this.quoteIdent(name)} to ${this.quoteIdent(newName)}`
   },
   upsert(table, columns, keys, rows) {
-    const q = (name: string) => this.quoteIdent(name)
-    const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)
-    const select = rows
-      .map(
-        (row) =>
-          `select ${columns.map((c, i) => `${literal(this, row[i] ?? null, c.type)} as ${q(c.name)}`).join(', ')} from dual`,
-      )
-      .join(' union all ')
-    return [
-      `merge into ${qualified(this, table)} target`,
-      `using (${select}) source`,
-      `on (${keys.map((k) => `target.${q(k)} = source.${q(k)}`).join(' and ')})`,
-      ...(rest.length
-        ? [`when matched then update set ${rest.map((c) => `target.${q(c)} = source.${q(c)}`).join(', ')}`]
-        : []),
-      `when not matched then insert (${columns.map((c) => q(c.name)).join(', ')}) values (${columns.map((c) => `source.${q(c.name)}`).join(', ')})`,
-    ].join('\n')
+    return mergeUpsert(this, table, columns, keys, rows, { source: 'dual' })
   },
   tableSample: (percent) => `sample block (${percent})`,
   gatherStats(schema, table) {

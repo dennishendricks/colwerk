@@ -1,5 +1,5 @@
 // Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings and MERGE upserts.
-import { boundedDecimal, literal, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
+import { boundedDecimal, mergeUpsert, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const mssqlSql: SqlDialect = {
   ...standard,
@@ -52,20 +52,9 @@ export const mssqlSql: SqlDialect = {
   rename(schema, name, newName) {
     return `exec sp_rename ${this.stringLiteral(qualified(this, [schema, name]))}, ${this.stringLiteral(newName)}`
   },
+  // MERGE must end with a semicolon.
   upsert(table, columns, keys, rows) {
-    const q = (name: string) => this.quoteIdent(name)
-    const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)
-    const values = rows.map((row) => `(${columns.map((c, i) => literal(this, row[i] ?? null, c.type)).join(', ')})`)
-    const names = columns.map((c) => q(c.name)).join(', ')
-    return [
-      `merge into ${qualified(this, table)} with (holdlock) as target`,
-      `using (values ${values.join(', ')}) as source (${names})`,
-      `on ${keys.map((k) => `target.${q(k)} = source.${q(k)}`).join(' and ')}`,
-      ...(rest.length
-        ? [`when matched then update set ${rest.map((c) => `${q(c)} = source.${q(c)}`).join(', ')}`]
-        : []),
-      `when not matched then insert (${names}) values (${columns.map((c) => `source.${q(c.name)}`).join(', ')});`,
-    ].join('\n')
+    return `${mergeUpsert(this, table, columns, keys, rows, { source: 'values', hint: 'with (holdlock)' })};`
   },
   booleanType: /^(bool(ean)?|bit)$/i,
   // `timestamp` is the row version, written by the server.

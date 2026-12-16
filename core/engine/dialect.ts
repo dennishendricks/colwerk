@@ -264,3 +264,38 @@ export function onConflictUpsert(
     ? `${insert}\n${conflict} do update set ${rest.map((c) => `${q(c)} = excluded.${q(c)}`).join(', ')}`
     : `${insert}\n${conflict} do nothing`
 }
+
+/**
+ * MERGE of `rows` into `table` on `keys` (SQL Server, Oracle). `source`: how the rows are written, as a VALUES table
+ * constructor or as SELECTs from DUAL joined by UNION ALL; `hint` follows the table name. Without trailing semicolon.
+ */
+export function mergeUpsert(
+  d: SqlDialect,
+  table: string[],
+  columns: ImportColumn[],
+  keys: string[],
+  rows: CellValue[][],
+  { source, hint }: { source: 'values' | 'dual'; hint?: string },
+): string {
+  const q = (name: string) => d.quoteIdent(name)
+  const names = columns.map((c) => q(c.name)).join(', ')
+  const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)
+  const values = (row: CellValue[]) => columns.map((c, i) => literal(d, row[i] ?? null, c.type))
+  const select = (row: CellValue[]) =>
+    `select ${values(row)
+      .map((v, i) => `${v} as ${q(columns[i]!.name)}`)
+      .join(', ')} from dual`
+  const using =
+    source === 'values'
+      ? `(values ${rows.map((row) => `(${values(row).join(', ')})`).join(', ')}) source (${names})`
+      : `(${rows.map(select).join(' union all ')}) source`
+  return [
+    `merge into ${qualified(d, table)}${hint ? ` ${hint}` : ''} target`,
+    `using ${using}`,
+    `on (${keys.map((k) => `target.${q(k)} = source.${q(k)}`).join(' and ')})`,
+    ...(rest.length
+      ? [`when matched then update set ${rest.map((c) => `target.${q(c)} = source.${q(c)}`).join(', ')}`]
+      : []),
+    `when not matched then insert (${names}) values (${columns.map((c) => `source.${q(c.name)}`).join(', ')})`,
+  ].join('\n')
+}
