@@ -327,14 +327,21 @@ class MysqlSession implements Session {
     let pending: Promise<void> = Promise.resolve()
     let failed: unknown
 
-    // Pauses reading from the socket until the sink has taken the batch; a failing sink kills the query.
+    // Pauses reading from the socket until the sink has taken the batch; a failing sink, or one with enough rows
+    // (`stopReason` 'limit', the stream then ends without an error), kills the query.
+    const stopped = () => !!failed || this.stopReason === 'limit'
     const flush = () => {
-      if (!batch.length || failed) return
+      if (!batch.length || stopped()) return
       const rows = batch.map((r) => r.map(normalizeValue))
       batch = []
       this.conn.pause()
       pending = sink.rows(rows).then(
-        () => this.conn.resume(),
+        (more) => {
+          this.conn.resume()
+          if (more !== false) return
+          this.stopReason = 'limit'
+          return this.kill().catch(() => {})
+        },
         (e) => {
           failed = e
           this.stopReason = 'cancel'
@@ -352,11 +359,12 @@ class MysqlSession implements Session {
         if (++resultSets === 1) sink.columns(resultColumns(f))
       })
       query.on('result', (row: unknown[] | ResultSetHeader) => {
-        if (!Array.isArray(row) || resultSets !== 1 || failed) return
+        if (!Array.isArray(row) || resultSets !== 1 || stopped()) return
         batch.push(row)
         if (batch.length >= STREAM_BATCH) flush()
       })
       query.on('error', (err: { errno?: number }) => {
+        if (err.errno === ER_QUERY_INTERRUPTED && this.stopReason === 'limit') return
         this.running = false
         reject(
           failed ??

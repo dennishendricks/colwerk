@@ -836,6 +836,20 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     )
     assert(seen <= 2048, `${seen} rows after abort`)
     assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
+
+    // A sink with enough rows stops the stream without an error; the session stays usable.
+    let taken = 0
+    let calls = 0
+    await s.stream(`select id from ${c.schema}.orders`, {
+      columns: () => {},
+      rows: async (rows) => {
+        taken += rows.length
+        return ++calls < 2
+      },
+    })
+    assertEquals(calls, 2)
+    assert(taken < 50_000, `${taken} rows after stop`)
+    assertEquals(String(rows(await s.execute('select 1 as x', { rowLimit: 10 }))[0]), '1')
   })
 
   test.skipIf(ignore)(`${name}: cancel`, async () => {

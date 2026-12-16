@@ -353,8 +353,7 @@ class PostgresSession implements Session {
           }))
           if (columns.length) sink.columns(columns)
         }
-        if (!rows.length) break
-        await sink.rows(convertRows(columns, rows))
+        if (!rows.length || (await sink.rows(convertRows(columns, rows))) === false) break
       }
     } catch (e) {
       throw this.wrap(e)

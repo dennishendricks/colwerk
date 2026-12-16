@@ -363,7 +363,9 @@ class HanaSession implements Session {
       first = false
       sink.columns(columns(rs))
       await this.read(rs, async (rows) => {
-        for (let i = 0; i < rows.length; i += STREAM_BATCH) await sink.rows(rows.slice(i, i + STREAM_BATCH))
+        for (let i = 0; i < rows.length; i += STREAM_BATCH) {
+          if ((await sink.rows(rows.slice(i, i + STREAM_BATCH))) === false) return false
+        }
         return true
       })
     })

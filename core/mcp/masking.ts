@@ -238,11 +238,9 @@ export function createMasker(columns: ResultColumn[], options: MaskOptions): Mas
 }
 
 /** `sink` with masked rows; `onColumns` learns which columns were masked. */
-export function maskingSink<S extends { columns(c: ResultColumn[]): void; rows(r: CellValue[][]): Promise<void> }>(
-  sink: S,
-  options: MaskOptions,
-  onColumns?: (masked: string[]) => void,
-): S {
+export function maskingSink<
+  S extends { columns(c: ResultColumn[]): void; rows(r: CellValue[][]): Promise<boolean | void> },
+>(sink: S, options: MaskOptions, onColumns?: (masked: string[]) => void): S {
   let masker: Masker | undefined
   return {
     ...sink,
