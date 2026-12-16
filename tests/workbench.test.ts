@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { AppError, type ConnectionConfig, DbError, type Session, type TransactionState } from '../core/types/index.ts'
 import type { PlanFormat } from '../core/engine/runtime.ts'
 import { Workbench } from '../core/session/workbench.ts'
+import type { SessionScope } from '../core/session/session-key.ts'
 import { serverSessions } from '../core/session/monitor.ts'
 import { streamResult } from '../core/session/stream.ts'
 import { explain } from '../core/analysis/plans.ts'
@@ -574,6 +575,57 @@ test('closing the sessions of a connection cancels a running statement before cl
   await wb.closeConnection('fake')
   await running
   assertEquals(log, ['1 execute slow', '1 cancel', '1 close'])
+})
+
+test('cancel and close reach every session of an owner, and only those', async () => {
+  const { wb, log } = fakeWorkbench()
+  const settle = () => new Promise((r) => setTimeout(r, 10))
+  const job = { connectionId: 'fake', owner: 'job' }
+  const source = assertRejects(() => wb.execute({ ...job, purpose: 'source' }, 'slow', 10, 600))
+  await settle()
+  const target = assertRejects(() => wb.execute({ ...job, purpose: 'target' }, 'slow', 10, 600))
+  await settle()
+  const tab = assertRejects(() => wb.execute({ connectionId: 'fake', owner: 'tab' }, 'slow', 10, 600))
+  await settle()
+  await wb.cancel('job')
+  await Promise.all([source, target])
+  assertEquals(log.splice(0), ['1 execute slow', '2 execute slow', '3 execute slow', '1 cancel', '2 cancel'])
+  await wb.close('job', 'source')
+  assertEquals(log.splice(0), ['1 close'])
+  await wb.close('job')
+  assertEquals(log.splice(0), ['2 close'])
+  await wb.close('tab')
+  await tab
+  assertEquals(log.splice(0), ['3 cancel', '3 close'])
+  await wb.closeAll()
+})
+
+test('sessions of the MCP scope use its configuration, cache and closing of their own', async () => {
+  const { wb, log } = fakeWorkbench()
+  const scopes = new Set<SessionScope>()
+  const resolver = wb as unknown as { resolveConfig(id: string, scope: SessionScope): Promise<ConnectionConfig> }
+  const resolve = resolver.resolveConfig
+  resolver.resolveConfig = (id, scope) => {
+    scopes.add(scope)
+    return resolve(id, scope)
+  }
+  await wb.execute({ connectionId: 'fake', owner: 'tab' }, 'select 1', 10, 600)
+  await wb.execute({ connectionId: 'fake', scope: 'mcp', owner: 'call' }, 'select 2', 10, 600)
+  assertEquals([...scopes], ['ui', 'mcp'])
+  // The same request in both scopes: two metadata sessions, two cache entries.
+  await wb.introspect('fake', { kind: 'schemas' })
+  await wb.introspect('fake', { kind: 'schemas' }, false, undefined, 'mcp')
+  await wb.introspect('fake', { kind: 'schemas' }, false, undefined, 'mcp')
+  assertEquals(log.splice(0), ['1 execute select 1', '2 execute select 2', '3 introspect', '4 introspect'])
+  await wb.closeConnection('fake', 'mcp')
+  assertEquals(log.splice(0).sort(), ['2 close', '4 close'])
+  await wb.execute({ connectionId: 'fake', owner: 'tab' }, 'select 3', 10, 600)
+  await wb.introspect('fake', { kind: 'schemas' })
+  assertEquals(log.splice(0), ['1 execute select 3'])
+  // A tab that changes its scope gets a new session.
+  await wb.execute({ connectionId: 'fake', scope: 'mcp', owner: 'tab' }, 'select 4', 10, 600)
+  assertEquals(log.splice(0), ['1 close', '5 execute select 4'])
+  await wb.closeAll()
 })
 
 test('an idle metadata session is closed, the next introspection opens a new one', async () => {

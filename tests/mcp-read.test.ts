@@ -98,6 +98,14 @@ test('mcp read: under masking, the message of a refused statement is withheld', 
   assertMatch(masked.message, /Write SQL in the dialect 'duckdb'/)
 })
 
+test('mcp read: the guarded call runs in a session of the MCP scope, closed afterwards', async () => {
+  const key = await guarded(context(false), duck, undefined, async (key) => key)
+  assertEquals(key.scope, 'mcp')
+  assertEquals(key.connectionId, duck.id)
+  const tabs = (wb as unknown as { tabs: Map<string, { owner: string }> }).tabs
+  assert(![...tabs.values()].some((t) => t.owner === key.owner))
+})
+
 test('mcp read: errors of the session before the statement keep their message under masking', async () => {
   const disconnected: ReadContext = {
     ...context(true),
