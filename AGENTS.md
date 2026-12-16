@@ -42,9 +42,11 @@ Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLA
 - One session (database connection) per editor tab; introspection uses a separate metadata session per connection.
 - Unified value model: `BIGINT`/`DECIMAL` as strings, timestamps as ISO 8601, binary as `0x` hex, the rest as JSON.
 - Engines: `engines/<name>/index.ts` (manifest: capabilities, connection dialog `form`), `driver.ts` (server only),
-  `dialect.ts` (SQL dialect, contract in `core/engine/dialect.ts`), `editor.ts` (app only), `locales/{en,de}.json` (UI
-  strings, merged at build time), `compose.yml` and `init.sql` (test database). Listed in `engines/index.ts`,
-  `engines/drivers.ts` and `engines/editor.ts`, added to `tests/drivers.test.ts`. Code outside `engines/` asks the
+  `dialect.ts` (SQL text only, app and server; contract in `core/engine/dialect.ts`), `runtime.ts` (server only:
+  explain, column statistics, plan check, dry run checks; contract in `core/engine/runtime.ts`), `editor.ts` (app
+  only), `locales/{en,de}.json` (UI strings, merged at build time), `compose.yml` and `init.sql` (test database).
+  Listed in `engines/index.ts`, `engines/drivers.ts` (drivers and runtimes) and `engines/editor.ts`, added to
+  `tests/drivers.test.ts`. Code outside `engines/` asks the
   manifest or dialect, never compares engine names (exceptions: compare, connection import, features tied to one
   engine such as the DuckDB demo). `connect()` opens exactly one connection (no pool); `cancel()` works during
   `execute()`.

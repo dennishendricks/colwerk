@@ -38,7 +38,8 @@ export {
   sqlDialect,
   sqlDialects,
 } from '../engines/index.ts'
-export type { PlanFormat, SqlDialect } from './engine/dialect.ts'
+export type { SqlDialect } from './engine/dialect.ts'
+export type { PlanFormat } from './engine/runtime.ts'
 export {
   createExporter,
   type Exporter,

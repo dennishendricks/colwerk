@@ -1,6 +1,7 @@
 // Column statistics of a table without reading it whole: the optimizer's statistics from the catalog, and for the
 // columns the catalog has none for a sample of at most SAMPLE_ROWS rows; nothing here gathers statistics
 import { type SplitDialect, sqlDialects } from '../../engines/index.ts'
+import { dialectRuntimes } from '../../engines/drivers.ts'
 import { profileColumn } from './column-profile.ts'
 import { qualified } from '../engine/dialect.ts'
 import { CONNECTION_LOST, withTimeout } from '../session/utils.ts'
@@ -27,7 +28,7 @@ export interface CatalogStats {
   columns: Record<string, CatalogColumnStats>
 }
 
-/** Input of a dialect's `columnStats`: the table, its row estimate and a runner for catalog queries. */
+/** Input of a dialect runtime's `columnStats`: the table, its row estimate and a runner for catalog queries. */
 export interface StatsContext {
   schema: string
   table: string
@@ -73,12 +74,13 @@ export async function tableStats(
   rows: number | null,
 ): Promise<TableStats> {
   const d = sqlDialects[dialect]
+  const { columnStats } = dialectRuntimes[dialect]
   const run = async (sql: string) =>
     (await withTimeout(s, TIMEOUT_SECONDS, () => s.execute(sql, { rowLimit: SAMPLE_ROWS }))).resultSets[0]
   let catalog: CatalogStats = { columns: {} }
-  if (d.columnStats) {
+  if (columnStats) {
     try {
-      catalog = await d.columnStats({ schema, table, rows, literal: (v) => d.stringLiteral(v), run })
+      catalog = await columnStats({ schema, table, rows, literal: (v) => d.stringLiteral(v), run })
     } catch (e) {
       // Statistics views the login may not read, or that the server version lacks: the sample stands in.
       if (!(e instanceof DbError) || CONNECTION_LOST.has(e.code ?? '')) throw e
