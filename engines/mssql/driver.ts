@@ -4,6 +4,7 @@ import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../.
 import { lineStart, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
+  type Catalog,
   type CellValue,
   type ColumnInfo,
   type ConnectionConfig,
@@ -12,8 +13,6 @@ import {
   type Driver,
   type ExecuteOptions,
   type IndexInfo,
-  type IntrospectRequest,
-  type IntrospectResult,
   type QueryResult,
   type ResultColumn,
   type RoutineInfo,
@@ -29,6 +28,7 @@ import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
 import { runScript, type StatementResult } from '../../core/drivers/script.ts'
+import { lines } from '../../core/drivers/catalog-rows.ts'
 import { type ClrGeometry, clrGeometryToText } from '../../core/values/geometry.ts'
 
 type ColumnMeta = sql.IColumnMetadata[string]
@@ -510,81 +510,83 @@ class MssqlSession implements Session {
     return ({ [-1]: 'failed', 0: 'idle', 1: 'open' } as const)[recordset[0]!.state as -1 | 0 | 1]
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    const SQL = this.SQL
-    try {
-      const request = this.request()
-      if (req.kind === 'databases') {
-        return [...(await request.query<DatabaseInfo>(SQL.databases)).recordset] as IntrospectResult<R>
-      }
-      if (req.kind === 'schemas') {
-        return [...(await request.query<SchemaInfo>(SQL.schemas)).recordset] as IntrospectResult<R>
-      }
-      request.input('schema', sql.NVarChar, req.schema)
-      if (req.kind === 'tables') {
-        // sum() of bigint arrives as string.
-        const { recordset } = await request.query<
-          Omit<TableInfo, 'schema' | 'rowEstimate'> & { row_estimate: string | null }
-        >(SQL.tables)
-        return recordset.map(({ row_estimate, ...r }): TableInfo => ({
-          schema: req.schema,
-          ...r,
-          rowEstimate: row_estimate === null ? null : Number(row_estimate),
-        })) as IntrospectResult<R>
-      }
-      if (req.kind === 'routines') {
-        return [...(await request.query<RoutineInfo>(SQL.routines)).recordset] as IntrospectResult<R>
-      }
-      if (req.kind === 'ddl') {
-        request.input('name', sql.NVarChar, req.name)
-        const { recordset } = await request.query<{ ddl: string | null }>(
-          req.object === 'table' ? SQL.tableDdl : SQL.definition,
-        )
-        // Null for missing objects and for definitions created `with encryption`.
-        const ddl = recordset[0]?.ddl
-        if (!ddl) {
-          throw new AppError('definitionUnavailable', `Definition of ${req.schema}.${req.name} not available`, {
-            params: { name: `${req.schema}.${req.name}` },
-          })
-        }
-        return ddl.trim() as IntrospectResult<R>
-      }
-      if (req.kind === 'sequences' || req.kind === 'types') {
-        return [...(await request.query(SQL[req.kind])).recordset] as IntrospectResult<R>
-      }
-      if (req.kind === 'triggers') {
-        request.input('table', sql.NVarChar, req.table ?? null)
-        return [...(await request.query(SQL.triggers)).recordset] as IntrospectResult<R>
-      }
-      if (req.kind === 'foreignKeys') {
-        request.input('table', sql.NVarChar, req.table ?? null)
-        const { recordset } = await request.query<ForeignKeyRow>(SQL.foreignKeys)
-        return groupForeignKeys(recordset) as IntrospectResult<R>
-      }
-      request.input('table', sql.NVarChar, req.table)
-      if (req.kind === 'checks') return [...(await request.query(SQL.checks)).recordset] as IntrospectResult<R>
-      if (req.kind === 'indexes') {
-        const { recordset } = await request.query(SQL.indexes)
-        return recordset.map((r): IndexInfo => ({
-          name: r.name,
-          columns: r.cols ? String(r.cols).split('\n') : [],
-          unique: r.unique,
-          primary: r.primary,
-        })) as IntrospectResult<R>
-      }
-      const { recordset } = await request.query(SQL.columns)
-      return recordset.map((r): ColumnInfo => ({
+  /** Rows of a catalog query, its parameters (`@schema`, `@table`, `@name`) as nvarchar. */
+  private async rows<T>(query: string, inputs: Record<string, string | null> = {}): Promise<T[]> {
+    const request = this.request()
+    for (const [name, value] of Object.entries(inputs)) request.input(name, sql.NVarChar, value)
+    return [...(await request.query<T>(query)).recordset]
+  }
+
+  readonly catalog: Catalog = {
+    databases: () => this.rows<DatabaseInfo>(this.SQL.databases),
+    schemas: () => this.rows<SchemaInfo>(this.SQL.schemas),
+    tables: async (schema) => {
+      // sum() of bigint arrives as string.
+      const rows = await this.rows<Omit<TableInfo, 'schema' | 'rowEstimate'> & { row_estimate: string | null }>(
+        this.SQL.tables,
+        { schema },
+      )
+      return rows.map(({ row_estimate, ...r }): TableInfo => ({
+        schema,
+        ...r,
+        rowEstimate: row_estimate === null ? null : Number(row_estimate),
+      }))
+    },
+    columns: async (schema, table) =>
+      (
+        await this.rows<{
+          name: string
+          type: string
+          nullable: boolean
+          pk: boolean
+          ref_schema: string
+          ref_table: string | null
+          ref_column: string
+          idx: string | null
+          comment: string | null
+        }>(this.SQL.columns, { schema, table })
+      ).map((r): ColumnInfo => ({
         name: r.name,
         type: r.type,
         nullable: r.nullable,
         primaryKey: r.pk,
         references: r.ref_table ? { schema: r.ref_schema, table: r.ref_table, column: r.ref_column } : undefined,
-        indexes: r.idx ? String(r.idx).split('\n') : [],
+        indexes: lines(r.idx),
         comment: r.comment,
-      })) as IntrospectResult<R>
-    } catch (e) {
-      throw wrap(e)
-    }
+      })),
+    indexes: async (schema, table) =>
+      (
+        await this.rows<{ name: string; cols: string | null; unique: boolean; primary: boolean }>(this.SQL.indexes, {
+          schema,
+          table,
+        })
+      ).map((r): IndexInfo => ({
+        name: r.name,
+        columns: lines(r.cols),
+        unique: r.unique,
+        primary: r.primary,
+      })),
+    routines: (schema) => this.rows<RoutineInfo>(this.SQL.routines, { schema }),
+    foreignKeys: async (schema, table) =>
+      groupForeignKeys(await this.rows<ForeignKeyRow>(this.SQL.foreignKeys, { schema, table: table ?? null })),
+    ddl: async (schema, name, object) => {
+      const [row] = await this.rows<{ ddl: string | null }>(
+        object === 'table' ? this.SQL.tableDdl : this.SQL.definition,
+        { schema, name },
+      )
+      // Null for missing objects and for definitions created `with encryption`.
+      if (!row?.ddl) {
+        throw new AppError('definitionUnavailable', `Definition of ${schema}.${name} not available`, {
+          params: { name: `${schema}.${name}` },
+        })
+      }
+      return row.ddl.trim()
+    },
+    sequences: (schema) => this.rows(this.SQL.sequences, { schema }),
+    triggers: (schema, table) => this.rows(this.SQL.triggers, { schema, table: table ?? null }),
+    types: (schema) => this.rows(this.SQL.types, { schema }),
+    checks: (schema, table) => this.rows(this.SQL.checks, { schema, table }),
+    wrap: (e) => wrap(e),
   }
 
   async close(): Promise<void> {

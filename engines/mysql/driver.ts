@@ -6,16 +6,15 @@ import { type BoundStatement, bindParams, jsValue, type QueryParams } from '../.
 import { mysqlServerScript, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
+  type Catalog,
   type CellValue,
+  type CheckInfo,
   type ColumnInfo,
   type ConnectionConfig,
   DbError,
   type Driver,
   type ExecuteOptions,
   type IndexInfo,
-  type IntrospectRequest,
-  type IntrospectResult,
-  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
   type RowSink,
@@ -29,6 +28,7 @@ import { normalizeValue, sqlTimestampToIso, STREAM_BATCH } from '../../core/valu
 import { ENTRA_SCOPE, entraToken, isEntra } from '../../core/drivers/entra.ts'
 import { tlsOptions } from '../../core/drivers/tls.ts'
 import { runScript } from '../../core/drivers/script.ts'
+import { lines } from '../../core/drivers/catalog-rows.ts'
 
 const ER_QUERY_INTERRUPTED = 1317
 // mysql2 maps type ids to names and vice versa in one object.
@@ -441,78 +441,29 @@ class MysqlSession implements Session {
     return Number((rows as unknown[][])[0]![0]) ? 'open' : 'idle'
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    const db = this.conn.promise()
-    try {
-      if (req.kind === 'databases') return (await db.query(SQL.databases))[0] as IntrospectResult<R>
-      if (req.kind === 'schemas') return (await db.query(SQL.schemas))[0] as IntrospectResult<R>
-      if (req.kind === 'tables') {
-        const [rows] = await db.query(SQL.tables, [req.schema])
-        type Row = Pick<TableInfo, 'name' | 'kind' | 'comment' | 'partitioning'> & {
-          row_estimate: string | number | null
-        }
-        return (rows as Row[]).map(({ row_estimate, ...r }): TableInfo => ({
-          schema: req.schema,
-          ...r,
-          rowEstimate: row_estimate === null ? null : Number(row_estimate),
-          clustering: null,
-        })) as IntrospectResult<R>
+  private async rows<T>(sql: string, values?: unknown[]): Promise<T[]> {
+    return (await this.conn.promise().query(sql, values))[0] as T[]
+  }
+
+  readonly catalog: Catalog = {
+    databases: () => this.rows(SQL.databases),
+    schemas: () => this.rows(SQL.schemas),
+    tables: async (schema) => {
+      type Row = Pick<TableInfo, 'name' | 'kind' | 'comment' | 'partitioning'> & {
+        row_estimate: string | number | null
       }
-      if (req.kind === 'indexes') {
-        const [rows] = await db.query(SQL.indexes, [req.schema, req.table])
-        return (rows as { name: string; cols: string | null; is_unique: string | number }[]).map((r): IndexInfo => ({
-          name: r.name,
-          // Functional indexes (MySQL 8) have no column name.
-          columns: r.cols ? r.cols.split('\n') : [],
-          unique: Number(r.is_unique) === 1,
-          primary: r.name === 'PRIMARY',
-        })) as IntrospectResult<R>
-      }
-      if (req.kind === 'routines') return (await db.query(SQL.routines, [req.schema]))[0] as IntrospectResult<R>
-      if (req.kind === 'foreignKeys') {
-        const t = req.table ?? null
-        const [rows] = await db.query(SQL.foreignKeys, [req.schema, t, t, req.schema, t, t])
-        return groupForeignKeys(rows as ForeignKeyRow[]) as IntrospectResult<R>
-      }
-      if (req.kind === 'sequences') return (await db.query(SQL.sequences, [req.schema]))[0] as IntrospectResult<R>
-      if (req.kind === 'triggers') {
-        const t = req.table ?? null
-        return (await db.query(SQL.triggers, [req.schema, t, t]))[0] as IntrospectResult<R>
-      }
-      if (req.kind === 'checks') {
-        const args = [req.schema, req.table]
-        // MySQL before 8.0.16 has no check constraints.
-        const [rows] = await db
-          .query(SQL.checks, args)
-          .catch(() => db.query(SQL.checksMysql, args))
-          .catch(() => [[]])
-        return rows as IntrospectResult<R>
-      }
-      // Kinds not in the manifest's schemaObjects.
-      if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
-      if (req.kind === 'ddl') {
-        const types =
-          req.object === 'routine'
-            ? ((await db.query(SQL.routineTypes, [req.schema, req.name]))[0] as { type: string }[]).map((r) => r.type)
-            : [req.object.toUpperCase()]
-        if (!types.length) {
-          throw new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
-            params: { name: `${req.schema}.${req.name}` },
-          })
-        }
-        const ddl: string[] = []
-        for (const type of types) {
-          // The statement's text is in the column `Create Table`, `Create View`, `Create Function` or `Create Procedure`.
-          const [rows] = await db.query(`show create ${type} ??.??`, [req.schema, req.name])
-          const row = (rows as Record<string, string>[])[0]!
-          ddl.push(`${row[`Create ${type[0]}${type.slice(1).toLowerCase()}`]};`)
-        }
-        return ddl.join('\n\n') as IntrospectResult<R>
-      }
-      const [rows] = await db.query(SQL.columns, [req.schema, req.table])
+      return (await this.rows<Row>(SQL.tables, [schema])).map(({ row_estimate, ...r }): TableInfo => ({
+        schema,
+        ...r,
+        rowEstimate: row_estimate === null ? null : Number(row_estimate),
+        clustering: null,
+      }))
+    },
+    columns: async (schema, table) => {
+      const rows = await this.rows<Record<string, string | number | null>>(SQL.columns, [schema, table])
       const seen = new Set<string>()
       return (
-        (rows as Record<string, string | number | null>[])
+        rows
           // A column in several foreign keys appears once per key; keep the first.
           .filter((r) => !seen.has(r.name as string) && seen.add(r.name as string))
           .map((r): ColumnInfo => ({
@@ -523,13 +474,51 @@ class MysqlSession implements Session {
             references: r.ref_table
               ? { schema: r.ref_schema as string, table: r.ref_table as string, column: r.ref_column as string }
               : undefined,
-            indexes: r.idx ? String(r.idx).split('\n') : [],
+            indexes: lines(r.idx),
             comment: r.comment as string | null,
-          })) as IntrospectResult<R>
+          }))
       )
-    } catch (e) {
-      throw wrap(e)
-    }
+    },
+    indexes: async (schema, table) => {
+      const rows = await this.rows<{ name: string; cols: string | null; is_unique: string | number }>(SQL.indexes, [
+        schema,
+        table,
+      ])
+      return rows.map((r): IndexInfo => ({
+        name: r.name,
+        // Functional indexes (MySQL 8) have no column name.
+        columns: lines(r.cols),
+        unique: Number(r.is_unique) === 1,
+        primary: r.name === 'PRIMARY',
+      }))
+    },
+    routines: (schema) => this.rows(SQL.routines, [schema]),
+    foreignKeys: async (schema, table) => {
+      const t = table ?? null
+      return groupForeignKeys(await this.rows<ForeignKeyRow>(SQL.foreignKeys, [schema, t, t, schema, t, t]))
+    },
+    ddl: async (schema, name, object) => {
+      const types =
+        object === 'routine'
+          ? (await this.rows<{ type: string }>(SQL.routineTypes, [schema, name])).map((r) => r.type)
+          : [object.toUpperCase()]
+      if (!types.length) return undefined
+      const ddl: string[] = []
+      for (const type of types) {
+        // The statement's text is in the column `Create Table`, `Create View`, `Create Function` or `Create Procedure`.
+        const [row] = await this.rows<Record<string, string>>(`show create ${type} ??.??`, [schema, name])
+        ddl.push(`${row![`Create ${type[0]}${type.slice(1).toLowerCase()}`]};`)
+      }
+      return ddl.join('\n\n')
+    },
+    sequences: (schema) => this.rows(SQL.sequences, [schema]),
+    triggers: (schema, table) => this.rows(SQL.triggers, [schema, table ?? null, table ?? null]),
+    checks: (schema, table) =>
+      // MySQL before 8.0.16 has no check constraints.
+      this.rows<CheckInfo>(SQL.checks, [schema, table])
+        .catch(() => this.rows<CheckInfo>(SQL.checksMysql, [schema, table]))
+        .catch(() => []),
+    wrap: (e) => wrap(e),
   }
 
   async close(): Promise<void> {

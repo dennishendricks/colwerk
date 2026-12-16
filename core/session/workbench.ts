@@ -25,6 +25,7 @@ import type { QueryParams } from '../sql/params.ts'
 import { tableStats, type TableStats } from '../analysis/column-stats.ts'
 import { explainPlan, planScans } from '../analysis/plans.ts'
 import { closeWithin, CONNECTION_LOST, withTimeout } from './utils.ts'
+import { introspect } from '../engine/catalog.ts'
 import { CellCache, RUN_CHARS } from './result-limits.ts'
 import { planCheckDialects, sqlDialect, sqlDialects } from '../../engines/index.ts'
 import { dialectRuntimes } from '../../engines/drivers.ts'
@@ -595,7 +596,7 @@ export class Workbench {
   ): Promise<IntrospectResult<R>> {
     // DDL is fetched on demand and must reflect the current definition.
     const run = () =>
-      this.runMeta(connectionId, database, (s) => withTimeout(s, INTROSPECT_TIMEOUT, () => s.introspect(request)))
+      this.runMeta(connectionId, database, (s) => withTimeout(s, INTROSPECT_TIMEOUT, () => introspect(s, request)))
     if (request.kind === 'ddl') return run()
     if (refresh) this.cache.invalidate(connectionId, request, database)
     return this.cache.get(connectionId, database, request, run)

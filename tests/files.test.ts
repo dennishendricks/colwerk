@@ -2,6 +2,7 @@
 // and https need DuckDB's excel and httpfs extensions and are skipped when they cannot be installed. S3 and GCS
 // need cloud accounts and are not tested here (their secrets are checked as SQL), like Unity and OneLake.
 import { afterAll, beforeAll, test } from 'bun:test'
+import { introspect } from '../core/engine/catalog.ts'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
@@ -64,9 +65,9 @@ test('files: every source is a view, and the views can be joined', async () => {
   }
   const s = await (await loadDriver('files')).connect(config)
   try {
-    assertEquals(await s.introspect({ kind: 'schemas' }), [{ name: 'main' }])
+    assertEquals(await introspect(s, { kind: 'schemas' }), [{ name: 'main' }])
     assertEquals(
-      (await s.introspect({ kind: 'tables', schema: 'main' })).map((t) => [t.name, t.kind]),
+      (await introspect(s, { kind: 'tables', schema: 'main' })).map((t) => [t.name, t.kind]),
       [
         ['customers', 'view'],
         ['events', 'view'],
@@ -247,7 +248,7 @@ test('files: tables and views are saved as tables of a DuckDB file', async () =>
   const s = await (await loadDriver('duckdb')).connect({ id: 'saved', name: 'saved', dialect: 'duckdb', file: path })
   try {
     assertEquals(
-      (await s.introspect({ kind: 'tables', schema: 'main' })).map((t) => [t.name, t.kind]),
+      (await introspect(s, { kind: 'tables', schema: 'main' })).map((t) => [t.name, t.kind]),
       [
         ['extra', 'table'],
         ['items', 'table'],

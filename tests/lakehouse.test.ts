@@ -2,6 +2,7 @@
 // runs against the REST catalog of docker-compose.yml and is skipped when it is not reachable. Unity Catalog and
 // OneLake need cloud accounts and are not tested here.
 import { afterAll, beforeAll, test } from 'bun:test'
+import { introspect } from '../core/engine/catalog.ts'
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
@@ -9,7 +10,7 @@ import { installExtensions, missingExtensions } from '../engines/lakehouse/drive
 import { driverStatus, loadDriver } from '../core/engine/registry.ts'
 import type { ConnectionConfig, Session } from '../core/types/index.ts'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
-import { reachable, tempDir } from './helpers.ts'
+import { catalogKinds, reachable, tempDir } from './helpers.ts'
 
 let dir: string
 
@@ -78,8 +79,10 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
   const config: ConnectionConfig = { id: 'lake-delta', name: 'delta', dialect: 'delta', file: dir }
   const s = await (await loadDriver('delta')).connect(config)
   try {
-    assertEquals(await s.introspect({ kind: 'schemas' }), [{ name: 'main' }])
-    const tables = await s.introspect({ kind: 'tables', schema: 'main' })
+    const { catalog, manifest } = catalogKinds(s, 'delta')
+    assertEquals(catalog, manifest)
+    assertEquals(await introspect(s, { kind: 'schemas' }), [{ name: 'main' }])
+    const tables = await introspect(s, { kind: 'tables', schema: 'main' })
     assertEquals(
       tables.map((t) => [t.name, t.kind]),
       [['orders', 'table']],
@@ -87,8 +90,8 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
     assertEquals((await s.execute('select count(*), sum(total) from orders', { rowLimit: 1 })).resultSets[0]!.rows, [
       ['1000', '685685.00'],
     ])
-    assertMatch(await s.introspect({ kind: 'ddl', schema: 'main', name: 'orders', object: 'table' }), /delta_scan/)
-    const columns = await s.introspect({ kind: 'columns', schema: 'main', table: 'orders' })
+    assertMatch(await introspect(s, { kind: 'ddl', schema: 'main', name: 'orders', object: 'table' }), /delta_scan/)
+    const columns = await introspect(s, { kind: 'columns', schema: 'main', table: 'orders' })
     assertEquals(
       columns.map((c) => [c.name, c.type]),
       [
@@ -103,7 +106,7 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
       ['email', 'string'],
     ])
     assertEquals(
-      (await s.introspect({ kind: 'tables', schema: 'main' })).map((t) => t.name),
+      (await introspect(s, { kind: 'tables', schema: 'main' })).map((t) => t.name),
       ['customers', 'orders'],
     )
   } finally {
@@ -116,7 +119,7 @@ test('delta: the tables of a folder are listed and queried as tables', async () 
   ).connect({ ...config, id: 'lake-delta-one', file: join(dir, 'orders') })
   try {
     assertEquals(
-      (await single.introspect({ kind: 'tables', schema: 'main' })).map((t) => t.name),
+      (await introspect(single, { kind: 'tables', schema: 'main' })).map((t) => t.name),
       ['orders'],
     )
   } finally {
@@ -165,13 +168,13 @@ test.skipIf(!(await reachable({ ...iceberg, host: '127.0.0.1', port: 58181 })))(
       // A new session starts in one of the catalog's namespaces.
       s = await (await loadDriver('iceberg')).connect(iceberg)
       assertEquals((await s.execute('select current_database()', { rowLimit: 1 })).resultSets[0]!.rows, [['iceberg']])
-      assert((await s.introspect({ kind: 'schemas' })).some((x) => x.name === namespace))
+      assert((await introspect(s, { kind: 'schemas' })).some((x) => x.name === namespace))
       assertEquals(
-        (await s.introspect({ kind: 'tables', schema: namespace })).map((t) => [t.name, t.kind]),
+        (await introspect(s, { kind: 'tables', schema: namespace })).map((t) => [t.name, t.kind]),
         [['orders', 'table']],
       )
       assertEquals(
-        (await s.introspect({ kind: 'columns', schema: namespace, table: 'orders' })).map((c) => c.type),
+        (await introspect(s, { kind: 'columns', schema: namespace, table: 'orders' })).map((c) => c.type),
         ['BIGINT', 'DECIMAL(12,2)'],
       )
       const sum = await s.execute(`select count(*), sum(total) from ${namespace}.orders`, { rowLimit: 1 })

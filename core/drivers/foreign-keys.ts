@@ -35,3 +35,14 @@ export function groupForeignKeys(rows: ForeignKeyRow[]): ForeignKeyInfo[] {
   }
   return [...keys.values()]
 }
+
+/** A foreign key row of Oracle and SAP HANA, whose unquoted column aliases come back in upper case. */
+export const upperCaseForeignKeyRow = (r: Record<string, unknown>): ForeignKeyRow => ({
+  name: r.NAME as string,
+  schema: r.schema as string,
+  table: r.table as string,
+  col: r.COL as string,
+  ref_schema: r.REF_SCHEMA as string,
+  ref_table: r.REF_TABLE as string,
+  ref_col: r.REF_COL as string,
+})

@@ -73,7 +73,7 @@ export function releasing(session: Session, release: () => void): Session {
     stream: (sql, sink) => session.stream(sql, sink),
     cancel: () => session.cancel(),
     transactionState: () => session.transactionState(),
-    introspect: (request) => session.introspect(request),
+    catalog: session.catalog,
     sessions: session.sessions && (() => session.sessions!()),
     stopSession: session.stopSession && ((id, action) => session.stopSession!(id, action)),
     close: () => session.close().finally(release),

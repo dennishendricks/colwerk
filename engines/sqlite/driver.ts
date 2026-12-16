@@ -8,18 +8,15 @@ import { bindParams, jsValue, type QueryParam, type QueryParams } from '../../co
 import { maskLiterals, splitStatements, type StatementRange } from '../../core/sql/split.ts'
 import {
   AppError,
+  type Catalog,
   type ColumnInfo,
   type ConnectionConfig,
   DbError,
   type Driver,
   type ExecuteOptions,
   type IndexInfo,
-  type IntrospectRequest,
-  type IntrospectResult,
-  isSchemaObjectRequest,
   type QueryResult,
   type ResultColumn,
-  type RoutineInfo,
   type RowSink,
   type Session,
   type TableInfo,
@@ -322,21 +319,19 @@ class SqliteSession implements Session {
     }
   }
 
-  async introspect<R extends IntrospectRequest>(req: R): Promise<IntrospectResult<R>> {
-    // No switching between databases (supportsDatabases is false): only the opened one. Its schemas are the
-    // attached databases (main, temp, ATTACH).
-    if (req.kind === 'databases') return [{ name: this.name }] as IntrospectResult<R>
-    if (req.kind === 'schemas') {
-      return (await this.rows('select name from pragma_database_list order by seq')) as IntrospectResult<R>
-    }
-    if (req.kind === 'tables') {
-      const tables = await this.rows<{ name: string; type: string }>(SQL.tables, [req.schema])
+  // No switching between databases (supportsDatabases is false): only the opened one. Its schemas are the attached
+  // databases (main, temp, ATTACH).
+  readonly catalog: Catalog = {
+    databases: async () => [{ name: this.name }],
+    schemas: () => this.rows('select name from pragma_database_list order by seq'),
+    tables: async (schema) => {
+      const tables = await this.rows<{ name: string; type: string }>(SQL.tables, [schema])
       // Row counts are only known after ANALYZE.
       const counts = new Map(
         tables.some((t) => t.name === 'sqlite_stat1')
           ? (
               await this.rows<{ tbl: string; n: number }>(
-                `select tbl, max(cast(stat as integer)) as n from ${ident(req.schema)}.sqlite_stat1 group by tbl`,
+                `select tbl, max(cast(stat as integer)) as n from ${ident(schema)}.sqlite_stat1 group by tbl`,
               )
             ).map((r) => [r.tbl, r.n])
           : [],
@@ -344,86 +339,53 @@ class SqliteSession implements Session {
       return tables
         .filter((t) => t.type !== 'shadow' && !t.name.startsWith('sqlite_'))
         .map((t): TableInfo => ({
-          schema: req.schema,
+          schema,
           name: t.name,
           kind: t.type === 'view' ? 'view' : 'table',
           rowEstimate: counts.get(t.name) ?? null,
           comment: null,
           partitioning: null,
           clustering: null,
-        })) as IntrospectResult<R>
-    }
-    if (req.kind === 'foreignKeys') {
-      const rows = await this.rows<{
-        table: string
-        id: number
-        seq: number
-        ref_table: string
-        col: string
-        ref_col: string | null
-      }>(SQL.allForeignKeys(req.schema), [req.schema])
-      for (const r of rows) {
+        }))
+    },
+    columns: async (schema, table) => {
+      const indexColumns = await this.indexColumns(schema, table)
+      const columns = await this.rows<{ name: string; type: string; notnull: number; pk: number; hidden: number }>(
+        SQL.columns,
+        [table, schema],
+      )
+      const foreignKeys = await this.rows<{ from: string; table: string; to: string | null; seq: number }>(
+        SQL.foreignKeys,
+        [table, schema],
+      )
+      for (const k of foreignKeys) {
         // A foreign key without columns references the primary key.
-        r.ref_col ??=
-          (await this.rows<{ name: string }>(SQL.primaryKey, [r.ref_table, req.schema]))[r.seq]?.name ?? null
+        if (k.to === null) {
+          k.to = (await this.rows<{ name: string }>(SQL.primaryKey, [k.table, schema]))[k.seq]?.name ?? null
+        }
       }
-      const table = req.table?.toLowerCase()
-      // SQLite does not name foreign keys; the id tells the keys of a table apart while grouping.
-      return groupForeignKeys(
-        rows
-          .filter((r) => !table || r.table.toLowerCase() === table || r.ref_table.toLowerCase() === table)
-          .map((r) => ({
-            name: String(r.id),
-            schema: req.schema,
-            table: r.table,
-            col: r.col,
-            ref_schema: req.schema,
-            ref_table: r.ref_table,
-            ref_col: r.ref_col!,
-          })),
-      ).map((k) => ({ ...k, name: '' })) as IntrospectResult<R>
-    }
-    // SQLite has no stored routines.
-    if (req.kind === 'routines') return [] as RoutineInfo[] as IntrospectResult<R>
-    if (req.kind === 'triggers') {
-      const rows = await this.rows<{ name: string; table: string; sql: string }>(SQL.triggers(req.schema), [
-        req.table ?? '',
-        req.table ?? '',
-      ])
-      // The catalog has the statement only; the timing defaults to BEFORE.
-      return rows.map(({ sql, ...r }) => {
-        const [, timing = 'before', event = ''] =
-          /\b(before|after|instead\s+of)?\s*\b(insert|update|delete)\b/i.exec(sql) ?? []
-        return { ...r, event: `${timing.replace(/\s+/, ' ')} ${event}`.toUpperCase() }
-      }) as IntrospectResult<R>
-    }
-    // Kinds not in the manifest's schemaObjects.
-    if (isSchemaObjectRequest(req)) return [] as unknown as IntrospectResult<R>
-    if (req.kind === 'ddl') {
-      // The table or view first, then its indexes and triggers; automatic indexes have no SQL.
-      const rows =
-        req.object === 'routine'
-          ? []
-          : await this.rows<{ type: string; sql: string }>(
-              `select type, sql from ${ident(
-                req.schema,
-              )}.sqlite_schema where tbl_name = ? and sql is not null order by type = ? desc, type, name`,
-              [req.name, req.object],
-            )
-      if (rows[0]?.type !== req.object) {
-        throw new AppError('objectNotFound', `${req.schema}.${req.name} not found`, {
-          params: { name: `${req.schema}.${req.name}` },
+      // Hidden columns of virtual tables are left out; generated columns are listed.
+      return columns
+        .filter((c) => c.hidden !== 1)
+        .map((c): ColumnInfo => {
+          const fk = foreignKeys.find((k) => k.from === c.name)
+          return {
+            name: c.name,
+            type: c.type,
+            nullable: !c.notnull && !c.pk,
+            primaryKey: c.pk > 0,
+            // Foreign keys only reference tables of the same schema.
+            references: fk?.to ? { schema, table: fk.table, column: fk.to } : undefined,
+            indexes: [
+              ...new Set(indexColumns.filter((i) => i.col === c.name && i.origin !== 'pk').map((i) => i.name)),
+            ].sort(),
+            comment: null,
+          }
         })
-      }
-      return rows.map((r) => `${r.sql};`).join('\n\n') as IntrospectResult<R>
-    }
-    const indexColumns = await this.rows<{ name: string; unique: number; origin: string; col: string | null }>(
-      SQL.indexColumns,
-      [req.table, req.schema, req.schema],
-    )
-    if (req.kind === 'indexes') {
+    },
+    indexes: async (schema, table) => {
       const indexes = new Map<string, IndexInfo>()
-      for (const r of indexColumns) {
+      for (const r of await this.indexColumns(schema, table)) {
         if (!indexes.has(r.name)) {
           indexes.set(r.name, { name: r.name, columns: [], unique: r.unique === 1, primary: r.origin === 'pk' })
         }
@@ -432,43 +394,76 @@ class SqliteSession implements Session {
       const list = [...indexes.values()]
       // An INTEGER PRIMARY KEY is the rowid and has no index of its own.
       if (!list.some((i) => i.primary)) {
-        const pk = (await this.rows<{ name: string }>(SQL.primaryKey, [req.table, req.schema])).map((r) => r.name)
+        const pk = (await this.rows<{ name: string }>(SQL.primaryKey, [table, schema])).map((r) => r.name)
         if (pk.length) list.push({ name: 'PRIMARY KEY', columns: pk, unique: true, primary: true })
       }
-      return list.sort((a, b) => Number(b.primary) - Number(a.primary)) as IntrospectResult<R>
-    }
-    const columns = await this.rows<{ name: string; type: string; notnull: number; pk: number; hidden: number }>(
-      SQL.columns,
-      [req.table, req.schema],
-    )
-    const foreignKeys = await this.rows<{ from: string; table: string; to: string | null; seq: number }>(
-      SQL.foreignKeys,
-      [req.table, req.schema],
-    )
-    for (const k of foreignKeys) {
-      // A foreign key without columns references the primary key.
-      if (k.to === null) {
-        k.to = (await this.rows<{ name: string }>(SQL.primaryKey, [k.table, req.schema]))[k.seq]?.name ?? null
+      return list.sort((a, b) => Number(b.primary) - Number(a.primary))
+    },
+    // SQLite has no stored routines.
+    routines: async () => [],
+    foreignKeys: async (schema, table) => {
+      const rows = await this.rows<{
+        table: string
+        id: number
+        seq: number
+        ref_table: string
+        col: string
+        ref_col: string | null
+      }>(SQL.allForeignKeys(schema), [schema])
+      for (const r of rows) {
+        // A foreign key without columns references the primary key.
+        r.ref_col ??= (await this.rows<{ name: string }>(SQL.primaryKey, [r.ref_table, schema]))[r.seq]?.name ?? null
       }
-    }
-    // Hidden columns of virtual tables are left out; generated columns are listed.
-    return columns
-      .filter((c) => c.hidden !== 1)
-      .map((c): ColumnInfo => {
-        const fk = foreignKeys.find((k) => k.from === c.name)
-        return {
-          name: c.name,
-          type: c.type,
-          nullable: !c.notnull && !c.pk,
-          primaryKey: c.pk > 0,
-          // Foreign keys only reference tables of the same schema.
-          references: fk?.to ? { schema: req.schema, table: fk.table, column: fk.to } : undefined,
-          indexes: [
-            ...new Set(indexColumns.filter((i) => i.col === c.name && i.origin !== 'pk').map((i) => i.name)),
-          ].sort(),
-          comment: null,
-        }
-      }) as IntrospectResult<R>
+      const lower = table?.toLowerCase()
+      // SQLite does not name foreign keys; the id tells the keys of a table apart while grouping.
+      return groupForeignKeys(
+        rows
+          .filter((r) => !lower || r.table.toLowerCase() === lower || r.ref_table.toLowerCase() === lower)
+          .map((r) => ({
+            name: String(r.id),
+            schema,
+            table: r.table,
+            col: r.col,
+            ref_schema: schema,
+            ref_table: r.ref_table,
+            ref_col: r.ref_col!,
+          })),
+      ).map((k) => ({ ...k, name: '' }))
+    },
+    ddl: async (schema, name, object) => {
+      // The table or view first, then its indexes and triggers; automatic indexes have no SQL.
+      const rows =
+        object === 'routine'
+          ? []
+          : await this.rows<{ type: string; sql: string }>(
+              `select type, sql from ${ident(
+                schema,
+              )}.sqlite_schema where tbl_name = ? and sql is not null order by type = ? desc, type, name`,
+              [name, object],
+            )
+      if (rows[0]?.type !== object) return undefined
+      return rows.map((r) => `${r.sql};`).join('\n\n')
+    },
+    triggers: async (schema, table) => {
+      const rows = await this.rows<{ name: string; table: string; sql: string }>(SQL.triggers(schema), [
+        table ?? '',
+        table ?? '',
+      ])
+      // The catalog has the statement only; the timing defaults to BEFORE.
+      return rows.map(({ sql, ...r }) => {
+        const [, timing = 'before', event = ''] =
+          /\b(before|after|instead\s+of)?\s*\b(insert|update|delete)\b/i.exec(sql) ?? []
+        return { ...r, event: `${timing.replace(/\s+/, ' ')} ${event}`.toUpperCase() }
+      })
+    },
+  }
+
+  private indexColumns(schema: string, table: string) {
+    return this.rows<{ name: string; unique: number; origin: string; col: string | null }>(SQL.indexColumns, [
+      table,
+      schema,
+      schema,
+    ])
   }
 
   // Gives up a running statement like `cancel`.
