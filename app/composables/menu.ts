@@ -10,9 +10,7 @@ import { flushWorkspace } from './tabs'
  */
 export async function confirmQuit(): Promise<boolean> {
   const { t } = useNuxtApp().$i18n
-  const activity = await api<{ transactions: number; exports: number; imports: number }>('/api/activity').catch(
-    () => undefined,
-  )
+  const activity = await api('/api/activity').catch(() => undefined)
   const transfers = (activity?.exports ?? 0) + (activity?.imports ?? 0)
   const lines = [
     activity?.transactions && t('app.quitTransactions', {}, activity.transactions),

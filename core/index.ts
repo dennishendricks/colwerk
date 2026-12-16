@@ -7,6 +7,7 @@ export {
   type ConnectionSummary,
 } from './connections/store.ts'
 export { splitMssqlBackslashes } from './connections/mssql-address.ts'
+export { type ConnectionBody, connectionBody } from './connections/connection-body.ts'
 export { defaultDataDir } from './data/dir.ts'
 export { readJsonFile, serializer, writeAtomic } from './data/atomic-file.ts'
 export { removeLeftPartFiles, trackPartFile } from './data/part-files.ts'
@@ -15,6 +16,13 @@ export { addToHistory, type HistoryEntry } from './data/history.ts'
 export * from './mcp/audit.ts'
 export { Workbench } from './session/workbench.ts'
 export { API_BODY_BYTES, CELL_CHARS, limitResult, MAX_LOADED_ROWS } from './session/result-limits.ts'
+export {
+  databaseField,
+  paramsField,
+  type StatementBody,
+  statementBody,
+  timeoutField,
+} from './session/statement-body.ts'
 export { type ColumnStats, SAMPLE_ROWS, type TableStats } from './analysis/column-stats.ts'
 export { trustHostKey } from './connections/ssh-tunnel.ts'
 export { mcpConfig, ownMcpSessions } from './mcp/session.ts'

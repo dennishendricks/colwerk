@@ -99,13 +99,13 @@ export function useSchema() {
     const s = state(target)
     s.loading[key] = true
     delete s.errors[key]
-    const pending: Promise<void> = api<T>(`/api/connections/${target.connectionId}/introspect`, {
+    const pending: Promise<void> = api(`/api/connections/${target.connectionId}/introspect`, {
       method: 'POST',
       body: { request, refresh, database: target.database },
     })
       .then(
         (v) => {
-          if (inflight.get(id) === pending) assign(s, markRaw(v))
+          if (inflight.get(id) === pending) assign(s, markRaw(v as T))
         },
         (e) => {
           if (inflight.get(id) === pending) s.errors[key] = errorMessage(e)
@@ -201,10 +201,10 @@ export function useSchema() {
 
   /** Current definition of a table, view or routine (not cached). */
   const loadDdl = (target: SchemaTarget, schema: string, name: string, object: 'table' | 'view' | 'routine') =>
-    api<{ ddl: string }>(`/api/connections/${target.connectionId}/introspect`, {
+    api(`/api/connections/${target.connectionId}/introspect`, {
       method: 'POST',
       body: { request: { kind: 'ddl', schema, name, object }, database: target.database },
-    }).then((r) => r.ddl)
+    }).then((r) => (r as { ddl: string }).ddl)
 
   /** Default schema for unqualified names in autocomplete. */
   function defaultSchema(target: SchemaTarget): string | undefined {

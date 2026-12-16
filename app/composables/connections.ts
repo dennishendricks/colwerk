@@ -1,5 +1,5 @@
 // Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
-import type { ConnectionInput, ConnectionSummary, Dialect, DriverStatus, SplitDialect } from '#core'
+import type { ConnectionBody, ConnectionSummary, Dialect, DriverStatus, SplitDialect } from '#core'
 import { forgetSchemas } from './schema'
 import { forgetTransactions, hasOpenTransaction } from './tabs'
 
@@ -19,10 +19,7 @@ watch(activeConnectionId, () => (activeDatabase.value = undefined))
 
 export function useConnections() {
   async function load() {
-    ;[drivers.value, connections.value] = await Promise.all([
-      api<DriverStatus[]>('/api/drivers'),
-      api<ConnectionSummary[]>('/api/connections'),
-    ])
+    ;[drivers.value, connections.value] = await Promise.all([api('/api/drivers'), api('/api/connections')])
     activeConnectionId.value ??= connections.value[0]?.id
   }
 
@@ -37,12 +34,12 @@ export function useConnections() {
   }
 
   /** `confirmed`: closing the connection's sessions may roll back open transactions (the server refuses otherwise). */
-  async function saveConnection(input: Partial<ConnectionInput>, confirmed = false) {
-    const saved = await api<ConnectionSummary & { sessionsClosed: boolean }>('/api/connections', {
+  async function saveConnection(input: ConnectionBody, confirmed = false) {
+    const saved = await api('/api/connections', {
       method: 'POST',
       body: { ...input, confirmed },
     })
-    connections.value = await api<ConnectionSummary[]>('/api/connections')
+    connections.value = await api('/api/connections')
     if (saved.sessionsClosed) forgetTransactions(saved.id)
     forgetSchemas(saved.id)
     activeConnectionId.value = saved.id
@@ -73,7 +70,7 @@ export function useConnections() {
     forgetTransactions(id)
   }
 
-  function testConnection(input: Partial<ConnectionInput>) {
+  function testConnection(input: ConnectionBody) {
     return api('/api/connections/test', { method: 'POST', body: input })
   }
 
@@ -83,7 +80,7 @@ export function useConnections() {
     let timer: ReturnType<typeof setTimeout> | undefined
     // The next request once the last one answered; a failed one keeps the shown progress.
     const poll = async () => {
-      const status = await api<DriverStatus[]>('/api/drivers').catch(() => undefined)
+      const status = await api('/api/drivers').catch(() => undefined)
       if (done) return
       if (status) drivers.value = status
       timer = setTimeout(poll, 300)
@@ -95,7 +92,7 @@ export function useConnections() {
       done = true
       clearTimeout(timer)
       // A failure here must not hide the install's own error.
-      drivers.value = await api<DriverStatus[]>('/api/drivers').catch(() => drivers.value)
+      drivers.value = await api('/api/drivers').catch(() => drivers.value)
     }
   }
 

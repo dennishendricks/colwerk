@@ -1,14 +1,5 @@
 // Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
-import type {
-  CellValue,
-  CutCell,
-  ExportFormat,
-  ParamType,
-  PlanFormat,
-  QueryParams,
-  QueryResult,
-  TransactionState,
-} from '#core'
+import type { CellValue, CutCell, ExportFormat, ParamType, QueryParams, StatementBody, TransactionState } from '#core'
 import { API_BODY_BYTES, MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { PinnedResult, QueryTab } from './tabs'
@@ -119,7 +110,7 @@ export function useExecution() {
     try {
       // Raw: deep reactivity on up to 100k rows would wrap every row and cell in a proxy.
       tab.result = markRaw(
-        await api<QueryResult>(`/api/tabs/${tab.id}/execute`, {
+        await api(`/api/tabs/${tab.id}/execute`, {
           method: 'POST',
           timeout: false,
           body: {
@@ -129,7 +120,7 @@ export function useExecution() {
             params,
             rowLimit: tab.rowLimit,
             timeout: tab.timeout,
-          },
+          } satisfies StatementBody,
         }),
       )
       // The last result set is usually the one a script is run for.
@@ -171,22 +162,19 @@ export function useExecution() {
     if (set.rows.length >= MAX_LOADED_ROWS) return
     tab.running = true
     try {
-      const { rows, truncated, cut } = await api<{ rows: CellValue[][]; truncated: boolean; cut?: CutCell[] }>(
-        `/api/tabs/${tab.id}/load-more`,
-        {
-          method: 'POST',
-          timeout: false,
-          body: {
-            connectionId: source.connectionId,
-            database: source.database,
-            sql: source.sql.slice(set.statement.from, set.statement.to),
-            params: source.params,
-            offset: set.rows.length,
-            rowLimit: Math.min(tab.rowLimit, MAX_LOADED_ROWS - set.rows.length),
-            timeout: tab.timeout,
-          },
-        },
-      )
+      const { rows, truncated, cut } = await api(`/api/tabs/${tab.id}/load-more`, {
+        method: 'POST',
+        timeout: false,
+        body: {
+          connectionId: source.connectionId,
+          database: source.database,
+          sql: source.sql.slice(set.statement.from, set.statement.to),
+          params: source.params,
+          offset: set.rows.length,
+          rowLimit: Math.min(tab.rowLimit, MAX_LOADED_ROWS - set.rows.length),
+          timeout: tab.timeout,
+        } satisfies StatementBody & { offset: number },
+      })
       // Appended in place instead of copying the loaded rows (a pin of this set holds a copy, see pinResult).
       for (const row of rows) set.rows.push(row)
       const resultSets = [...result.resultSets]
@@ -218,14 +206,18 @@ export function useExecution() {
     tab.viewPin = undefined
     tab.compare = false
     try {
-      const { plan, durationMs, format } = await api<{ plan: string; durationMs: number; format?: PlanFormat }>(
-        `/api/tabs/${tab.id}/explain`,
-        {
-          method: 'POST',
-          timeout: false,
-          body: { connectionId: tab.connectionId, database: tab.database, sql, params, analyze, timeout: tab.timeout },
-        },
-      )
+      const { plan, durationMs, format } = await api(`/api/tabs/${tab.id}/explain`, {
+        method: 'POST',
+        timeout: false,
+        body: {
+          connectionId: tab.connectionId,
+          database: tab.database,
+          sql,
+          params,
+          analyze,
+          timeout: tab.timeout,
+        } satisfies StatementBody & { analyze: boolean },
+      })
       tab.plan = { text: plan, durationMs, executedAt: Date.now(), format }
     } catch (e) {
       tab.error = errorMessage(e)
@@ -240,7 +232,7 @@ export function useExecution() {
     tab.running = true
     tab.error = undefined
     try {
-      const { affectedRows } = await api<{ affectedRows: number | null }>(`/api/tabs/${tab.id}/dry-run`, {
+      const { affectedRows } = await api(`/api/tabs/${tab.id}/dry-run`, {
         method: 'POST',
         timeout: false,
         body: { connectionId: tab.connectionId, database: tab.database, sql, params, timeout: tab.timeout },
@@ -253,7 +245,7 @@ export function useExecution() {
 
   /** Plan check before running; never fails: no warnings when the check is not possible. */
   async function planWarnings(tab: QueryTab, sql: string, params?: QueryParams): Promise<PlanWarning[]> {
-    const { warnings } = await api<{ warnings: PlanWarning[] }>(`/api/tabs/${tab.id}/plan-check`, {
+    const { warnings } = await api(`/api/tabs/${tab.id}/plan-check`, {
       method: 'POST',
       body: { connectionId: tab.connectionId, database: tab.database, sql, params },
     }).catch(() => ({ warnings: [] }))
@@ -262,7 +254,7 @@ export function useExecution() {
 
   /** Saves grid edits (see Workbench.applyEdits); resolves with the affected rows. */
   async function applyEdits(tab: QueryTab, statements: string[]): Promise<number> {
-    const { affectedRows } = await api<{ affectedRows: number }>(`/api/tabs/${tab.id}/edit`, {
+    const { affectedRows } = await api(`/api/tabs/${tab.id}/edit`, {
       method: 'POST',
       timeout: false,
       body: {
@@ -325,7 +317,7 @@ export function useExecution() {
           body = { ...rerun, limit: shown?.rows.length }
         }
       }
-      const { masked } = await api<{ masked: string[] }>(`/api/tabs/${tab.id}/export`, {
+      const { masked } = await api(`/api/tabs/${tab.id}/export`, {
         method: 'POST',
         body,
         timeout: false,
@@ -343,7 +335,7 @@ export function useExecution() {
 
   /** The full value of a cut cell of the tab's results (core/session/result-limits.ts). */
   async function fullValue(tab: QueryTab, cell: CutCell): Promise<CellValue> {
-    const { value } = await api<{ value: CellValue }>(`/api/tabs/${tab.id}/cell?key=${cell.key}`)
+    const { value } = await api(`/api/tabs/${tab.id}/cell?key=${cell.key}`)
     return value
   }
 

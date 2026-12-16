@@ -1,10 +1,17 @@
 // Prepares the demo database of a guided tour (see core/demo.ts): saves the connection again if it was deleted and
 // creates its tables; answers with the connection's id
-import { DEMO_SETUP_SQL, demoConnection, type DemoVariant, demoVariants } from '#core'
+import { DEMO_SETUP_SQL, demoConnection, demoVariants } from '#core'
+import { z } from 'zod'
+
+const demoBody = z.object({
+  variant: z
+    .enum(demoVariants, { error: 'Unknown variant' })
+    .nullish()
+    .transform((v) => v ?? 'default'),
+})
 
 export default defineEventHandler(async (event) => {
-  const variant = (await readBody<{ variant?: DemoVariant }>(event))?.variant ?? 'default'
-  if (!demoVariants.includes(variant)) throw createError({ statusCode: 400, message: 'Unknown variant' })
+  const { variant } = await readBodyWith(event, demoBody)
   const demo = demoConnection(variant)
   let id = (await store.list()).find((c) => c.dialect === 'duckdb' && c.file === ':memory:' && c.name === demo.name)?.id
   if (!id) {

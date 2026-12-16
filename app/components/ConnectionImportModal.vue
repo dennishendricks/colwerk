@@ -40,7 +40,7 @@ async function scan(source: ConnectionImportSource, path?: string) {
   scanning.value = source
   error.value = undefined
   try {
-    const result = await api<ImportPreview>('/api/connections/import/scan', { method: 'POST', body: { source, path } })
+    const result = await api('/api/connections/import/scan', { method: 'POST', body: { source, path } })
     preview.value = { ...result, source }
     selected.clear()
     refs.clear()
@@ -110,19 +110,16 @@ async function runImport() {
   failed.value = []
   try {
     const keys = [...selected]
-    const result = await api<{ imported: number; failed: { name: string; message: string }[] }>(
-      '/api/connections/import',
-      {
-        method: 'POST',
-        body: {
-          source: p.source,
-          path: p.path,
-          keys,
-          refs: [...refs],
-          passwords: Object.fromEntries(keys.filter((k) => passwords.value[k]).map((k) => [k, passwords.value[k]])),
-        },
+    const result = await api('/api/connections/import', {
+      method: 'POST',
+      body: {
+        source: p.source,
+        path: p.path,
+        keys,
+        refs: [...refs],
+        passwords: Object.fromEntries(keys.filter((k) => passwords.value[k]).map((k) => [k, passwords.value[k]])),
       },
-    )
+    })
     await load()
     if (result.imported) {
       toast.add({ title: t('connectionImport.imported', { n: result.imported }, result.imported), color: 'success' })

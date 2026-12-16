@@ -57,7 +57,7 @@ watch(
         tables.find((x) => x.name === ref.name) ?? tables.find((x) => x.name.toLowerCase() === ref.name.toLowerCase())
       if (!table || table.kind === 'view' || !open.value) return
       request = statsRequest = crypto.randomUUID()
-      const stats = await api<TableStats>(`/api/connections/${source.connectionId}/stats`, {
+      const stats = await api(`/api/connections/${source.connectionId}/stats`, {
         method: 'POST',
         body: { schema, table: table.name, database: source.database, request },
       })
@@ -103,7 +103,7 @@ watch(
     const id = (summaryTab = crypto.randomUUID())
     try {
       const { connectionId, database, params } = props.source!
-      const result = await api<QueryResult>(`/api/tabs/${id}/execute`, {
+      const result = await api(`/api/tabs/${id}/execute`, {
         method: 'POST',
         timeout: false,
         body: { connectionId, database, sql, params, rowLimit: 10_000 },

@@ -1,9 +1,18 @@
 import { compareData, dataCompareDialects } from '#core'
+import { z } from 'zod'
+
+// The sides, keys and path are checked by server/utils/compare.ts.
+const dataBody = z.object({
+  id: z.string({ error: 'id is required' }).min(1, 'id is required'),
+  source: z.unknown().optional(),
+  target: z.unknown().optional(),
+  keys: z.unknown().optional(),
+  path: z.unknown().optional(),
+})
 
 // Answers when the comparison is finished; `/api/compare/<id>/cancel` stops it.
 export default defineEventHandler(async (event) => {
-  const body = await readBody<{ id: unknown; source: unknown; target: unknown; keys?: unknown; path?: unknown }>(event)
-  if (typeof body?.id !== 'string' || !body.id) throw createError({ statusCode: 400, message: 'id is required' })
+  const body = await readBodyWith(event, dataBody)
   const source = parseTableRef(body.source)
   const target = parseTableRef(body.target)
   const request = { id: body.id, source, target, keys: parseKeys(body.keys), path: parsePath(body.path) }

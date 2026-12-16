@@ -11,12 +11,6 @@ export const dropActive = ref(false)
 /** File name of a path or URL. */
 const basename = (source: string) => (isRemote(source) ? new URL(source).pathname : source).split(/[\\/]/).pop()!
 
-interface QueryResponse {
-  connectionId: string
-  added: { source: string; name: string }[]
-  failed: { source: string; message: string; key?: string; params?: Record<string, unknown> }[]
-}
-
 export function useDataFiles() {
   const { activeConnectionId, activeDatabase, load, openDatabaseFile, connectionOf } = useConnections()
   const { activeTab, addTab, openFile } = useTabs()
@@ -32,7 +26,7 @@ export function useDataFiles() {
     if (!sources.length) return
     const tabConnection = connectionOf(activeTab.value?.connectionId)
     try {
-      const { connectionId, added, failed } = await api<QueryResponse>('/api/files/query', {
+      const { connectionId, added, failed } = await api('/api/files/query', {
         method: 'POST',
         timeout: false,
         body: {

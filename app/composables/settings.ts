@@ -18,7 +18,7 @@ let saving: Promise<unknown> = Promise.resolve()
 
 // A failed load is tried again by the next caller.
 const load = () =>
-  (loaded ??= api<Settings>('/api/settings').then(
+  (loaded ??= api('/api/settings').then(
     (s) => void (settings.value = s),
     (e: unknown) => {
       loaded = undefined
@@ -32,7 +32,7 @@ export function useSettings() {
   const save = (patch: SettingsPatch) => {
     const run = saving.then(async () => {
       await load()
-      settings.value = await api<Settings>('/api/settings', { method: 'POST', body: patch })
+      settings.value = await api('/api/settings', { method: 'POST', body: patch })
     })
     saving = run.catch(() => {})
     return run

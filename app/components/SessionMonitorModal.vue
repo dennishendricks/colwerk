@@ -10,12 +10,14 @@ const { driverOf, connectionOf } = useConnections()
 const { t, locale } = useI18n()
 const toast = useToast()
 
-const base = computed(() => `/api/connections/${encodeURIComponent(props.connectionId)}/sessions`)
+const base = computed(
+  (): `/api/connections/${string}/sessions` => `/api/connections/${encodeURIComponent(props.connectionId)}/sessions`,
+)
 const actions = computed(() => driverOf(props.connectionId)?.capabilities.sessionActions ?? [])
 const connectionName = computed(() => connectionOf(props.connectionId)?.name ?? '')
 
 // An answer after closing, unmounting or switching the connection is dropped; on an error the last data stays.
-const { data, error, loading, reload } = useLoad(open, () => api<ServerSession[]>(base.value))
+const { data, error, loading, reload } = useLoad(open, () => api(base.value))
 const sessions = computed(() => data.value ?? [])
 const updated = ref<number>()
 watch(data, (list) => list && (updated.value = Date.now()))

@@ -1,34 +1,38 @@
-import { engines, type IntrospectRequest, isSchemaObjectRequest } from '#core'
+import { databaseField, engines, type IntrospectRequest, isSchemaObjectRequest, schemaObjectKinds } from '#core'
+import { z } from 'zod'
+
+const kinds = ['databases', 'schemas', 'tables', 'columns', 'indexes', 'routines', 'foreignKeys', 'ddl']
+const name = (key: string) => z.string({ error: `${key} must be a string` }).optional()
+
+const introspectBody = z.object({
+  request: z
+    .looseObject(
+      {
+        kind: z.custom<IntrospectRequest['kind']>(
+          (k) => [...kinds, ...schemaObjectKinds].includes(k as string),
+          'Invalid request',
+        ),
+        schema: name('schema'),
+        table: name('table'),
+        name: name('name'),
+      },
+      { error: 'Invalid request' },
+    )
+    .transform((r) => r as IntrospectRequest),
+  refresh: z.custom<boolean>().optional(),
+  database: databaseField,
+})
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
-  const { request, refresh, database } = await readBody<{
-    request: IntrospectRequest
-    refresh?: boolean
-    database?: string
-  }>(event)
-  if (
-    !['databases', 'schemas', 'tables', 'columns', 'indexes', 'routines', 'foreignKeys', 'ddl'].includes(
-      request?.kind,
-    ) &&
-    !(request && isSchemaObjectRequest(request))
-  ) {
-    throw createError({ statusCode: 400, message: 'Invalid request' })
-  }
-  for (const key of ['schema', 'table', 'name']) {
-    const value = (request as unknown as Record<string, unknown>)[key]
-    if (value !== undefined && typeof value !== 'string') {
-      throw createError({ statusCode: 400, message: `${key} must be a string` })
-    }
-  }
+  const { request, refresh, database } = await readBodyWith(event, introspectBody)
   if (isSchemaObjectRequest(request)) {
     const { dialect } = await store.get(id)
     if (!engines[dialect].capabilities.schemaObjects.includes(request.kind)) {
       throw createError({ statusCode: 400, message: 'Not available for this database' })
     }
   }
-  const db = parseDatabase(database)
   // A bare string would be sent as text/html.
-  if (request.kind === 'ddl') return { ddl: await dbCall(() => workbench.introspect(id, request, false, db)) }
-  return dbCall(() => workbench.introspect(id, request, refresh === true, db))
+  if (request.kind === 'ddl') return { ddl: await dbCall(() => workbench.introspect(id, request, false, database)) }
+  return dbCall(() => workbench.introspect(id, request, refresh === true, database))
 })

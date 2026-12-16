@@ -1,6 +1,6 @@
 // State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the
 // payload to save
-import type { ConnectionAuth, ConnectionInput, ConnectionOption, ConnectionSummary } from '#core'
+import type { ConnectionAuth, ConnectionBody, ConnectionInput, ConnectionOption, ConnectionSummary } from '#core'
 
 export function useConnectionForm(open: Ref<boolean>, connection: () => ConnectionSummary | undefined) {
   const { drivers } = useConnections()
@@ -93,7 +93,7 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
 
   // An empty password field keeps the stored password (sent as `undefined`), `''` removes it (also when the login needs none).
   // A reference to a password manager replaces a stored secret, which is then removed.
-  function payload(): Partial<ConnectionInput> {
+  function payload(): ConnectionBody {
     const passwordRef = showPassword.value ? form.passwordRef : undefined
     const password =
       passwordRef || clearPassword.value || !showPassword.value
@@ -114,6 +114,8 @@ export function useConnectionForm(open: Ref<boolean>, connection: () => Connecti
     const sources = target.value === 'sources' ? sourcesText.value.split('\n') : undefined
     return {
       ...form,
+      // Set when the dialog opens (connectionFormValues).
+      dialect: form.dialect!,
       password,
       passwordRef,
       sshSecret,

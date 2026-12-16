@@ -133,7 +133,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
       const name = `${connectionOf(connectionId)?.name ?? 'files'}.duckdb`
       const path = await fileDialog('save', t('files.saveToDuckdb'), name)
       if (!path) return
-      const { tables } = await api<{ tables: number }>(`/api/connections/${connectionId}/save-duckdb`, {
+      const { tables } = await api(`/api/connections/${connectionId}/save-duckdb`, {
         method: 'POST',
         timeout: false,
         body: { path },

@@ -18,7 +18,7 @@ const queued: string[] = []
 let loading: Promise<void> | undefined
 
 export function useTours() {
-  loading ??= Promise.all([Promise.all(Object.values(modules).map((load) => load())), api<TourStates>('/api/tours')])
+  loading ??= Promise.all([Promise.all(Object.values(modules).map((load) => load())), api('/api/tours')])
     .then(([loaded, s]) => {
       tours.value = loaded.sort((a, b) => b.priority - a.priority)
       states.value = s
@@ -42,7 +42,7 @@ export function useTours() {
   )
 
   async function setStatus(id: string, status: TourStatus) {
-    states.value = await api<TourStates>('/api/tours', { method: 'POST', body: { id, status } })
+    states.value = await api('/api/tours', { method: 'POST', body: { id, status } })
   }
 
   // A running tour removes the offers; when it ends, the next one comes back (offerNext).
