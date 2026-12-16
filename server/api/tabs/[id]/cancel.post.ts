@@ -1,3 +1,5 @@
+import { cancelExports } from '#core'
+
 export default defineEventHandler(async (event) => {
   const tabId = getRouterParam(event, 'id')!
   cancelExports(tabId)

@@ -1,11 +1,12 @@
 // Connection store: the connection list in connections.json with passwords encrypted by a key from the OS keychain
 import { hkdfSync } from 'node:crypto'
-import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { serializer, writeAtomic } from '../data/atomic-file.ts'
 import { defaultDataDir } from '../data/dir.ts'
-import { type Keychain, keychain, KeychainUnavailable } from '../platform/keychain.ts'
+import { type Keychain, keychain } from '../platform/keychain.ts'
+import { secretSlot } from '../platform/secret-slot.ts'
 import type { ConnectionConfig } from '../types/index.ts'
 
 /** Connection as returned to the UI: never contains the password. */
@@ -44,15 +45,6 @@ export class UnknownConnection extends Error {
 // version is moved into the keychain on first use.
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-
-async function readKeyFile(file: string): Promise<string | undefined> {
-  try {
-    return (await readFile(file, 'utf8')).trim()
-  } catch (e) {
-    if ((e as { code?: string }).code === 'ENOENT') return undefined
-    throw e
-  }
-}
 
 // Fields that only label a connection in the UI: changing them keeps its sessions open.
 const labels = new Set(['name', 'folder', 'color'])
@@ -192,28 +184,8 @@ export class ConnectionStore {
 
   /** The key (base64): from the keychain, otherwise from `secret.key`; created on first use. */
   private async loadSecret(): Promise<string> {
-    const file = join(this.dir, 'secret.key')
-    if (this.secrets) {
-      try {
-        const stored = await this.secrets.get()
-        if (stored) return stored
-        const secret = (await readKeyFile(file)) ?? b64(crypto.getRandomValues(new Uint8Array(32)))
-        await this.secrets.set(secret)
-        if ((await this.secrets.get()) !== secret) throw new Error('Keychain: the stored key could not be read back')
-        await rm(file, { force: true })
-        return secret
-      } catch (e) {
-        if (!(e instanceof KeychainUnavailable)) throw e
-        console.warn(`OS keychain not available (${e.message}), using ${file}`)
-      }
-    }
-    const existing = await readKeyFile(file)
-    if (existing) return existing
-    const secret = b64(crypto.getRandomValues(new Uint8Array(32)))
-    await mkdir(this.dir, { recursive: true })
-    await writeFile(file, secret, { mode: 0o600, flag: 'wx' })
-    await chmod(file, 0o600)
-    return secret
+    const create = () => b64(crypto.getRandomValues(new Uint8Array(32)))
+    return (await secretSlot(this.secrets, join(this.dir, 'secret.key'), create))!
   }
 
   private async encrypt(plain: string): Promise<string> {

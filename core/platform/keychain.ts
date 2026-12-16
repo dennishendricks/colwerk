@@ -2,10 +2,9 @@
 // macOS `security`, Linux `secret-tool` (libsecret), Windows PowerShell with the Credential Manager API.
 // The secret is always passed on stdin, never as an argument (arguments are visible to other processes).
 import { Buffer } from 'node:buffer'
-import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import process from 'node:process'
-import { childEnv } from './child-env.ts'
+import { type ProcessResult, ProcessTimeout, run as runProcess } from './process.ts'
 
 const SERVICE = 'colwerk'
 
@@ -21,27 +20,12 @@ export interface Keychain {
   set(secret: string): Promise<void>
 }
 
-function run(cmd: string, args: string[], input = ''): Promise<{ code: number; stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { windowsHide: true, env: childEnv() })
-    let stdout = ''
-    let stderr = ''
-    const timer = setTimeout(() => {
-      child.kill()
-      reject(new Error(`Keychain: ${cmd} gave no answer within ${TIMEOUT_MS / 1000} s`))
-    }, TIMEOUT_MS)
-    child.stdout.on('data', (d) => (stdout += d))
-    child.stderr.on('data', (d) => (stderr += d))
-    child.on('error', (e) => {
-      clearTimeout(timer)
-      reject((e as { code?: string }).code === 'ENOENT' ? new KeychainUnavailable(`${cmd} not found`) : e)
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({ code: code ?? -1, stdout, stderr })
-    })
-    child.stdin.end(input)
+async function run(cmd: string, args: string[], input = ''): Promise<ProcessResult> {
+  const r = await runProcess(cmd, args, { timeout: TIMEOUT_MS, input }).catch((e) => {
+    throw e instanceof ProcessTimeout ? new Error(`Keychain: ${e.message}`) : e
   })
+  if (!r) throw new KeychainUnavailable(`${cmd} not found`)
+  return r
 }
 
 const failed = (r: { stderr: string }) => new Error(`Keychain: ${r.stderr.trim() || 'unknown error'}`)

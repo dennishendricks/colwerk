@@ -372,9 +372,7 @@ test.skipIf(!excel)('export: duckdb reads the xlsx file back', async () => {
 })
 
 test('export file: a target that cannot be opened leaves no running export', async () => {
-  // A path in a variable: the type check of the tests does not know the Nitro globals (createError) used there.
-  const module = '../server/utils/exports.ts'
-  const { runningExports, writeExport } = await import(module)
+  const { runningExports, writeExport } = await import('../core/transfer/export/file.ts')
   const dir = await tempDir()
   try {
     await assertRejects(() => writeExport('tab', 'csv', join(dir, 'missing', 'x.csv'), async () => {}))

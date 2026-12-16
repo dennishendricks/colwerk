@@ -92,7 +92,7 @@
 - `utils/colwerk.ts`: Server singletons (connection store, workbench), dbCall error mapping and validation of connection request bodies
 - `utils/compare.ts`: Shared by the compare routes: running data compares to cancel and validation of their request bodies
 - `utils/editor.ts`: Pushes requests from the server to open editor windows (via /api/events), e.g. a query prepared by an MCP client
-- `utils/exports.ts`: Writes exports to the path chosen in the save dialog, through a temporary file; cancelling and option parsing
+- `utils/exports.ts`: Parses the options of an export request: format and the target table of INSERT statements
 - `utils/history.ts`: Query history in history.json: reading, recording and clearing, one write at a time
 - `utils/imports.ts`: Running data imports by id (progress and cancel) and validation of an import's source
 - `utils/masking.ts`: Masking options (core/mcp/masking.ts): patterns of the settings, column lists of the connection, HMAC key from the store

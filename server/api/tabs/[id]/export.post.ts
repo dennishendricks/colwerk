@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path'
 import {
+  cancelExports,
   type CellValue,
   type CutCell,
   type ExportOptions,
@@ -7,6 +8,7 @@ import {
   type QueryParams,
   type ResultColumn,
   sqlDialect,
+  writeExport,
 } from '#core'
 
 // Two scopes: with `rows` the rows already shown in the grid are encoded as they are, their `cut` cells with the full

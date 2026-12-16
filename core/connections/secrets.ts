@@ -1,19 +1,14 @@
 // Reads secrets through the CLIs of password managers (1Password, Bitwarden, KeePassXC). Their arguments name only
 // the reference, and the secret is read from stdout. The CLIs are spawned without a shell. Unlock secrets go through
 // stdin or the environment, never as arguments. Resolved values and unlock secrets live in memory only.
-import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import process from 'node:process'
-import { childEnv } from '../platform/child-env.ts'
+import { type ProcessResult, ProcessTimeout, run } from '../platform/process.ts'
 import { AppError, type ConnectionConfig, type SecretRef, secretProviders } from '../types/index.ts'
 
-export interface CliResult {
-  code: number
-  stdout: string
-  stderr: string
-}
+export type CliResult = ProcessResult
 
 /** Runs a CLI without shell; injectable for tests. */
 export type CliRunner = (
@@ -47,35 +42,19 @@ function locate(cli: string): string | undefined {
 const missing = (cli: string) =>
   new AppError('secretCliMissing', `${cli} not found: install it and make sure it is on the PATH`, { params: { cli } })
 
-export const runCli: CliRunner = (cli, args, options) =>
-  new Promise((resolve, reject) => {
-    const path = locate(cli)
-    if (!path) return reject(missing(cli))
-    const child = spawn(path, args, { windowsHide: true, env: childEnv(options?.env) })
-    let stdout = ''
-    let stderr = ''
-    const timer = setTimeout(() => {
-      child.kill()
-      reject(
-        new AppError('secretFailed', `${cli}: no answer within 120 s`, {
-          params: { name: cli, detail: 'no answer within 120 s' },
-        }),
-      )
-    }, TIMEOUT_MS)
-    child.stdout.on('data', (d) => (stdout += d))
-    child.stderr.on('data', (d) => (stderr += d))
-    child.on('error', (e) => {
-      clearTimeout(timer)
-      reject((e as { code?: string }).code === 'ENOENT' ? missing(cli) : e)
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({ code: code ?? -1, stdout, stderr })
-    })
-    // A CLI that exits without reading stdin must not crash the server.
-    child.stdin.on('error', () => {})
-    child.stdin.end(options?.input ?? '')
-  })
+export const runCli: CliRunner = async (cli, args, options) => {
+  const path = locate(cli)
+  const r =
+    path &&
+    (await run(path, args, { ...options, timeout: TIMEOUT_MS }).catch((e) => {
+      if (!(e instanceof ProcessTimeout)) throw e
+      throw new AppError('secretFailed', `${cli}: no answer within 120 s`, {
+        params: { name: cli, detail: 'no answer within 120 s' },
+      })
+    }))
+  if (!r) throw missing(cli)
+  return r
+}
 
 const expand = (path: string) => (path.startsWith('~/') ? join(homedir(), path.slice(2)) : path)
 
