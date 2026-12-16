@@ -1,10 +1,20 @@
-// Server only: how the driver of each engine is loaded and, where it needs a download first, installed. Drivers are
-// imported on first use, so that e.g. DuckDB's native library is only loaded when needed; the app never imports this
-// file, so no driver ends up in its bundle.
+// Server only: how the driver of each engine is loaded and, where it needs a download first, installed, and the
+// runtime of each SQL dialect (engines/<name>/runtime.ts). Drivers are imported on first use, so that e.g. DuckDB's
+// native library is only loaded when needed; the app never imports this file, so no driver or runtime ends up in its
+// bundle.
+import type { DialectRuntime } from '../core/engine/runtime.ts'
 import type { Driver } from '../core/types/index.ts'
+import { clickhouseRuntime } from './clickhouse/runtime.ts'
 import { duckdbInstalled, installDuckdb } from './duckdb/install.ts'
-import type { Dialect } from './index.ts'
+import { duckdbRuntime } from './duckdb/runtime.ts'
+import { hanaRuntime } from './hana/runtime.ts'
+import type { Dialect, SplitDialect } from './index.ts'
 import type { LakehouseDialect } from './lakehouse/index.ts'
+import { mssqlRuntime } from './mssql/runtime.ts'
+import { mysqlRuntime } from './mysql/runtime.ts'
+import { oracleRuntime } from './oracle/runtime.ts'
+import { postgresRuntime } from './postgres/runtime.ts'
+import { sqliteRuntime } from './sqlite/runtime.ts'
 
 export interface DriverEntry {
   load(): Promise<Driver>
@@ -34,6 +44,18 @@ export const driverEntries: Record<Dialect, DriverEntry> = {
   unity: lakehouse('unity'),
   onelake: lakehouse('onelake'),
   files: lakehouse('files'),
+}
+
+/** Explain, statistics, plan check and dry run checks of each SQL dialect, in an open session. */
+export const dialectRuntimes: Record<SplitDialect, DialectRuntime> = {
+  postgres: postgresRuntime,
+  mysql: mysqlRuntime,
+  mssql: mssqlRuntime,
+  duckdb: duckdbRuntime,
+  sqlite: sqliteRuntime,
+  clickhouse: clickhouseRuntime,
+  oracle: oracleRuntime,
+  hana: hanaRuntime,
 }
 
 const installingExtensions = new Map<LakehouseDialect, Promise<void>>()

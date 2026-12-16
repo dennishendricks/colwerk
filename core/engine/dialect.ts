@@ -1,9 +1,8 @@
 // Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers
-// that work on a dialect object. Imports nothing but types, so the engines can import it without a cycle.
-import type { CatalogStats, StatsContext } from '../analysis/column-stats.ts'
-import type { Scan } from '../analysis/plan-check.ts'
-import type { QueryParam, QueryParams } from '../sql/params.ts'
-import type { CellValue, QueryResult, Session, TableInfo } from '../types/index.ts'
+// that work on a dialect object. Pure SQL text, used by app and server; what needs a session is the dialect's runtime
+// (core/engine/runtime.ts). Imports nothing but types, so the engines can import it without a cycle.
+import type { QueryParam } from '../sql/params.ts'
+import type { CellValue, TableInfo } from '../types/index.ts'
 
 /** How the statement splitter (core/sql/split.ts) reads the dialect's scripts. */
 export interface SplitRules {
@@ -77,22 +76,6 @@ export interface ImportColumn {
   type: string
 }
 
-/** A plan the app shows as a tree: Showplan XML (SQL Server), EXPLAIN as JSON (PostgreSQL, MySQL/MariaDB). */
-export type PlanFormat = 'showplan' | 'postgres' | 'mysql'
-
-export interface ExplainContext {
-  session: Session
-  statement: string
-  /** Runs the statement too, to show the actual plan (only where `analyze` is true). */
-  analyze: boolean
-  /** Runs SQL in the session with the plan's timeout and row limit (or `rowLimit`). */
-  run: (sql: string, rowLimit?: number) => Promise<QueryResult>
-  /** The session can no longer be used (an option could not be switched off again). */
-  dropSession: () => Promise<void>
-  /** Bound variables of the statement (core/sql/params.ts); `run` binds them. */
-  params?: QueryParams
-}
-
 export interface SqlDialect {
   id: string
   split: SplitRules
@@ -153,9 +136,8 @@ export interface SqlDialect {
   updateToDefault: boolean
   /** Tail of an INSERT of a row with only default values. */
   insertDefaults: string
-  // Execution plans (core/analysis/plans.ts)
-  explain(ctx: ExplainContext): Promise<{ plan: string; format?: PlanFormat }>
-  /** The plan with runtime statistics is available (`explain` with `analyze`). */
+  // Execution plans (core/analysis/plans.ts, run by the dialect's runtime)
+  /** The plan with runtime statistics is available (the runtime's `explain` with `analyze`). */
   analyze: boolean
   /**
    * Statistics of every column of a query's result, one row per column with `column_name` (DuckDB's SUMMARIZE), for
@@ -163,19 +145,15 @@ export interface SqlDialect {
    */
   summarize?(query: string): string
   // Column statistics (core/analysis/column-stats.ts)
-  /** The optimizer's column statistics of a table, from the catalog only; undefined: the sample stands in. */
-  columnStats?(ctx: StatsContext): Promise<CatalogStats>
   /** Clause after a table name that reads a random `percent` (0-100) of its pages, not every row (TABLESAMPLE SYSTEM). */
   tableSample?(percent: number): string
   /** Statement that gathers the statistics of a table, shown to the user, never run. */
   gatherStats?(schema: string, table: string): string
-  /** Plan check: tables the plan of a statement reads completely; `dml`: INSERT, UPDATE and DELETE are checked too. */
-  planCheck?: {
-    scans(ctx: Omit<ExplainContext, 'analyze'>): Promise<Scan[]>
-    dml: boolean
-  }
-  /** Before a dry run of `statement` (MySQL: refuses tables that cannot roll back). */
-  checkDryRun?(session: Session, statement: string): Promise<void>
+  /**
+   * Plans are checked for full scans (the runtime's `planScans`); `dml`: INSERT, UPDATE and DELETE are checked too.
+   * Undefined: embedded and columnar engines scan as their normal access path.
+   */
+  planCheck?: { dml: boolean }
   // Editor (app/utils/sql-lint.ts)
   lint: {
     /** Unknown tables and columns are mistakes (the loaded schema is the truth). */
@@ -188,7 +166,7 @@ export interface SqlDialect {
 const doubled = (value: string, quote: string) => value.replaceAll(quote, quote + quote)
 
 /** Defaults of standard SQL; a dialect spreads them and overrides what differs. */
-export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textType' | 'explain'> = {
+export const standard: Omit<SqlDialect, 'id' | 'types' | 'decimalType' | 'textType'> = {
   split: {},
   plainIdent: /^[A-Za-z_][A-Za-z0-9_$]*$/,
   quoteIdent: (name) => `"${doubled(name, '"')}"`,
@@ -269,16 +247,6 @@ export const boundedDecimal =
     const scale = Math.min(c.precision === undefined ? 10 : (c.scale ?? 0), precision)
     return `${name}(${precision},${scale})`
   }
-
-/** Plan from a prefixed EXPLAIN whose last column holds the plan text, one row per line. */
-export async function explainLines(
-  ctx: ExplainContext,
-  prefix: string,
-  line: (row: CellValue[]) => string = (r) => String(r.at(-1)),
-): Promise<string> {
-  const result = await ctx.run(`${prefix} ${ctx.statement}`)
-  return result.resultSets.map((set) => set.rows.map(line).join('\n')).join('\n\n')
-}
 
 /** INSERT … ON CONFLICT (PostgreSQL, SQLite, DuckDB). */
 export function onConflictUpsert(

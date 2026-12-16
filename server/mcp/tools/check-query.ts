@@ -1,7 +1,8 @@
 // MCP tool check-query: the plan check of the editor (full scans of large tables) for a read-only query
 import { sqlDialect } from '#core'
 import { z } from 'zod'
-import { DEFAULT_SCAN_ROWS, planCheckDialects } from '../../../core/analysis/plan-check.ts'
+import { DEFAULT_SCAN_ROWS } from '../../../core/analysis/plan-check.ts'
+import { planCheckDialects } from '../../../engines/index.ts'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
 export default defineMcpTool({
