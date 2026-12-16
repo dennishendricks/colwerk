@@ -109,7 +109,7 @@ function createPanel(tab: QueryTab, run: TabRun) {
   const grid = shallowRef<GridView>()
   const pinGrid = shallowRef<GridView>()
   function follow(slot: typeof grid, source: () => unknown[], result: () => ResultSet | undefined, edits: boolean) {
-    // Detached: the watcher may fire inside any component's scope.
+    // Detached from whatever scope is active when the watcher fires; stopped with the tab's scope.
     let scope: EffectScope | undefined
     onScopeDispose(() => scope?.stop())
     watch(
@@ -131,8 +131,8 @@ function createPanel(tab: QueryTab, run: TabRun) {
           ),
         )
       },
-      // Before anything renders the grid of the old result with the new one.
-      { immediate: true, flush: 'sync' },
+      // Before the components render (pre), so none shows the grid of the old result with the new one.
+      { immediate: true },
     )
   }
   follow(
