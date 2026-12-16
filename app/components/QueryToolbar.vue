@@ -3,10 +3,12 @@
 // Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
 import type { ConnectionSummary, DriverStatus } from '#core'
+import type { TabRun } from '~/composables/tab-run'
 import type { QueryTab } from '~/composables/tabs'
 
 const props = defineProps<{
   tab: QueryTab
+  run: TabRun
   connection?: ConnectionSummary
   driver?: DriverStatus
   checking: boolean
@@ -16,7 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ execute: []; explain: [analyze?: boolean]; dryRun: []; format: [] }>()
 
 const { connectionItems } = useConnections()
-const { run, cancel } = useExecution()
+const { run: runSql, cancel } = useExecution()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { t } = useI18n()
 
@@ -55,12 +57,13 @@ const switchOpen = defineDialog(
 )
 
 function selectConnection(id: string) {
-  if (props.tab.transaction) pendingConnection.value = id
+  if (props.run.transaction) pendingConnection.value = id
   else Object.assign(props.tab, { connectionId: id, database: undefined })
 }
 
 async function confirmConnection() {
-  Object.assign(props.tab, { connectionId: pendingConnection.value, database: undefined, transaction: undefined })
+  Object.assign(props.tab, { connectionId: pendingConnection.value, database: undefined })
+  props.run.transaction = undefined
   pendingConnection.value = undefined
   await api(`/api/tabs/${props.tab.id}`, { method: 'DELETE' }).catch(() => {})
 }
@@ -78,7 +81,7 @@ async function confirmConnection() {
       :items="connectionItems"
       :placeholder="t('common.selectConnection')"
       :aria-label="t('query.connection')"
-      :disabled="tab.running"
+      :disabled="run.running"
       icon="i-lucide-database"
       size="sm"
       class="min-w-32 max-w-56 flex-1"
@@ -90,8 +93,8 @@ async function confirmConnection() {
         :label="t('common.run')"
         :title="t('common.run')"
         :ui="{ label: '@max-4xl:hidden' }"
-        :loading="tab.running || checking"
-        :disabled="!tab.connectionId || !!tab.exporting"
+        :loading="run.running || checking"
+        :disabled="!tab.connectionId || !!run.exporting"
         @click="emit('execute')"
       />
       <UDropdownMenu :items="planItems">
@@ -112,7 +115,7 @@ async function confirmConnection() {
       :title="t('common.cancel')"
       class="shrink-0"
       :ui="{ label: '@max-4xl:hidden' }"
-      :disabled="!busy || tab.exporting === 'cancelled'"
+      :disabled="!busy || run.exporting === 'cancelled'"
       @click="cancel(tab)"
     />
     <UButton
@@ -138,27 +141,27 @@ async function confirmConnection() {
       class="shrink-0"
       :ui="{ label: '@max-4xl:hidden' }"
     />
-    <template v-if="tab.transaction">
+    <template v-if="run.transaction">
       <UBadge
         data-tour="transaction"
-        :label="tab.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
-        :color="tab.transaction === 'failed' ? 'error' : 'warning'"
+        :label="run.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
+        :color="run.transaction === 'failed' ? 'error' : 'warning'"
         variant="subtle"
         icon="i-lucide-triangle-alert"
-        :title="tab.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
+        :title="run.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
         class="motion-enter shrink-0"
         :ui="{ label: '@max-4xl:hidden' }"
       />
       <!-- A failed transaction can only be rolled back (Postgres turns COMMIT into ROLLBACK). -->
       <UButton
-        v-if="tab.transaction === 'open'"
+        v-if="run.transaction === 'open'"
         size="sm"
         color="neutral"
         variant="soft"
         label="Commit"
         class="motion-enter shrink-0"
         :disabled="busy"
-        @click="run(tab, 'COMMIT')"
+        @click="runSql(tab, 'COMMIT')"
       />
       <UButton
         data-tour="rollback"
@@ -168,7 +171,7 @@ async function confirmConnection() {
         label="Rollback"
         class="motion-enter shrink-0"
         :disabled="busy"
-        @click="run(tab, 'ROLLBACK')"
+        @click="runSql(tab, 'ROLLBACK')"
       />
     </template>
     <div class="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted" data-tour="limits">

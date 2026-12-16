@@ -2,7 +2,8 @@
 import type { CellValue, CutCell, ExportFormat, ParamType, QueryParams, StatementBody, TransactionState } from '#core'
 import { API_BODY_BYTES, MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 import type { PlanWarning } from '~/utils/pre-execution'
-import type { PinnedResult, QueryTab } from './tabs'
+import { type PinnedResult, runOf, type TabRun } from './tab-run'
+import type { QueryTab } from './tabs'
 
 // Running statements in a tab's server-side session.
 
@@ -14,10 +15,9 @@ interface VariableInput {
   modes: Record<string, VariableMode>
 }
 
-/** Open variables dialog (rendered by the tab's QueryPanel): resolves with the entries, `undefined` if cancelled. */
+/** Open variables dialog (VariablesModal in app.vue): resolves with the entries, `undefined` if cancelled. */
 export const variablePrompt = ref<
   VariableInput & {
-    tabId: string
     names: string[]
     done: (input?: VariableInput) => void
   }
@@ -58,7 +58,6 @@ export function useExecution() {
     const names = variableNames(uses)
     const input = await new Promise<VariableInput | undefined>((done) => {
       variablePrompt.value = {
-        tabId: tab.id,
         names,
         values: Object.fromEntries(names.map((n) => [n, tab.variables?.[n] ?? ''])),
         modes: Object.fromEntries(names.map((n) => [n, tab.variableTypes?.[n] ?? 'sql'])),
@@ -94,22 +93,23 @@ export function useExecution() {
     offset?: (position: number) => number,
     params?: QueryParams,
   ) {
-    if (!tab.connectionId || !sql.trim() || tab.running || tab.exporting) return
+    const state = runOf(tab)
+    if (!tab.connectionId || !sql.trim() || state.running || state.exporting) return
     if (!offset) {
       const substituted = await withVariables(tab, sql)
       if (!substituted) return
       ;({ sql, offset, params } = substituted)
     }
-    tab.running = true
-    tab.error = undefined
-    tab.errorAt = undefined
-    tab.plan = undefined
-    tab.released = undefined
+    state.running = true
+    state.error = undefined
+    state.errorAt = undefined
+    state.plan = undefined
+    state.released = undefined
     // The result belongs to the connection it was read from, even if the tab's connection changes meanwhile.
     const { connectionId, database } = tab
     try {
       // Raw: deep reactivity on up to 100k rows would wrap every row and cell in a proxy.
-      tab.result = markRaw(
+      state.result = markRaw(
         await api(`/api/tabs/${tab.id}/execute`, {
           method: 'POST',
           timeout: false,
@@ -124,12 +124,12 @@ export function useExecution() {
         }),
       )
       // The last result set is usually the one a script is run for.
-      tab.executedAt = Date.now()
-      if (!tab.compare) tab.viewPin = undefined
-      tab.resultIndex = Math.max(0, tab.result.resultSets.length - 1)
-      tab.source = { connectionId, database, sql, params }
-      tab.transaction = openTransaction(tab.result.transaction)
-      if (tab.result.reconnected) {
+      state.executedAt = Date.now()
+      if (!state.compare) state.viewPin = undefined
+      state.resultIndex = Math.max(0, state.result.resultSets.length - 1)
+      state.source = { connectionId, database, sql, params }
+      state.transaction = openTransaction(state.result.transaction)
+      if (state.result.reconnected) {
         toast.add({
           title: t('query.reconnected'),
           description: t('query.reconnectedHint'),
@@ -138,16 +138,16 @@ export function useExecution() {
         })
       }
     } catch (e) {
-      tab.result = undefined
-      tab.error = errorMessage(e)
+      state.result = undefined
+      state.error = errorMessage(e)
       const position = (e as { data?: { data?: { position?: number } } }).data?.data?.position
-      if (position !== undefined) tab.errorAt = from + offset(position)
+      if (position !== undefined) state.errorAt = from + offset(position)
       // A failed statement can leave the transaction open; the server sends the state along with the error.
-      tab.transaction = openTransaction(
+      state.transaction = openTransaction(
         (e as { data?: { data?: { transaction?: TransactionState } } }).data?.data?.transaction,
       )
     } finally {
-      tab.running = false
+      state.running = false
     }
   }
 
@@ -156,11 +156,12 @@ export function useExecution() {
    * (see Workbench.loadMore).
    */
   async function loadMore(tab: QueryTab) {
-    const { result, source, resultIndex } = tab
+    const state = runOf(tab)
+    const { result, source, resultIndex } = state
     const set = result?.resultSets[resultIndex]
-    if (!result || !source || !set?.statement || tab.running || tab.exporting) return
+    if (!result || !source || !set?.statement || state.running || state.exporting) return
     if (set.rows.length >= MAX_LOADED_ROWS) return
-    tab.running = true
+    state.running = true
     try {
       const { rows, truncated, cut } = await api(`/api/tabs/${tab.id}/load-more`, {
         method: 'POST',
@@ -179,9 +180,9 @@ export function useExecution() {
       for (const row of rows) set.rows.push(row)
       const resultSets = [...result.resultSets]
       resultSets[resultIndex] = { ...set, truncated, ...(cut && { cut: [...(set.cut ?? []), ...cut] }) }
-      tab.result = markRaw({ ...result, resultSets })
+      state.result = markRaw({ ...result, resultSets })
     } finally {
-      tab.running = false
+      state.running = false
     }
   }
 
@@ -190,21 +191,22 @@ export function useExecution() {
    * been through `withVariables` already, with these bound variables.
    */
   async function explain(tab: QueryTab, sql: string, analyze = false, substituted?: { params?: QueryParams }) {
-    if (!tab.connectionId || !sql.trim() || tab.running || tab.exporting) return
+    const state = runOf(tab)
+    if (!tab.connectionId || !sql.trim() || state.running || state.exporting) return
     let params = substituted?.params
     if (!substituted) {
       const s = await withVariables(tab, sql)
       if (!s) return
       ;({ sql, params } = s)
     }
-    tab.running = true
-    tab.error = undefined
-    tab.errorAt = undefined
-    tab.result = undefined
-    tab.source = undefined
-    tab.plan = undefined
-    tab.viewPin = undefined
-    tab.compare = false
+    state.running = true
+    state.error = undefined
+    state.errorAt = undefined
+    state.result = undefined
+    state.source = undefined
+    state.plan = undefined
+    state.viewPin = undefined
+    state.compare = false
     try {
       const { plan, durationMs, format } = await api(`/api/tabs/${tab.id}/explain`, {
         method: 'POST',
@@ -218,19 +220,20 @@ export function useExecution() {
           timeout: tab.timeout,
         } satisfies StatementBody & { analyze: boolean },
       })
-      tab.plan = { text: plan, durationMs, executedAt: Date.now(), format }
+      state.plan = { text: plan, durationMs, executedAt: Date.now(), format }
     } catch (e) {
-      tab.error = errorMessage(e)
+      state.error = errorMessage(e)
     } finally {
-      tab.running = false
+      state.running = false
     }
   }
 
   /** Runs one DML statement in a transaction of its own that is always rolled back; resolves with the affected rows (null: not reported). */
   async function dryRun(tab: QueryTab, sql: string, params?: QueryParams): Promise<number | null> {
-    if (tab.running) throw new Error(t('errors.busy'))
-    tab.running = true
-    tab.error = undefined
+    const state = runOf(tab)
+    if (state.running) throw new Error(t('errors.busy'))
+    state.running = true
+    state.error = undefined
     try {
       const { affectedRows } = await api(`/api/tabs/${tab.id}/dry-run`, {
         method: 'POST',
@@ -239,7 +242,7 @@ export function useExecution() {
       })
       return affectedRows
     } finally {
-      tab.running = false
+      state.running = false
     }
   }
 
@@ -254,12 +257,13 @@ export function useExecution() {
 
   /** Saves grid edits (see Workbench.applyEdits); resolves with the affected rows. */
   async function applyEdits(tab: QueryTab, statements: string[]): Promise<number> {
+    const state = runOf(tab)
     const { affectedRows } = await api(`/api/tabs/${tab.id}/edit`, {
       method: 'POST',
       timeout: false,
       body: {
-        connectionId: tab.source!.connectionId,
-        database: tab.source!.database,
+        connectionId: state.source!.connectionId,
+        database: state.source!.database,
         statements,
         timeout: tab.timeout,
       },
@@ -268,9 +272,10 @@ export function useExecution() {
   }
 
   async function cancel(tab: QueryTab) {
-    if (tab.exporting) tab.exporting = 'cancelled'
+    const state = runOf(tab)
+    if (state.exporting) state.exporting = 'cancelled'
     await api(`/api/tabs/${tab.id}/cancel`, { method: 'POST' }).catch((e) => {
-      tab.error = errorMessage(e)
+      state.error = errorMessage(e)
     })
   }
 
@@ -288,14 +293,15 @@ export function useExecution() {
     insert?: { table: string[]; batchSize: number },
     mask = false,
   ): Promise<{ path: string; masked: string[] } | undefined> {
-    const shown = pin?.set ?? tab.result?.resultSets[tab.resultIndex]
-    const source = pin?.source ?? tab.source
-    tab.exporting = 'running'
+    const state = runOf(tab)
+    const shown = pin?.set ?? state.result?.resultSets[state.resultIndex]
+    const source = pin?.source ?? state.source
+    state.exporting = 'running'
     try {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
       const path = await fileDialog('save', t('dialog.save'), `export-${stamp}.${extensions[format]}`)
       // Widened: `cancel()` changes it while this call is waiting.
-      if (!path || (tab.exporting as QueryTab['exporting']) === 'cancelled') return undefined
+      if (!path || (state.exporting as TabRun['exporting']) === 'cancelled') return undefined
       const { statement } = shown ?? {}
       const sql = source && statement ? source.sql.slice(statement.from, statement.to) : undefined
       const common = {
@@ -324,10 +330,10 @@ export function useExecution() {
       })
       return { path, masked }
     } catch (e) {
-      if ((tab.exporting as QueryTab['exporting']) === 'cancelled') return undefined
+      if ((state.exporting as TabRun['exporting']) === 'cancelled') return undefined
       throw e
     } finally {
-      tab.exporting = undefined
+      state.exporting = undefined
     }
   }
 

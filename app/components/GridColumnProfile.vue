@@ -5,11 +5,11 @@
 import type { CellValue, ColumnStats, QueryResult, ResultSet, TableStats } from '#core'
 import { isSelectStatement } from '~~/core/sql/split.ts'
 import { cellText } from '~~/core/values/model.ts'
-import type { QueryTab } from '~/composables/tabs'
+import type { QuerySource } from '~/composables/tab-run'
 import { profileColumn } from '~/utils/column-profile'
 
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ set: ResultSet; column: number; source?: QueryTab['source'] }>()
+const props = defineProps<{ set: ResultSet; column: number; source?: QuerySource }>()
 
 const { t, locale } = useI18n()
 const { driverOf } = useConnections()

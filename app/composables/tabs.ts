@@ -1,30 +1,17 @@
 // Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring
 import type { Ref } from 'vue'
-import type { ParamType, PlanFormat, QueryParams, QueryResult, ResultSet } from '#core'
+import type { ParamType } from '#core'
 import { invoke } from '@tauri-apps/api/core'
 import { emitTo } from '@tauri-apps/api/event'
 import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window'
+import { dropRun, runOf, type TabRun } from './tab-run'
 
 // Editor tabs: each tab owns a dedicated server-side session (keyed by tab id).
 
-/** A script as it ran: with its bound variables, whose `${name}` uses are still in `sql`. */
-export interface QuerySource {
-  connectionId: string
-  database?: string
-  sql: string
-  params?: QueryParams
-}
-
-/** A result set kept in the tab while new executions replace `result`. In memory only, like `result`. */
-export interface PinnedResult {
-  id: string
-  set: ResultSet
-  /** Script that produced `set`, whose `statement` points into it (for exporting the full result). */
-  source: QuerySource
-  executedAt: number
-  durationMs: number
-}
-
+/**
+ * A tab as saved in the workspace: the editor content and its settings. What it runs is in its run state (`runOf`,
+ * composables/tab-run.ts), which is never saved.
+ */
 export interface QueryTab {
   id: string
   title: string
@@ -41,37 +28,10 @@ export interface QueryTab {
   variables?: Record<string, string>
   /** Variables bound as parameters of this type; the others are inserted as SQL text. */
   variableTypes?: Record<string, ParamType>
-  running: boolean
-  result?: QueryResult
-  /** `result` was large and dropped while the tab was in the background (QueryPanel); the query can run again. */
-  released?: boolean
-  /** When `result` arrived (ms since epoch). */
-  executedAt?: number
-  /** Index of the result set shown (scripts can return several). */
-  resultIndex: number
-  pinned?: PinnedResult[]
-  /** Pinned result shown instead of `result`, or next to it while `compare` is set. */
-  viewPin?: string
-  compare?: boolean
-  /** Connection and script that produced `result` (for exporting the full result of one of its statements). */
-  source?: QuerySource
-  /**
-   * Execution plan shown instead of `result` (cleared by the next execute and vice versa). With a `format` (Showplan
-   * XML, JSON of PostgreSQL or MySQL) it is shown as a tree; `file`: the name of the .sqlplan file it was opened from.
-   */
-  plan?: { text: string; durationMs: number; executedAt: number; format?: PlanFormat; file?: string }
-  /** Set while a download is being written; `cancelled` after the user aborted it. */
-  exporting?: 'running' | 'cancelled'
-  error?: string
-  /** Document offset of the error in the editor, when the database reports it. */
-  errorAt?: number
-  /** Transaction left open in the tab's session by the last execute (unset when none or unknown). */
-  transaction?: 'open' | 'failed'
   /** Opened by an MCP client (tool open-query) and not run yet: marked, and a write asks before it runs. */
   mcp?: boolean
 }
 
-// Explicit type: unwrapping the recursive CellValue type would be "excessively deep".
 const tabs: Ref<QueryTab[]> = ref([])
 const activeTabId = ref<string>()
 const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value))
@@ -80,71 +40,33 @@ const closing = ref<string[]>([])
 const closingTabs = computed(() => tabs.value.filter((t) => closing.value.includes(t.id)))
 let tabCounter = 0
 
-// Editor content and settings of the open tabs are saved on the server per window (results are not).
-type SavedTab = Pick<
-  QueryTab,
-  | 'id'
-  | 'title'
-  | 'connectionId'
-  | 'database'
-  | 'sql'
-  | 'path'
-  | 'rowLimit'
-  | 'timeout'
-  | 'variables'
-  | 'variableTypes'
-  | 'mcp'
->
+// The open tabs are saved on the server per window, as they are (their run state is not part of them).
 interface SavedWorkspace {
-  tabs: SavedTab[]
+  tabs: QueryTab[]
   activeTabId?: string
 }
 /** A tab handed back to the main window when its window closes, with its transaction still open on the server. */
-export type ReturnedTab = SavedTab & Pick<QueryTab, 'transaction'>
-const returned = (tab: QueryTab): ReturnedTab => ({ ...saved(tab), transaction: tab.transaction })
-
-const saved = ({
-  id,
-  title,
-  connectionId,
-  database,
-  sql,
-  path,
-  rowLimit,
-  timeout,
-  variables,
-  variableTypes,
-  mcp,
-}: QueryTab): SavedTab => ({
-  id,
-  title,
-  connectionId,
-  database,
-  sql,
-  path,
-  rowLimit,
-  timeout,
-  variables,
-  variableTypes,
-  mcp,
-})
+export type ReturnedTab = QueryTab & Pick<TabRun, 'transaction'>
+const returned = (tab: QueryTab): ReturnedTab => ({ ...tab, transaction: runOf(tab).transaction })
 
 const saveWorkspace = (window: string, workspace: SavedWorkspace) =>
   api('/api/workspace', { method: 'POST', body: { window, ...workspace } })
 
+const workspaceBody = () => JSON.stringify({ window: windowLabel, tabs: tabs.value, activeTabId: activeTabId.value })
 let saveTimer: ReturnType<typeof setTimeout> | undefined
-// The body the timer is about to save.
-let pendingSave: string | undefined
+// A change waits for the timer to save it.
+let pendingSave = false
 // Reported once until a save succeeds again, not on every change.
 let saveFailed = false
+// Serialized only when the timer saves, not on every keystroke.
 watch(
-  () => JSON.stringify({ window: windowLabel, tabs: tabs.value.map(saved), activeTabId: activeTabId.value }),
-  (body) => {
+  [tabs, activeTabId],
+  () => {
     clearTimeout(saveTimer)
-    pendingSave = body
+    pendingSave = true
     saveTimer = setTimeout(() => {
-      pendingSave = undefined
-      return api('/api/workspace', { method: 'POST', body }).then(
+      pendingSave = false
+      return api('/api/workspace', { method: 'POST', body: workspaceBody() }).then(
         () => (saveFailed = false),
         (e) => {
           if (saveFailed) return
@@ -154,6 +76,7 @@ watch(
       )
     }, 300)
   },
+  { deep: true },
 )
 
 /**
@@ -163,8 +86,8 @@ watch(
 export function flushWorkspace(): Promise<void> {
   if (!pendingSave) return Promise.resolve()
   clearTimeout(saveTimer)
-  const body = pendingSave
-  pendingSave = undefined
+  pendingSave = false
+  const body = workspaceBody()
   return fetch('/api/workspace', {
     method: 'POST',
     keepalive: true,
@@ -179,12 +102,12 @@ window.addEventListener('pagehide', () => flushWorkspace())
 
 /** Whether a tab of the connection has a transaction open. */
 export const hasOpenTransaction = (connectionId: string) =>
-  tabs.value.some((t) => t.connectionId === connectionId && t.transaction)
+  tabs.value.some((t) => t.connectionId === connectionId && runOf(t).transaction)
 
 /** After disconnecting: the server rolled back the transactions of the connection's tabs. */
 export function forgetTransactions(connectionId: string) {
   for (const tab of tabs.value) {
-    if (tab.connectionId === connectionId) tab.transaction = undefined
+    if (tab.connectionId === connectionId) runOf(tab).transaction = undefined
   }
 }
 
@@ -203,7 +126,7 @@ export function useTabs() {
     // The server keeps the tabs as they were saved.
     const { windows } = (await api('/api/workspace')) as { windows: Record<string, SavedWorkspace> }
     const own = windows[windowLabel] ?? { tabs: [] }
-    tabs.value = own.tabs.map((t) => ({ ...t, running: false, resultIndex: 0 }))
+    tabs.value = own.tabs
     activeTabId.value = tabs.value.some((t) => t.id === own.activeTabId) ? own.activeTabId : tabs.value[0]?.id
     // The main window opens the other windows of the last run again.
     if (isDesktop && windowLabel === 'main') {
@@ -225,8 +148,6 @@ export function useTabs() {
       sql: '',
       rowLimit: editor.rowLimit,
       timeout: editor.timeout,
-      running: false,
-      resultIndex: 0,
     }
     tabs.value.push(tab)
     activeTabId.value = tab.id
@@ -252,6 +173,7 @@ export function useTabs() {
     const index = tabs.value.findIndex((t) => t.id === id)
     if (index === -1) return false
     tabs.value.splice(index, 1)
+    dropRun(id)
     if (activeTabId.value === id) activeTabId.value = tabs.value[Math.max(0, index - 1)]?.id
     return true
   }
@@ -267,7 +189,10 @@ export function useTabs() {
    * Moves the tab to a new window (desktop app): saved as that window's only tab, which the window restores. Not
    * while it runs, as the result would be lost, or has a transaction open, which only the window's tabs know about.
    */
-  const canMove = (tab: QueryTab) => tabs.value.length > 1 && !tab.running && !tab.exporting && !tab.transaction
+  const canMove = (tab: QueryTab) => {
+    const run = runOf(tab)
+    return tabs.value.length > 1 && !run.running && !run.exporting && !run.transaction
+  }
 
   async function moveToNewWindow(tab: QueryTab) {
     const open = new Set((await getAllWindows()).map((w) => w.label))
@@ -275,7 +200,7 @@ export function useTabs() {
     while (open.has(`window-${n}`)) n++
     const label = `window-${n}`
     try {
-      await saveWorkspace(label, { tabs: [saved(tab)], activeTabId: tab.id })
+      await saveWorkspace(label, { tabs: [tab], activeTabId: tab.id })
       await invoke('open_window', { label })
     } catch (e) {
       saveWorkspace(label, { tabs: [] }).catch(() => {})
@@ -289,7 +214,7 @@ export function useTabs() {
    * Moves the tab back to the main window (windows other than `main`), with its transaction; not while it runs, as
    * the result would be lost. The window closes with its last tab.
    */
-  const canReturn = (tab: QueryTab) => !tab.running && !tab.exporting
+  const canReturn = (tab: QueryTab) => !runOf(tab).running && !runOf(tab).exporting
 
   async function moveToMainWindow(tab: QueryTab) {
     try {
@@ -305,19 +230,22 @@ export function useTabs() {
   /** As a window other than `main` closes: hands its tabs to the main window, so no query is lost. */
   async function returnTabs() {
     clearTimeout(saveTimer)
-    pendingSave = undefined
+    pendingSave = false
     if (tabs.value.length) await emitTo('main', 'tabs-returned', tabs.value.map(returned))
     await saveWorkspace(windowLabel, { tabs: [] }).catch(() => {})
   }
 
   /** Main window: takes tabs moved back from another window (`moveToMainWindow`, `returnTabs`). */
   function takeTabs(taken: ReturnedTab[]) {
-    tabs.value.push(...taken.map((tab) => ({ ...tab, running: false, resultIndex: 0 })))
+    for (const { transaction, ...tab } of taken) {
+      runOf(tab).transaction = transaction
+      tabs.value.push(tab)
+    }
     activeTabId.value = taken.at(-1)?.id ?? activeTabId.value
   }
 
   function needsConfirm(tab: QueryTab) {
-    return !!(tab.sql.trim() || tab.transaction)
+    return !!(tab.sql.trim() || runOf(tab).transaction)
   }
 
   /** Closes the tab, or asks first (`closing`) while it still contains a query or an open transaction. */
@@ -367,17 +295,14 @@ export function useTabs() {
       if (/\.sqlplan$/i.test(path)) {
         const statements = parseShowplan(sql)
         const tab = addTab(connectionId, database)
-        Object.assign(tab, {
-          title: fileTitle(path),
-          sql: statements.map((s) => s.text).join('\n\n'),
-          plan: {
-            text: sql,
-            durationMs: 0,
-            executedAt: Date.now(),
-            format: 'showplan',
-            file: path.split(/[\\/]/).pop(),
-          },
-        })
+        Object.assign(tab, { title: fileTitle(path), sql: statements.map((s) => s.text).join('\n\n') })
+        runOf(tab).plan = {
+          text: sql,
+          durationMs: 0,
+          executedAt: Date.now(),
+          format: 'showplan',
+          file: path.split(/[\\/]/).pop(),
+        }
         return
       }
       const existing = tabs.value.find((t) => t.path === path)

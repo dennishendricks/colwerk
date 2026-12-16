@@ -113,7 +113,7 @@ function commitRename(tab: QueryTab) {
       role="tab"
       :aria-selected="tab.id === activeTabId"
       :data-tour="tab.id === activeTabId ? 'active-tab' : undefined"
-      :aria-controls="`panel-${tab.id}`"
+      :aria-controls="tab.id === activeTabId ? `panel-${tab.id}` : undefined"
       :tabindex="tab.id === activeTabId ? 0 : -1"
       class="flex cursor-pointer items-center gap-1 rounded-t border border-b-0 px-3 py-1 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       :class="tab.id === activeTabId ? 'border-default bg-default' : 'border-transparent text-muted hover:text-default'"
@@ -121,13 +121,13 @@ function commitRename(tab: QueryTab) {
       @keydown="onTabKeydown($event, tab)"
       @contextmenu="isDesktop && onTabContextmenu($event, tab)"
     >
-      <UIcon v-if="tab.running" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
+      <UIcon v-if="runOf(tab).running" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
       <UIcon
-        v-else-if="tab.transaction"
+        v-else-if="runOf(tab).transaction"
         name="i-lucide-triangle-alert"
-        :class="tab.transaction === 'failed' ? 'text-error' : 'text-warning'"
+        :class="runOf(tab).transaction === 'failed' ? 'text-error' : 'text-warning'"
         class="motion-enter size-3.5"
-        :title="tab.transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
+        :title="runOf(tab).transaction === 'failed' ? t('common.transactionFailed') : t('common.transactionOpen')"
       />
       <UIcon v-if="tab.mcp" name="i-lucide-sparkles" class="size-3.5 shrink-0 text-warning" :title="t('tabs.mcp')" />
       <span

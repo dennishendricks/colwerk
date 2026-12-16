@@ -1,20 +1,23 @@
 // Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
 import type { ComputedRef, ShallowRef } from 'vue'
-import type { CellValue, ExportFormat, ResultColumn, ResultSet } from '#core'
+import type { ExportFormat, ResultSet } from '#core'
 import { insertSql, maxInsertRows } from '~~/core/sql/literals.ts'
 import { markdownTable, uniqueNames } from '~~/core/values/model.ts'
-import type { PinnedResult, QueryTab } from './tabs'
+import type { GridView } from './grid-view'
+import { type PinnedResult, runOf } from './tab-run'
+import type { QueryTab } from './tabs'
 
 export function useResultExport(
   tab: QueryTab,
   shown: ComputedRef<ResultSet | undefined>,
   viewedPin: ComputedRef<PinnedResult | undefined>,
-  grid: Readonly<ShallowRef<{ view(): { columns: ResultColumn[]; rows: CellValue[][] }; cutCount: number } | null>>,
+  grid: Readonly<ShallowRef<GridView | undefined>>,
 ) {
   const { dialectOf } = useConnections()
   const { exportResult } = useExecution()
   const { t, locale } = useI18n()
   const toast = useToast()
+  const run = runOf(tab)
 
   const exportFormat = ref<ExportFormat>('csv')
   const exportScope = ref<'shown' | 'full'>('shown')
@@ -24,7 +27,7 @@ export function useResultExport(
   // Target of INSERT statements (export, copy): the only table of the shown statement, else a placeholder.
   const insertTable = ref('')
   const insertBatch = ref(100)
-  const shownSource = computed(() => viewedPin.value?.source ?? tab.source)
+  const shownSource = computed(() => viewedPin.value?.source ?? run.source)
   const insertDialect = computed(() => dialectOf(shownSource.value?.connectionId))
   const defaultInsertTable = computed(() => {
     const source = shownSource.value
@@ -49,7 +52,7 @@ export function useResultExport(
   }))
   // The full result runs the statement of the shown result set again, which must not repeat side effects.
   const canExportFull = computed(() => {
-    const source = viewedPin.value?.source ?? tab.source
+    const source = viewedPin.value?.source ?? run.source
     const statement = shown.value?.statement
     return (
       !!source &&
@@ -102,7 +105,7 @@ export function useResultExport(
   // built in memory at once, unlike an export.
   const COPY_CELLS = 1_000_000
   async function copyAs(kind: 'markdown' | 'json' | 'insert') {
-    const view = grid.value?.view()
+    const view = grid.value?.shownView()
     if (!view) return
     if (view.rows.length * view.columns.length > COPY_CELLS) {
       toast.add({ title: t('query.copyTooLarge'), color: 'warning', icon: 'i-lucide-triangle-alert' })

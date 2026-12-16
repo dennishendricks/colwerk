@@ -2,31 +2,30 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-mutating-props -- `tab` is the shared reactive object from useTabs(), edited in place on purpose. */
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
-import type { CellValue, CutCell, ResultColumn, ResultSet } from '#core'
+import type { ResultSet } from '#core'
+import type { PanelEditor } from '~/composables/tab-panel'
+import type { QuerySource } from '~/composables/tab-run'
 import type { QueryTab } from '~/composables/tabs'
-import type { GridSearch } from '~/utils/grid-search'
-import { TRANSPOSE_LIMIT, transposeResult } from '~/utils/grid-transpose'
+import { TRANSPOSE_LIMIT } from '~/utils/grid-transpose'
 import { MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 
 const props = defineProps<{ tab: QueryTab }>()
 const emit = defineEmits<{ newConnection: [] }>()
 
-const { driverOf, connectionOf, dialectOf } = useConnections()
-const { activeTabId } = useTabs()
-const { run, cancel, loadMore, fullValue } = useExecution()
-const cellFullValue = (cell: CutCell) => fullValue(props.tab, cell)
+const { driverOf, dialectOf } = useConnections()
+const { run: runSql, cancel, loadMore } = useExecution()
+const run = runOf(props.tab)
 const { defaultSchema, completionSchema } = useSchema()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { settings } = useSettings()
 const { t, locale } = useI18n()
 const toast = useToast()
 
-const editor = useTemplateRef('editor')
-const driver = computed(() => driverOf(props.tab.connectionId))
-const connection = computed(() => connectionOf(props.tab.connectionId))
-const { schemaTarget, model, load } = useEditorSchema(props.tab, driver)
-
+// Results, grids, search, export and confirmations outlive the panel (composables/tab-panel.ts).
 const {
+  connection,
+  editor,
+  editorSnapshot,
   pending,
   pendingUnfiltered,
   planWarning,
@@ -43,56 +42,26 @@ const {
   dryRunTitle,
   dryRunEditor,
   dryRunPending,
-} = useQueryRun(props.tab, editor, connection)
-
-// A plan with a format is shown as a tree, or as the text the database returned.
-const planText = ref(false)
-
-async function copyPlan() {
-  await navigator.clipboard.writeText(props.tab.plan?.text ?? '')
-  toast.add({ title: t('query.planCopied'), color: 'success', icon: 'i-lucide-check' })
-}
-
-const { currentSet, pinView, viewedPin, shown, canPin, resultItems, pinResult, closePin, selectResult } =
-  usePinnedResults(props.tab)
-const showSwitcher = computed(
-  () =>
-    !busy.value &&
-    !props.tab.error &&
-    !props.tab.plan &&
-    (resultItems.value.length > 1 || !!props.tab.pinned?.length || canPin.value),
-)
-
-const { edit, sourceConnection, saveEdits } = useResultEditability(props.tab, currentSet, viewedPin)
-
-// Wide results with few rows read better transposed: one row per column. Not editable, as edits address rows.
-const transposed = ref(false)
-const canTranspose = computed(() => !!shown.value && shown.value.rows.length <= TRANSPOSE_LIMIT)
-const gridResult = computed(() =>
-  transposed.value && canTranspose.value ? transposeResult(shown.value!, t('grid.column')) : shown.value,
-)
-
-// Column profile of the shown result, from its column header menu.
-const profiled = shallowRef<{ set: ResultSet; column: number; source?: QueryTab['source'] }>()
-const profileColumn = (column: number) =>
-  (profiled.value = { set: shown.value!, column, source: viewedPin.value?.source ?? props.tab.source })
-const profiledOpen = defineDialog(
-  () => !!profiled.value,
-  () => (profiled.value = undefined),
-)
-
-const grid = useTemplateRef<{
-  filteredCount?: number
-  selectionSummary?: string
-  hitCount: number
-  hitsCapped: boolean
-  changeCount: number
-  cutCount: number
-  current: number
-  step(dir: 1 | -1): void
-  view(): { columns: ResultColumn[]; rows: CellValue[][] }
-}>('grid')
-const {
+  currentSet,
+  pinView,
+  viewedPin,
+  shown,
+  canPin,
+  resultItems,
+  pinResult,
+  closePin,
+  selectResult,
+  edit,
+  planText,
+  searchOpen,
+  search,
+  comparing,
+  transposed,
+  canTranspose,
+  flipped,
+  gridEdit,
+  grid,
+  pinGrid,
   exportFormat,
   exportScope,
   exportMask,
@@ -103,7 +72,30 @@ const {
   scopeItems,
   download,
   copyItems,
-} = useResultExport(props.tab, shown, viewedPin, grid)
+} = useTabPanel(props.tab)
+const setEditor = (instance: unknown) => (editor.value = instance as PanelEditor | null)
+
+const driver = computed(() => driverOf(props.tab.connectionId))
+const { schemaTarget, model, load } = useEditorSchema(props.tab, driver)
+
+async function copyPlan() {
+  await navigator.clipboard.writeText(run.plan?.text ?? '')
+  toast.add({ title: t('query.planCopied'), color: 'success', icon: 'i-lucide-check' })
+}
+
+const showSwitcher = computed(
+  () =>
+    !busy.value && !run.error && !run.plan && (resultItems.value.length > 1 || !!run.pinned?.length || canPin.value),
+)
+
+// Column profile of the shown result, from its column header menu.
+const profiled = shallowRef<{ set: ResultSet; column: number; source?: QuerySource }>()
+const profileColumn = (column: number) =>
+  (profiled.value = { set: shown.value!, column, source: viewedPin.value?.source ?? run.source })
+const profiledOpen = defineDialog(
+  () => !!profiled.value,
+  () => (profiled.value = undefined),
+)
 
 // The whole editor content. Focus goes back to the editor so that ⌘Z undoes the formatting
 // (on the button, WebKit's native undo would act on the editor's DOM instead).
@@ -117,33 +109,28 @@ async function format() {
   }
 }
 
-const busy = computed(() => props.tab.running || !!props.tab.exporting)
+const busy = computed(() => run.running || !!run.exporting)
 
-// Every open tab keeps its panel mounted, so the shortcuts only apply to the visible one.
-const active = computed(() => props.tab.id === activeTabId.value)
-defineShortcuts(computed(() => (active.value ? { meta_shift_f: { usingInput: true, handler: format } } : {})))
+// Only the active tab's panel is mounted (app.vue).
+defineShortcuts({ meta_shift_f: { usingInput: true, handler: format } })
 // Application menu (desktop app); app.vue builds the menu and enables the items.
-defineMenuHandlers(() =>
-  active.value
-    ? {
-        run: execute,
-        explain: () => showPlan(),
-        cancel: () => cancel(props.tab),
-        format: format,
-        commit: () => run(props.tab, 'COMMIT'),
-        rollback: () => run(props.tab, 'ROLLBACK'),
-        export: download,
-        // Guided tours (runMenuAction): the profile of the first column of the shown result.
-        'column-profile': () => shown.value?.columns.length && profileColumn(0),
-      }
-    : {},
-)
+defineMenuHandlers({
+  run: execute,
+  explain: () => showPlan(),
+  cancel: () => cancel(props.tab),
+  format: format,
+  commit: () => runSql(props.tab, 'COMMIT'),
+  rollback: () => runSql(props.tab, 'ROLLBACK'),
+  export: download,
+  // Guided tours (runMenuAction): the profile of the first column of the shown result.
+  'column-profile': () => shown.value?.columns.length && profileColumn(0),
+})
 
 // Ctrl+C cancels like in a terminal. On macOS the key has no other use; elsewhere it is copy, so it
 // only cancels when nothing is selected that it would copy.
 const { macOS } = useKbd()
 function onKeydown(e: KeyboardEvent) {
-  if (!active.value || !busy.value || !driver.value?.capabilities.supportsCancel) return
+  if (!busy.value || !driver.value?.capabilities.supportsCancel) return
   if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'c') return
   if (!macOS.value && (editor.value?.hasSelection() || !window.getSelection()?.isCollapsed)) return
   e.preventDefault()
@@ -152,11 +139,9 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-// Search panel above the grid. While it is closed, the grid neither highlights nor filters.
+// Search panel above the grid.
 const searchPanel = useTemplateRef<{ focus(): void }>('searchPanel')
 const resultArea = useTemplateRef('resultArea')
-const searchOpen = ref(false)
-const search = ref<GridSearch>({ query: '', caseSensitive: false, wholeWord: false, regexp: false, onlyMatches: false })
 async function openSearch() {
   searchOpen.value = true
   await nextTick()
@@ -175,16 +160,11 @@ function onResultKeydown(e: KeyboardEvent) {
   e.preventDefault()
   openSearch()
 }
-// A new result starts without a query (not on loading more rows, which replaces the result too).
-watch(
-  () => props.tab.executedAt,
-  () => (search.value.query = ''),
-)
 
 // More rows run the statement again, so only for a single read-only statement, in the session it ran in.
 const canLoadMore = computed(() => {
   const set = currentSet.value
-  const { source } = props.tab
+  const { source } = run
   return (
     !viewedPin.value &&
     !!set?.truncated &&
@@ -205,39 +185,16 @@ async function loadMoreRows() {
   }
 }
 
-// A large result of a tab in the background is dropped after a while to free memory; the query stays and can run again.
-// Not with pending grid edits, which would be lost.
-const RELEASE_AFTER_MS = 5 * 60_000
-const RELEASE_ROWS = 50_000
-let releaseTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  () => activeTabId.value === props.tab.id,
-  (active) => {
-    clearTimeout(releaseTimer)
-    if (!active) releaseTimer = setTimeout(releaseResult, RELEASE_AFTER_MS)
-  },
-)
-onBeforeUnmount(() => clearTimeout(releaseTimer))
-function releaseResult() {
-  const { tab } = props
-  const rows = tab.result?.resultSets.reduce((n, set) => n + set.rows.length, 0) ?? 0
-  if (rows < RELEASE_ROWS || tab.running || tab.exporting || grid.value?.changeCount) return
-  tab.result = undefined
-  tab.viewPin = tab.compare ? undefined : tab.viewPin
-  tab.compare = false
-  tab.released = true
-}
-
 const status = computed(() => {
-  const { plan } = props.tab
+  const { plan } = run
   if (plan?.file) return `${t('query.plan')} · ${plan.file}`
   if (plan) return `${t('query.plan')} · ${formatDuration(plan.durationMs)} · ${formatClock(plan.executedAt)}`
   const pin = viewedPin.value
-  const r = props.tab.result
-  if (!r && !pin) return props.tab.released ? t('query.released') : ''
+  const r = run.result
+  if (!r && !pin) return run.released ? t('query.released') : ''
   const time = pin
     ? `${t('query.pinned')} · ${formatDuration(pin.durationMs)} · ${formatClock(pin.executedAt)}`
-    : `${formatDuration(r!.durationMs)} · ${formatClock(props.tab.executedAt ?? Date.now())}`
+    : `${formatDuration(r!.durationMs)} · ${formatClock(run.executedAt ?? Date.now())}`
   const set = shown.value
   if (!set) {
     return `${t(
@@ -263,6 +220,7 @@ const status = computed(() => {
   <div class="@container flex h-full flex-col">
     <QueryToolbar
       :tab="tab"
+      :run="run"
       :connection="connection"
       :driver="driver"
       :checking="checking"
@@ -277,15 +235,16 @@ const status = computed(() => {
     <SplitterGroup direction="vertical" auto-save-id="colwerk-query-panel" class="min-h-0 flex-1">
       <SplitterPanel :default-size="40" :min-size="10" class="overflow-hidden" data-tour="editor">
         <LazySqlEditor
-          ref="editor"
+          :ref="setEditor"
           v-model="tab.sql"
+          v-model:snapshot="editorSnapshot"
           :dialect="dialectOf(tab.connectionId)"
           :schema="schemaTarget ? completionSchema(schemaTarget) : {}"
           :default-schema="schemaTarget ? defaultSchema(schemaTarget) : undefined"
           :schema-model="model"
           :load="load"
           :lint="{ names: lintNames, writes: lintWrites }"
-          :error-at="tab.errorAt"
+          :error-at="run.errorAt"
           @run="execute"
           @explain="showPlan()"
         />
@@ -297,13 +256,13 @@ const status = computed(() => {
           <!-- Announced by screen readers, so running a query (⌘Enter) gets feedback without looking. -->
           <span role="status" class="flex min-w-0 items-center gap-2">
             <UIcon v-if="busy" name="i-lucide-loader-circle" class="animate-spin" />
-            <span v-if="tab.running">{{ t('query.running') }}</span>
-            <span v-else-if="tab.exporting">{{ t('query.exporting') }}</span>
-            <span v-else-if="tab.error" class="text-error">{{ t('common.error') }}</span>
+            <span v-if="run.running">{{ t('query.running') }}</span>
+            <span v-else-if="run.exporting">{{ t('query.exporting') }}</span>
+            <span v-else-if="run.error" class="text-error">{{ t('common.error') }}</span>
             <span v-else class="truncate" :title="status">{{ status || t('query.notRun') }}</span>
           </span>
           <UButton
-            v-if="canLoadMore && !atRowCap && !tab.error && !tab.plan"
+            v-if="canLoadMore && !atRowCap && !run.error && !run.plan"
             size="xs"
             variant="link"
             class="-my-1 shrink-0 px-0"
@@ -313,7 +272,7 @@ const status = computed(() => {
             @click="loadMoreRows"
           />
           <span
-            v-else-if="canLoadMore && atRowCap && !tab.error && !tab.plan"
+            v-else-if="canLoadMore && atRowCap && !run.error && !run.plan"
             class="shrink-0"
             :title="t('query.rowCapHint')"
           >
@@ -321,7 +280,7 @@ const status = computed(() => {
           </span>
           <ResultSwitcher
             v-if="showSwitcher"
-            :tab="tab"
+            :run="run"
             :items="resultItems"
             :viewed-pin="viewedPin"
             :pin-view="pinView"
@@ -333,7 +292,7 @@ const status = computed(() => {
           />
           <!-- Pushed to the right edge itself only without result buttons: two auto margins would split the space. -->
           <UButton
-            v-if="!tab.error && shown?.columns.length"
+            v-if="!run.error && shown?.columns.length"
             icon="i-lucide-search"
             data-tour="search"
             size="xs"
@@ -347,20 +306,20 @@ const status = computed(() => {
             @click="searchOpen ? closeSearch() : openSearch()"
           />
           <UButton
-            v-if="!tab.error && !tab.plan && !tab.compare && shown?.columns.length"
+            v-if="!run.error && !run.plan && !run.compare && shown?.columns.length"
             icon="i-lucide-arrow-down-up"
             size="xs"
             color="neutral"
-            :variant="transposed && canTranspose ? 'soft' : 'ghost'"
+            :variant="flipped ? 'soft' : 'ghost'"
             :title="canTranspose ? t('grid.transpose') : t('grid.transposeTooMany', { n: TRANSPOSE_LIMIT })"
             :aria-label="t('grid.transpose')"
-            :aria-pressed="transposed && canTranspose"
+            :aria-pressed="flipped"
             :disabled="!canTranspose"
             class="-my-1"
             @click="transposed = !transposed"
           />
           <UButton
-            v-if="!busy && !tab.error && tab.plan?.format"
+            v-if="!busy && !run.error && run.plan?.format"
             :icon="planText ? 'i-lucide-list-tree' : 'i-lucide-file-text'"
             size="xs"
             color="neutral"
@@ -370,19 +329,19 @@ const status = computed(() => {
             @click="planText = !planText"
           />
           <UButton
-            v-if="!busy && !tab.error && tab.plan"
+            v-if="!busy && !run.error && run.plan"
             icon="i-lucide-copy"
             data-tour="plan-copy"
             size="xs"
             color="neutral"
             variant="ghost"
             :label="t('common.copy')"
-            :class="!tab.plan.format && 'ml-auto'"
+            :class="!run.plan.format && 'ml-auto'"
             @click="copyPlan"
           />
         </div>
         <GridSearchPanel
-          v-if="searchOpen && !tab.error && shown?.columns.length"
+          v-if="searchOpen && !run.error && shown?.columns.length"
           ref="searchPanel"
           v-model="search"
           :count="grid?.hitCount ?? 0"
@@ -400,26 +359,25 @@ const status = computed(() => {
           @keydown="onResultKeydown"
         >
           <UAlert
-            v-if="tab.error"
+            v-if="run.error"
             role="alert"
             color="error"
             variant="subtle"
             icon="i-lucide-circle-alert"
-            :description="tab.error"
+            :description="run.error"
             class="m-3 w-auto whitespace-pre-wrap font-mono"
           />
-          <LazyPlanView v-else-if="tab.plan?.format && !planText" :plan="tab.plan.text" :format="tab.plan.format" />
-          <pre v-else-if="tab.plan" class="h-full overflow-auto p-3 font-mono text-xs">{{ tab.plan.text }}</pre>
+          <LazyPlanView v-else-if="run.plan?.format && !planText" :plan="run.plan.text" :format="run.plan.format" />
+          <pre v-else-if="run.plan" class="h-full overflow-auto p-3 font-mono text-xs">{{ run.plan.text }}</pre>
           <!-- Both grids share the search; its hit count and the row count in the status are the current result's. -->
-          <SplitterGroup v-else-if="tab.compare && pinView" direction="horizontal" class="h-full">
+          <SplitterGroup v-else-if="comparing" direction="horizontal" class="h-full">
             <SplitterPanel :min-size="10" class="overflow-hidden">
               <LazyResultGrid
-                :key="pinView.id"
-                :search="searchOpen ? search : undefined"
-                :result="pinView.set"
-                :full-value="cellFullValue"
+                v-if="pinGrid"
+                :key="pinGrid.id"
+                :view="pinGrid"
                 :insert-target="insertTarget"
-                :mask-connection-id="pinView.source?.connectionId"
+                :mask-connection-id="pinView?.source?.connectionId"
               />
             </SplitterPanel>
             <SplitterResizeHandle
@@ -427,43 +385,26 @@ const status = computed(() => {
             />
             <SplitterPanel :min-size="10" class="overflow-hidden">
               <LazyResultGrid
-                v-if="currentSet?.columns.length"
-                ref="grid"
-                :key="tab.resultIndex"
-                :search="searchOpen ? search : undefined"
-                :result="currentSet"
-                :full-value="cellFullValue"
+                v-if="grid"
+                :key="grid.id"
+                :view="grid"
                 :insert-target="insertTarget"
-                :mask-connection-id="tab.source?.connectionId"
+                :mask-connection-id="run.source?.connectionId"
               />
             </SplitterPanel>
           </SplitterGroup>
           <LazyResultGrid
-            v-else-if="shown?.columns.length"
-            ref="grid"
-            :key="`${viewedPin?.id ?? tab.resultIndex}${transposed && canTranspose ? '-t' : ''}`"
-            :search="searchOpen ? search : undefined"
-            :result="gridResult!"
-            :full-value="cellFullValue"
-            :profile="transposed && canTranspose ? undefined : profileColumn"
-            :edit="
-              edit && 'target' in edit && !viewedPin && !(transposed && canTranspose)
-                ? {
-                    target: edit.target,
-                    confirm: !!sourceConnection?.confirmWrites,
-                    connection: sourceConnection?.name ?? '',
-                    save: saveEdits,
-                  }
-                : undefined
-            "
+            v-else-if="grid"
+            :key="grid.id"
+            :view="grid"
+            :profile="flipped ? undefined : profileColumn"
+            :edit="gridEdit"
             :insert-target="insertTarget"
-            :mask-connection-id="
-              transposed && canTranspose ? undefined : (viewedPin?.source ?? tab.source)?.connectionId
-            "
+            :mask-connection-id="flipped ? undefined : (viewedPin?.source ?? run.source)?.connectionId"
           />
           <!-- Statements without a result set (DML, DDL): the status bar has the affected rows. -->
           <div
-            v-else-if="!busy && tab.result"
+            v-else-if="!busy && run.result"
             class="flex h-full flex-col items-center justify-center gap-2 p-3 text-sm text-muted"
           >
             <UIcon name="i-lucide-circle-check" class="size-6" />
@@ -483,14 +424,14 @@ const status = computed(() => {
           />
         </div>
         <ResultExportBar
-          v-if="!tab.error && shown?.columns.length"
+          v-if="!run.error && shown?.columns.length"
           v-model:format="exportFormat"
           v-model:scope="exportScope"
           v-model:table="insertTable"
           v-model:batch="insertBatch"
           v-model:mask="exportMask"
           :masked-columns="maskedColumns"
-          :tab="tab"
+          :run="run"
           :truncated="shown.truncated"
           :scope-items="scopeItems"
           :copy-items="copyItems"
@@ -506,7 +447,7 @@ const status = computed(() => {
       v-model:plan-warning="planWarning"
       :connection="connection?.name"
       :mcp="tab.mcp"
-      :running="tab.running"
+      :running="run.running"
       :dry-run="pendingDryRun"
       :can-dry-run="canDryRun && !!pending && isDml(pending.sql)"
       :dry-run-title="dryRunTitle"
@@ -516,7 +457,6 @@ const status = computed(() => {
       @run-warned="runWarned"
       @show-plan="showWarnedPlan"
     />
-    <VariablesModal :tab-id="tab.id" />
     <LazyGridColumnProfile v-if="profiled" v-model:open="profiledOpen" v-bind="profiled" />
   </div>
 </template>

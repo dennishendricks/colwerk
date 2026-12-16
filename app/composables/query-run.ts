@@ -3,6 +3,7 @@ import type { ComputedRef, ShallowRef } from 'vue'
 import type { ConnectionSummary, QueryParams } from '#core'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { SplitDialect } from '~/utils/sql-split'
+import { runOf } from './tab-run'
 import type { QueryTab } from './tabs'
 
 /** SQL ready to run with its bound variables; `offset` maps a position in it back to the editor content from `from`. */
@@ -21,6 +22,7 @@ export function useQueryRun(
   const { run, explain, dryRun, planWarnings, withVariables } = useExecution()
   const { t, locale } = useI18n()
   const toast = useToast()
+  const state = runOf(tab)
 
   // SQL that waits for confirmation because the connection asks before writes.
   const pending = ref<PendingRun>()
@@ -31,7 +33,7 @@ export function useQueryRun(
   // Variables first, so the write check sees the SQL that will run.
   async function execute() {
     const runnable = editor.value?.runnableSql() ?? { sql: '', from: 0 }
-    if (!tab.connectionId || !runnable.sql.trim() || tab.running || tab.exporting || checking.value) {
+    if (!tab.connectionId || !runnable.sql.trim() || state.running || state.exporting || checking.value) {
       return
     }
     const substituted = await withVariables(tab, runnable.sql)

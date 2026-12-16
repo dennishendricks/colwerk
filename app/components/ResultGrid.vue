@@ -1,181 +1,79 @@
 <!-- Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing -->
 <script setup lang="ts">
+/* eslint-disable vue/no-mutating-props -- `view` is the grid's state owned by its tab (useGridView), changed in place on purpose. */
 import type { TableRow } from '@nuxt/ui'
-import type { CellValue, CutCell, ResultColumn, ResultSet } from '#core'
+import type { CellValue, CutCell, ResultSet } from '#core'
 import { insertSql } from '~~/core/sql/literals.ts'
-import { cellText, csvLine, markdownRow } from '~~/core/values/model.ts'
+import { csvLine, markdownRow } from '~~/core/values/model.ts'
 import type { GridEdit } from '~/composables/grid-edits'
+import type { CellAt, GridTable, GridView } from '~/composables/grid-view'
 import type { EditColumn, EditValue } from '~/utils/table-edit'
-import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'
-import { type GridSearch, searchMatcher } from '~/utils/grid-search'
+import type { GridRow as Row } from '~/utils/grid-cells'
 import type { SplitDialect } from '~/utils/sql-split'
 
 // `insertTarget`: dialect and table of the row menu's INSERT statement; without it the item is disabled.
 const props = defineProps<{
-  result: ResultSet
+  /** What the grid shows and its state, kept by the tab while the grid is not mounted (composables/grid-view.ts). */
+  view?: GridView
+  /** Shown without a tab's view (the data import's preview), with a view of the grid's own. */
+  result?: ResultSet
   insertTarget?: { dialect: SplitDialect; table: string[] }
   /** Set when the result can be edited (see QueryPanel); `save` runs the reviewed statements. */
   edit?: GridEdit
   /** Connection whose PII masking the headers show and their menus change. */
   maskConnectionId?: string
-  /** Search of the caller's search panel; undefined while the panel is closed. */
-  search?: GridSearch
   /** Opens the profile of a column (index in `result.columns`), from its header menu. */
   profile?: (column: number) => void
-  /** Fetches the full value of a cell the server cut (`result.cut`, core/session/result-limits.ts). */
-  fullValue?: (cell: CutCell) => Promise<CellValue>
 }>()
 const { t, locale } = useI18n()
 const { macOS } = useKbd()
 // Separator and quoting of the CSV copy as chosen in the settings dialog.
 const { settings } = useSettings()
 
-// Cells the server cut, by row and column. Their full value is fetched where it is shown whole, copied or edited, so a
-// cut value is never written back.
-const cutCells = computed(() => {
-  const byRow = new Map<number, Map<number, CutCell>>()
-  for (const c of props.result.cut ?? []) {
-    if (!byRow.has(c.row)) byRow.set(c.row, new Map())
-    byRow.get(c.row)!.set(c.column, c)
-  }
-  return byRow
-})
-const cutCell = (index: number, col: number) => cutCells.value.get(index)?.get(col)
-// The full value of a cut cell, undefined if the cell is not cut; rejects (after a toast) if it cannot be fetched.
-function cutFullValue(index: number, col: number): Promise<CellValue> | undefined {
-  const cut = cutCell(index, col)
-  if (!cut) return undefined
-  if (!props.fullValue) return Promise.reject(new Error('no full value'))
-  return props.fullValue(cut).catch((e) => {
-    toastError(t('grid.fullValueFailed'), e)
-    throw e
-  })
-}
+const view =
+  props.view ??
+  useGridView(
+    () => props.result!,
+    () => undefined,
+    () => undefined,
+  )
+const shown = computed(() => view.result)
+const { edits, cutCell, cutFullValue, shownRows, rangeValues } = view
+const { changes, resetChanges, currentValue, setValue, addRow, rowActions } = edits
+
 // The cells of a result row with the full values of its cut cells.
 async function fullCells(index: number): Promise<CellValue[]> {
-  const cells = [...props.result.rows[index]!]
+  const cells = [...shown.value.rows[index]!]
   await Promise.all(cells.map(async (_, col) => (cells[col] = (await cutFullValue(index, col)) ?? cells[col]!)))
   return cells
 }
 
-// Pending edits (#60): nothing is written until "Save".
-const edits = useGridEdits(
-  () => props.result,
-  () => props.edit?.target,
-  cutFullValue,
-)
-const { changes, changeCount, resetChanges, currentValue, setValue, addRow, rowActions } = edits
-
-const resultRows = computed<Row[]>(() => props.result.rows.map((cells, index) => ({ index, cells })))
-// New rows follow the result rows; DEFAULT is NULL for sorting.
-const data = computed<Row[]>(() =>
-  changes.inserted.length
-    ? [
-        ...resultRows.value,
-        ...changes.inserted.map((values, i) => ({
-          index: props.result.rows.length + i,
-          cells: values.map((v) => ('value' in v ? v.value : null)),
-        })),
-      ]
-    : resultRows.value,
-)
 // Only whether editing is possible goes into `columns`, which is rebuilt when this changes.
 const editable = computed(() => !!props.edit)
 
-const sorting = ref<{ id: string; desc: boolean }[]>([])
-// The `#` column always stays at the left edge; columns pinned later are appended after it.
-const columnPinning = ref<{ left: string[]; right: string[] }>({ left: ['#'], right: [] })
-const columnVisibility = ref<Record<string, boolean>>({})
-const columnSizing = ref<Record<string, number>>({})
-const columnFilters = ref<{ id: string; value: unknown }[]>([])
-// Column ids are positions, so state of the previous result must not carry over. Loaded more rows keep the columns,
-// and with them sorting, filters and pending edits.
-watch(
-  () => props.result.columns,
-  () => {
-    sorting.value = []
-    columnPinning.value = { left: ['#'], right: [] }
-    columnVisibility.value = {}
-    columnSizing.value = {}
-    columnFilters.value = []
-    filtering.value = undefined
-    editor.value?.close()
-    resetChanges()
-  },
-)
-
-// Searching 100k rows on every keystroke would make typing lag.
-const applied = shallowRef(props.search && { ...props.search })
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  () => props.search && { ...props.search },
-  (search) => {
-    clearTimeout(searchTimer)
-    searchTimer = setTimeout(() => (applied.value = search), 200)
-  },
-)
-onBeforeUnmount(() => clearTimeout(searchTimer))
-const matcher = computed(() => applied.value && searchMatcher(applied.value))
-// "Only rows with hits" filters with the global filter. Its value is the search as text, so that every change of the
-// search makes it run again; the filter function uses `matcher`.
-const globalFilter = computed(() =>
-  applied.value?.onlyMatches && typeof matcher.value === 'function' ? JSON.stringify(applied.value) : undefined,
-)
-
-// The filtered row model is memoized on the filter state, not on visibility: a new array makes the
-// search's row filter run again over the columns visible now.
-watch(columnVisibility, () => {
-  if (globalFilter.value) columnFilters.value = [...columnFilters.value]
-})
-
-// The default only searches columns whose first value is a string or number. NULL (undefined here) matches nothing.
-const globalFilterOptions = {
-  globalFilterFn: (row: TableRow<Row>, id: string) => {
-    const value = row.getValue<CellValue | undefined>(id)
-    return value !== undefined && typeof matcher.value === 'function' && matcher.value(cellText(value))
-  },
-  getColumnCanGlobalFilter: (column: Column) => column.getIsVisible(),
-}
-
-const filteredCount = computed(() =>
-  globalFilter.value || columnFilters.value.length
-    ? table.value?.tableApi.getFilteredRowModel().rows.length
-    : undefined,
-)
-// Columns and rows as the grid shows them now: visible columns in their order, rows sorted and filtered.
-function view(): { columns: ResultColumn[]; rows: CellValue[][] } {
-  const api = table.value!.tableApi
-  const indices = api
-    .getVisibleLeafColumns()
-    .filter((c) => c.id !== '#')
-    .map((c) => Number(c.id))
-  return {
-    columns: indices.map((i) => props.result.columns[i]!),
-    rows: api.getRowModel().rows.map((row) => indices.map((i) => row.original.cells[i] ?? null)),
-  }
-}
-
 // The table has a fixed layout of exactly the column sizes, which pinned offsets and resizing rely on.
-const table = useTemplateRef<{
-  $el: HTMLElement
-  tableApi: {
-    getTotalSize(): number
-    getVisibleLeafColumns(): { id: string }[]
-    getRowModel(): { rows: TableRow<Row>[] }
-    getFilteredRowModel(): { rows: unknown[] }
-  }
-}>('table')
-const ROW_HEIGHT = 29
+const table = useTemplateRef<GridTable>('table')
 const tableWidth = computed(() => (table.value ? `${table.value.tableApi.getTotalSize()}px` : undefined))
+// The view finds the rows as shown through the table; the scroll position is kept for the next mount.
+watch(table, (value) => (view.table = value ?? undefined), { immediate: true })
+onMounted(async () => {
+  await nextTick()
+  table.value?.$el.scrollTo(view.scroll.left, view.scroll.top)
+})
+onBeforeUnmount(() => {
+  const el = table.value?.$el
+  if (el) Object.assign(view.scroll, { top: el.scrollTop, left: el.scrollLeft })
+  view.table = undefined
+})
 
 const { isMasked, setMasked } = useMasking()
 const { columns, filtering } = useGridColumns(
-  () => props.result,
+  () => shown.value,
   editable,
   edits,
   () => table.value?.$el,
-  (index, col) => !!selection.value?.rows.has(index) && selection.value.cols.has(col),
-  (index, col) => !!hitCells.value.get(index)?.has(col),
+  (index, col) => !!view.selection?.rows.has(index) && view.selection.cols.has(col),
+  (index, col) => !!view.hitCells.get(index)?.has(col),
   () => {
     const id = props.maskConnectionId
     if (!id) return undefined
@@ -198,108 +96,6 @@ async function openEditor(index: number, col: number, anchor: Element) {
   }
 }
 
-// Range selection, by dragging or shift+click: positions in the shown rows and in `getVisibleCells()` (0 is `#`).
-type CellAt = { row: number; col: number }
-const anchor = shallowRef<CellAt>()
-const head = shallowRef<CellAt>()
-// Positions change meaning with the order, filter and columns.
-watch([() => props.result, sorting, columnFilters, globalFilter, columnVisibility, columnPinning], () => {
-  anchor.value = head.value = undefined
-})
-const shownRows = () => table.value?.tableApi.getRowModel().rows ?? []
-// Result row and column indexes of the range, top to bottom and left to right.
-const range = computed(() => {
-  const [a, b, rows] = [anchor.value, head.value, shownRows()]
-  if (!a || !b || !rows.length) return undefined
-  return {
-    rows: rows.slice(Math.min(a.row, b.row), Math.max(a.row, b.row) + 1).map((r) => r.original.index),
-    cols: rows[0]!
-      .getVisibleCells()
-      .slice(Math.min(a.col, b.col), Math.max(a.col, b.col) + 1)
-      .map((c) => Number(c.column.id)),
-  }
-})
-const selection = computed(() => range.value && { rows: new Set(range.value.rows), cols: new Set(range.value.cols) })
-// Values as the cells show them, pending edits included; DEFAULT counts as empty.
-const rangeValues = () =>
-  range.value!.rows.map((index) =>
-    range.value!.cols.map((col) => {
-      const v = currentValue(index, col)
-      return 'default' in v ? null : v.value
-    }),
-  )
-// Count, Sum and Average for the status line, from two cells on.
-const selectionSummary = computed(() => {
-  if (!range.value || range.value.rows.length * range.value.cols.length < 2) return undefined
-  const { count, sum, average } = rangeStats(rangeValues().flat())
-  // A string keeps the exact decimal sum (Intl.NumberFormat formats numeric strings without rounding them to a float).
-  const n = (v: number | string, digits = 20) =>
-    new Intl.NumberFormat(locale.value, { maximumFractionDigits: digits }).format(v as number)
-  return [
-    t('grid.count', { n: n(count) }),
-    ...(sum === undefined ? [] : [t('grid.sum', { n: n(sum) }), t('grid.average', { n: n(average!, 6) })]),
-  ].join(' · ')
-})
-
-// Search hits in the order shown: rows top to bottom, each row's visible cells left to right, at most MAX_HITS. The
-// current hit becomes the selection, so ⌘C copies it and ⇧↵ opens its record.
-const MAX_HITS = 10_000
-const hits = shallowRef<CellAt[]>([])
-// Columns with hits per result row, for the cell backgrounds.
-const hitCells = shallowRef(new Map<number, Set<number>>())
-const current = ref(-1)
-// After rendering, when the table has taken over the new sorting, filters and columns.
-watch(
-  [matcher, () => table.value, data, sorting, columnFilters, globalFilter, columnVisibility, columnPinning],
-  () => {
-    current.value = -1
-    const match = matcher.value
-    const api = table.value?.tableApi
-    const found: CellAt[] = []
-    const cells = new Map<number, Set<number>>()
-    if (typeof match === 'function' && api) {
-      const ids = api.getVisibleLeafColumns().map((c) => c.id)
-      const rows = api.getRowModel().rows
-      for (let r = 0; r < rows.length && found.length < MAX_HITS; r++) {
-        const { index, cells: values } = rows[r]!.original
-        ids.forEach((id, c) => {
-          const value = id === '#' ? null : values[Number(id)]
-          if (value != null && found.length < MAX_HITS && match(cellText(value))) {
-            found.push({ row: r, col: c })
-            if (!cells.has(index)) cells.set(index, new Set())
-            cells.get(index)!.add(Number(id))
-          }
-        })
-      }
-    }
-    hits.value = found
-    hitCells.value = cells
-  },
-  { flush: 'post', immediate: true },
-)
-const hitCount = computed(() => hits.value.length)
-const hitsCapped = computed(() => hits.value.length >= MAX_HITS)
-const cutCount = computed(() => props.result.cut?.length ?? 0)
-
-// The next (1) or previous (-1) hit, wrapping around. Rows out of view are not rendered (the table is virtualized), so
-// it scrolls near the row first and then the cell into view.
-async function step(dir: 1 | -1) {
-  const n = hits.value.length
-  if (!n) return
-  current.value = current.value < 0 ? (dir > 0 ? 0 : n - 1) : (current.value + dir + n) % n
-  const hit = hits.value[current.value]!
-  anchor.value = head.value = hit
-  const scroller = table.value!.$el as HTMLElement
-  const cell = () => scroller.querySelector<HTMLTableRowElement>(`tr[data-index="${hit.row}"]`)?.cells[hit.col]
-  if (!cell()) {
-    scroller.scrollTop = hit.row * ROW_HEIGHT
-    for (let i = 0; i < 5 && !cell(); i++) await new Promise(requestAnimationFrame)
-  }
-  cell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-}
-
-defineExpose({ filteredCount, view, selectionSummary, hitCount, hitsCapped, current, step, changeCount, cutCount })
-
 const root = useTemplateRef('root')
 function cellAt(e: Event): CellAt | undefined {
   const td = (e.target as Element).closest('td')
@@ -313,28 +109,28 @@ function onMousedown(e: MouseEvent) {
   // No text selection while dragging; the grid takes the focus for its keys instead.
   e.preventDefault()
   root.value!.focus({ preventScroll: true })
-  if (!e.shiftKey || !anchor.value) anchor.value = cell
-  head.value = cell
+  if (!e.shiftKey || !view.anchor) view.anchor = cell
+  view.head = cell
   dragging = true
   window.addEventListener('mouseup', () => (dragging = false), { once: true })
 }
 function onMouseover(e: MouseEvent) {
   const cell = dragging ? cellAt(e) : undefined
-  if (cell) head.value = cell
+  if (cell) view.head = cell
 }
 
 function onKeydown(e: KeyboardEvent) {
   const mod = macOS.value ? e.metaKey : e.ctrlKey
   const key = e.key.toLowerCase()
-  if (mod && key === 'c' && range.value) copySelection()
-  else if (mod && key === 'v' && props.edit && range.value) paste()
-  else if (e.shiftKey && key === 'enter' && head.value) record.value = head.value.row
+  if (mod && key === 'c' && view.range) copySelection()
+  else if (mod && key === 'v' && props.edit && view.range) paste()
+  else if (e.shiftKey && key === 'enter' && view.head) record.value = view.head.row
   else return
   e.preventDefault()
 }
 
 async function copySelection() {
-  const { rows, cols } = range.value!
+  const { rows, cols } = view.range!
   const values = rangeValues()
   try {
     await Promise.all(
@@ -366,12 +162,12 @@ async function paste() {
   const { columns } = props.edit!.target
   const rows = shownRows()
   const ids = rows[0]!.getVisibleCells().map((c) => c.column.id)
-  const top = Math.min(anchor.value!.row, head.value!.row)
-  const left = Math.min(anchor.value!.col, head.value!.col)
+  const top = Math.min(view.anchor!.row, view.head!.row)
+  const left = Math.min(view.anchor!.col, view.head!.col)
   parseTsv(await navigator.clipboard.readText()).forEach((fields, i) => {
     const row = rows[top + i]
     if (!row) addRow()
-    const index = row ? row.original.index : props.result.rows.length + changes.inserted.length - 1
+    const index = row ? row.original.index : shown.value.rows.length + changes.inserted.length - 1
     if (changes.deleted.has(index)) return
     fields.forEach((text, j) => {
       const id = ids[left + j]
@@ -395,8 +191,8 @@ const recordView = computed(() => {
   return {
     index,
     count: rows.length,
-    values: props.result.columns.map((_, col) => currentValue(index, col)),
-    editable: props.result.columns.map((_, col) => canEdit && !!props.edit!.target.columns[col]),
+    values: shown.value.columns.map((_, col) => currentValue(index, col)),
+    editable: shown.value.columns.map((_, col) => canEdit && !!props.edit!.target.columns[col]),
   }
 })
 
@@ -404,14 +200,14 @@ const recordView = computed(() => {
 // Copying uses the row as shown when the menu opened; showing and editing do nothing once a newer result replaced it
 // (loading more rows keeps the columns and the row indexes).
 function onRowContextmenu(e: Event, row: TableRow<Row>) {
-  const { columns } = props.result
-  const current = () => props.result.columns === columns
+  const { columns } = shown.value
+  const current = () => shown.value.columns === columns
   const live = (action: () => unknown) => () => (current() ? action() : undefined)
   const col = cellColumn(e, row)
   const index = row.original.index
   const column = col === undefined ? undefined : props.edit?.target.columns[col]
   const td = (e.target as Element).closest('td')
-  const isNew = index >= props.result.rows.length
+  const isNew = index >= shown.value.rows.length
   const canEdit = !!column && !changes.deleted.has(index)
   const { cells } = row.original
   const position = Number((e.target as Element).closest<HTMLElement>('tr[data-index]')?.dataset.index)
@@ -423,7 +219,7 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
       enabled: col !== undefined,
       action: async () => copyValue((current() ? await cutFullValue(index, col!) : undefined) ?? cells[col!] ?? null),
     },
-    { label: t('grid.copySelection'), enabled: !!range.value, action: copySelection },
+    { label: t('grid.copySelection'), enabled: !!view.range, action: copySelection },
     { label: t('grid.showValue'), enabled: col !== undefined, action: live(() => showDetail(row, col!)) },
     { label: t('grid.showRecord'), action: live(() => (record.value = position)) },
     'separator',
@@ -494,7 +290,7 @@ function cellColumn(e: Event, row: TableRow<Row>) {
 // One listener on the table instead of one per cell; rows carry their index in the row model.
 function onDblclick(e: MouseEvent) {
   const index = (e.target as Element).closest<HTMLElement>('tr[data-index]')?.dataset.index
-  const row = index !== undefined ? table.value?.tableApi.getRowModel().rows[Number(index)] : undefined
+  const row = index !== undefined ? shownRows()[Number(index)] : undefined
   const col = row && cellColumn(e, row)
   if (col === undefined) return
   const anchor = (e.target as Element).closest('td')
@@ -512,13 +308,13 @@ defineDialog(
 const detail = shallowRef<{ column: ResultSet['columns'][number]; value: CellValue; cut?: CutCell }>()
 async function showDetail(row: TableRow<Row>, col: number) {
   const { index, cells } = row.original
-  const shown = { column: props.result.columns[col]!, value: cells[col] ?? null, cut: cutCell(index, col) }
-  detail.value = shown
+  const opened = { column: shown.value.columns[col]!, value: cells[col] ?? null, cut: cutCell(index, col) }
+  detail.value = opened
   detailOpen.value = true
   const full = cutFullValue(index, col)
   if (!full) return
   const value = await full.catch(() => undefined)
-  if (value !== undefined && detail.value === shown) detail.value = { ...shown, value, cut: undefined }
+  if (value !== undefined && detail.value === opened) detail.value = { ...opened, value, cut: undefined }
 }
 
 const toast = useToast()
@@ -535,17 +331,17 @@ const review = useTemplateRef('review')
   <div ref="root" class="flex h-full flex-col outline-none" tabindex="-1" data-tour="grid" @keydown="onKeydown">
     <UTable
       ref="table"
-      v-model:sorting="sorting"
-      v-model:column-pinning="columnPinning"
-      v-model:column-visibility="columnVisibility"
-      v-model:column-sizing="columnSizing"
-      v-model:column-filters="columnFilters"
-      :global-filter="globalFilter"
-      :global-filter-options="globalFilterOptions"
+      v-model:sorting="view.sorting"
+      v-model:column-pinning="view.columnPinning"
+      v-model:column-visibility="view.columnVisibility"
+      v-model:column-sizing="view.columnSizing"
+      v-model:column-filters="view.columnFilters"
+      :global-filter="view.globalFilter"
+      :global-filter-options="view.globalFilterOptions"
       :column-sizing-options="{ columnResizeMode: 'onChange' }"
-      :data="data"
+      :data="view.data"
       :columns="columns"
-      :virtualize="{ estimateSize: ROW_HEIGHT, overscan: 20 }"
+      :virtualize="{ estimateSize: GRID_ROW_HEIGHT, overscan: 20 }"
       :on-contextmenu="isDesktop ? onRowContextmenu : undefined"
       sticky="header"
       class="min-h-0 flex-1"
@@ -584,9 +380,9 @@ const review = useTemplateRef('review')
         class="shrink-0"
         @click="addRow"
       />
-      <template v-if="changeCount">
+      <template v-if="view.changeCount">
         <span class="ml-auto shrink-0">{{
-          t('grid.changes', { n: changeCount.toLocaleString(locale) }, changeCount)
+          t('grid.changes', { n: view.changeCount.toLocaleString(locale) }, view.changeCount)
         }}</span>
         <UButton
           :label="t('grid.discard')"
@@ -602,7 +398,7 @@ const review = useTemplateRef('review')
     <GridCellDetail v-model:open="detailOpen" :detail="detail" @copy="copyValue" />
     <GridRecordView
       v-model:position="record"
-      :columns="result.columns"
+      :columns="shown.columns"
       :record="recordView"
       @edit="(col, anchor) => openEditor(recordView!.index, col, anchor)"
     />
@@ -610,10 +406,10 @@ const review = useTemplateRef('review')
     <GridCellEditor
       ref="editor"
       :target="edit?.target"
-      :row-count="result.rows.length"
+      :row-count="shown.rows.length"
       :current-value="currentValue"
       @apply="setValue"
     />
-    <GridReviewModal ref="review" :edit="edit" :rows="result.rows" :changes="changes" @saved="resetChanges" />
+    <GridReviewModal ref="review" :edit="edit" :rows="shown.rows" :changes="changes" @saved="resetChanges" />
   </div>
 </template>

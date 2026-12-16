@@ -18,7 +18,10 @@ export default defineTour({
       {
         key: 'closing',
         // Rolls back what the tour left open, unless the user already ended the transaction.
-        before: () => tab()?.transaction && runSql('rollback'),
+        before: () => {
+          const open = tab()
+          return open && runOf(open).transaction && runSql('rollback')
+        },
       },
     ]
   },

@@ -26,6 +26,7 @@ import {
 import { tags } from '@lezer/highlight'
 import type { SplitDialect } from '#core'
 import { editorDialects } from '~~/engines/editor.ts'
+import type { EditorSnapshot } from '~/composables/tab-panel'
 import type { LintOptions } from '~/utils/sql-lint'
 import type { AssistLoad } from '~/utils/sql-assist'
 import type { SchemaModel } from '~/utils/sql-scope'
@@ -44,6 +45,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ run: []; explain: [] }>()
 const model = defineModel<string>({ required: true })
+// Taken over by the next mount: the panel of a tab is only mounted while the tab is active.
+const snapshot = defineModel<EditorSnapshot>('snapshot')
 
 const highlight = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--sql-keyword)', fontWeight: '600' },
@@ -212,56 +215,74 @@ function localizationExtension() {
 }
 
 onMounted(() => {
-  view = new EditorView({
-    parent: host.value!,
-    state: EditorState.create({
-      doc: model.value,
-      extensions: [
-        lineNumbers(),
-        history(),
-        // Multiple cursors (⌘⌥↑/↓ from the default keymap, ⌘D); `drawSelection` renders them.
-        EditorState.allowMultipleSelections.of(true),
-        drawSelection(),
-        // ⌥-drag selects a block across lines.
-        rectangularSelection(),
-        crosshairCursor(),
-        highlightActiveLine(),
-        indentOnInput(),
-        bracketMatching(),
-        closeBrackets(),
-        autocompletion(),
-        // Outside the editor so the completion list is not clipped by the panel and can flip upwards.
-        tooltips({ parent: document.body }),
-        search({ top: true }),
-        syntaxHighlighting(highlight),
-        localization.of(localizationExtension()),
-        language.of(languageExtension()),
-        EditorState.languageData.of(() => [{ autocomplete: assist }]),
-        linting.of(lintExtension()),
-        errorField,
-        variableMarks,
-        keymap.of([
-          { key: 'Mod-Enter', run: () => (emit('run'), true) },
-          { key: 'Mod-e', run: () => (emit('explain'), true) },
-          ...closeBracketsKeymap,
-          ...completionKeymap,
-          ...searchKeymap,
-          ...historyKeymap,
-          ...defaultKeymap,
-          indentWithTab,
-        ]),
-        EditorView.updateListener.of((u) => {
-          if (u.docChanged) model.value = u.state.doc.toString()
-        }),
-        theme,
-      ],
+  const extensions = [
+    lineNumbers(),
+    history(),
+    // Multiple cursors (⌘⌥↑/↓ from the default keymap, ⌘D); `drawSelection` renders them.
+    EditorState.allowMultipleSelections.of(true),
+    drawSelection(),
+    // ⌥-drag selects a block across lines.
+    rectangularSelection(),
+    crosshairCursor(),
+    highlightActiveLine(),
+    indentOnInput(),
+    bracketMatching(),
+    closeBrackets(),
+    autocompletion(),
+    // Outside the editor so the completion list is not clipped by the panel and can flip upwards.
+    tooltips({ parent: document.body }),
+    search({ top: true }),
+    syntaxHighlighting(highlight),
+    localization.of(localizationExtension()),
+    language.of(languageExtension()),
+    EditorState.languageData.of(() => [{ autocomplete: assist }]),
+    linting.of(lintExtension()),
+    errorField,
+    variableMarks,
+    keymap.of([
+      { key: 'Mod-Enter', run: () => (emit('run'), true) },
+      { key: 'Mod-e', run: () => (emit('explain'), true) },
+      ...closeBracketsKeymap,
+      ...completionKeymap,
+      ...searchKeymap,
+      ...historyKeymap,
+      ...defaultKeymap,
+      indentWithTab,
+    ]),
+    EditorView.updateListener.of((u) => {
+      if (u.docChanged) model.value = u.state.doc.toString()
     }),
-  })
-  // Each tab mounts its editor once on creation, so new tabs are ready for typing right away.
-  view.focus()
+    theme,
+  ]
+  const saved = snapshot.value
+  // The state of the last mount keeps its content, selection and undo history, with the extensions of this one.
+  const state = saved
+    ? saved.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state
+    : EditorState.create({ doc: model.value, extensions })
+  view = new EditorView({ parent: host.value!, state, scrollTo: saved?.scroll })
+  if (!saved) {
+    // A new tab is ready for typing right away.
+    view.focus()
+    return
+  }
+  if (saved.error !== undefined) view.dispatch({ effects: setError.of(saved.error) })
+  // Changed while the editor was not mounted.
+  syncModel(model.value)
+  if (props.errorAt !== saved.errorAt) showError(props.errorAt)
 })
 
-onBeforeUnmount(() => view?.destroy())
+onBeforeUnmount(() => {
+  if (!view) return
+  // The position of the error mark, if it is still there.
+  let error: number | undefined
+  view.state.field(errorField).between(0, view.state.doc.length, (from, to, deco) => {
+    if (deco.spec.class !== 'cm-errorMark') return
+    error = from
+    return false
+  })
+  snapshot.value = markRaw({ state: view.state, scroll: view.scrollSnapshot(), error, errorAt: props.errorAt })
+  view.destroy()
+})
 
 watch(
   () => [props.dialect, props.schema, props.defaultSchema],
@@ -289,7 +310,8 @@ watch(locale, () => {
   view?.dispatch({ effects: localization.reconfigure(localizationExtension()) })
 })
 
-watch(model, (value) => {
+watch(model, syncModel)
+function syncModel(value: string) {
   if (!view) return
   const doc = view.state.doc.toString()
   if (value === doc) return
@@ -304,18 +326,16 @@ watch(model, (value) => {
   } else {
     view.dispatch({ changes: { from: 0, to: doc.length, insert: value } })
   }
-})
+}
 
-watch(
-  () => props.errorAt,
-  (pos) => {
-    if (!view) return
-    if (pos === undefined) return view.dispatch({ effects: setError.of(undefined) })
-    const at = Math.min(pos, view.state.doc.length)
-    view.dispatch({ effects: setError.of(at), selection: { anchor: at }, scrollIntoView: true })
-    view.focus()
-  },
-)
+watch(() => props.errorAt, showError)
+function showError(pos: number | undefined) {
+  if (!view) return
+  if (pos === undefined) return view.dispatch({ effects: setError.of(undefined) })
+  const at = Math.min(pos, view.state.doc.length)
+  view.dispatch({ effects: setError.of(at), selection: { anchor: at }, scrollIntoView: true })
+  view.focus()
+}
 
 /** The selection if there is one, otherwise the statement under the cursor; `from`: its document offset. */
 function runnableSql(): { sql: string; from: number } {

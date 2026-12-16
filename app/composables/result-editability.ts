@@ -2,7 +2,8 @@
 import type { ComputedRef } from 'vue'
 import type { ResultSet } from '#core'
 import type { EditBlock, EditTarget } from '~/utils/table-edit'
-import type { PinnedResult, QueryTab } from './tabs'
+import { type PinnedResult, runOf } from './tab-run'
+import type { QueryTab } from './tabs'
 
 export function useResultEditability(
   tab: QueryTab,
@@ -14,18 +15,19 @@ export function useResultEditability(
   const { loadSchemas, loadTables, loadColumns, loadIndexes, keyOf, defaultSchema, state } = useSchema()
   const { t, locale } = useI18n()
   const toast = useToast()
+  const tabRun = runOf(tab)
 
   const edit = shallowRef<{ target: EditTarget } | { block: EditBlock; columns?: string[] }>()
   // The result belongs to the connection it ran on, even if the tab has switched since.
-  const sourceConnection = computed(() => connectionOf(tab.source?.connectionId))
-  watch([currentSet, viewedPin, () => tab.compare, sourceConnection], resolveEdit, { immediate: true })
+  const sourceConnection = computed(() => connectionOf(tabRun.source?.connectionId))
+  watch([currentSet, viewedPin, () => tabRun.compare, sourceConnection], resolveEdit, { immediate: true })
 
   async function resolveEdit() {
     edit.value = undefined
     const set = currentSet.value
-    const { source } = tab
+    const { source } = tabRun
     const conn = sourceConnection.value
-    if (!set?.columns.length || viewedPin.value || tab.compare || !source || !conn) return
+    if (!set?.columns.length || viewedPin.value || tabRun.compare || !source || !conn) return
     const blocker = editBlocker(conn)
     if (blocker) return void (edit.value = { block: blocker })
     const st = set.statement
@@ -62,7 +64,7 @@ export function useResultEditability(
       color: 'success',
       icon: 'i-lucide-check',
     })
-    const { source } = tab
+    const { source } = tabRun
     const st = currentSet.value?.statement
     // Not after the tab moved to another connection: running there would replace the tab's session.
     if (!source || !st || source.connectionId !== tab.connectionId || source.database !== tab.database) return

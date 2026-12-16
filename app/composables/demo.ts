@@ -40,11 +40,15 @@ export function useDemo() {
   async function openTab(sql = DEMO_SQL, options: { run?: boolean; variant?: DemoVariant } = {}) {
     const connectionId = await connect(options.variant)
     const open = tabs.value.find(
-      (x) => x.id === tutorialTabs[connectionId] && x.connectionId === connectionId && !x.transaction && !x.running,
+      (x) =>
+        x.id === tutorialTabs[connectionId] &&
+        x.connectionId === connectionId &&
+        !runOf(x).transaction &&
+        !runOf(x).running,
     )
     tab = open ?? addTab(connectionId)
     tutorialTabs[connectionId] = tab.id
-    Object.assign(tab, {
+    Object.assign(runOf(tab), {
       result: undefined,
       error: undefined,
       errorAt: undefined,
