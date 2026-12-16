@@ -40,6 +40,7 @@
 - `drivers/script.ts`: The script loop of the drivers' execute(): statements one by one with bound values, error positions mapped back into the script, result sets cut to the row limit and affected rows added up
 - `drivers/tls.ts`: Node TLS options of a connection (CA file, certificate check, server name), shared by the drivers
 - `drivers/transaction.ts`: Transactions of engines that commit every statement unless its text starts one (Oracle, HANA)
+- `engine/catalog.ts`: Answers an introspection request from the catalog methods of a driver session: wraps their errors, raises `objectNotFound` for missing DDL and answers the schema object kinds a catalog has no method for with an empty list
 - `engine/dialect.ts`: Contract of a SQL dialect (engines/<name>/dialect.ts), the standard-SQL defaults dialects build on, and helpers that work on a dialect object
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)

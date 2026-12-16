@@ -102,11 +102,37 @@ export type IntrospectRequest =
   | { kind: 'types'; schema: string }
   | { kind: 'checks'; schema: string; table: string }
 
-/** A request of a `schemaObjects` kind; drivers answer the kinds their manifest does not list with an empty list. */
+/** A request of a `schemaObjects` kind; kinds a driver's catalog has no method for are answered with an empty list. */
 export const isSchemaObjectRequest = (
   request: IntrospectRequest,
 ): request is Extract<IntrospectRequest, { kind: SchemaObjectKind }> =>
   (schemaObjectKinds as readonly string[]).includes(request.kind)
+
+/**
+ * The catalog of a driver session: one method per kind of `IntrospectRequest`, called through `introspect` of
+ * core/engine/catalog.ts. Methods throw the database's errors as they are when the catalog has `wrap`.
+ */
+export interface Catalog {
+  /** Databases the login has access to. */
+  databases(): Promise<DatabaseInfo[]>
+  schemas(): Promise<SchemaInfo[]>
+  tables(schema: string): Promise<TableInfo[]>
+  columns(schema: string, table: string): Promise<ColumnInfo[]>
+  indexes(schema: string, table: string): Promise<IndexInfo[]>
+  routines(schema: string): Promise<RoutineInfo[]>
+  /** Foreign keys of a schema (either side in it), or of one table (either side). */
+  foreignKeys(schema: string, table?: string): Promise<ForeignKeyInfo[]>
+  /** Source of the object (see the `ddl` request); undefined if it does not exist. */
+  ddl(schema: string, name: string, object: 'table' | 'view' | 'routine'): Promise<string | undefined>
+  /** The engine's `schemaObjects`: a method for each kind the manifest lists, and none for the others. */
+  sequences?(schema: string): Promise<SequenceInfo[]>
+  /** Triggers of a schema, or of one table. */
+  triggers?(schema: string, table?: string): Promise<TriggerInfo[]>
+  types?(schema: string): Promise<TypeInfo[]>
+  checks?(schema: string, table: string): Promise<CheckInfo[]>
+  /** Turns an error the methods throw into the driver's error. */
+  wrap?(error: unknown): Error
+}
 
 export type IntrospectResult<R extends IntrospectRequest> = R extends { kind: 'databases' }
   ? DatabaseInfo[]

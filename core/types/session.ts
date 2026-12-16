@@ -1,7 +1,7 @@
 // The driver contract: a driver opens sessions, a session runs statements, streams, introspects and monitors
 import type { ConnectionConfig } from './connection.ts'
 import type { SessionAction } from './engine.ts'
-import type { IntrospectRequest, IntrospectResult } from './introspection.ts'
+import type { Catalog, IntrospectRequest, IntrospectResult } from './introspection.ts'
 import type { CellValue, ExecuteOptions, QueryResult, ResultColumn, TransactionState } from './results.ts'
 import type { QueryParams } from '../sql/params.ts'
 
@@ -42,7 +42,10 @@ export interface Session {
   cancel(): Promise<void>
   /** Whether the session is inside a transaction; undefined if the driver cannot tell. Called between statements only. */
   transactionState(): Promise<TransactionState | undefined>
-  introspect<R extends IntrospectRequest>(request: R): Promise<IntrospectResult<R>>
+  /** Introspection, one method per request kind; called through `introspect` of core/engine/catalog.ts. */
+  catalog?: Catalog
+  /** @deprecated Drivers not yet moved to `catalog`. */
+  introspect?<R extends IntrospectRequest>(request: R): Promise<IntrospectResult<R>>
   /** Sessions of the server other than this one (drivers with `sessionActions`). */
   sessions?(): Promise<ServerSession[]>
   /** Cancels the running statement of a server session, or terminates it. */

@@ -1,6 +1,7 @@
 // Contract tests every driver must pass. Network databases come from docker-compose.yml and are
 // skipped when not reachable; DuckDB and SQLite run in memory.
 import { spyOn, test } from 'bun:test'
+import { introspect } from '../core/engine/catalog.ts'
 import { rm } from 'node:fs/promises'
 import { assert, assertEquals, assertMatch, assertRejects } from './assert.ts'
 import { join } from 'node:path'
@@ -438,7 +439,7 @@ for (const c of cases) {
     test.skipIf(ignore)(`${name}: macro DDL runs in a schema named after a keyword`, async () => {
       const s = await session()
       await s.execute('create schema "order"; create macro "order".colwerk_kw_so(a) as a + 1', { rowLimit: 1 })
-      const ddl = await s.introspect({ kind: 'ddl', schema: 'order', name: 'colwerk_kw_so', object: 'routine' })
+      const ddl = await introspect(s, { kind: 'ddl', schema: 'order', name: 'colwerk_kw_so', object: 'routine' })
       await s.execute(`drop macro "order".colwerk_kw_so; ${ddl}`, { rowLimit: 1 })
       assertEquals(rows(await s.execute('select "order".colwerk_kw_so(1) as v', { rowLimit: 1 })), [[2]])
       await s.execute('drop schema "order" cascade', { rowLimit: 1 })
@@ -685,7 +686,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
         { rowLimit: 1 },
       )
       try {
-        const ddl = await s.introspect({ kind: 'ddl', schema: 'public', name: 'colwerk_gen_so', object: 'table' })
+        const ddl = await introspect(s, { kind: 'ddl', schema: 'public', name: 'colwerk_gen_so', object: 'table' })
         assertMatch(ddl, /s integer generated always as \(\(?a \* 2\)?\) stored/)
         if (virtual) assertMatch(ddl, /v integer generated always as \(\(?a \* 3\)?\) virtual/)
       } finally {
@@ -852,7 +853,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     const s = await session()
     const d = sqlDialects[sqlDialect(c.config.dialect)]
     const [from, to] = [n('colwerk_ren_so'), n('colwerk_ren2_so')]
-    const names = async () => (await s.introspect({ kind: 'tables', schema: c.schema })).map((t) => t.name)
+    const names = async () => (await introspect(s, { kind: 'tables', schema: c.schema })).map((t) => t.name)
     for (const t of [from, to])
       if ((await names()).includes(t)) await s.execute(`drop table ${c.schema}.${t}`, { rowLimit: 1 })
     await s.execute(`create table ${c.schema}.${from} (x int)`, { rowLimit: 1 })
@@ -868,12 +869,12 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
 
   test.skipIf(ignore)(`${name}: introspection`, async () => {
     const s = await session()
-    const schemas = (await s.introspect({ kind: 'schemas' })).map((x) => x.name)
+    const schemas = (await introspect(s, { kind: 'schemas' })).map((x) => x.name)
     assert(schemas.includes(c.schema), `schemas: ${schemas}`)
-    const databases = (await s.introspect({ kind: 'databases' })).map((x) => x.name)
+    const databases = (await introspect(s, { kind: 'databases' })).map((x) => x.name)
     assert(databases.includes(c.config.database ?? 'memory'), `databases: ${databases}`)
     for (const stmt of c.annotate) await s.execute(stmt, { rowLimit: 1 })
-    const tables = await s.introspect({ kind: 'tables', schema: c.schema })
+    const tables = await introspect(s, { kind: 'tables', schema: c.schema })
     const orders = tables.find((t) => t.name === n('orders'))!
     assertEquals(orders.kind, 'table')
     assertEquals(orders.comment, name === 'sqlite' ? null : 'Orders')
@@ -885,7 +886,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     assertEquals(view.rowEstimate, null)
     assertEquals(view.comment, null)
     const cols = Object.fromEntries(
-      (await s.introspect({ kind: 'columns', schema: c.schema, table: n('orders') })).map((col) => [
+      (await introspect(s, { kind: 'columns', schema: c.schema, table: n('orders') })).map((col) => [
         col.name.toLowerCase(),
         col,
       ]),
@@ -904,17 +905,17 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     const s = await session()
     const pick = (k: ForeignKeyInfo) => [k.schema, k.table, k.columns, k.refSchema, k.refTable, k.refColumns]
     const expected = [c.schema, n('orders'), [n('customer_id')], c.customersSchema, n('customers'), [n('id')]]
-    assertEquals((await s.introspect({ kind: 'foreignKeys', schema: c.schema })).map(pick), [expected])
+    assertEquals((await introspect(s, { kind: 'foreignKeys', schema: c.schema })).map(pick), [expected])
     assertEquals(
-      (await s.introspect({ kind: 'foreignKeys', schema: c.customersSchema, table: n('customers') })).map(pick),
+      (await introspect(s, { kind: 'foreignKeys', schema: c.customersSchema, table: n('customers') })).map(pick),
       [expected],
     )
-    assertEquals(await s.introspect({ kind: 'foreignKeys', schema: c.schema, table: n('order_totals') }), [])
+    assertEquals(await introspect(s, { kind: 'foreignKeys', schema: c.schema, table: n('order_totals') }), [])
   })
 
   test.skipIf(ignore)(`${name}: indexes, routines, DDL`, async () => {
     const s = await session()
-    const indexes = await s.introspect({ kind: 'indexes', schema: c.schema, table: n('orders') })
+    const indexes = await introspect(s, { kind: 'indexes', schema: c.schema, table: n('orders') })
     assertEquals(
       indexes.filter((i) => i.primary).map((i) => [i.columns, i.unique]),
       [[[n('id')], true]],
@@ -930,10 +931,10 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
     )
 
     for (const stmt of c.routines) await s.execute(stmt, { rowLimit: 1 })
-    if (name === 'sqlite') assertEquals(await s.introspect({ kind: 'routines', schema: c.schema }), [])
+    if (name === 'sqlite') assertEquals(await introspect(s, { kind: 'routines', schema: c.schema }), [])
     else {
       try {
-        const routines = await s.introspect({ kind: 'routines', schema: c.schema })
+        const routines = await introspect(s, { kind: 'routines', schema: c.schema })
         assertEquals(
           routines.find((r) => r.name === n('colwerk_add_so')),
           { name: n('colwerk_add_so'), kind: 'function' },
@@ -941,7 +942,7 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
         if (name !== 'duckdb') assertEquals(routines.find((r) => r.name === n('colwerk_touch_so'))?.kind, 'procedure')
         assert(!routines.some((r) => ['sum', 'abs', 'now'].includes(r.name)), 'built-in functions listed')
         assertMatch(
-          await s.introspect({ kind: 'ddl', schema: c.schema, name: n('colwerk_add_so'), object: 'routine' }),
+          await introspect(s, { kind: 'ddl', schema: c.schema, name: n('colwerk_add_so'), object: 'routine' }),
           /colwerk_add_so[\s\S]*\+ 1/i,
         )
       } finally {
@@ -949,15 +950,15 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
       }
     }
 
-    const table = await s.introspect({ kind: 'ddl', schema: c.schema, name: n('orders'), object: 'table' })
+    const table = await introspect(s, { kind: 'ddl', schema: c.schema, name: n('orders'), object: 'table' })
     assertMatch(table, /^create table/i)
     for (const part of [/customer_id/i, /references/i, /orders_customer_idx/i]) assertMatch(table, part)
     assertMatch(
-      await s.introspect({ kind: 'ddl', schema: c.schema, name: n('order_totals'), object: 'view' }),
+      await introspect(s, { kind: 'ddl', schema: c.schema, name: n('order_totals'), object: 'view' }),
       /^create\b[\s\S]*view[\s\S]*sum\(/i,
     )
     await assertRejects(() =>
-      s.introspect({ kind: 'ddl', schema: c.schema, name: 'does_not_exist_so', object: 'view' }),
+      introspect(s, { kind: 'ddl', schema: c.schema, name: 'does_not_exist_so', object: 'view' }),
     )
   })
 
@@ -970,37 +971,37 @@ call delim_p(); select count(*) as n from delim_t; drop procedure delim_p;`,
       for (const stmt of c.objects ?? []) await s.execute(stmt, { rowLimit: 1 })
       try {
         if (kinds.includes('sequences')) {
-          const sequences = await s.introspect({ kind: 'sequences', schema })
+          const sequences = await introspect(s, { kind: 'sequences', schema })
           assert(
             sequences.some((x) => x.name === n('colwerk_seq_so')),
             `sequences: ${sequences.map((x) => x.name)}`,
           )
         }
         if (kinds.includes('triggers')) {
-          const triggers = await s.introspect({ kind: 'triggers', schema, table: n('colwerk_obj_so') })
+          const triggers = await introspect(s, { kind: 'triggers', schema, table: n('colwerk_obj_so') })
           assertEquals(
             triggers.map((x) => [x.name, x.table]),
             [[n('colwerk_trg_so'), n('colwerk_obj_so')]],
           )
           assertMatch(triggers[0]!.event, /^(before|after) insert$/i)
-          assertEquals(await s.introspect({ kind: 'triggers', schema, table: n('orders') }), [])
+          assertEquals(await introspect(s, { kind: 'triggers', schema, table: n('orders') }), [])
         }
         if (kinds.includes('types')) {
-          const type = (await s.introspect({ kind: 'types', schema })).find((x) => x.name === n('colwerk_mood_so'))
+          const type = (await introspect(s, { kind: 'types', schema })).find((x) => x.name === n('colwerk_mood_so'))
           if (type?.labels) assertEquals(type.labels, ['a', 'b'])
           else assertMatch(type?.definition ?? '', /nvarchar\(20\)/)
         }
         if (kinds.includes('checks')) {
-          const checks = await s.introspect({ kind: 'checks', schema, table: n('colwerk_obj_so') })
+          const checks = await introspect(s, { kind: 'checks', schema, table: n('colwerk_obj_so') })
           assertEquals(checks.length, 1)
           assertMatch(checks[0]!.expression, /x\W*\s*>\s*\(?0/i)
           if (name !== 'duckdb') assertEquals(checks[0]!.name, n('colwerk_chk_so'))
         }
         if (c.matview) {
-          const tables = await s.introspect({ kind: 'tables', schema })
+          const tables = await introspect(s, { kind: 'tables', schema })
           assertEquals(tables.find((t) => t.name === n('colwerk_mv_so'))?.kind, 'materialized view')
           assertMatch(
-            await s.introspect({ kind: 'ddl', schema, name: n('colwerk_mv_so'), object: 'view' }),
+            await introspect(s, { kind: 'ddl', schema, name: n('colwerk_mv_so'), object: 'view' }),
             /^create materialized view[\s\S]*colwerk_obj_so/i,
           )
         }

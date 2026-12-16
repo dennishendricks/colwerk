@@ -1,5 +1,6 @@
 // Column statistics: the sample where the catalog has none, and the catalog readers of the engines
 import { test } from 'bun:test'
+import { introspect } from '../core/engine/catalog.ts'
 import { assertEquals } from './assert.ts'
 import { SAMPLE_ROWS, tableStats } from '../core/analysis/column-stats.ts'
 import { duckdbDriver } from '../engines/duckdb/driver.ts'
@@ -15,7 +16,7 @@ test('column stats: a DuckDB table without catalog statistics is profiled from a
        from range(1, 30001) r(i)`,
       { rowLimit: 1 },
     )
-    const columns = await s.introspect({ kind: 'columns', schema: 'main', table: 't' })
+    const columns = await introspect(s, { kind: 'columns', schema: 'main', table: 't' })
     // Without a row estimate: the first rows, never more than SAMPLE_ROWS.
     const first = await tableStats(s, 'duckdb', 'main', 't', columns, null)
     assertEquals(first.sample, { rows: SAMPLE_ROWS, method: 'first' })

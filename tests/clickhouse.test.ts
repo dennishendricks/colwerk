@@ -1,6 +1,7 @@
 // ClickHouse driver against the container of docker-compose.yml (skipped when not reachable). ClickHouse has no
 // foreign keys, unique keys or transactions, so it gets its own cases instead of the contract in drivers.test.ts.
 import { afterAll, test } from 'bun:test'
+import { introspect } from '../core/engine/catalog.ts'
 import { loadDriver } from '../core/engine/registry.ts'
 import type { QueryParams } from '../core/sql/params.ts'
 import { DbError, type QueryResult, type Session } from '../core/types/index.ts'
@@ -149,14 +150,14 @@ test.skipIf(ignore)('clickhouse: stream and cancel', async () => {
 })
 
 test.skipIf(ignore)('clickhouse: no foreign keys', async () => {
-  assertEquals(await (await session()).introspect({ kind: 'foreignKeys', schema: 'default' }), [])
+  assertEquals(await introspect(await session(), { kind: 'foreignKeys', schema: 'default' }), [])
 })
 
 test.skipIf(ignore)('clickhouse: introspection', async () => {
   const s = await session()
-  assert((await s.introspect({ kind: 'databases' })).some((d) => d.name === 'dbm'))
-  assertEquals(await s.introspect({ kind: 'schemas' }), [{ name: 'dbm' }])
-  const tables = await s.introspect({ kind: 'tables', schema: 'dbm' })
+  assert((await introspect(s, { kind: 'databases' })).some((d) => d.name === 'dbm'))
+  assertEquals(await introspect(s, { kind: 'schemas' }), [{ name: 'dbm' }])
+  const tables = await introspect(s, { kind: 'tables', schema: 'dbm' })
   assertEquals(
     tables.find((t) => t.name === 'orders'),
     {
@@ -171,36 +172,39 @@ test.skipIf(ignore)('clickhouse: introspection', async () => {
   )
   assertEquals(tables.find((t) => t.name === 'order_totals')?.kind, 'view')
   const columns = Object.fromEntries(
-    (await s.introspect({ kind: 'columns', schema: 'dbm', table: 'orders' })).map((c) => [c.name, c]),
+    (await introspect(s, { kind: 'columns', schema: 'dbm', table: 'orders' })).map((c) => [c.name, c]),
   )
   assertEquals([columns.id!.primaryKey, columns.id!.nullable], [true, false])
   assertEquals(columns.customer_id!.indexes, ['orders_customer_idx'])
   assertEquals(columns.total!.comment, 'Order total')
-  assertEquals(await s.introspect({ kind: 'indexes', schema: 'dbm', table: 'orders' }), [
+  assertEquals(await introspect(s, { kind: 'indexes', schema: 'dbm', table: 'orders' }), [
     { name: 'PRIMARY KEY', columns: ['id'], unique: false, primary: true },
     { name: 'orders_customer_idx', columns: ['customer_id'], unique: false, primary: false },
   ])
-  assertMatch(await s.introspect({ kind: 'ddl', schema: 'dbm', name: 'orders', object: 'table' }), /^CREATE TABLE/)
-  assertMatch(await s.introspect({ kind: 'ddl', schema: 'dbm', name: 'order_totals', object: 'view' }), /sum\(total\)/)
+  assertMatch(await introspect(s, { kind: 'ddl', schema: 'dbm', name: 'orders', object: 'table' }), /^CREATE TABLE/)
+  assertMatch(await introspect(s, { kind: 'ddl', schema: 'dbm', name: 'order_totals', object: 'view' }), /sum\(total\)/)
 
   await s.execute('create or replace function colwerk_add_ch as (a) -> a + 1', { rowLimit: 1 })
   try {
-    assert((await s.introspect({ kind: 'routines', schema: 'dbm' })).some((r) => r.name === 'colwerk_add_ch'))
-    assertMatch(await s.introspect({ kind: 'ddl', schema: 'dbm', name: 'colwerk_add_ch', object: 'routine' }), /a \+ 1/)
+    assert((await introspect(s, { kind: 'routines', schema: 'dbm' })).some((r) => r.name === 'colwerk_add_ch'))
+    assertMatch(
+      await introspect(s, { kind: 'ddl', schema: 'dbm', name: 'colwerk_add_ch', object: 'routine' }),
+      /a \+ 1/,
+    )
   } finally {
     await s.execute('drop function if exists colwerk_add_ch', { rowLimit: 1 })
   }
-  await assertRejects(() => s.introspect({ kind: 'ddl', schema: 'dbm', name: 'nope', object: 'view' }))
+  await assertRejects(() => introspect(s, { kind: 'ddl', schema: 'dbm', name: 'nope', object: 'view' }))
 
   await s.execute('drop view if exists dbm.colwerk_mv_ch', { rowLimit: 1 })
   await s.execute('create materialized view dbm.colwerk_mv_ch engine = Memory as select customer_id from dbm.orders', {
     rowLimit: 1,
   })
   try {
-    const mv = (await s.introspect({ kind: 'tables', schema: 'dbm' })).find((t) => t.name === 'colwerk_mv_ch')
+    const mv = (await introspect(s, { kind: 'tables', schema: 'dbm' })).find((t) => t.name === 'colwerk_mv_ch')
     assertEquals([mv?.kind, mv?.rowEstimate], ['materialized view', null])
     assertMatch(
-      await s.introspect({ kind: 'ddl', schema: 'dbm', name: 'colwerk_mv_ch', object: 'view' }),
+      await introspect(s, { kind: 'ddl', schema: 'dbm', name: 'colwerk_mv_ch', object: 'view' }),
       /^CREATE MATERIALIZED VIEW/,
     )
   } finally {
