@@ -12,8 +12,8 @@ export default defineMcpResource({
   handler: async (uri: URL, variables: Record<string, string>) => {
     const connectionId = variables.connectionId!
     const schema = decodeURIComponent(variables.schema!)
-    return audited('resource:schema', connectionId, async () => ({
+    return {
       contents: [{ uri: uri.toString(), mimeType: 'text/markdown', text: await schemaMarkdown(connectionId, schema) }],
-    }))
+    }
   },
 })

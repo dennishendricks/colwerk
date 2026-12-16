@@ -1,4 +1,5 @@
 // Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it
+import { duckdbSql } from '../../engines/duckdb/dialect.ts'
 // and the extensions that needs.
 export type FileFormat = 'csv' | 'tsv' | 'parquet' | 'json' | 'xlsx'
 
@@ -24,7 +25,7 @@ export function fileFormat(source: string): FileFormat | undefined {
   return format
 }
 
-const lit = (value: string) => `'${value.replaceAll("'", "''")}'`
+const lit = (value: string) => duckdbSql.stringLiteral(value)
 
 /** DuckDB table function reading `source`. */
 export function scanSql(source: string, format: FileFormat): string {

@@ -1,9 +1,5 @@
-// Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans.
-import { type Canonical, literal, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
-import type { QueryResult } from '../../core/types/index.ts'
-import { oracleStats } from './stats.ts'
-
-const lines = (r: QueryResult) => r.resultSets.flatMap((set) => set.rows.map((row) => String(row[0] ?? '')))
+// Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types and MERGE upserts.
+import { type Canonical, mergeUpsert, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 
 export const oracleSql: SqlDialect = {
   ...standard,
@@ -87,48 +83,8 @@ export const oracleSql: SqlDialect = {
       : `rename ${this.quoteIdent(name)} to ${this.quoteIdent(newName)}`
   },
   upsert(table, columns, keys, rows) {
-    const q = (name: string) => this.quoteIdent(name)
-    const rest = columns.filter((c) => !keys.includes(c.name)).map((c) => c.name)
-    const select = rows
-      .map(
-        (row) =>
-          `select ${columns.map((c, i) => `${literal(this, row[i] ?? null, c.type)} as ${q(c.name)}`).join(', ')} from dual`,
-      )
-      .join(' union all ')
-    return [
-      `merge into ${qualified(this, table)} target`,
-      `using (${select}) source`,
-      `on (${keys.map((k) => `target.${q(k)} = source.${q(k)}`).join(' and ')})`,
-      ...(rest.length
-        ? [`when matched then update set ${rest.map((c) => `target.${q(c)} = source.${q(c)}`).join(', ')}`]
-        : []),
-      `when not matched then insert (${columns.map((c) => q(c.name)).join(', ')}) values (${columns.map((c) => `source.${q(c.name)}`).join(', ')})`,
-    ].join('\n')
+    return mergeUpsert(this, table, columns, keys, rows, { source: 'dual' })
   },
-  /**
-   * The plan goes into PLAN_TABLE and is formatted by DBMS_XPLAN; with `analyze`, the statement runs with row
-   * statistics and DBMS_XPLAN reads the actual plan from the cursor cache, which needs SELECT on the V$ views.
-   */
-  async explain({ session: s, statement, analyze, run }) {
-    if (analyze) {
-      await run('alter session set statistics_level = all')
-      try {
-        await run(statement)
-        const plan = lines(await run(`select * from table(dbms_xplan.display_cursor(null, null, 'ALLSTATS LAST'))`))
-        return { plan: plan.join('\n') }
-      } finally {
-        await s.execute('alter session set statistics_level = typical', { rowLimit: 1 }).catch(() => {})
-      }
-    }
-    const id = `colwerk_${crypto.randomUUID().slice(0, 8)}`
-    await run(`explain plan set statement_id = '${id}' for ${statement}`)
-    try {
-      return { plan: lines(await run(`select * from table(dbms_xplan.display(null, '${id}', 'TYPICAL'))`)).join('\n') }
-    } finally {
-      await s.execute(`delete from plan_table where statement_id = '${id}'`, { rowLimit: 1 }).catch(() => {})
-    }
-  },
-  columnStats: oracleStats,
   tableSample: (percent) => `sample block (${percent})`,
   gatherStats(schema, table) {
     return `begin dbms_stats.gather_table_stats(${this.stringLiteral(schema)}, ${this.stringLiteral(table)}); end;`

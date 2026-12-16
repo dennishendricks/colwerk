@@ -17,3 +17,14 @@ test('referenced tables: ignores strings, comments and subqueries', () => {
   assertEquals(referencedTables(`select 'from t' -- join u\nfrom (select 1) s`, 'postgres'), [])
   assertEquals(referencedTables('select * from `my db`.`t`', 'mysql'), [{ schema: 'my db', name: 't' }])
 })
+
+test('referenced tables: read from the shared tokens, so quoted keywords, file strings and names after comments', () => {
+  assertEquals(referencedTables('select "from" from t', 'postgres'), [{ name: 't' }])
+  assertEquals(referencedTables(`select * from 'data.csv'`, 'duckdb'), [])
+  assertEquals(referencedTables('select * from /* c */ s . t join"u"on 1 = 1', 'postgres'), [
+    { schema: 's', name: 't' },
+    { name: 'u' },
+  ])
+  assertEquals(referencedTables('select * from straße', 'postgres'), [{ name: 'straße' }])
+  assertEquals(referencedTables('select x$from t', 'postgres'), [])
+})

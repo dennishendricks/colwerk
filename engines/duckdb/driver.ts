@@ -25,6 +25,7 @@ import {
   type TransactionState,
 } from '../../core/types/index.ts'
 import { connect, type Connection } from './native.ts'
+import { duckdbSql } from './dialect.ts'
 
 function wrap(e: unknown): DbError {
   const message = e instanceof Error ? e.message : String(e)
@@ -133,7 +134,7 @@ const SQL = {
     where database_name = current_database() and schema_name = $1 and function_name = $2 and not internal`,
 }
 
-const ident = (name: string) => `"${name.replaceAll('"', '""')}"`
+const ident = (name: string) => duckdbSql.quoteIdent(name)
 
 export class DuckDBSession implements Session {
   // Statements run one after another: a new statement on the connection invalidates a streaming result,

@@ -4,7 +4,7 @@ import { IntrospectionCache } from './introspection-cache.ts'
 import { writingStatement } from '../sql/guard.ts'
 import { isReadOnlyStatement, isSelectStatement, splitStatements } from '../sql/split.ts'
 import { dmlKind, dryRunDialects } from '../sql/dml.ts'
-import { DEFAULT_SCAN_ROWS, type PlanWarning, planCheckDialects } from '../analysis/plan-check.ts'
+import { DEFAULT_SCAN_ROWS, type PlanWarning } from '../analysis/plan-check.ts'
 import {
   AppError,
   type ConnectionConfig,
@@ -19,14 +19,15 @@ import {
   type TransactionState,
 } from '../types/index.ts'
 import { editDialects, saveEdits } from './table-edit.ts'
-import type { PlanFormat } from '../engine/dialect.ts'
+import type { PlanFormat } from '../engine/runtime.ts'
 import { type Page, PageCursor } from './page-cursor.ts'
 import type { QueryParams } from '../sql/params.ts'
 import { tableStats, type TableStats } from '../analysis/column-stats.ts'
 import { explainPlan, planScans } from '../analysis/plans.ts'
 import { closeWithin, CONNECTION_LOST, withTimeout } from './utils.ts'
 import { CellCache, RUN_CHARS } from './result-limits.ts'
-import { sqlDialect, sqlDialects } from '../../engines/index.ts'
+import { planCheckDialects, sqlDialect, sqlDialects } from '../../engines/index.ts'
+import { dialectRuntimes } from '../../engines/drivers.ts'
 
 const MONITOR_TIMEOUT = 15
 const monitorTab = (connectionId: string) => `monitor:${connectionId}`
@@ -218,7 +219,7 @@ export class Workbench {
     }
     return this.runOnce(`dry:${tabId}`, connectionId, database, async (s) => {
       const d = sqlDialects[sqlDialect(config.dialect)]
-      await d.checkDryRun?.(s, statement)
+      await dialectRuntimes[sqlDialect(config.dialect)].checkDryRun?.(s, statement)
       await s.execute(d.transaction!.begin, { rowLimit: 1 })
       let lost = false
       try {

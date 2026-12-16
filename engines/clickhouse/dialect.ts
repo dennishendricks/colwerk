@@ -1,14 +1,6 @@
 // ClickHouse's SQL: case-sensitive types (`Nullable(Int32)`), MergeTree tables, no transactions and no upserts.
-import {
-  boundedDecimal,
-  type Canonical,
-  explainLines,
-  qualified,
-  type SqlDialect,
-  standard,
-} from '../../core/engine/dialect.ts'
+import { boundedDecimal, type Canonical, qualified, type SqlDialect, standard } from '../../core/engine/dialect.ts'
 import type { QueryParam } from '../../core/sql/params.ts'
-import { clickhouseScans } from '../../core/analysis/plan-check.ts'
 
 const HUGE: Canonical = { kind: 'decimal', precision: 38, scale: 0 }
 
@@ -99,16 +91,9 @@ export const clickhouseSql: SqlDialect = {
     return `rename table ${qualified(this, [schema, name])} to ${qualified(this, [schema, newName])}`
   },
   upsert: undefined,
-  explain: async (ctx) => ({ plan: await explainLines(ctx, 'explain indexes = 1') }),
   analyze: false,
-  planCheck: {
-    async scans(ctx) {
-      const set = (await ctx.run(`explain estimate ${ctx.statement}`)).resultSets[0]
-      return set ? clickhouseScans(set) : []
-    },
-    // `explain estimate` takes queries only.
-    dml: false,
-  },
+  // `explain estimate` takes queries only.
+  planCheck: { dml: false },
   // Table functions and dynamic schemas: unknown names are no mistakes.
   lint: { checkNames: false },
 }

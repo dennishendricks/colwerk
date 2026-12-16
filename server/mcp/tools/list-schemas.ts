@@ -18,37 +18,35 @@ At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were le
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database }) {
-    return audited('list-schemas', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      // MySQL lists every database as a schema: filter instead of switching.
-      const mysql = engines[connection.dialect].capabilities.databasesAsSchemas
-      let schemas = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
-      )
-      if (mysql && database) schemas = schemas.filter((s) => s.name === database)
-      // Tables are counted only for the schemas listed.
-      const { items, complete } = limitList(schemas)
-      return structured({
-        complete,
-        schemas: await Promise.all(
-          items.map(async ({ name }) => {
-            const tables = await dbCall(() =>
-              workbench.introspect(
-                sessionId(connection),
-                { kind: 'tables', schema: name },
-                false,
-                mysql ? undefined : db,
-              ),
-            )
-            return {
-              name,
-              tables: tables.filter((t) => t.kind === 'table').length,
-              views: tables.filter((t) => t.kind !== 'table').length,
-            }
-          }),
-        ),
-      })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    // MySQL lists every database as a schema: filter instead of switching.
+    const mysql = engines[connection.dialect].capabilities.databasesAsSchemas
+    let schemas = await dbCall(() =>
+      workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, mysql ? undefined : db),
+    )
+    if (mysql && database) schemas = schemas.filter((s) => s.name === database)
+    // Tables are counted only for the schemas listed.
+    const { items, complete } = limitList(schemas)
+    return structured({
+      complete,
+      schemas: await Promise.all(
+        items.map(async ({ name }) => {
+          const tables = await dbCall(() =>
+            workbench.introspect(
+              sessionId(connection),
+              { kind: 'tables', schema: name },
+              false,
+              mysql ? undefined : db,
+            ),
+          )
+          return {
+            name,
+            tables: tables.filter((t) => t.kind === 'table').length,
+            views: tables.filter((t) => t.kind !== 'table').length,
+          }
+        }),
+      ),
     })
   },
 })

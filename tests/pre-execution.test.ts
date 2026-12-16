@@ -4,6 +4,8 @@ import { AppError, type CellValue, type ConnectionConfig, type ResultSet } from 
 import { clickhouseScans, mssqlScans, mysqlScans, postgresScans } from '../core/analysis/plan-check.ts'
 import { dmlKind } from '../core/sql/dml.ts'
 import { Workbench } from '../core/session/workbench.ts'
+import { sqlDialects, type SplitDialect } from '../engines/index.ts'
+import { dialectRuntimes } from '../engines/drivers.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { reachable, testConnections } from './helpers.ts'
 
@@ -128,6 +130,12 @@ test('plan parsers find the tables a plan reads completely', () => {
 
   const ch = resultSet(['database', 'table', 'parts', 'rows', 'marks'], [['dbm', 'events', '3', '2500000', '310']])
   assertEquals(clickhouseScans(ch), [{ schema: 'dbm', table: 'events', rows: 2_500_000 }])
+})
+
+test('a dialect has planCheck exactly where its runtime has planScans', () => {
+  for (const d of Object.keys(sqlDialects) as SplitDialect[]) {
+    assertEquals([d, !!sqlDialects[d].planCheck], [d, !!dialectRuntimes[d].planScans])
+  }
 })
 
 test('plan check does nothing on embedded engines', async () => {

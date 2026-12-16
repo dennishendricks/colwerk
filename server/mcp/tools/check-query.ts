@@ -1,7 +1,8 @@
 // MCP tool check-query: the plan check of the editor (full scans of large tables) for a read-only query
 import { sqlDialect } from '#core'
 import { z } from 'zod'
-import { DEFAULT_SCAN_ROWS, planCheckDialects } from '../../../core/analysis/plan-check.ts'
+import { DEFAULT_SCAN_ROWS } from '../../../core/analysis/plan-check.ts'
+import { planCheckDialects } from '../../../engines/index.ts'
 import { connectionInput } from '../../utils/mcp-inputs.ts'
 
 export default defineMcpTool({
@@ -21,16 +22,14 @@ WHEN TO USE: Before run-query on large tables, and after a timeout, to find the 
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, sql }) {
-    return audited('check-query', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      await checkRead(connection, sql)
-      const threshold = connection.scanRowThreshold ?? DEFAULT_SCAN_ROWS
-      if (!planCheckDialects.includes(sqlDialect(connection.dialect))) {
-        return structured({ supported: false, threshold, warnings: [] })
-      }
-      const warnings = await guarded(connection, db, (tabId, id) => workbench.planWarnings(tabId, id, sql, db))
-      return structured({ supported: true, threshold, warnings: warnings.map(({ table, rows }) => ({ table, rows })) })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    await checkRead(connection, sql)
+    const threshold = connection.scanRowThreshold ?? DEFAULT_SCAN_ROWS
+    if (!planCheckDialects.includes(sqlDialect(connection.dialect))) {
+      return structured({ supported: false, threshold, warnings: [] })
+    }
+    const warnings = await guarded(connection, db, (tabId, id) => workbench.planWarnings(tabId, id, sql, db))
+    return structured({ supported: true, threshold, warnings: warnings.map(({ table, rows }) => ({ table, rows })) })
   },
 })

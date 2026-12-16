@@ -33,6 +33,7 @@ import {
   type TransactionState,
 } from '../../core/types/index.ts'
 import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
+import { hanaSql } from './dialect.ts'
 
 // Type codes of the HANA protocol (hdb's TypeCode).
 const TYPE_NAMES: Record<number, string> = {
@@ -163,7 +164,7 @@ async function connect(c: ConnectionConfig): Promise<Client> {
 }
 
 /** String literal for the catalog queries (HANA doubles quotes, no backslash escapes). */
-const lit = (v: string) => `'${v.replaceAll("'", "''")}'`
+const lit = (v: string) => hanaSql.stringLiteral(v)
 
 const SQL = {
   schemas: `

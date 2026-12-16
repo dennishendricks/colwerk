@@ -6,7 +6,8 @@
 - `clickhouse/driver.ts`: ClickHouse through its HTTP interface (node:http/https, no client library)
 - `clickhouse/editor.ts`: ClickHouse in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `clickhouse/index.ts`: ClickHouse: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
-- `drivers.ts`: Server only: how the driver of each engine is loaded and, where it needs a download first, installed
+- `clickhouse/runtime.ts`: Server only: ClickHouse's plans with their indexes and the plan check's estimates
+- `drivers.ts`: Server only: how the driver of each engine is loaded and, where it needs a download first, installed, and the runtime of each SQL dialect (engines/<name>/runtime.ts)
 - `duckdb/bindings.ts`: Loads the Node-API addon `@duckdb/node-bindings`
 - `duckdb/dialect.ts`: DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse)
 - `duckdb/driver.ts`: DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
@@ -14,38 +15,49 @@
 - `duckdb/index.ts`: DuckDB database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `duckdb/install.ts`: Server only: DuckDB's native library
 - `duckdb/native.ts`: DuckDB through its C API, as exposed 1:1 by the Node-API addon `@duckdb/node-bindings`
+- `duckdb/runtime.ts`: Server only: DuckDB's text plans, also those of the lakehouses (engines/lakehouse)
 - `duckdb/vectors.ts`: Decoders of DuckDB vectors: read in place from the vectors' memory and converted to the unified value model
 - `editor.ts`: App only: the editor support of each SQL dialect (engines/<name>/editor.ts): CodeMirror's dialect for syntax highlighting, sql-formatter's language and the built-in functions for completion
 - `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT, UPSERT … WITH PRIMARY KEY and the plan from EXPLAIN_PLAN_TABLE
 - `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **20 KB: grep, then read in parts**
+- `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT and UPSERT … WITH PRIMARY KEY
+- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **21 KB: grep, then read in parts**
 - `hana/editor.ts`: SAP HANA in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `hana/hdb.d.ts`: Types of the parts of the SAP HANA client `hdb` that ./driver.ts uses (the package ships none)
 - `hana/index.ts`: SAP HANA: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `hana/runtime.ts`: Server only: SAP HANA's plans from EXPLAIN_PLAN_TABLE and the distinct counts of column store dictionaries
 - `hana/stats.ts`: SAP HANA's column statistics: the distinct count of a column store table's dictionary (M_CS_COLUMNS)
 - `index.ts`: The engines Colwerk supports
 - `lakehouse/driver.ts`: Lakehouse formats through DuckDB and its extensions; **24 KB: grep, then read in parts**
 - `lakehouse/index.ts`: Lakehouse formats and data files, read through DuckDB and its extensions (driver in ./driver.ts): an in-memory database per connection; their SQL is DuckDB's
-- `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings, MERGE upserts and Showplan XML
+- `mssql/dialect.ts`: Transact-SQL of SQL Server: `GO` batches, brackets, `N'…'` strings and MERGE upserts
 - `mssql/driver.ts`: exports COLUMN_TYPE, mssqlDriver; **30 KB: grep, then read in parts**
 - `mssql/editor.ts`: SQL Server in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mssql/index.ts`: SQL Server and Azure SQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `mssql/runtime.ts`: Server only: SQL Server's Showplan XML, the plan check's scans of SHOWPLAN_ALL and the statistics histograms
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
 - `mysql/driver.ts`: exports mysqlDriver; **24 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `mysql/runtime.ts`: Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics and the dry run's check for tables that cannot roll back
 - `mysql/stats.ts`: Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
 - `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans
 - `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **23 KB: grep, then read in parts**
+- `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types and MERGE upserts
+- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **24 KB: grep, then read in parts**
 - `oracle/editor.ts`: Oracle in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `oracle/runtime.ts`: Server only: Oracle's plans through DBMS_XPLAN and the statistics DBMS_STATS gathered
 - `oracle/stats.ts`: Oracle's column statistics from ALL_TAB_COLUMNS, as DBMS_STATS (usually the nightly maintenance job) gathered them
-- `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings, `on conflict` upserts and JSON plans
+- `postgres/dialect.ts`: PostgreSQL's SQL: dollar quoting, `E'…'` strings and `on conflict` upserts
 - `postgres/driver.ts`: PostgreSQL through `pg` and `pg-cursor`: catalog queries per server version, streaming, cancel and PostGIS values; **25 KB: grep, then read in parts**
 - `postgres/editor.ts`: PostgreSQL in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `postgres/index.ts`: PostgreSQL: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `postgres/runtime.ts`: Server only: PostgreSQL's JSON plans, the plan check's sequential scans and the statistics of pg_stats
 - `postgres/stats.ts`: PostgreSQL's column statistics from pg_stats, as ANALYZE (or autovacuum) gathered them
 - `sqlite/dialect.ts`: SQLite's SQL: dynamic types, so imports create integer, real, text and blob columns
 - `sqlite/driver.ts`: exports sqliteDriver; **22 KB: grep, then read in parts**
 - `sqlite/editor.ts`: SQLite in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `sqlite/index.ts`: SQLite database files: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
+- `sqlite/runtime.ts`: Server only: SQLite's query plan, indented by step

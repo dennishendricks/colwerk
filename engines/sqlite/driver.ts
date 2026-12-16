@@ -27,6 +27,7 @@ import {
 } from '../../core/types/index.ts'
 import { normalizeValue, STREAM_BATCH } from '../../core/values/model.ts'
 import { spatialiteToText } from '../../core/values/geometry.ts'
+import { sqliteSql } from './dialect.ts'
 
 type Request =
   | { op: 'open'; path: string; readOnly: boolean }
@@ -187,7 +188,7 @@ function bind(sql: string, params?: QueryParams): { sql: string; values: SqliteV
   return { sql: bound.sql, values: bound.values.map(value) }
 }
 
-const ident = (name: string) => `"${name.replaceAll('"', '""')}"`
+const ident = (name: string) => sqliteSql.quoteIdent(name)
 
 const SQL = {
   tables: 'select name, type from pragma_table_list where schema = ? order by name',

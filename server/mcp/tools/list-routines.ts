@@ -17,15 +17,13 @@ At most ${MCP_LIST_ITEMS} entries per call; "complete: false" means some were le
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, schema }) {
-    return audited('list-routines', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      await schemaOf(connection, schema, db)
-      const routines = await dbCall(() =>
-        workbench.introspect(sessionId(connection), { kind: 'routines', schema }, false, db),
-      )
-      const { items, complete } = limitList(routines)
-      return structured({ routines: items, complete })
-    })
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    await schemaOf(connection, schema, db)
+    const routines = await dbCall(() =>
+      workbench.introspect(sessionId(connection), { kind: 'routines', schema }, false, db),
+    )
+    const { items, complete } = limitList(routines)
+    return structured({ routines: items, complete })
   },
 })

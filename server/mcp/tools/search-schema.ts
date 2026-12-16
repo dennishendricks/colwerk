@@ -44,66 +44,64 @@ skipped, so narrow the search down with "schema".`,
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async handler({ connectionId, database, text, schema }) {
-    return audited('search-schema', connectionId, async () => {
-      const connection = await connectionOf(connectionId)
-      const db = await databaseOf(connection, database)
-      const needle = text.toLowerCase()
-      const hit = (value: string | null) => !!value?.toLowerCase().includes(needle)
-      let schemas: string[]
-      if (schema !== undefined) {
-        await schemaOf(connection, schema, db)
-        schemas = [schema]
-      } else {
-        const all = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, db))
-        schemas = all.map((s) => s.name)
-      }
-      const tables: TableInfo[] = []
-      for (const name of schemas) {
-        const found = await dbCall(() =>
-          workbench.introspect(sessionId(connection), { kind: 'tables', schema: name }, false, db),
-        )
-        tables.push(...found.map((t) => ({ ...t, schema: name })))
-      }
-      // The metadata session runs one request at a time, so the columns are read one table after the other.
-      const results = []
-      for (const t of tables.slice(0, MAX_TABLES)) {
-        const columns = await dbCall(() =>
-          workbench.introspect(sessionId(connection), { kind: 'columns', schema: t.schema, table: t.name }, false, db),
-        )
-        const matching = columns.filter((c) => hit(c.name) || hit(c.comment))
-        const matched = hit(t.name) || hit(t.comment)
-        if (!matched && !matching.length) continue
-        const masking = masksMcp(connection)
-          ? await maskOptions(connection, { schema: t.schema, table: t.name })
-          : undefined
+    const connection = await connectionOf(connectionId)
+    const db = await databaseOf(connection, database)
+    const needle = text.toLowerCase()
+    const hit = (value: string | null) => !!value?.toLowerCase().includes(needle)
+    let schemas: string[]
+    if (schema !== undefined) {
+      await schemaOf(connection, schema, db)
+      schemas = [schema]
+    } else {
+      const all = await dbCall(() => workbench.introspect(sessionId(connection), { kind: 'schemas' }, false, db))
+      schemas = all.map((s) => s.name)
+    }
+    const tables: TableInfo[] = []
+    for (const name of schemas) {
+      const found = await dbCall(() =>
+        workbench.introspect(sessionId(connection), { kind: 'tables', schema: name }, false, db),
+      )
+      tables.push(...found.map((t) => ({ ...t, schema: name })))
+    }
+    // The metadata session runs one request at a time, so the columns are read one table after the other.
+    const results = []
+    for (const t of tables.slice(0, MAX_TABLES)) {
+      const columns = await dbCall(() =>
+        workbench.introspect(sessionId(connection), { kind: 'columns', schema: t.schema, table: t.name }, false, db),
+      )
+      const matching = columns.filter((c) => hit(c.name) || hit(c.comment))
+      const matched = hit(t.name) || hit(t.comment)
+      if (!matched && !matching.length) continue
+      const masking = masksMcp(connection)
+        ? await maskOptions(connection, { schema: t.schema, table: t.name })
+        : undefined
+      results.push({
+        schema: t.schema,
+        table: t.name,
+        type: t.kind,
+        comment: t.comment,
+        matched,
+        columns: matching.map((c) => ({
+          name: c.name,
+          type: c.type,
+          comment: c.comment,
+          ...(masking && maskMethodOf(c.name, masking) && { masked: true as const }),
+        })),
+      })
+    }
+    // Tables beyond the limit are still found by their own name or comment.
+    for (const t of tables.slice(MAX_TABLES)) {
+      if (hit(t.name) || hit(t.comment)) {
         results.push({
           schema: t.schema,
           table: t.name,
           type: t.kind,
           comment: t.comment,
-          matched,
-          columns: matching.map((c) => ({
-            name: c.name,
-            type: c.type,
-            comment: c.comment,
-            ...(masking && maskMethodOf(c.name, masking) && { masked: true as const }),
-          })),
+          matched: true,
+          columns: [],
         })
       }
-      // Tables beyond the limit are still found by their own name or comment.
-      for (const t of tables.slice(MAX_TABLES)) {
-        if (hit(t.name) || hit(t.comment)) {
-          results.push({
-            schema: t.schema,
-            table: t.name,
-            type: t.kind,
-            comment: t.comment,
-            matched: true,
-            columns: [],
-          })
-        }
-      }
-      return structured({ tables: results, complete: tables.length <= MAX_TABLES })
-    })
+    }
+    return structured({ tables: results, complete: tables.length <= MAX_TABLES })
   },
 })

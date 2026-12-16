@@ -23,6 +23,7 @@ import { DuckDBSession } from '../duckdb/driver.ts'
 import type { QueryParams } from '../../core/sql/params.ts'
 import { entraToken } from '../../core/drivers/entra.ts'
 import { extensionsFor, fileFormat, isRemote, scanSql } from '../../core/transfer/file-formats.ts'
+import { duckdbSql } from '../duckdb/dialect.ts'
 
 /** Extensions each format needs; installed from DuckDB's extension repository into `~/.duckdb/extensions`. */
 export const EXTENSIONS: Record<LakehouseDialect, string[]> = {
@@ -34,8 +35,8 @@ export const EXTENSIONS: Record<LakehouseDialect, string[]> = {
   files: [],
 }
 
-const lit = (value: string) => `'${value.replaceAll("'", "''")}'`
-const ident = (name: string) => `"${name.replaceAll('"', '""')}"`
+const lit = (value: string) => duckdbSql.stringLiteral(value)
+const ident = (name: string) => duckdbSql.quoteIdent(name)
 
 // Requests to the catalog APIs (Unity Catalog, OneLake) are given up after this long.
 const FETCH_TIMEOUT_MS = 30_000
