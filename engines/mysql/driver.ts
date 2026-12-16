@@ -335,20 +335,23 @@ class MysqlSession implements Session {
       const rows = batch.map((r) => r.map(normalizeValue))
       batch = []
       this.conn.pause()
-      pending = sink.rows(rows).then(
-        (more) => {
-          this.conn.resume()
-          if (more !== false) return
-          this.stopReason = 'limit'
-          return this.kill().catch(() => {})
-        },
-        (e) => {
-          failed = e
-          this.stopReason = 'cancel'
-          this.conn.resume()
-          return this.kill().catch(() => {})
-        },
-      )
+      // Rows already buffered arrive after pause(): one batch at a time, none once the sink has enough
+      pending = pending
+        .then(() => (stopped() ? undefined : sink.rows(rows)))
+        .then(
+          (more) => {
+            this.conn.resume()
+            if (more !== false) return
+            this.stopReason = 'limit'
+            return this.kill().catch(() => {})
+          },
+          (e) => {
+            failed = e
+            this.stopReason = 'cancel'
+            this.conn.resume()
+            return this.kill().catch(() => {})
+          },
+        )
     }
 
     return new Promise<void>((resolve, reject) => {

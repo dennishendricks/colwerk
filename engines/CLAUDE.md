@@ -38,7 +38,7 @@
 - `mssql/stats.ts`: SQL Server's column statistics: the histogram of the statistics object a column leads (indexes, auto-created ones)
 - `mysql/compare.ts`: Server only: MySQL's and MariaDB's data and schema compare: catalog snapshot, generated columns, key order and the DDL of the deploy script
 - `mysql/dialect.ts`: MySQL's and MariaDB's SQL: backslash escapes, backticks, `DELIMITER` scripts and `on duplicate key` upserts
-- `mysql/driver.ts`: exports mysqlDriver; **23 KB: grep, then read in parts**
+- `mysql/driver.ts`: exports mysqlDriver; **24 KB: grep, then read in parts**
 - `mysql/editor.ts`: MySQL and MariaDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mysql/runtime.ts`: Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics, the dry run's check for tables that cannot roll back and compare (./compare.ts)
