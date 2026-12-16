@@ -18,10 +18,8 @@
 - `duckdb/runtime.ts`: Server only: DuckDB's text plans, also those of the lakehouses (engines/lakehouse)
 - `duckdb/vectors.ts`: Decoders of DuckDB vectors: read in place from the vectors' memory and converted to the unified value model
 - `editor.ts`: App only: the editor support of each SQL dialect (engines/<name>/editor.ts): CodeMirror's dialect for syntax highlighting, sql-formatter's language and the built-in functions for completion
-- `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT, UPSERT … WITH PRIMARY KEY and the plan from EXPLAIN_PLAN_TABLE
-- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **20 KB: grep, then read in parts**
 - `hana/dialect.ts`: SAP HANA's SQL: one row per INSERT and UPSERT … WITH PRIMARY KEY
-- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **21 KB: grep, then read in parts**
+- `hana/driver.ts`: SAP HANA through SAP's pure JavaScript client `hdb`; **20 KB: grep, then read in parts**
 - `hana/editor.ts`: SAP HANA in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `hana/hdb.d.ts`: Types of the parts of the SAP HANA client `hdb` that ./driver.ts uses (the package ships none)
 - `hana/index.ts`: SAP HANA: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
@@ -42,10 +40,8 @@
 - `mysql/index.ts`: MySQL and MariaDB: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `mysql/runtime.ts`: Server only: MySQL's and MariaDB's JSON plans, the plan check's full scans, column statistics and the dry run's check for tables that cannot roll back
 - `mysql/stats.ts`: Column statistics of MySQL (histograms of ANALYZE TABLE … UPDATE HISTOGRAM) and MariaDB (mysql.column_stats of ANALYZE TABLE … PERSISTENT FOR ALL); most tables have neither, and the sample stands in
-- `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types, MERGE upserts and DBMS_XPLAN plans
-- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **23 KB: grep, then read in parts**
 - `oracle/dialect.ts`: Oracle's SQL and PL/SQL: `/` lines end blocks, `q'[…]'` strings, `number` types and MERGE upserts
-- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **24 KB: grep, then read in parts**
+- `oracle/driver.ts`: Oracle Database through node-oracledb in thin mode (pure JavaScript, no Oracle Client libraries); **23 KB: grep, then read in parts**
 - `oracle/editor.ts`: Oracle in the editor (app only): syntax highlighting, formatter language and built-in functions for completion
 - `oracle/index.ts`: Oracle Database: manifest of the engine (driver in ./driver.ts, SQL in ./dialect.ts)
 - `oracle/runtime.ts`: Server only: Oracle's plans through DBMS_XPLAN and the statistics DBMS_STATS gathered
