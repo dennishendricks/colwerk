@@ -7,8 +7,9 @@ import hdb from 'hdb'
 import type { Client, ColumnMetadata, Lob, ResultSet, Statement } from 'hdb'
 import { wkbToText } from '../../core/values/geometry.ts'
 import { groupForeignKeys, type ForeignKeyRow } from '../../core/drivers/foreign-keys.ts'
-import { bindParams, jsValue, type QueryParams } from '../../core/sql/params.ts'
-import { maskLiterals, splitStatements } from '../../core/sql/split.ts'
+import { forEachStatement, takeRows } from '../../core/drivers/script.ts'
+import { TransactionTracker } from '../../core/drivers/transaction.ts'
+import { jsValue, type QueryParams } from '../../core/sql/params.ts'
 import {
   AppError,
   type CellValue,
@@ -237,13 +238,10 @@ const SQL = {
     order by c.connection_id`,
 }
 
-/** Statement that starts a transaction: until COMMIT or ROLLBACK, statements are no longer committed one by one. */
-const TRANSACTION_START = /^(?:set\s+transaction|savepoint)\b/
-const TRANSACTION_END = /^(?:commit|rollback)\b(?!\s+(?:work\s+)?to\b)/
-
 class HanaSession implements Session {
   private running = false
-  private inTransaction = false
+  // Autocommit is off while a transaction is open.
+  private transaction = new TransactionTracker('hana', (open) => this.client.setAutoCommit(!open))
   private connectionId: Promise<string>
 
   constructor(
@@ -296,28 +294,15 @@ class HanaSession implements Session {
     let affected: number | undefined
     this.running = true
     try {
-      for (const range of splitStatements(sql, 'hana')) {
+      await forEachStatement(sql, 'hana', { params, wrap: (e) => wrap(e, 0) }, async (bound, range) => {
         const text = sql.slice(range.from, range.to)
-        const code = maskLiterals(text, 'hana').trim().toLowerCase()
-        if (TRANSACTION_START.test(code) && !this.inTransaction) {
-          this.client.setAutoCommit(false)
-          this.inTransaction = true
-        }
-        const bound = bindParams(text, 'hana', params)
-        let results: unknown[]
-        let statement: Statement | undefined
-        try {
-          if (bound.values.length) ({ results, statement } = await this.prepared(bound.sql, bound.values.map(jsValue)))
-          else results = await this.raw(text)
-        } catch (e) {
-          const err = wrap(e, 0)
-          if (err.position !== undefined) err.position = range.from + bound.offset(err.position)
-          throw err
-        }
-        if (TRANSACTION_END.test(code) && this.inTransaction) {
-          this.client.setAutoCommit(true)
-          this.inTransaction = false
-        }
+        const { results, statement } = await this.transaction.run(
+          text,
+          (): Promise<{ results: unknown[]; statement?: Statement }> =>
+            bound.values.length
+              ? this.prepared(bound.sql, bound.values.map(jsValue))
+              : this.raw(text).then((results) => ({ results })),
+        )
         try {
           for (const r of results) {
             if (typeof r === 'number') affected = (affected ?? 0) + r
@@ -327,9 +312,7 @@ class HanaSession implements Session {
         } finally {
           statement?.drop()
         }
-      }
-    } catch (e) {
-      throw wrap(e)
+      })
     } finally {
       this.running = false
     }
@@ -357,18 +340,13 @@ class HanaSession implements Session {
     const affectedRows = await this.run(sql, params, async (rs, statement) => {
       const set: ColwerkResultSet = { columns: columns(rs), rows: [], truncated: false, statement }
       sets.push(set)
-      await this.read(rs, async (rows) => {
-        set.rows.push(...rows.slice(0, rowLimit - set.rows.length))
-        if (set.rows.length < rowLimit) return true
-        set.truncated = rows.length > 0
-        return false
-      })
+      await this.read(rs, async (rows) => takeRows(set, rows, rowLimit))
     })
     return {
       resultSets: sets,
       affectedRows: sets.length ? undefined : affectedRows,
       durationMs: performance.now() - started,
-      transaction: this.inTransaction ? 'open' : 'idle',
+      transaction: this.transaction.state,
     }
   }
 
@@ -400,7 +378,7 @@ class HanaSession implements Session {
   }
 
   async transactionState(): Promise<TransactionState | undefined> {
-    return this.inTransaction ? 'open' : 'idle'
+    return this.transaction.state
   }
 
   async sessions(): Promise<ServerSession[]> {
