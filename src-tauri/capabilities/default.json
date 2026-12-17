@@ -31,7 +31,11 @@
     "process:allow-exit",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/*" }, { "url": "https://colwerk.app/*" }]
+      "allow": [
+        { "url": "https://github.com/*" },
+        { "url": "https://colwerk.app/*" },
+        { "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders" }
+      ]
     }
   ]
 }

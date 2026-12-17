@@ -149,6 +149,11 @@ Doppelklicke auf eine `.duckdb`-, `.sqlite`- oder `.sqlite3`-Datei, zieh sie auf
 **Ablage → Öffnen …**. Colwerk wählt die vorhandene Verbindung zu dieser Datei aus oder legt eine neue mit dem Namen
 der Datei an.
 
+Unter macOS fragt das System einmal, ob Colwerk auf Dateien in Ordnern wie Dokumente oder Downloads zugreifen darf.
+Hast du abgelehnt, zeigt der Schemabaum `Operation not permitted`, und macOS fragt nicht erneut: **Zugriff in den
+Systemeinstellungen erlauben** öffnet Datenschutz & Sicherheit → Dateien und Ordner, wo du den Ordner für Colwerk
+einschaltest.
+
 ## Der DuckDB-Treiber
 
 Colwerk enthält die native Bibliothek von DuckDB in komprimierter Form. Beim ersten Start nach einer Installation oder

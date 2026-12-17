@@ -796,6 +796,7 @@
     "doubleClick": "Double-click: query all columns in a new tab",
     "search": "Search loaded objects …",
     "closeSearch": "Close search",
+    "fileAccessSettings": "Allow access in System Settings",
     "foreignKey": "Foreign key → {target}",
     "indexes": "Indexes ({n})",
     "showMore": "Show more ({shown} of {total})",

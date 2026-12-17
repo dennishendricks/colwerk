@@ -796,6 +796,7 @@
     "doubleClick": "Doppelklick: alle Spalten in neuem Tab abfragen",
     "search": "Geladene Objekte durchsuchen …",
     "closeSearch": "Suche schließen",
+    "fileAccessSettings": "Zugriff in den Systemeinstellungen erlauben",
     "foreignKey": "Fremdschlüssel → {target}",
     "indexes": "Indizes ({n})",
     "showMore": "Mehr anzeigen ({shown} von {total})",

@@ -140,6 +140,10 @@ number).
 Double-click a `.duckdb`, `.sqlite` or `.sqlite3` file, drop it onto the window or open it with **File → Open …**.
 Colwerk selects the existing connection to that file or creates a new one named after the file.
 
+On macOS, the system asks once whether Colwerk may access files in folders such as Documents or Downloads. If you
+declined, the schema tree shows `Operation not permitted` and macOS does not ask again: **Allow access in System
+Settings** opens Privacy & Security → Files and Folders, where you turn on the folder for Colwerk.
+
 ## The DuckDB driver
 
 Colwerk includes DuckDB's native library, compressed. At the first start after an installation or update, Colwerk

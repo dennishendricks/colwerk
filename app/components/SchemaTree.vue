@@ -359,6 +359,16 @@ function tableTitle(table: TableInfo) {
       </template>
     </UInput>
     <p v-if="s.errors.schemas" class="px-3 py-1 text-xs text-error">{{ s.errors.schemas }}</p>
+    <UButton
+      v-if="isMacFileAccessDenied(s.errors.schemas)"
+      :label="t('schema.fileAccessSettings')"
+      icon="i-lucide-settings"
+      color="neutral"
+      variant="outline"
+      size="xs"
+      class="mx-3 mb-1"
+      @click="openMacFileAccessSettings"
+    />
 
     <UContextMenu :items="menuItems">
       <div @contextmenu.capture="menuTarget = undefined" @contextmenu="onContextmenu">
