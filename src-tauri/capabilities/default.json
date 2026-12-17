@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app's pages, served by the sidecar on 127.0.0.1 (random port), in the main window and the windows tabs were moved to: menus, file dialogs, windows, the diagnostics export, the question before quitting, updates, files opened from the system, the title bar's color mode and opening Colwerk's web pages.",
+  "description": "The app's pages, served by the sidecar on 127.0.0.1 (random port), in the main window and the windows tabs were moved to: menus, the clipboard, file dialogs, windows, the diagnostics export, the question before quitting, updates, files opened from the system, the title bar's color mode and opening Colwerk's web pages.",
   "windows": ["main", "window-*"],
   "remote": {
     "urls": ["http://127.0.0.1:*/*"]
@@ -15,6 +15,7 @@
     "core:window:allow-destroy",
     "core:window:allow-get-all-windows",
     "core:window:allow-set-theme",
+    "clipboard-manager:allow-write-text",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-message",

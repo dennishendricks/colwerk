@@ -125,7 +125,7 @@ export function useSchemaTreeActions(target: ComputedRef<SchemaTarget>) {
     await loadTables(target.value, schema, true)
   }
 
-  const copy = (text: string) => navigator.clipboard.writeText(text)
+  const copy = copyText
 
   // Files connections: their tables and views, saved as tables of a DuckDB file.
   const saving = ref(false)

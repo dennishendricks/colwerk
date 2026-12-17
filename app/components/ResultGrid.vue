@@ -144,7 +144,7 @@ async function copySelection() {
   } catch {
     return
   }
-  await navigator.clipboard.writeText(toTsv(values))
+  await copyText(toTsv(values))
   toast.add({ title: t('grid.cellsCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 
@@ -227,16 +227,14 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
       label: t('grid.copyJson'),
       action: async () => {
         const full = await rowCells()
-        return navigator.clipboard.writeText(
-          JSON.stringify(Object.fromEntries(columns.map((c, i) => [c.name, full[i] ?? null])), null, 2),
-        )
+        return copyText(JSON.stringify(Object.fromEntries(columns.map((c, i) => [c.name, full[i] ?? null])), null, 2))
       },
     },
     {
       label: t('grid.copyCsv'),
       action: async () => {
         const full = await rowCells()
-        return navigator.clipboard.writeText(
+        return copyText(
           [columns.map((c) => c.name), full].map((fields) => csvLine(fields, settings.value.csv)).join('\r\n'),
         )
       },
@@ -244,7 +242,7 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
     {
       label: t('grid.copyMarkdown'),
       action: async () =>
-        navigator.clipboard.writeText(
+        copyText(
           markdownRow(
             columns.map((c) => c.name),
             await rowCells(),
@@ -256,7 +254,7 @@ function onRowContextmenu(e: Event, row: TableRow<Row>) {
       enabled: !!props.insertTarget,
       action: async () => {
         const target = props.insertTarget!
-        return navigator.clipboard.writeText(`${insertSql(target.dialect, target.table, columns, [await rowCells()])};`)
+        return copyText(`${insertSql(target.dialect, target.table, columns, [await rowCells()])};`)
       },
     },
     ...(props.edit
@@ -320,7 +318,7 @@ async function showDetail(row: TableRow<Row>, col: number) {
 const toast = useToast()
 // NULL is copied as an empty string; the text "NULL" would be indistinguishable from a real value.
 async function copyValue(value: CellValue) {
-  await navigator.clipboard.writeText(value === null ? '' : detailText(value))
+  await copyText(value === null ? '' : detailText(value))
   toast.add({ title: t('grid.valueCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 

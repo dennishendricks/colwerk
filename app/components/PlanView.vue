@@ -52,7 +52,7 @@ const misestimated = (op: PlanOperator) =>
   Math.max(op.actualRows, op.estimatedRows) >= 10 * Math.min(op.actualRows, op.estimatedRows)
 
 async function copyIndex(create: string) {
-  await navigator.clipboard.writeText(create)
+  await copyText(create)
   toast.add({ title: t('plan.indexCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 </script>

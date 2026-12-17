@@ -128,7 +128,7 @@
 - `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
-- `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs
+- `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard and file dialogs
 - `utils/diagnostics.ts`: Exports diagnostics of the desktop app (version, system, logs) to a file for a bug report
 - `utils/dialect.ts`: Helpers from core/types/index.ts and the SQL dialects of engines/, re-exported for the app's auto-imports
 - `utils/duration.ts`: Formats durations and wall-clock times

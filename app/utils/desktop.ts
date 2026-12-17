@@ -1,5 +1,5 @@
-// Native parts of the desktop app (src-tauri) through Tauri's JS API: menus and file dialogs. The page is served
-// by the sidecar on 127.0.0.1, which src-tauri/capabilities allows to use them. In the browser (dev server,
+// Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard and file dialogs. The page
+// is served by the sidecar on 127.0.0.1, which src-tauri/capabilities allows to use them. In the browser (dev server,
 // self-hosted binary) there are no native menus, and file dialogs open through the server (core/platform/dialog.ts).
 import { isTauri } from '@tauri-apps/api/core'
 import { LogicalPosition } from '@tauri-apps/api/dpi'
@@ -11,6 +11,7 @@ import {
   type SubmenuOptions,
 } from '@tauri-apps/api/menu'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { api } from './api'
 
@@ -67,6 +68,14 @@ export async function showContextMenu(e: MouseEvent, entries: MenuEntry[]): Prom
   shown = popup.catch(() => undefined)
   const action = await popup
   await action?.()
+}
+
+/**
+ * Puts text on the clipboard. The desktop app writes it natively: WebKit refuses `navigator.clipboard` without a user
+ * gesture, and actions of native menus and those that await a server call first have none.
+ */
+export function copyText(text: string): Promise<void> {
+  return isDesktop ? writeText(text) : navigator.clipboard.writeText(text)
 }
 
 /** Asks for a file to open or save, or a folder; resolves with its absolute path, null if the user cancelled. */

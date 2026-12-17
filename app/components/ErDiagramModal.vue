@@ -97,7 +97,7 @@ function rescope(schema: string, table: string) {
 }
 
 async function copy() {
-  await navigator.clipboard.writeText(text.value)
+  await copyText(text.value)
   toast.add({ title: t('er.copied'), color: 'success', icon: 'i-lucide-check' })
 }
 

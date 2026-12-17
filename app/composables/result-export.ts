@@ -131,7 +131,7 @@ export function useResultExport(
         statements.push(insertSql(dialect, table, columns, rows.slice(i, i + size)))
       text = statements.map((s) => `${s};`).join('\n\n')
     }
-    await navigator.clipboard.writeText(text)
+    await copyText(text)
     toast.add({
       title: t('query.copied', { n: rows.length }, rows.length),
       // Cut cells are copied as cut; the export writes them whole.

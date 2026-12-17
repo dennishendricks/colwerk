@@ -79,7 +79,7 @@ const driver = computed(() => driverOf(props.tab.connectionId))
 const { schemaTarget, model, load } = useEditorSchema(props.tab, driver)
 
 async function copyPlan() {
-  await navigator.clipboard.writeText(run.plan?.text ?? '')
+  await copyText(run.plan?.text ?? '')
   toast.add({ title: t('query.planCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 

@@ -11,7 +11,7 @@ const { t } = useI18n()
 const toast = useToast()
 
 async function copy() {
-  await navigator.clipboard.writeText(props.script)
+  await copyText(props.script)
   toast.add({ title: t('compare.copied'), color: 'success', icon: 'i-lucide-check' })
 }
 
