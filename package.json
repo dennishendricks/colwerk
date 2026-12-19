@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/mssql": "^12.3.2",
     "@types/oracledb": "^26.0.1",
     "@types/pg": "^8.23.1",
