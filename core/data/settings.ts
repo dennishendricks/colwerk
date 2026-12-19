@@ -175,6 +175,8 @@ export interface Settings {
   masking: { rules: readonly MaskRule[] }
   /** Number of queries the history keeps. */
   history: { limit: number }
+  /** Desktop app: download updates in the background and install them at the next start (app/utils/update.ts). */
+  updates: { automatic: boolean }
 }
 
 /** The changed keys of a save: per section only the keys that changed (arrays such as the mask rules as a whole). */
@@ -188,6 +190,7 @@ export const defaultSettings: Settings = {
   sqlFormat: defaultSqlFormatOptions,
   masking: { rules: parseMaskRules(undefined) },
   history: { limit: HISTORY_LIMIT },
+  updates: { automatic: true },
 }
 
 const pick = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
@@ -282,6 +285,7 @@ export function parseSettings(value: unknown): Settings {
           ? (limit as number)
           : HISTORY_LIMIT,
     },
+    updates: { automatic: bool(section(value, 'updates').automatic, defaultSettings.updates.automatic) },
   }
 }
 

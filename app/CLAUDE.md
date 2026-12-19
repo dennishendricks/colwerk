@@ -166,4 +166,4 @@
 - `utils/sql-variables.ts`: Query variables `${name}`: finding and substituting them before a query runs
 - `utils/table-edit.ts`: The editing logic lives in core (the server checks the dialect too); re-exported for the app's auto-imports
 - `utils/tour.ts`: Definition of a guided tour; each tour is one file in app/tours, collected by composables/tours.ts
-- `utils/update.ts`: Update check: installs a newer release in the desktop app, otherwise offers the release page
+- `utils/update.ts`: Update check: the desktop app downloads a newer release in the background and installs it at the next start (setting `updates.automatic`), or installs it on demand; otherwise the release page is offered
