@@ -70,8 +70,9 @@ Datenschutzerklärung.
 
 Wenn die Desktop-App startet und wenn du im Menü „Nach Updates suchen …“ wählst, lädt Colwerk eine kleine Datei mit
 Angaben zur neuesten Version (latest.json) von GitHub (github.com). Im Browser oder wenn diese Prüfung fehlschlägt, fragt
-Colwerk stattdessen die GitHub-API (api.github.com) nach der neuesten Version. Wenn du ein Update installierst, wird das
-Update-Paket von GitHub heruntergeladen.
+Colwerk stattdessen die GitHub-API (api.github.com) nach der neuesten Version. Das Update-Paket wird von GitHub heruntergeladen, wenn du
+ein Update installierst, oder im Hintergrund, wenn automatische Updates eingeschaltet sind (Standard; **Colwerk →
+Automatische Updates**).
 
 Bei diesen Anfragen werden deine IP-Adresse und die üblichen technischen Anfragedaten an GitHub, Inc. übermittelt. Sie
 enthalten keine Angaben über dich, deine Datenbanken oder deine Nutzung der App. Rechtsgrundlage ist Art. 6 Abs. 1

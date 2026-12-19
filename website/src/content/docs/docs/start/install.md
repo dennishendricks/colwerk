@@ -44,9 +44,15 @@ comes to the front instead of a second instance starting.
 
 Colwerk checks for a new version each time it starts, and on demand with **Colwerk → Check for Updates …**.
 
-- **macOS and Windows** install updates themselves: click **Install and Restart** in the notice. The update packages
-  are signed, and Colwerk checks the signature before installing.
+- **macOS and Windows** install updates themselves. Colwerk downloads a new version in the background and installs it
+  at the next start; a notice says so, and **Restart Now** in it starts the new version right away. The update
+  packages are signed, and Colwerk checks the signature before installing.
 - **Linux (.deb)** shows a notice with a **Download** link to the release page; install the new package as usual.
+
+To install updates only when you choose to, turn off **Colwerk → Automatic Updates** (macOS and Windows). A new version
+then appears as a notice; click **Install and Restart** in it. Turning the setting off also deletes a downloaded update
+that is not installed yet. On macOS, an update is only installed in the background if you may change the app without
+an administrator password; otherwise the notice with **Install and Restart** appears as well.
 
 After an update, Colwerk shows a notice once with a link to the [changelog](/changelog/), which lists the notes of every
 version. **Help → Release Notes** opens it at any time.

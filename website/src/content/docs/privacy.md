@@ -67,8 +67,8 @@ provider's privacy policy applies.
 
 When the desktop app starts, and when you choose “Check for updates” in the menu, Colwerk downloads a small file
 describing the latest release (latest.json) from GitHub (github.com). In the browser, or if this check fails, Colwerk
-asks the GitHub API (api.github.com) for the latest release instead. If you choose to install an update, the update
-package is downloaded from GitHub.
+asks the GitHub API (api.github.com) for the latest release instead. The update package is downloaded from GitHub when you
+install an update, or in the background when automatic updates are on (the default; **Colwerk → Automatic Updates**).
 
 These requests transmit your IP address and the usual technical request data to GitHub, Inc. They contain no
 information about you, your databases or how you use the app. The legal basis is Art. 6(1)(f) GDPR. Our legitimate

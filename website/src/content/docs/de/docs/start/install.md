@@ -45,10 +45,17 @@ Instanz startet.
 
 Colwerk sucht bei jedem Start nach einer neuen Version und auf Wunsch über **Colwerk → Nach Updates suchen …**.
 
-- Unter **macOS und Windows** installiert Colwerk Updates selbst: Klicke im Hinweis auf **Installieren und neu starten**. Die
-  Update-Pakete sind signiert, und Colwerk prüft die Signatur vor der Installation.
+- Unter **macOS und Windows** installiert Colwerk Updates selbst. Colwerk lädt eine neue Version im Hintergrund herunter
+  und installiert sie beim nächsten Start; ein Hinweis zeigt das an, und **Jetzt neu starten** darin startet die neue
+  Version sofort. Die Update-Pakete sind signiert, und Colwerk prüft die Signatur vor der Installation.
 - Unter **Linux (.deb)** zeigt Colwerk einen Hinweis mit dem Link **Herunterladen** zur Release-Seite; installiere das neue Paket
   wie gewohnt.
+
+Willst du Updates nur selbst installieren, schalte **Colwerk → Automatische Updates** aus (macOS und Windows). Eine neue
+Version erscheint dann als Hinweis; klicke darin auf **Installieren und neu starten**. Beim Ausschalten löscht Colwerk
+auch ein heruntergeladenes Update, das noch nicht installiert ist. Unter macOS installiert Colwerk ein Update nur dann im
+Hintergrund, wenn du die App ohne Administratorpasswort ändern darfst; sonst erscheint ebenfalls der Hinweis mit
+**Installieren und neu starten**.
 
 Nach einem Update zeigt Colwerk einmal einen Hinweis mit einem Link zum [Changelog](/changelog/), der die Änderungen
 jeder Version auflistet. **Hilfe → Versionshinweise** öffnet ihn jederzeit.
