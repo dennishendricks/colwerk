@@ -21,7 +21,8 @@ export function useWindowKeys() {
       return zoom()
     }
     const step = e.code === 'BracketLeft' ? -1 : e.code === 'BracketRight' ? 1 : 0
-    if (!step || !e.shiftKey || !(macOS.value ? e.metaKey : e.ctrlKey)) return
+    // With ⌥ they fold and unfold all blocks in the editor (SqlEditor.vue).
+    if (!step || !e.shiftKey || e.altKey || !(macOS.value ? e.metaKey : e.ctrlKey)) return
     e.preventDefault()
     cycleTab(step)
   }

@@ -1,6 +1,6 @@
 ---
 title: Tabs, Fenster und Dateien
-description: Mit Tabs und Fenstern arbeiten, SQL-Dateien öffnen und speichern, Tabellen schnell finden und den Abfrageverlauf durchsuchen.
+description: Mit Tabs, geteilter Ansicht und Fenstern arbeiten, SQL-Dateien öffnen und speichern, Tabellen schnell finden und den Abfrageverlauf durchsuchen.
 sidebar:
   order: 6
 ---
@@ -21,6 +21,19 @@ Ein Tab zeigt eine Ladeanimation, während seine Abfrage läuft, ein Warnsymbol 
 
 Colwerk speichert die offenen Tabs jedes Fensters und stellt sie beim nächsten Start wieder her, mit SQL, Verbindung,
 Limit, Timeout und Variablen. Ergebnisse und Transaktionen werden nicht wiederhergestellt.
+
+## Geteilte Ansicht
+
+Um zwei Abfragen und ihre Ergebnisse zu vergleichen, zeigst du zwei Tabs nebeneinander: Zieh einen Tab aus der
+Tab-Leiste auf den Editor oder klicke ihn mit der rechten Maustaste an und wähle **In geteilter Ansicht öffnen**
+(Desktop-App). Jeder Bereich behält seinen eigenen Tab, seine Sitzung und sein Ergebnis. Der Bereich mit der farbigen
+Linie oben hat den Fokus: :kbd[meta+Enter] führt seine Abfrage aus, und ein in der Tab-Leiste gewählter Tab öffnet sich
+dort. Der Tab des anderen Bereichs ist in der Tab-Leiste gestrichelt umrandet.
+
+Ziehst du einen Tab auf einen Bereich, erscheint er dort; ziehst du den Tab eines Bereichs auf den anderen, tauschen
+beide die Plätze. Die Buttons neben **+** in der Tab-Leiste zeigen die Bereiche nebeneinander oder untereinander oder
+schließen die geteilte Ansicht. Wird einer der beiden Tabs geschlossen, endet auch die geteilte Ansicht. Colwerk stellt
+die geteilte Ansicht mit den Tabs beim nächsten Start wieder her.
 
 ## Fenster
 

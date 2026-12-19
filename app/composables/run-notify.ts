@@ -24,10 +24,10 @@ async function allowed(): Promise<boolean> {
 /** After a query or export of `tab` that ran `durationMs` finished: notifies if it took long and was out of view. */
 export async function notifyFinished(tab: QueryTab, kind: RunKind, outcome: RunOutcome, durationMs: number) {
   const { editor } = useSettings().settings.value
-  const { tabs, activeTabId } = useTabs()
+  const { tabs, activeTabId, shownTabIds } = useTabs()
   const focused = document.hasFocus()
   if (!editor.notify || durationMs < editor.notifyAfter * 1000) return
-  if (focused && (kind === 'export' || activeTabId.value === tab.id)) return
+  if (focused && (kind === 'export' || shownTabIds.value.includes(tab.id))) return
   const { t } = useNuxtApp().$i18n
   const title = t(`notify.${kind}.${outcome}`, { tab: tab.title })
   const body = formatDuration(durationMs)

@@ -40,10 +40,34 @@ const closing = ref<string[]>([])
 const closingTabs = computed(() => tabs.value.filter((t) => closing.value.includes(t.id)))
 let tabCounter = 0
 
+/**
+ * Split view: two tabs side by side (`horizontal`) or one above the other (`vertical`), each in its own pane with its
+ * own session and result. The active tab is the one of the focused pane; selecting another tab shows it there.
+ */
+export interface SplitView {
+  tabIds: [string, string]
+  direction: 'horizontal' | 'vertical'
+}
+const split = ref<SplitView>()
+/** The tabs on screen: those of the split view, otherwise the active one. */
+const shownTabIds = computed(() => split.value?.tabIds ?? (activeTabId.value ? [activeTabId.value] : []))
+/** A tab dragged from the tab bar, and the pane (0 or 1) it is over. */
+const tabDrag = ref<{ id: string; pane?: 0 | 1 }>()
+
+// A tab selected in the tab bar replaces the tab of the focused pane.
+watch(activeTabId, (id, old) => {
+  const view = split.value
+  if (!view || !id || view.tabIds.includes(id)) return
+  const pane = view.tabIds.indexOf(old!)
+  if (pane === -1) split.value = undefined
+  else view.tabIds[pane] = id
+})
+
 // The open tabs are saved on the server per window, as they are (their run state is not part of them).
 interface SavedWorkspace {
   tabs: QueryTab[]
   activeTabId?: string
+  split?: SplitView
 }
 /** A tab handed back to the main window when its window closes, with its transaction still open on the server. */
 export type ReturnedTab = QueryTab & Pick<TabRun, 'transaction'>
@@ -52,7 +76,8 @@ const returned = (tab: QueryTab): ReturnedTab => ({ ...tab, transaction: runOf(t
 const saveWorkspace = (window: string, workspace: SavedWorkspace) =>
   api('/api/workspace', { method: 'POST', body: { window, ...workspace } })
 
-const workspaceBody = () => JSON.stringify({ window: windowLabel, tabs: tabs.value, activeTabId: activeTabId.value })
+const workspaceBody = () =>
+  JSON.stringify({ window: windowLabel, tabs: tabs.value, activeTabId: activeTabId.value, split: split.value })
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 // A change waits for the timer to save it.
 let pendingSave = false
@@ -60,7 +85,7 @@ let pendingSave = false
 let saveFailed = false
 // Serialized only when the timer saves, not on every keystroke.
 watch(
-  [tabs, activeTabId],
+  [tabs, activeTabId, split],
   () => {
     clearTimeout(saveTimer)
     pendingSave = true
@@ -128,6 +153,14 @@ export function useTabs() {
     const own = windows[windowLabel] ?? { tabs: [] }
     tabs.value = own.tabs
     activeTabId.value = tabs.value.some((t) => t.id === own.activeTabId) ? own.activeTabId : tabs.value[0]?.id
+    const ids = own.split?.tabIds
+    split.value =
+      ids &&
+      ids[0] !== ids[1] &&
+      ids.includes(activeTabId.value!) &&
+      ids.every((id) => tabs.value.some((t) => t.id === id))
+        ? own.split
+        : undefined
     // The main window opens the other windows of the last run again.
     if (isDesktop && windowLabel === 'main') {
       for (const label of Object.keys(windows).filter((l) => l !== 'main'))
@@ -174,6 +207,12 @@ export function useTabs() {
     if (index === -1) return false
     tabs.value.splice(index, 1)
     dropRun(id)
+    // The other pane's tab stays, alone.
+    if (split.value?.tabIds.includes(id)) {
+      const other = split.value.tabIds.find((x) => x !== id)
+      split.value = undefined
+      if (activeTabId.value === id) activeTabId.value = other
+    }
     if (activeTabId.value === id) activeTabId.value = tabs.value[Math.max(0, index - 1)]?.id
     return true
   }
@@ -275,6 +314,35 @@ export function useTabs() {
     if (tab) activeTabId.value = tab.id
   }
 
+  /**
+   * Shows the tab in a pane of the split view (0: left or top, 1: right or bottom) and focuses it; without a split
+   * view, the active tab takes the other pane. A tab shown in the other pane changes places with this one.
+   */
+  function showInPane(tab: QueryTab, pane: 0 | 1) {
+    const active = activeTabId.value
+    const view = split.value
+    if (view) {
+      const other = view.tabIds[1 - pane]!
+      if (other === tab.id) view.tabIds[1 - pane] = view.tabIds[pane]
+      view.tabIds[pane] = tab.id
+    } else {
+      if (!active || active === tab.id) return
+      split.value = { tabIds: pane ? [active, tab.id] : [tab.id, active], direction: 'horizontal' }
+    }
+    activeTabId.value = tab.id
+  }
+
+  /** Shows the tab in the pane the focus is not in, which a split view without one adds. */
+  function openInSplit(tab: QueryTab) {
+    showInPane(tab, split.value?.tabIds[1] === activeTabId.value ? 0 : 1)
+  }
+
+  const closeSplit = () => (split.value = undefined)
+
+  function toggleSplitDirection() {
+    if (split.value) split.value.direction = split.value.direction === 'horizontal' ? 'vertical' : 'horizontal'
+  }
+
   // Wraps around at both ends.
   function cycleTab(step: number) {
     const index = tabs.value.findIndex((t) => t.id === activeTabId.value)
@@ -342,6 +410,13 @@ export function useTabs() {
     tabs,
     activeTabId,
     activeTab,
+    split,
+    shownTabIds,
+    tabDrag,
+    showInPane,
+    openInSplit,
+    closeSplit,
+    toggleSplitDirection,
     closing,
     closingTabs,
     restoreTabs,

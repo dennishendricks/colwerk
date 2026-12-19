@@ -9,6 +9,7 @@ import { tempDir } from './helpers.ts'
 interface WindowWorkspace {
   tabs: unknown[]
   activeTabId?: string
+  split?: unknown
 }
 
 // Through a variable, so that type checking (tsconfig.bun.json) does not follow it into the Nitro sources.
@@ -45,6 +46,12 @@ test('windows are saved side by side, in a file only the user can read', async (
   })
   if (process.platform !== 'win32') assertEquals((await stat(join(dir, 'workspace.json'))).mode & 0o777, 0o600)
   assertEquals(await readdir(dir), ['workspace.json'])
+})
+
+test('the split view is saved with the tabs', async () => {
+  const split = { tabIds: ['a', 'b'], direction: 'vertical' }
+  await saveWindowWorkspace('main', { tabs: [{ id: 'a' }, { id: 'b' }], activeTabId: 'b', split })
+  assertEquals((await getWorkspace()).windows.main?.split, split)
 })
 
 test('a window without tabs is removed, except main', async () => {

@@ -8,6 +8,7 @@ import { defaultDataDir, readJsonFile, serializer, writeAtomic } from '#core'
 interface WindowWorkspace {
   tabs: unknown[]
   activeTabId?: string
+  split?: unknown
 }
 
 export interface Workspace {

@@ -52,7 +52,7 @@ export function useTabPanel(tab: QueryTab) {
 
 function createPanel(tab: QueryTab, run: TabRun) {
   const { connectionOf } = useConnections()
-  const { activeTabId } = useTabs()
+  const { shownTabIds } = useTabs()
   const { fullValue } = useExecution()
   const { t } = useI18n()
 
@@ -155,10 +155,10 @@ function createPanel(tab: QueryTab, run: TabRun) {
   // Not with pending grid edits, which would be lost.
   let releaseTimer: ReturnType<typeof setTimeout> | undefined
   watch(
-    () => activeTabId.value === tab.id,
-    (active) => {
+    () => shownTabIds.value.includes(tab.id),
+    (shown) => {
       clearTimeout(releaseTimer)
-      if (!active) releaseTimer = setTimeout(releaseResult, RELEASE_AFTER_MS)
+      if (!shown) releaseTimer = setTimeout(releaseResult, RELEASE_AFTER_MS)
     },
   )
   onScopeDispose(() => clearTimeout(releaseTimer))

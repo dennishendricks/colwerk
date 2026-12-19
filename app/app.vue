@@ -27,6 +27,10 @@ const {
   selectTab,
   openFile,
   saveFile,
+  split,
+  tabDrag,
+  closeSplit,
+  toggleSplitDirection,
 } = useTabs()
 const { t, locale } = useI18n()
 const { openPaths } = useDataFiles()
@@ -207,6 +211,11 @@ defineShortcuts({
   '?': () => (dialogs.shortcuts = !dialogs.shortcuts),
 })
 
+// The tabs of the split view's panes, in their order; empty without a split view.
+const splitTabs = computed(() =>
+  (split.value?.tabIds ?? []).map((id) => tabs.value.find((t) => t.id === id)).filter((t) => !!t),
+)
+
 const { size } = useWindowKeys()
 useHead({ htmlAttrs: { lang: locale, style: computed(() => `--font-size: ${size.value}px`) } })
 
@@ -331,19 +340,83 @@ defineMenuHandlers({
             :aria-label="t('app.newTab')"
             @click="addTab(activeConnectionId, activeDatabase)"
           />
+          <template v-if="split">
+            <UButton
+              :icon="split.direction === 'horizontal' ? 'i-lucide-rows-2' : 'i-lucide-columns-2'"
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              class="shrink-0"
+              :title="split.direction === 'horizontal' ? t('split.vertical') : t('split.horizontal')"
+              :aria-label="split.direction === 'horizontal' ? t('split.vertical') : t('split.horizontal')"
+              @click="toggleSplitDirection"
+            />
+            <UButton
+              icon="i-lucide-square"
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              class="shrink-0"
+              :title="t('split.close')"
+              :aria-label="t('split.close')"
+              @click="closeSplit"
+            />
+          </template>
           <TabBarActions @mcp="openSettings('mcp')" />
         </div>
         <div class="min-h-0 flex-1">
-          <!-- Only the active tab's panel is mounted; what it shows is kept by the tab (composables/tab-panel.ts). -->
-          <QueryPanel
-            v-if="activeTab"
-            :id="`panel-${activeTab.id}`"
-            :key="activeTab.id"
-            role="tabpanel"
-            :aria-labelledby="`tab-${activeTab.id}`"
-            :tab="activeTab"
-            @new-connection="openModal()"
-          />
+          <!-- Only the shown tabs' panels are mounted; what they show is kept by the tab (composables/tab-panel.ts).
+               A tab dragged from the tab bar is dropped on a pane (`data-pane`, EditorTabs.vue). -->
+          <SplitterGroup
+            v-if="split && splitTabs.length === 2"
+            :key="split.direction"
+            :direction="split.direction"
+            :auto-save-id="`colwerk-split-${split.direction}`"
+            class="h-full"
+          >
+            <template v-for="(tab, pane) in splitTabs" :key="tab.id">
+              <SplitterResizeHandle
+                v-if="pane"
+                :class="split.direction === 'horizontal' ? 'w-px' : 'h-px'"
+                class="bg-(--ui-border) data-[state=drag]:bg-primary data-[state=hover]:bg-primary"
+              />
+              <SplitterPanel
+                :min-size="15"
+                :data-pane="pane"
+                class="relative border-t-2"
+                :class="tab.id === activeTabId ? 'border-primary' : 'border-transparent'"
+                @focusin="activeTabId = tab.id"
+                @pointerdown="activeTabId = tab.id"
+              >
+                <QueryPanel
+                  :id="`panel-${tab.id}`"
+                  role="tabpanel"
+                  :aria-labelledby="`tab-${tab.id}`"
+                  :tab="tab"
+                  @new-connection="openModal()"
+                />
+                <div
+                  v-if="tabDrag?.pane === pane"
+                  class="pointer-events-none absolute inset-0 border-2 border-dashed border-primary bg-primary/10"
+                />
+              </SplitterPanel>
+            </template>
+          </SplitterGroup>
+          <div v-else-if="activeTab" data-pane="1" class="relative h-full">
+            <QueryPanel
+              :id="`panel-${activeTab.id}`"
+              :key="activeTab.id"
+              role="tabpanel"
+              :aria-labelledby="`tab-${activeTab.id}`"
+              :tab="activeTab"
+              @new-connection="openModal()"
+            />
+            <!-- Where the dragged tab opens: a pane to the right. -->
+            <div
+              v-if="tabDrag?.pane === 1 && tabDrag.id !== activeTab.id"
+              class="pointer-events-none absolute inset-y-0 right-0 w-1/2 border-2 border-dashed border-primary bg-primary/10"
+            />
+          </div>
           <div v-if="!activeTab" class="flex h-full items-center justify-center text-muted">
             <UButton
               icon="i-lucide-plus"

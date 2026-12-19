@@ -1,8 +1,20 @@
-<!-- CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, error marks and run keys -->
+<!-- CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, code
+     folding, error marks and run keys -->
 <script setup lang="ts">
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language'
+import {
+  bracketMatching,
+  codeFolding,
+  foldAll,
+  foldCode,
+  foldGutter,
+  HighlightStyle,
+  indentOnInput,
+  syntaxHighlighting,
+  unfoldAll,
+  unfoldCode,
+} from '@codemirror/language'
 import { forceLinting, lintGutter, lintKeymap } from '@codemirror/lint'
 import { sql } from '@codemirror/lang-sql'
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
@@ -82,6 +94,13 @@ const theme = EditorView.theme({
   '.cm-content': { caretColor: 'var(--ui-text-highlighted)' },
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--ui-text-highlighted)' },
   '.cm-placeholder': { color: 'var(--ui-text-muted)' },
+  '.cm-foldGutter .cm-gutterElement': { cursor: 'pointer', padding: '0 4px' },
+  '.cm-foldPlaceholder': {
+    backgroundColor: 'var(--ui-bg-accented)',
+    border: 'none',
+    color: 'var(--ui-text-muted)',
+    padding: '0 4px',
+  },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'color-mix(in oklab, var(--ui-primary) 25%, transparent) !important',
   },
@@ -275,6 +294,10 @@ function localizationExtension() {
 onMounted(() => {
   const extensions = [
     lineNumbers(),
+    // CTEs, subqueries, BEGIN … END blocks, comments and statements (utils/sql-fold.ts).
+    sqlFolding,
+    codeFolding(),
+    foldGutter(),
     history(),
     // Multiple cursors (⌘⌥↑/↓ from the default keymap, ⌘D); `drawSelection` renders them.
     EditorState.allowMultipleSelections.of(true),
@@ -305,6 +328,10 @@ onMounted(() => {
     keymap.of([
       { key: 'Mod-Enter', run: () => (emit('run'), true) },
       { key: 'Mod-e', run: () => (emit('explain'), true) },
+      { key: 'Mod-Alt-[', run: foldCode },
+      { key: 'Mod-Alt-]', run: unfoldCode },
+      { key: 'Mod-Alt-Shift-[', run: foldAll },
+      { key: 'Mod-Alt-Shift-]', run: unfoldAll },
       ...closeBracketsKeymap,
       ...completionKeymap,
       ...searchKeymap,
