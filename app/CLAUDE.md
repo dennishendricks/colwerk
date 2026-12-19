@@ -45,7 +45,7 @@
 - `components/QueryPanel.vue`: A query tab: toolbar, SQL editor and results with status bar, export bar, plans and confirmations
 - `components/QueryRunModals.vue`: Confirmations before a query tab runs its SQL: writes without WHERE, writes in general, and full scans in the plan
 - `components/QueryToolbar.vue`: Toolbar of a query tab: connection, run and plan options, cancel, format, transaction, row limit and timeout
-- `components/QuickOpen.vue`: Command palette: tables and views of the connection, the commands of the application menu and the settings
+- `components/QuickOpen.vue`: Command palette: tables and views of the connection, saved snippets, the commands of the application menu and the settings
 - `components/ResultExportBar.vue`: Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
 - `components/ResultGrid.vue`: Result grid: sorting, filters, pinned and hidden columns, selection, copy, masking and in-place editing
 - `components/ResultSwitcher.vue`: Buttons of a query tab's status bar that switch between result sets and pinned results, pin and compare
@@ -57,6 +57,8 @@
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
 - `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **23 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
+- `components/SnippetSaveModal.vue`: Saves a snippet (the selection or the whole tab) or edits a saved one: name, description, SQL and engine
+- `components/SnippetsModal.vue`: Saved snippets: search, insert into the editor, edit, delete, and import or export them as a file to share
 - `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
 - `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
@@ -91,6 +93,7 @@
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them
 - `composables/schema.ts`: Schema tree state, loaded lazily per level and per connection and database
 - `composables/settings.ts`: Settings of the settings dialog, loaded once from the server (settings.json in the data directory) and shared
+- `composables/snippets.ts`: Saved SQL snippets (snippets.json via /api/snippets): the shared list, saving, removing, import and export as a file
 - `composables/tab-panel.ts`: State of a query tab's panel that outlives its mount: shown result, grid views, search, export, confirmations, and releasing a large result in the background
 - `composables/tab-run.ts`: Run state of the open tabs, in memory next to the saved tab: results, plans, errors, exports and the transaction
 - `composables/tabs.ts`: Editor tabs, each with its own server-side session: add, close, files, moving between windows and restoring

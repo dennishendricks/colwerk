@@ -1,14 +1,22 @@
-<!-- Command palette: tables and views of the connection, the commands of the application menu and the settings -->
+<!-- Command palette: tables and views of the connection, saved snippets, the commands of the application menu and the
+     settings -->
 <script setup lang="ts">
 import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
+import type { Snippet } from '#core'
 import type { ApplicationMenuItem } from '~/utils/application-menu'
 import { type SettingsSection, settingsSections } from '~/composables/settings'
 
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ connectionId?: string; database?: string; menu: ApplicationMenuItem[] }>()
-const emit = defineEmits<{ select: [schema: string, table: string]; settings: [section: SettingsSection] }>()
+const emit = defineEmits<{
+  select: [schema: string, table: string]
+  snippet: [snippet: Snippet]
+  settings: [section: SettingsSection]
+}>()
 
 const { state, loadSchemas, loadTables } = useSchema()
+const { dialectOf } = useConnections()
+const { snippetsFor, reload } = useSnippets()
 const { t } = useI18n()
 
 const target = computed(() => props.connectionId && { connectionId: props.connectionId, database: props.database })
@@ -19,6 +27,8 @@ const loading = ref(false)
 watch(
   open,
   async (v) => {
+    // Snippets saved in another window since.
+    if (v) reload().catch(() => {})
     const tg = target.value
     if (!v || !tg) return
     loading.value = true
@@ -82,6 +92,16 @@ const groups = computed((): CommandPaletteGroup[] => [
           })),
         )
       : [],
+  },
+  {
+    id: 'snippets',
+    label: t('snippets.title'),
+    items: snippetsFor(dialectOf(props.connectionId)).map((s) => ({
+      label: s.name,
+      suffix: s.description,
+      icon: 'i-lucide-text-quote',
+      onSelect: run(() => emit('snippet', s)),
+    })),
   },
   { id: 'commands', label: t('quickOpen.commands'), items: commands(props.menu) },
   {

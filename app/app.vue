@@ -11,7 +11,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { dropActive } from '~/composables/data-files'
 import type { SettingsSection } from '~/composables/settings'
 
-const { connections, activeConnectionId, activeDatabase, activeConnection, driverOf, load } = useConnections()
+const { connections, activeConnectionId, activeDatabase, activeConnection, driverOf, dialectOf, load } =
+  useConnections()
 const { canToggle, togglingConnection, confirmingDisconnect, toggleConnection } = useConnectionToggle()
 const {
   tabs,
@@ -124,6 +125,14 @@ function openInNewTab(connectionId: string, sql: string, title?: string, databas
   tab.sql = sql
   if (title) tab.title = title
   return tab
+}
+
+// Snippets from the command palette and the snippets dialog: at the cursor of the active tab, otherwise in a new tab.
+function insertSnippet(sql: string) {
+  const tab = activeTab.value ?? addTab(activeConnectionId.value, activeDatabase.value)
+  const editor = useTabPanel(tab).editor.value
+  if (editor) editor.insert(sql)
+  else tab.sql = sql
 }
 
 // The sidebar follows the connection and database of the active tab (also the restored one at startup). A tab
@@ -362,6 +371,7 @@ defineMenuHandlers({
       :database="activeDatabase"
       :menu="menu"
       @select="(schema, table) => schemaTree?.selectTable(schema, table)"
+      @snippet="(s) => insertSnippet(s.sql)"
       @settings="openSettings"
     />
     <LazySessionMonitorModal
@@ -375,6 +385,12 @@ defineMenuHandlers({
       :connection-id="activeTab?.connectionId ?? activeConnectionId"
       @select="(e) => openInNewTab(e.connectionId, e.sql)"
     />
+    <LazySnippetsModal
+      v-model:open="dialogs.snippets"
+      :dialect="dialectOf(activeTab?.connectionId ?? activeConnectionId)"
+      @insert="(s) => insertSnippet(s.sql)"
+    />
+    <SnippetSaveModal />
     <LazyAuditModal v-model:open="dialogs.audit" @select="(e) => openInNewTab(e.connectionId!, e.sql!)" />
     <LazyDataImportModal />
     <CloseTabsModal />

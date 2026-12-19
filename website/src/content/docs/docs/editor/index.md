@@ -67,6 +67,21 @@ The [schema tree](/docs/data/schema-tree/) writes SQL for you: double-click a ta
 right-click it for **Generate SQL** with `SELECT`, `INSERT`, `UPDATE` and `DELETE` templates. The templates use the
 placeholder style of the engine (`$1`, `?`, `@p1`, `{p1:String}`), and `UPDATE` and `DELETE` match on the primary key.
 
+## Snippets
+
+Save SQL you need again as a snippet: select it (or nothing, for the whole tab) and choose **Query → Save as
+Snippet …**. Give it a name and optionally a description. **Only for** limits it to the SQL of the current
+engine; without it the snippet is offered on every connection.
+
+Insert a snippet at the cursor in one of three ways: type its name and pick it from the autocomplete, find it in the
+command palette (:kbd[meta+P]), or open **Query → Snippets …**. The snippets dialog also edits and deletes them.
+
+A snippet may contain [variables](/docs/editor/running-queries/#variables) such as `${tenant_id}`: they stay in the
+inserted SQL and are asked for when it runs, like any other.
+
+To share snippets with a team, **Export** them in the snippets dialog to a JSON file and **Import** that file
+elsewhere. An imported snippet replaces one with the same name and engine; the others are added.
+
 ## Multiple cursors and selection
 
 | Keys                                | Action                       |

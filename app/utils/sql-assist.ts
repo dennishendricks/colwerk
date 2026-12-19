@@ -131,3 +131,22 @@ export function assistLinter(
     { delay: 750 },
   )
 }
+
+/**
+ * Saved snippets by name, outside strings and comments. Inserted as plain text: CodeMirror's snippet templates read
+ * `${…}` as their own fields, which would turn the snippet's query variables into plain words.
+ */
+export function savedSnippetCompletion(get: () => readonly { name: string; description?: string; sql: string }[]) {
+  const source: CompletionSource = (context) => {
+    const word = context.matchBefore(/\w+/)
+    if (!word && !context.explicit) return null
+    if (
+      ['String', 'LineComment', 'BlockComment'].includes(syntaxTree(context.state).resolveInner(context.pos, -1).name)
+    ) {
+      return null
+    }
+    const options = get().map((s) => ({ label: s.name, detail: s.description, type: 'text', apply: s.sql, boost: -1 }))
+    return options.length ? { from: word?.from ?? context.pos, options, validFor: /^\w*$/ } : null
+  }
+  return source
+}

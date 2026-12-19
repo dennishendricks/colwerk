@@ -118,6 +118,8 @@ export class ConnectionStore {
         plain === undefined ? kept : plain === '' ? undefined : await this.encrypt(plain)
       const next: StoredConnection = {
         ...config,
+        // The connection dialog has no variables (they come from the variables dialog): saving it keeps them.
+        variables: config.variables ?? existing?.variables,
         passwordEnc: await seal(password, existing?.passwordEnc),
         sshSecretEnc: await seal(sshSecret, existing?.sshSecretEnc),
         mcpPasswordEnc: await seal(mcpPassword, existing?.mcpPasswordEnc),

@@ -86,6 +86,8 @@
     "explain": "Execution Plan",
     "cancel": "Cancel",
     "history": "History …",
+    "snippets": "Snippets …",
+    "saveSnippet": "Save as Snippet …",
     "view": "View",
     "zoomIn": "Zoom In",
     "zoomOut": "Zoom Out",
@@ -392,6 +394,24 @@
     "deletedConnection": "Deleted connection",
     "clear": "Clear history"
   },
+  "snippets": {
+    "title": "Snippets",
+    "description": "Saved SQL. A click inserts it at the cursor; its variables are asked for when it runs.",
+    "search": "Search snippets",
+    "empty": "No snippets found. Save SQL with Query › Save as Snippet.",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "import": "Import",
+    "export": "Export",
+    "imported": "{n} snippet imported | {n} snippets imported",
+    "exported": "Snippets exported",
+    "saveTitle": "Save as snippet",
+    "editTitle": "Edit snippet",
+    "saveHint": "Insert it later by its name in the editor's completion, the command palette or the snippets dialog.",
+    "name": "Name",
+    "descriptionLabel": "Description",
+    "onlyEngine": "Only for {engine}"
+  },
   "hostKey": {
     "title": "Unknown SSH server",
     "description": "Colwerk does not know the host key of {host}:{port} (not in ~/.ssh/known_hosts). Trust it only if the fingerprint matches the server's key; nothing has been sent to the server yet.",
@@ -579,6 +599,9 @@
     "unfilteredDescription": "These statements have no WHERE clause and change every row of their table in “{connection}”.",
     "unfilteredRun": "Run anyway",
     "variablesTitle": "Query variables",
+    "variablesSave": "Save for this connection",
+    "variablesSaveHint": "Every tab on the connection starts with these values. Off: only this run uses them.",
+    "variablesSaveFailed": "The variable values could not be saved",
     "variablesHint": "As SQL: inserted as typed, without quotes (write '{'${name}'}' in the query for a text value). As a parameter: sent apart from the SQL and never read as SQL; empty is NULL.",
     "variableMode": "How {name} goes into the query",
     "variableModes": {

@@ -130,6 +130,8 @@ export function useApplicationMenu(view: MenuViewActions) {
         item('Rollback', 'rollback', !!run?.transaction && !busy),
         'separator',
         item(t('menu.history'), 'history'),
+        item(t('menu.snippets'), 'snippets'),
+        item(t('menu.saveSnippet'), 'save-snippet', !!tab?.sql.trim()),
       ]),
       submenu(t('menu.view'), [
         item(t('menu.sidebar'), 'sidebar', true, 'CmdOrCtrl+B'),
@@ -202,6 +204,7 @@ export function useApplicationMenu(view: MenuViewActions) {
     'import-data': () =>
       openImport({ target: { connectionId: activeConnectionId.value, database: activeDatabase.value } }),
     history: () => (dialogs.history = true),
+    snippets: () => (dialogs.snippets = true),
     sidebar: view.toggleSidebar,
     'quick-open': () => (dialogs.quickOpen = true),
     'zoom-in': zoomIn,

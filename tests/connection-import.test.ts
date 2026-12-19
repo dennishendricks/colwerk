@@ -434,11 +434,26 @@ test('Colwerk export: no secrets or machine state, read back as an import source
   } satisfies ConnectionSummary
   // A full config passed in by mistake must not leak its secrets either.
   const exported = exportConnections([
-    { ...pg, password: 'pw', sshSecret: 'ssh', mcpPassword: 'mcp' } as ConnectionSummary,
+    {
+      ...pg,
+      password: 'pw',
+      sshSecret: 'ssh',
+      mcpPassword: 'mcp',
+      variables: { v: { value: 'x' } },
+    } as ConnectionSummary,
     lite,
   ])
   const text = JSON.stringify(exported)
-  for (const secret of [':"pw"', ':"ssh"', ':"mcp"', 'SHA256:abc', '"id"', 'hasPassword', 'disconnected']) {
+  for (const secret of [
+    ':"pw"',
+    ':"ssh"',
+    ':"mcp"',
+    'SHA256:abc',
+    '"id"',
+    'hasPassword',
+    'disconnected',
+    'variables',
+  ]) {
     assertEquals(text.includes(secret), false)
   }
   assertEquals(exported.format, 'colwerk-connections')

@@ -13,6 +13,8 @@ export type VariableMode = 'sql' | ParamType
 interface VariableInput {
   values: Record<string, string>
   modes: Record<string, VariableMode>
+  /** Store the values with the tab's connection, as defaults of all its tabs; otherwise only this run uses them. */
+  save: boolean
 }
 
 /** Open variables dialog (VariablesModal in app.vue): resolves with the entries, `undefined` if cancelled. */
@@ -38,11 +40,30 @@ const openTransaction = (state?: TransactionState) => (state === 'idle' ? undefi
 
 export function useExecution() {
   const { t } = useNuxtApp().$i18n
-  const { driverOf, dialectOf } = useConnections()
+  const { driverOf, dialectOf, connectionOf, connections } = useConnections()
   const toast = useToast()
 
+  /** Stores the values with the connection, in the background: a failure is shown but does not stop the run. */
+  async function saveVariables(
+    connectionId: string,
+    names: string[],
+    values: Record<string, string>,
+    modes: Record<string, VariableMode>,
+  ) {
+    const variables = Object.fromEntries(
+      names.map((n) => [n, modes[n] === 'sql' ? { value: values[n]! } : { value: values[n]!, type: modes[n] }]),
+    )
+    try {
+      const saved = await api(`/api/connections/${connectionId}/variables`, { method: 'POST', body: { variables } })
+      connections.value = connections.value.map((c) => (c.id === saved.id ? saved : c))
+    } catch (e) {
+      toastError(t('query.variablesSaveFailed'), e)
+    }
+  }
+
   /**
-   * Asks for the values of the `${name}` variables in `sql` (prefilled from the tab's last ones) and substitutes those
+   * Asks for the values of the `${name}` variables in `sql` (prefilled from those stored with the connection, otherwise
+   * the tab's last ones) and substitutes those
    * inserted as SQL text. Bound ones stay in the SQL and come as `params` (their uses inside a string literal are
    * substituted, as text there). `offset` maps a position in the substituted SQL back to `sql`; `undefined`: cancelled.
    */
@@ -56,16 +77,23 @@ export function useExecution() {
     // The dialog is already open for another run, which still waits for it.
     if (variablePrompt.value) return undefined
     const names = variableNames(uses)
+    const connectionId = tab.connectionId!
+    // Stored values come first, so a run with values for this run only goes back to them; then the tab's own.
+    const stored = connectionOf(connectionId)?.variables ?? {}
     const input = await new Promise<VariableInput | undefined>((done) => {
       variablePrompt.value = {
         names,
-        values: Object.fromEntries(names.map((n) => [n, tab.variables?.[n] ?? ''])),
-        modes: Object.fromEntries(names.map((n) => [n, tab.variableTypes?.[n] ?? 'sql'])),
+        values: Object.fromEntries(names.map((n) => [n, stored[n]?.value ?? tab.variables?.[n] ?? ''])),
+        modes: Object.fromEntries(
+          names.map((n) => [n, stored[n] ? (stored[n].type ?? 'sql') : (tab.variableTypes?.[n] ?? 'sql')]),
+        ),
+        save: true,
         done,
       }
     })
     if (!input) return undefined
     const { values, modes } = input
+    if (input.save) void saveVariables(connectionId, names, values, modes)
     tab.variables = { ...tab.variables, ...values }
     const types = Object.entries({ ...tab.variableTypes, ...modes }).filter(([, mode]) => mode !== 'sql')
     tab.variableTypes = types.length ? (Object.fromEntries(types) as Record<string, ParamType>) : undefined
