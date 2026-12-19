@@ -27,15 +27,13 @@ const isSnippet = (s: unknown): s is Snippet => {
 export function parseSnippets(value: unknown): Snippet[] {
   const list = Array.isArray(value) ? value : (value as { snippets?: unknown } | null)?.snippets
   if (!Array.isArray(list)) return []
-  return list
-    .filter(isSnippet)
-    .map(({ id, name, description, sql, dialect }) => ({
-      id,
-      name,
-      description: description || undefined,
-      sql,
-      dialect,
-    }))
+  return list.filter(isSnippet).map(({ id, name, description, sql, dialect }) => ({
+    id,
+    name,
+    description: description || undefined,
+    sql,
+    dialect,
+  }))
 }
 
 /**
