@@ -55,7 +55,7 @@
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
-- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **27 KB: grep, then read in parts**
+- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **28 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SnippetSaveModal.vue`: Saves a snippet (the selection or the whole tab) or edits a saved one: name, description, SQL and engine
 - `components/SnippetsModal.vue`: Saved snippets: search, insert into the editor, edit, delete, and import or export them as a file to share
@@ -88,6 +88,7 @@
 - `composables/query-run.ts`: Running a query tab's SQL: variables, write confirmation, unfiltered writes, plan check and dry run
 - `composables/result-editability.ts`: Whether a query tab's current result can be edited in the grid, resolved from the schema (#60)
 - `composables/result-export.ts`: Exporting and copying the shown result of a query tab, including the target of SQL INSERT statements
+- `composables/run-notify.ts`: Tells when a long query or export finishes out of view: a query by a toast with a link to its tab while the window has the focus, otherwise by a system notification (desktop app: Tauri's notification plugin, browser: the Notifications API); an export, which toasts its outcome itself, only by a system notification
 - `composables/schema-levels.ts`: Select items and loading of cascading schema and table pickers for a connection (and database)
 - `composables/schema-tree-actions.ts`: Actions of the schema tree's context menu: queries and statement templates opened in tabs, DDL, truncating, renaming and dropping, copying names, saving a files connection as a DuckDB file
 - `composables/schema-tree-search.ts`: Search of the schema tree: the loaded schemas, tables, columns, routines and objects matching it, and which nodes show open because of hits below them

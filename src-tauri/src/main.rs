@@ -48,6 +48,8 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // Finished queries of background tabs (app/composables/run-notify.ts).
+        .plugin(tauri_plugin_notification::init())
         .manage(Server(Mutex::new((None, 0))))
         .manage(Opened(Mutex::new(Vec::new())))
         .manage(ServerUrl(Mutex::new(None)))

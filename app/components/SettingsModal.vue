@@ -16,6 +16,7 @@ import {
   editorWhitespaces,
   fixedDecimals,
   neutralPalettes,
+  notifyAfterSeconds,
   primaryPalettes,
   queryRowLimits,
   queryTimeouts,
@@ -282,6 +283,30 @@ async function update(patch: SettingsPatch) {
                     @update:model-value="(v) => setEditor('hoverInfo', !!v)"
                   />
                 </div>
+                <UFormField
+                  :label="t('settings.notify')"
+                  :description="t('settings.notifyHint')"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
+                  <div class="flex items-center gap-3">
+                    <USwitch
+                      :model-value="settings.editor.notify"
+                      :aria-label="t('settings.notify')"
+                      @update:model-value="(v) => setEditor('notify', v)"
+                    />
+                    <UInputNumber
+                      :model-value="settings.editor.notifyAfter"
+                      :min="notifyAfterSeconds.min"
+                      :max="notifyAfterSeconds.max"
+                      :step-snapping="false"
+                      :disabled="!settings.editor.notify"
+                      :aria-label="t('settings.notifyAfter')"
+                      class="w-full"
+                      @update:model-value="(v) => v != null && setEditor('notifyAfter', v)"
+                    />
+                  </div>
+                </UFormField>
               </div>
             </div>
             <div>

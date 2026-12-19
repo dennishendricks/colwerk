@@ -1071,6 +1071,19 @@
     "exportN": "{n} Verbindung exportieren | {n} Verbindungen exportieren",
     "saved": "{n} Verbindung exportiert | {n} Verbindungen exportiert"
   },
+  "notify": {
+    "query": {
+      "success": "Abfrage in „{tab}“ fertig",
+      "error": "Abfrage in „{tab}“ fehlgeschlagen",
+      "cancelled": "Abfrage in „{tab}“ abgebrochen"
+    },
+    "export": {
+      "success": "Export aus „{tab}“ fertig",
+      "error": "Export aus „{tab}“ fehlgeschlagen",
+      "cancelled": "Export aus „{tab}“ abgebrochen"
+    },
+    "show": "Tab anzeigen"
+  },
   "settings": {
     "title": "Einstellungen",
     "saveFailed": "Einstellungen nicht gespeichert",
@@ -1090,6 +1103,9 @@
     },
     "selectionMatches": "Weitere Vorkommen des markierten Worts hervorheben",
     "hoverInfo": "Tabellen und Spalten unter dem Mauszeiger anzeigen",
+    "notify": "Benachrichtigen, wenn fertig",
+    "notifyHint": "Abfragen und Exporte, die mindestens so viele Sekunden laufen: ein Hinweis, wenn ihr Tab nicht angezeigt wird, eine Systembenachrichtigung, solange Colwerk im Hintergrund ist",
+    "notifyAfter": "Sekunden bis zur Benachrichtigung",
     "colors": "Farben",
     "colorsHint": "Eine Palette pro Farbe, für das helle und das dunkle Design: Colwerk nimmt auf hellem Hintergrund dunklere Töne und auf dunklem hellere, in beiden gut lesbar.",
     "colorsReset": "Farben zurücksetzen",

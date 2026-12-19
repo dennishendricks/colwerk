@@ -63,6 +63,16 @@ test('settings: what the editor highlights', () => {
   assertEquals(parseSettings({ editor: { whitespace: 'tabs', hoverInfo: 'no' } }).editor, defaultEditorOptions)
 })
 
+test('settings: notifications of finished queries and exports', () => {
+  assertEquals(parseSettings({ editor: { notify: false, notifyAfter: 30 } }).editor, {
+    ...defaultEditorOptions,
+    notify: false,
+    notifyAfter: 30,
+  })
+  assertEquals(parseSettings({ editor: { notify: 'no', notifyAfter: 0 } }).editor, defaultEditorOptions)
+  assertEquals(parseSettings({ editor: { notifyAfter: 3601 } }).editor.notifyAfter, defaultEditorOptions.notifyAfter)
+})
+
 test('settings: colors take only the palettes offered for each', () => {
   assertEquals(parseSettings({ colors: { primary: 'blue', neutral: 'zinc', keyword: 'rose', type: 'teal' } }).colors, {
     ...defaultColorOptions,
