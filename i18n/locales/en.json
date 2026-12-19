@@ -1071,6 +1071,19 @@
     "exportN": "Export {n} connection | Export {n} connections",
     "saved": "{n} connection exported | {n} connections exported"
   },
+  "notify": {
+    "query": {
+      "success": "Query finished in “{tab}”",
+      "error": "Query failed in “{tab}”",
+      "cancelled": "Query cancelled in “{tab}”"
+    },
+    "export": {
+      "success": "Export finished in “{tab}”",
+      "error": "Export failed in “{tab}”",
+      "cancelled": "Export cancelled in “{tab}”"
+    },
+    "show": "Show tab"
+  },
   "settings": {
     "title": "Settings",
     "saveFailed": "Settings not saved",
@@ -1090,6 +1103,9 @@
     },
     "selectionMatches": "Highlight other occurrences of the selected word",
     "hoverInfo": "Show tables and columns under the pointer",
+    "notify": "Notify when finished",
+    "notifyHint": "Queries and exports that run at least this many seconds: a notice when their tab is not shown, a system notification while Colwerk is in the background",
+    "notifyAfter": "Seconds until a notification",
     "colors": "Colors",
     "colorsHint": "One palette per color, for the light and the dark design: Colwerk picks darker shades for light backgrounds and lighter ones for dark backgrounds, readable in both.",
     "colorsReset": "Reset colors",

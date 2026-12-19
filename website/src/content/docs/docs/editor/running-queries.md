@@ -50,6 +50,21 @@ of the [settings](/docs/reference/data-directory/#settings).
 Click **Cancel**, choose **Query → Cancel** or press :kbd[ctrl+C] (on Windows and Linux only when no text is selected).
 Every engine supports cancelling. Closing a tab cancels its running statement first.
 
+## Notifications
+
+When a query or an [export](/docs/data/export/) that ran at least 10 seconds finishes out of view, Colwerk tells you,
+with the tab's name, whether it succeeded, failed or was cancelled, and how long it took:
+
+- **A query in another tab** while you work in Colwerk: a notice in the window, whose **Show tab** button switches to
+  the tab. An export shows its notice anyway.
+- **Colwerk in the background**: a system notification. The first one asks for permission. In the browser, clicking
+  it brings back the window and the tab; in the desktop app it brings Colwerk to the front, without switching tabs.
+  Without permission, a query's notice waits in the window instead.
+
+Turn this off or change the 10 seconds under **Notify when finished** in the section **General** of the
+[settings](/docs/reference/data-directory/#settings). A query stopped by its [timeout](#row-limit-and-timeout) counts
+as failed; it can only notify when its timeout is longer than these seconds.
+
 ## Variables
 
 Write `${name}` in a query to fill in a value when it runs. Colwerk asks for all variables of the query in a dialog,

@@ -17,6 +17,7 @@ export const sqlCommas = ['leading', 'trailing'] as const
 export const sqlExpressionWidths = { min: 20, max: 1000 } as const
 export const queryRowLimits = { min: 1, max: 100_000 } as const
 export const queryTimeouts = { min: 1, max: 86_400 } as const
+export const notifyAfterSeconds = { min: 1, max: 3600 } as const
 
 /** Options of Format SQL (app/utils/sql-format.ts); most are passed on to sql-formatter. */
 export interface SqlFormatOptions {
@@ -59,6 +60,10 @@ export interface EditorOptions {
   hoverInfo: boolean
   rowLimit: number
   timeout: number
+  /** System notification when a query of a tab out of view (or of a window in the background) finishes. */
+  notify: boolean
+  /** Only for queries that ran at least this many seconds. */
+  notifyAfter: number
 }
 
 export const defaultEditorOptions: EditorOptions = {
@@ -69,6 +74,8 @@ export const defaultEditorOptions: EditorOptions = {
   hoverInfo: true,
   rowLimit: 200,
   timeout: 60,
+  notify: true,
+  notifyAfter: 10,
 }
 
 export const dateFormats = ['iso', 'locale', 'custom'] as const
@@ -221,6 +228,8 @@ export function parseSettings(value: unknown): Settings {
       hoverInfo: bool(editor.hoverInfo, e.hoverInfo),
       rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
       timeout: int(editor.timeout, queryTimeouts, e.timeout),
+      notify: bool(editor.notify, e.notify),
+      notifyAfter: int(editor.notifyAfter, notifyAfterSeconds, e.notifyAfter),
     },
     colors: {
       primary: pick(primaryPalettes, colors.primary, c.primary),

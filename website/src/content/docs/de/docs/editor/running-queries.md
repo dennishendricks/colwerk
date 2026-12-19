@@ -54,6 +54,23 @@ dem Abschnitt **Allgemein** der [Einstellungen](/de/docs/reference/data-director
 Klicke auf **Abbrechen**, wähle **Abfrage → Abbrechen** oder drücke :kbd[ctrl+C] (unter Windows und Linux nur, wenn kein Text ausgewählt ist).
 Alle Engines unterstützen das Abbrechen. Wird ein Tab geschlossen, bricht Colwerk zuerst seine laufende Anweisung ab.
 
+## Benachrichtigungen
+
+Endet eine Abfrage oder ein [Export](/de/docs/data/export/), der mindestens 10 Sekunden lief, außer Sicht, sagt Colwerk
+Bescheid, mit dem Namen des Tabs, ob es geklappt hat, fehlgeschlagen ist oder abgebrochen wurde, und wie lange es
+gedauert hat:
+
+- **Eine Abfrage in einem anderen Tab**, während du in Colwerk arbeitest: ein Hinweis im Fenster, dessen Button
+  **Tab anzeigen** zum Tab wechselt. Ein Export zeigt seinen Hinweis ohnehin.
+- **Colwerk im Hintergrund**: eine Systembenachrichtigung. Die erste fragt nach der Erlaubnis. Im Browser holt ein Klick
+  darauf das Fenster und den Tab zurück; in der Desktop-App holt er Colwerk nach vorn, ohne den Tab zu wechseln. Ohne
+  Erlaubnis wartet der Hinweis einer Abfrage stattdessen im Fenster.
+
+Unter **Benachrichtigen, wenn fertig** im Abschnitt **Allgemein** der
+[Einstellungen](/de/docs/reference/data-directory/#einstellungen) schaltest du das aus oder änderst die 10 Sekunden.
+Eine Abfrage, die ihr [Timeout](#zeilenlimit-und-timeout) beendet, gilt als fehlgeschlagen; sie kann nur dann
+benachrichtigen, wenn ihr Timeout länger ist als diese Sekunden.
+
 ## Variablen
 
 Schreibe `${name}` in eine Abfrage, um beim Ausführen einen Wert einzusetzen. Colwerk fragt alle Variablen der Abfrage

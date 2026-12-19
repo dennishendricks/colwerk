@@ -2,6 +2,7 @@
 import type { CellValue, CutCell, ExportFormat, ParamType, QueryParams, StatementBody, TransactionState } from '#core'
 import { API_BODY_BYTES, MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
 import type { PlanWarning } from '~/utils/pre-execution'
+import type { RunOutcome } from './run-notify'
 import { type PinnedResult, runOf, type TabRun } from './tab-run'
 import type { QueryTab } from './tabs'
 
@@ -37,6 +38,9 @@ const extensions: Record<ExportFormat, string> = {
 }
 
 const openTransaction = (state?: TransactionState) => (state === 'idle' ? undefined : state)
+
+// Tabs whose running statement the user cancelled, so its error counts as cancelled (notifyFinished).
+const cancelling = new Set<string>()
 
 export function useExecution() {
   const { t } = useNuxtApp().$i18n
@@ -133,6 +137,8 @@ export function useExecution() {
     state.errorAt = undefined
     state.plan = undefined
     state.released = undefined
+    cancelling.delete(tab.id)
+    const started = Date.now()
     // The result belongs to the connection it was read from, even if the tab's connection changes meanwhile.
     const { connectionId, database } = tab
     try {
@@ -176,6 +182,9 @@ export function useExecution() {
       )
     } finally {
       state.running = false
+      const outcome = !state.error ? 'success' : cancelling.has(tab.id) ? 'cancelled' : 'error'
+      cancelling.delete(tab.id)
+      void notifyFinished(tab, 'query', outcome, Date.now() - started)
     }
   }
 
@@ -302,6 +311,7 @@ export function useExecution() {
   async function cancel(tab: QueryTab) {
     const state = runOf(tab)
     if (state.exporting) state.exporting = 'cancelled'
+    if (state.running) cancelling.add(tab.id)
     await api(`/api/tabs/${tab.id}/cancel`, { method: 'POST' }).catch((e) => {
       state.error = errorMessage(e)
     })
@@ -325,11 +335,15 @@ export function useExecution() {
     const shown = pin?.set ?? state.result?.resultSets[state.resultIndex]
     const source = pin?.source ?? state.source
     state.exporting = 'running'
+    // Set once the file is chosen: the time in the dialog does not count (notifyFinished).
+    let started: number | undefined
+    let outcome: RunOutcome = 'error'
     try {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
       const path = await fileDialog('save', t('dialog.save'), `export-${stamp}.${extensions[format]}`)
       // Widened: `cancel()` changes it while this call is waiting.
       if (!path || (state.exporting as TabRun['exporting']) === 'cancelled') return undefined
+      started = Date.now()
       const { statement } = shown ?? {}
       const sql = source && statement ? source.sql.slice(statement.from, statement.to) : undefined
       const common = {
@@ -356,12 +370,17 @@ export function useExecution() {
         body,
         timeout: false,
       })
+      outcome = 'success'
       return { path, masked }
     } catch (e) {
-      if ((state.exporting as TabRun['exporting']) === 'cancelled') return undefined
+      if ((state.exporting as TabRun['exporting']) === 'cancelled') {
+        outcome = 'cancelled'
+        return undefined
+      }
       throw e
     } finally {
       state.exporting = undefined
+      if (started !== undefined) void notifyFinished(tab, 'export', outcome, Date.now() - started)
     }
   }
 
