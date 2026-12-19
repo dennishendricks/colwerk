@@ -68,7 +68,11 @@ describe.skipIf(!built)('binary: every driver connects and queries', () => {
         connectionId: saved.id,
         sql: 'select 1 as a',
       })
-      assertEquals(resultSets[0].rows, [[1]])
+      // As text: Oracle returns the literal, a NUMBER without precision, as an exact string.
+      assertEquals(
+        resultSets[0].rows.map((r: unknown[]) => r.map(String)),
+        [['1']],
+      )
     })
   })
 })

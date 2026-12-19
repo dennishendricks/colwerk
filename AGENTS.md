@@ -57,8 +57,9 @@ Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLA
 
 ## Commands
 
-- Single test file: `bun test tests/<name>.test.ts` (prefer this over the whole suite). Database tests are skipped
-  unless `docker compose up -d` runs.
+- Single test file: `bun run test tests/<name>.test.ts` (prefer this over the whole suite; plain `bun test` lacks the
+  script's timeout of 60 s, which database tests need under load). Database tests are skipped unless
+  `docker compose up -d` runs.
 - `bun run typecheck`, `bun run lint`; Rust: `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`.
 - No need to run `bun fmt`: the pre-commit hook formats staged files and updates the file indexes
   (`bun run agent-docs`). CI fails on outdated indexes.
