@@ -13,6 +13,7 @@ const dialogs = reactive({
   sessions: false,
   compare: false,
   history: false,
+  snippets: false,
   audit: false,
   urlPrompt: false,
 })

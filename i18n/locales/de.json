@@ -86,6 +86,8 @@
     "explain": "Ausführungsplan",
     "cancel": "Abbrechen",
     "history": "Verlauf …",
+    "snippets": "Snippets …",
+    "saveSnippet": "Als Snippet speichern …",
     "view": "Darstellung",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
@@ -392,6 +394,24 @@
     "deletedConnection": "Gelöschte Verbindung",
     "clear": "Verlauf leeren"
   },
+  "snippets": {
+    "title": "Snippets",
+    "description": "Gespeichertes SQL. Ein Klick fügt es an der Cursorposition ein; nach seinen Variablen wird beim Ausführen gefragt.",
+    "search": "Snippets durchsuchen",
+    "empty": "Keine Snippets gefunden. Speichere SQL mit Abfrage › Als Snippet speichern.",
+    "edit": "{name} bearbeiten",
+    "delete": "{name} löschen",
+    "import": "Importieren",
+    "export": "Exportieren",
+    "imported": "{n} Snippet importiert | {n} Snippets importiert",
+    "exported": "Snippets exportiert",
+    "saveTitle": "Als Snippet speichern",
+    "editTitle": "Snippet bearbeiten",
+    "saveHint": "Später über seinen Namen in der Autovervollständigung des Editors, der Befehlspalette oder dem Snippets-Dialog einfügen.",
+    "name": "Name",
+    "descriptionLabel": "Beschreibung",
+    "onlyEngine": "Nur für {engine}"
+  },
   "hostKey": {
     "title": "Unbekannter SSH-Server",
     "description": "Colwerk kennt den Host-Key von {host}:{port} nicht (nicht in ~/.ssh/known_hosts). Nur vertrauen, wenn der Fingerabdruck zum Key des Servers passt; an den Server wurde noch nichts gesendet.",
@@ -579,6 +599,9 @@
     "unfilteredDescription": "Diese Anweisungen haben keine WHERE-Klausel und ändern alle Zeilen ihrer Tabelle in „{connection}“.",
     "unfilteredRun": "Trotzdem ausführen",
     "variablesTitle": "Abfragevariablen",
+    "variablesSave": "Für diese Verbindung speichern",
+    "variablesSaveHint": "Jeder Tab der Verbindung beginnt mit diesen Werten. Aus: Sie gelten nur für diese Ausführung.",
+    "variablesSaveFailed": "Die Werte der Variablen konnten nicht gespeichert werden",
     "variablesHint": "Als SQL: unverändert eingesetzt, ohne Anführungszeichen (für Text '{'${name}'}' in die Abfrage schreiben). Als Parameter: getrennt von der SQL gesendet und nie als SQL gelesen; leer ist NULL.",
     "variableMode": "Wie {name} in die Abfrage kommt",
     "variableModes": {

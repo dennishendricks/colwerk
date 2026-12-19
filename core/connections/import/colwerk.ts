@@ -10,19 +10,19 @@ export const COLWERK_VERSION = 1
 export interface ColwerkExport {
   format: typeof COLWERK_FORMAT
   version: number
-  connections: Omit<ConnectionConfig, 'id' | 'password' | 'sshSecret' | 'mcpPassword' | 'sshHostKey'>[]
+  connections: Omit<ConnectionConfig, 'id' | 'password' | 'sshSecret' | 'mcpPassword' | 'sshHostKey' | 'variables'>[]
 }
 
 /**
- * The connections without secrets and without what belongs to this machine: the id, the flags of stored secrets
- * and the SSH host key recorded on the first connect. References to password managers stay, they hold no secret.
+ * The connections without secrets and without what belongs to this machine: the id, the flags of stored secrets,
+ * the SSH host key recorded on the first connect and the values of the query variables. References to password managers stay, they hold no secret.
  */
 export function exportConnections(connections: ConnectionSummary[]): ColwerkExport {
   return {
     format: COLWERK_FORMAT,
     version: COLWERK_VERSION,
     connections: connections.map((c) => {
-      const { id, hasPassword, hasSshSecret, hasMcpPassword, disconnected, sshHostKey, ...rest } = c
+      const { id, hasPassword, hasSshSecret, hasMcpPassword, disconnected, sshHostKey, variables, ...rest } = c
       // A full ConnectionConfig passed in by mistake must not leak its secrets either.
       const { password, sshSecret, mcpPassword, ...config } = rest as typeof rest & Partial<ConnectionConfig>
       return config

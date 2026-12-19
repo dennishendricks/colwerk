@@ -1,5 +1,6 @@
 // Connections as stored and edited: logins, SSH, secrets from password managers and every field of a connection
 import type { Dialect } from '../../engines/index.ts'
+import type { ParamType } from '../sql/params.ts'
 
 /** Marking colors for connections, e.g. red for production. */
 export const connectionColors = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const
@@ -168,4 +169,12 @@ export interface ConnectionConfig {
   maskColumns?: string[]
   /** Never masked, even if a pattern matches; same notation. */
   unmaskColumns?: string[]
+  /** Values of the query variables `${name}`, defaults of every tab on the connection; kept when the dialog saves. */
+  variables?: Record<string, StoredVariable>
+}
+
+/** A query variable's value and, when it is bound as a parameter, its type; without one it is inserted as SQL text. */
+export interface StoredVariable {
+  value: string
+  type?: ParamType
 }

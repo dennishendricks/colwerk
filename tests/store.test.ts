@@ -171,3 +171,15 @@ test('store: concurrent first uses create one key', () =>
     assertEquals(sets, 1)
     assertEquals((await new ConnectionStore(dir, chain).get('c1')).password, 'geheim')
   }))
+
+test('store: saving a connection without variables keeps the stored ones', () =>
+  withDir(async (dir) => {
+    const store = new ConnectionStore(dir, new FakeKeychain())
+    const variables = { tenant: { value: '42', type: 'number' as const } }
+    await store.save({ ...conn, variables })
+    // As the connection dialog saves: its body has no variables.
+    await store.save({ ...conn, name: 'renamed' })
+    const saved = await store.get('c1')
+    assertEquals(saved.name, 'renamed')
+    assertEquals(saved.variables, variables)
+  }))

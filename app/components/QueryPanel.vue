@@ -18,6 +18,7 @@ const run = runOf(props.tab)
 const { defaultSchema, completionSchema } = useSchema()
 const { names: lintNames, writes: lintWrites } = useLintSettings()
 const { settings } = useSettings()
+const { snippetsFor } = useSnippets()
 const { t, locale } = useI18n()
 const toast = useToast()
 
@@ -119,6 +120,10 @@ defineMenuHandlers({
   explain: () => showPlan(),
   cancel: () => cancel(props.tab),
   format: format,
+  'save-snippet': () => {
+    const sql = editor.value?.selectedSql() ?? props.tab.sql
+    if (sql.trim()) snippetDraft.value = { name: '', sql, current: dialectOf(props.tab.connectionId) }
+  },
   commit: () => runSql(props.tab, 'COMMIT'),
   rollback: () => runSql(props.tab, 'ROLLBACK'),
   export: download,
@@ -245,6 +250,7 @@ const status = computed(() => {
           :load="load"
           :lint="{ names: lintNames, writes: lintWrites }"
           :error-at="run.errorAt"
+          :snippets="snippetsFor(dialectOf(tab.connectionId))"
           @run="execute"
           @explain="showPlan()"
         />

@@ -14,6 +14,8 @@ import { TRANSPOSE_LIMIT, transposeResult } from '~/utils/grid-transpose'
 export interface PanelEditor {
   runnableSql(): { sql: string; from: number }
   hasSelection(): boolean
+  selectedSql(): string
+  insert(text: string): void
   focus(): void
 }
 

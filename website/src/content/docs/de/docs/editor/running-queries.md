@@ -57,7 +57,8 @@ Alle Engines unterstützen das Abbrechen. Wird ein Tab geschlossen, bricht Colwe
 ## Variablen
 
 Schreibe `${name}` in eine Abfrage, um beim Ausführen einen Wert einzusetzen. Colwerk fragt alle Variablen der Abfrage
-in einem Dialog ab, vorausgefüllt mit den Werten, die du zuletzt in diesem Tab verwendet hast.
+in einem Dialog ab, vorausgefüllt mit den für die Verbindung gespeicherten Werten, sonst mit denen, die du zuletzt in
+diesem Tab verwendet hast.
 
 ```sql
 select * from orders
@@ -68,6 +69,11 @@ Werte werden so eingesetzt, wie du sie eingibst, ohne Anführungszeichen: Für e
 Anführungszeichen. Variablen werden im Code und in Strings in einfachen Anführungszeichen ersetzt, aber nicht in
 Kommentaren, Bezeichnern in Anführungszeichen oder Dollar-Quoting-Rümpfen. Andere Platzhalter wie `$1`, `:name` oder
 `{x:Type}` von ClickHouse bleiben unverändert. Variablen funktionieren auch bei Ausführungsplänen und Probeläufen.
+
+**Für diese Verbindung speichern**, standardmäßig an, legt Werte und Modi bei der Verbindung ab: Jeder Tab der
+Verbindung beginnt mit ihnen, etwa mit einem `${tenant_id}` oder `${from_date}`, das du in vielen Abfragen brauchst.
+Schalte es aus, wenn die Werte nur für diese Ausführung gelten sollen. Die Werte sind nicht Teil einer
+[exportierten Verbindungsdatei](/de/docs/connections/import/).
 
 ### Parameter
 

@@ -24,7 +24,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import type { SplitDialect } from '#core'
+import type { Snippet, SplitDialect } from '#core'
 import { editorDialects } from '~~/engines/editor.ts'
 import type { EditorSnapshot } from '~/composables/tab-panel'
 import type { LintOptions } from '~/utils/sql-lint'
@@ -42,6 +42,8 @@ const props = defineProps<{
   lint: LintOptions
   /** Document offset of the last run's error. */
   errorAt?: number
+  /** Saved snippets offered by completion. */
+  snippets?: readonly Snippet[]
 }>()
 const emit = defineEmits<{ run: []; explain: [] }>()
 const model = defineModel<string>({ required: true })
@@ -197,6 +199,7 @@ const assist = assistCompletion(() => ({
   model: props.schemaModel,
   load: props.load,
 }))
+const snippetSource = savedSnippetCompletion(() => props.snippets ?? [])
 
 function lintExtension() {
   if (!props.lint.names && !props.lint.writes) return []
@@ -235,7 +238,7 @@ onMounted(() => {
     syntaxHighlighting(highlight),
     localization.of(localizationExtension()),
     language.of(languageExtension()),
-    EditorState.languageData.of(() => [{ autocomplete: assist }]),
+    EditorState.languageData.of(() => [{ autocomplete: assist }, { autocomplete: snippetSource }]),
     linting.of(lintExtension()),
     errorField,
     variableMarks,
@@ -354,7 +357,26 @@ function runnableSql(): { sql: string; from: number } {
 // Only while focused: otherwise copy acts on the page's selection, not the editor's.
 const hasSelection = () => !!view?.hasFocus && !view.state.selection.main.empty
 
-defineExpose({ runnableSql, hasSelection, focus: () => view?.focus() })
+/** The selected text, otherwise the whole content. */
+function selectedSql(): string {
+  if (!view) return model.value
+  const sel = view.state.selection.main
+  return sel.empty ? view.state.doc.toString() : view.state.sliceDoc(sel.from, sel.to)
+}
+
+/** Replaces the selection with `text` (a snippet) and selects it. */
+function insert(text: string) {
+  if (!view) return
+  const { from, to } = view.state.selection.main
+  view.dispatch({
+    changes: { from, to, insert: text },
+    selection: { anchor: from, head: from + text.length },
+    scrollIntoView: true,
+  })
+  view.focus()
+}
+
+defineExpose({ runnableSql, hasSelection, selectedSql, insert, focus: () => view?.focus() })
 </script>
 
 <template>

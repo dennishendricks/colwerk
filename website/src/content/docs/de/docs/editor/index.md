@@ -72,6 +72,22 @@ Spalten ab, ein Rechtsklick bietet **SQL erzeugen** mit Vorlagen für `SELECT`, 
 Vorlagen verwenden die Platzhalter der Engine (`$1`, `?`, `@p1`, `{p1:String}`); `UPDATE` und `DELETE` filtern nach
 dem Primärschlüssel.
 
+## Snippets
+
+SQL, das du wieder brauchst, speicherst du als Snippet: Wähle es aus (oder nichts, für den ganzen Tab) und wähle
+**Abfrage → Als Snippet speichern …**. Gib ihm einen Namen und optional eine Beschreibung. **Nur für** beschränkt es
+auf das SQL der aktuellen Engine; ohne diese Option wird das Snippet bei jeder Verbindung angeboten.
+
+Ein Snippet fügst du auf drei Wegen an der Cursorposition ein: Tippe seinen Namen und wähle es in der
+Autovervollständigung, suche es in der Befehlspalette (:kbd[meta+P]) oder öffne **Abfrage → Snippets …**. Im
+Snippets-Dialog kannst du sie auch bearbeiten und löschen.
+
+Ein Snippet darf [Variablen](/de/docs/editor/running-queries/#variablen) wie `${tenant_id}` enthalten: Sie bleiben im
+eingefügten SQL und werden beim Ausführen abgefragt wie alle anderen.
+
+Um Snippets mit einem Team zu teilen, **exportierst** du sie im Snippets-Dialog als JSON-Datei und **importierst** diese
+Datei anderswo. Ein importiertes Snippet ersetzt eines mit gleichem Namen und gleicher Engine; die anderen kommen hinzu.
+
 ## Mehrere Cursor und Auswahl
 
 | Tasten                              | Aktion                               |

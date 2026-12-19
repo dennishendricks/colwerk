@@ -53,7 +53,7 @@ Every engine supports cancelling. Closing a tab cancels its running statement fi
 ## Variables
 
 Write `${name}` in a query to fill in a value when it runs. Colwerk asks for all variables of the query in a dialog,
-prefilled with the values you used last in this tab.
+prefilled with the values saved for the connection, otherwise with those you used last in this tab.
 
 ```sql
 select * from orders
@@ -64,6 +64,10 @@ Values are inserted as typed, without quotes: put the variable in quotes for a t
 code and inside single-quoted strings, but not in comments, quoted identifiers or dollar-quoted bodies. Other
 placeholders such as `$1`, `:name` or ClickHouse's `{x:Type}` are left alone. Variables also work for execution plans
 and dry runs.
+
+**Save for this connection**, on by default, keeps the values and modes with the connection: every tab on it starts
+with them, such as a `${tenant_id}` or `${from_date}` you use in many queries. Turn it off to use the values for this
+run only. The values are not part of an [exported connection file](/docs/connections/import/).
 
 ### Parameters
 

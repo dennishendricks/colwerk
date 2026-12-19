@@ -15,7 +15,7 @@ const placeholders: Partial<Record<VariableMode, string>> = {
 
 function confirmVariables() {
   const p = variablePrompt.value
-  p?.done({ values: { ...p.values }, modes: { ...p.modes } })
+  p?.done({ values: { ...p.values }, modes: { ...p.modes }, save: p.save })
   variablePrompt.value = undefined
 }
 
@@ -49,7 +49,14 @@ const open = defineDialog(() => !!variablePrompt.value, cancelVariables)
       </form>
     </template>
     <template #footer>
-      <div class="flex w-full justify-end gap-2">
+      <div class="flex w-full items-center justify-end gap-2">
+        <UCheckbox
+          v-if="variablePrompt"
+          v-model="variablePrompt.save"
+          :label="t('query.variablesSave')"
+          :description="t('query.variablesSaveHint')"
+          class="mr-auto"
+        />
         <UButton :label="t('common.cancel')" color="neutral" variant="ghost" @click="cancelVariables" />
         <UButton :label="t('common.run')" type="submit" form="query-variables" />
       </div>
