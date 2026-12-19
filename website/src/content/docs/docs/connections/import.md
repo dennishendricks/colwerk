@@ -54,6 +54,9 @@ offers a field for it; leave it empty to store none.
 
 ## Share connections
 
+To move your own setup to another computer, passwords included, use
+[Export Settings](/docs/reference/data-directory/#move-to-another-computer) instead.
+
 **File → Export Connections …** or the share button in the connection list saves connections as a JSON file
 (`colwerk-connections.json`) that a team can pass around or keep in a repository. All connections are selected; clear
 those you do not want to share.

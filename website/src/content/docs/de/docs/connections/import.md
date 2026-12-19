@@ -60,6 +60,9 @@ gespeichert.
 
 ## Verbindungen teilen
 
+Um deine eigene Einrichtung samt Passwörtern auf einen anderen Computer mitzunehmen, nimm stattdessen
+[Einstellungen exportieren](/de/docs/reference/data-directory/#auf-einen-anderen-computer-umziehen).
+
 **Ablage → Verbindungen exportieren …** oder der Teilen-Button in der Verbindungsliste speichert Verbindungen als
 JSON-Datei (`colwerk-connections.json`), die dein Team weitergeben oder in einem Repository ablegen kann. Anfangs
 sind alle Verbindungen ausgewählt; entferne den Haken bei denen, die du nicht teilen willst.

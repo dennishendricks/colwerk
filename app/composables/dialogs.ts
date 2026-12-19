@@ -6,6 +6,8 @@ const dialogs = reactive({
   connection: false,
   connectionImport: false,
   connectionExport: false,
+  settingsExport: false,
+  settingsImport: false,
   shortcuts: false,
   about: false,
   settings: false,

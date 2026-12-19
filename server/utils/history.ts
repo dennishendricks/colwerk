@@ -1,6 +1,14 @@
 // Query history in history.json: reading, recording and clearing, one write at a time
 import { join } from 'node:path'
-import { addToHistory, defaultDataDir, type HistoryEntry, readJsonFile, serializer, writeAtomic } from '#core'
+import {
+  addToHistory,
+  defaultDataDir,
+  type HistoryEntry,
+  mergeHistory,
+  readJsonFile,
+  serializer,
+  writeAtomic,
+} from '#core'
 
 // Executed tab queries, kept in a file like the workspace (see workspace.post.ts).
 
@@ -23,6 +31,10 @@ async function save(entries: HistoryEntry[]) {
 export const getHistory = () => serialized(load)
 
 export const clearHistory = () => serialized(() => save([]))
+
+/** Merges imported entries into the history (see mergeHistory). */
+export const importHistory = (entries: HistoryEntry[]) =>
+  serialized(async () => save(mergeHistory(await load(), entries, (await getSettings()).history.limit)))
 
 /** Never fails: a history that cannot be written must not break the query. */
 export function recordHistory(entry: Omit<HistoryEntry, 'id'>): void {

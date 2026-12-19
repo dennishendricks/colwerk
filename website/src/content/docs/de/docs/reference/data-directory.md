@@ -41,8 +41,37 @@ Pro Datenverzeichnis läuft nur ein Colwerk: Läuft die Desktop-App, beendet sic
 `colwerk-server` mit einer Meldung, und umgekehrt. Sonst würden beide gegenseitig ihre Verbindungen, Tabs und den
 Verlauf überschreiben. Beende das andere, oder starte das zweite mit einem eigenen `COLWERK_DATA_DIR`.
 
-Um mit Colwerk auf einen anderen Computer umzuziehen, kopiere das Datenverzeichnis. Gespeicherte Passwörter lassen sich
-dort nicht entschlüsseln, weil ihr Schlüssel im Schlüsselbund des alten Computers bleibt; gib sie neu ein.
+## Auf einen anderen Computer umziehen
+
+**Ablage → Einstellungen exportieren …** speichert deine Einrichtung als eine Datei (`colwerk-settings.json`): die
+Verbindungen mit allen Einstellungen (auch Vertrauenseinstellungen, SSH-Host-Keys, MCP und Maskierung), die
+[Einstellungen](/de/docs/reference/data-directory/#einstellungen), den Abfrageverlauf und die Snippets. Entferne den
+Haken bei den Teilen, die du nicht mitnehmen willst.
+
+Passwörter, SSH-Passwörter und Key-Passphrasen sowie Passwörter von MCP-Anmeldungen sind nur enthalten, wenn du eine
+Passphrase eingibst. Sie werden dann mit einem daraus abgeleiteten Schlüssel verschlüsselt (scrypt, AES-256-GCM); ohne
+Passphrase enthält die Datei keine Geheimnisse. Bewahre die Passphrase auf: Colwerk kann sie nicht wiederherstellen.
+
+**Ablage → Einstellungen importieren …** liest die Datei auf dem anderen Computer und zeigt eine Vorschau ihrer Teile
+und Verbindungen:
+
+- **Neu**: gibt es auf diesem Computer noch nicht; ausgewählt, wird also hinzugefügt.
+- **Unverändert**: Eine Verbindung mit denselben Einstellungen gibt es schon.
+- **Weicht ab**: Eine Verbindung mit derselben ID oder demselben Server, Benutzer und derselben Datenbank hat andere
+  Einstellungen. Wähle sie aus, um die vorhandene Verbindung zu ersetzen; sonst bleibt diese, wie sie ist.
+
+Die importierten Einstellungen ersetzen die aktuellen; Verlauf und Snippets werden mit den vorhandenen zusammengeführt
+(ein Snippet mit gleichem Namen ersetzt das vorhandene). Enthält die Datei Passwörter, fragt die Vorschau nach der
+Passphrase; lass sie leer, um die Verbindungen ohne Passwörter zu importieren. Importierte Passwörter werden mit dem
+Schlüssel dieses Computers gespeichert. Eine Verbindung zu ersetzen schließt ihre Sitzungen; solange ein Tab von ihr
+eine Transaktion offen hat, lehnt Colwerk das ab.
+
+Das Datenverzeichnis zu kopieren geht auch, aber gespeicherte Passwörter lassen sich auf dem anderen Computer nicht
+entschlüsseln: Ihr Schlüssel bleibt im Schlüsselbund des alten Computers.
+
+Um Verbindungen stattdessen mit einem Team zu teilen, nimm den
+[Verbindungsexport](/de/docs/connections/import/#verbindungen-teilen), der Geheimnisse und Vertrauenseinstellungen
+weglässt.
 
 ## Einstellungen
 

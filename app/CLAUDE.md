@@ -54,6 +54,8 @@
 - `components/SchemaTree.vue`: Schema tree of a connection (and database): schemas, tables with their columns, routines and schema objects, loaded as they are opened, with one context menu for all of them; **22 KB: grep, then read in parts**
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
+- `components/SettingsExportModal.vue`: Exports connections, settings, query history and snippets as one file to move Colwerk to another machine
+- `components/SettingsImportModal.vue`: Imports a settings file of SettingsExportModal: preview per part and per connection, conflicts decided one by one
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
 - `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **28 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts

@@ -40,8 +40,33 @@ Only one Colwerk runs per data directory: if the desktop app runs, `colwerk-serv
 message, and the other way round. Otherwise both would overwrite each other's connections, tabs and history. Quit the
 other one, or start the second one with its own `COLWERK_DATA_DIR`.
 
-To move Colwerk to another computer, copy the data directory. Stored passwords cannot be decrypted there, because their
-key stays in the old computer's keychain; enter them again.
+## Move to another computer
+
+**File → Export Settings …** saves your setup as one file (`colwerk-settings.json`): the connections with all their
+settings (trust settings, SSH host keys, MCP and masking included), the [settings](#settings), the query history and
+the snippets. Clear the parts you do not want to take along.
+
+Passwords, SSH passwords and key passphrases and MCP login passwords are only included if you enter a passphrase. They
+are then encrypted with a key derived from it (scrypt, AES-256-GCM); without a passphrase the file holds no secrets.
+Keep the passphrase: Colwerk cannot recover it.
+
+**File → Import Settings …** on the other computer reads the file and shows a preview of its parts and connections:
+
+- **New**: not on this computer yet; selected, so it is added.
+- **Unchanged**: a connection with the same settings exists already.
+- **Differs**: a connection with the same id, or the same server, user and database, has other settings. Select it to
+  replace the existing connection, otherwise it stays as it is.
+
+The imported settings replace the current ones; the history and the snippets are merged with the existing ones (a
+snippet with the same name replaces the existing one). If the file holds passwords, the preview asks for the
+passphrase; leave it empty to import the connections without them. Imported passwords are stored with the key of this
+computer. Replacing a connection closes its sessions, so Colwerk refuses while a tab of it has a transaction open.
+
+Copying the data directory works too, but stored passwords cannot be decrypted on the other computer: their key stays
+in the old computer's keychain.
+
+To share connections with a team instead, use the [connection export](/docs/connections/import/#share-connections),
+which leaves out secrets and trust settings.
 
 ## Settings
 

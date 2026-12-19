@@ -14,6 +14,20 @@ export { removeLeftPartFiles, trackPartFile } from './data/part-files.ts'
 export { mcpProof } from './mcp/token.ts'
 export { addToHistory, type HistoryEntry } from './data/history.ts'
 export { parseSnippets, type Snippet, withSnippets } from './data/snippets.ts'
+export {
+  type ConnectionStatus,
+  type FileConnection,
+  mergeHistory,
+  parseSettingsFile,
+  planSettingsImport,
+  previewSettingsFile,
+  readSettingsFile,
+  type SettingsFile,
+  type SettingsFilePreview,
+  type SettingsPart,
+  settingsParts,
+  writeSettingsFile,
+} from './data/settings-file.ts'
 export * from './mcp/audit.ts'
 export { Workbench } from './session/workbench.ts'
 export type { ConnectionRef, SessionKey, SessionPurpose, SessionScope } from './session/session-key.ts'

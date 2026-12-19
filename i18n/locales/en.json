@@ -108,6 +108,8 @@
     "exportDiagnostics": "Export Diagnostics …",
     "importConnections": "Import Connections …",
     "exportConnections": "Export Connections …",
+    "importSettings": "Import Settings …",
+    "exportSettings": "Export Settings …",
     "settings": "Settings …"
   },
   "diagnostics": {
@@ -1030,7 +1032,11 @@
     "importNotFound": "File not found: {path}",
     "importUnreadable": "The file could not be read: {detail}",
     "readOnly": "The connection is read-only: the statement may change data or structures.",
-    "statsTable": "Statistics are available for tables and materialized views only."
+    "statsTable": "Statistics are available for tables and materialized views only.",
+    "passphraseWrong": "Wrong passphrase: the passwords in the file could not be decrypted.",
+    "settingsFileUnreadable": "Not a Colwerk settings file.",
+    "settingsFileVersion": "The settings file was written by a newer version of Colwerk. Update Colwerk to import it.",
+    "settingsImportTransaction": "A tab of “{name}” has a transaction open. Commit or roll it back before replacing the connection."
   },
   "connectionImport": {
     "title": "Import connections",
@@ -1080,6 +1086,41 @@
     "description": "Saves the selected connections as a file to share with your team. Passwords and other secrets are not included.",
     "exportN": "Export {n} connection | Export {n} connections",
     "saved": "{n} connection exported | {n} connections exported"
+  },
+  "settingsFile": {
+    "exportTitle": "Export settings",
+    "exportDescription": "Saves your setup as one file, to move it to another machine.",
+    "importTitle": "Import settings",
+    "importDescription": "Imports a file saved with Export Settings.",
+    "parts": {
+      "connections": "Connections",
+      "settings": "Settings",
+      "history": "Query history",
+      "snippets": "Snippets"
+    },
+    "importHints": {
+      "connections": "New connections are added; choose which existing ones to replace.",
+      "settings": "Replace the current settings.",
+      "history": "Merged with the current history.",
+      "snippets": "Added; a snippet with the same name replaces the current one."
+    },
+    "passphrase": "Passphrase",
+    "passphraseHint": "Passwords and other secrets are included only with a passphrase, encrypted with it. Without one the file has no secrets.",
+    "passphraseRepeat": "Repeat passphrase",
+    "passphraseMismatch": "The passphrases differ.",
+    "importPassphraseHint": "The file contains passwords. Leave empty to import the connections without them.",
+    "export": "Export",
+    "import": "Import",
+    "saved": "Settings exported without passwords",
+    "savedSecrets": "Settings exported with encrypted passwords",
+    "imported": "Settings imported",
+    "chooseFile": "Choose file …",
+    "status": {
+      "new": "New",
+      "existing": "Unchanged",
+      "conflict": "Differs from “{name}”"
+    },
+    "replaces": "Replaces the connection “{name}”."
   },
   "notify": {
     "query": {

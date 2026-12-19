@@ -42,6 +42,9 @@
 - `api/mcp/audit.delete.ts`: DELETE /api/mcp/audit
 - `api/mcp/audit.get.ts`: GET /api/mcp/audit
 - `api/mcp/audit.post.ts`: POST /api/mcp/audit
+- `api/settings-file/export.post.ts`: POST /api/settings-file/export
+- `api/settings-file/import.post.ts`: POST /api/settings-file/import
+- `api/settings-file/preview.post.ts`: POST /api/settings-file/preview
 - `api/settings.get.ts`: GET /api/settings; The settings of the settings dialog (see server/utils/settings.ts)
 - `api/settings.post.ts`: POST /api/settings; Saves the changed settings of the settings dialog, merged into the stored ones; answers with the result
 - `api/snippets/[id].delete.ts`: DELETE /api/snippets/:id; Removes one snippet; answers with the others
