@@ -55,7 +55,7 @@
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
-- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once
+- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **23 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
@@ -123,6 +123,7 @@
 - `utils/api.ts`: Calls to /api with the session token, error messages in the UI's language and server-sent events
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
 - `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
+- `utils/cell-display.ts`: Display text of grid cells by the display settings: dates, times and time zones, numbers; the values stay raw
 - `utils/column-profile.ts`: The column profile lives in core (the table statistics profile their sample on the server); re-exported for the app's auto-imports
 - `utils/compare.ts`: Constants of the compare from core and the engines, re-exported for the app's auto-imports
 - `utils/connection-color.ts`: Tailwind classes of the connection colors

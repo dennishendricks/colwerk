@@ -67,6 +67,27 @@ current result.
 Long text is shortened in the cell. Double-click a cell (or **Show value …** in the context menu) to see the full value,
 with JSON formatted, and copy it.
 
+### Display settings
+
+**Settings → Display** changes how the grid shows values and rows; the table above lists the defaults. Only the display
+changes: copying, exporting, searching, filtering and editing use the values as they are, so a formatted number or date
+is never read back.
+
+| Setting         | Options                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Dates and times | ISO 8601, the system locale, or a custom pattern each for date, time and timestamp                     |
+| Time zone       | UTC or local time, for timestamps with a time zone                                                     |
+| Numbers         | no grouping, or the thousands and decimal separators of the system locale                              |
+| Decimal places  | a fixed number (0 to 10) for floating point and decimal values; empty keeps them as they are           |
+| NULL            | _NULL_ in italics, an empty cell, or a text of your own such as `<null>` or `∅`, dimmed and in italics |
+| Row density     | normal or compact                                                                                      |
+| Zebra stripes   | every other row shaded (on by default)                                                                 |
+
+A custom pattern takes `yyyy` (year), `yy`, `MM` (month), `M`, `dd` (day), `d`, `HH` (hour 0–23), `H`, `hh` (hour
+1–12), `h`, `mm` (minute), `ss` (second), `SSS` (fractions of a second, as many digits as `S`) and `a` (AM/PM); text in
+single quotes is taken literally: `dd.MM.yyyy 'at' HH:mm`. Which columns hold dates and numbers follows their data type;
+values the format cannot read, such as `infinity`, stay as they are. A formatted cell shows its raw value as tooltip.
+
 ## Selecting cells
 
 Drag across cells, or click one and shift+click another, to select a range. From two cells on, the status line shows the

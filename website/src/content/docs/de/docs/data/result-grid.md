@@ -71,6 +71,28 @@ gehören zum aktuellen Ergebnis.
 Langer Text wird in der Zelle gekürzt. Doppelklicke auf eine Zelle (oder **Wert anzeigen …** im Kontextmenü), um den
 vollständigen Wert zu sehen (JSON formatiert) und ihn zu kopieren.
 
+### Anzeigeeinstellungen
+
+**Einstellungen → Anzeige** ändert, wie das Grid Werte und Zeilen zeigt; die Tabelle oben nennt die Vorgaben. Nur die
+Anzeige ändert sich: Kopieren, Exportieren, Suchen, Filtern und Bearbeiten verwenden die Werte unverändert, eine
+formatierte Zahl oder ein formatiertes Datum wird also nie zurückgelesen.
+
+| Einstellung       | Optionen                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Datum und Uhrzeit | ISO 8601, die Systemsprache oder je ein eigenes Muster für Datum, Uhrzeit und Zeitstempel           |
+| Zeitzone          | UTC oder Ortszeit, für Zeitstempel mit Zeitzone                                                     |
+| Zahlen            | ohne Tausendertrennzeichen oder mit den Tausender- und Dezimaltrennzeichen der Systemsprache        |
+| Nachkommastellen  | eine feste Anzahl (0 bis 10) für Gleitkomma- und Dezimalwerte; leer lässt sie unverändert           |
+| NULL              | _NULL_ kursiv, eine leere Zelle oder ein eigener Text wie `<null>` oder `∅`, abgeblendet und kursiv |
+| Zeilendichte      | normal oder kompakt                                                                                 |
+| Zebrastreifen     | jede zweite Zeile hinterlegt (standardmäßig an)                                                     |
+
+Ein eigenes Muster kennt `yyyy` (Jahr), `yy`, `MM` (Monat), `M`, `dd` (Tag), `d`, `HH` (Stunde 0–23), `H`, `hh` (Stunde
+1–12), `h`, `mm` (Minute), `ss` (Sekunde), `SSS` (Sekundenbruchteile, so viele Stellen wie `S`) und `a` (AM/PM); Text in
+einfachen Anführungszeichen wird wörtlich übernommen: `dd.MM.yyyy 'um' HH:mm`. Welche Spalten Datumswerte und Zahlen
+enthalten, folgt aus ihrem Datentyp; Werte, die das Format nicht lesen kann, etwa `infinity`, bleiben unverändert. Eine
+formatierte Zelle zeigt ihren Rohwert als Tooltip.
+
 ## Zellen auswählen
 
 Zieh über Zellen oder klicke eine an und eine andere mit gedrückter Umschalttaste, um einen Bereich auszuwählen. Ab zwei

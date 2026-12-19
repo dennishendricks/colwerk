@@ -67,6 +67,7 @@ onBeforeUnmount(() => {
 })
 
 const { isMasked, setMasked } = useMasking()
+const display = computed(() => settings.value.display)
 const { columns, filtering } = useGridColumns(
   () => shown.value,
   editable,
@@ -339,10 +340,10 @@ const review = useTemplateRef('review')
       :column-sizing-options="{ columnResizeMode: 'onChange' }"
       :data="view.data"
       :columns="columns"
-      :virtualize="{ estimateSize: GRID_ROW_HEIGHT, overscan: 20 }"
+      :virtualize="{ estimateSize: gridRowHeight(display.density), overscan: 20 }"
       :on-contextmenu="isDesktop ? onRowContextmenu : undefined"
       sticky="header"
-      class="min-h-0 flex-1"
+      :class="['min-h-0 flex-1', display.zebra && 'grid-zebra']"
       :style="{ '--grid-width': tableWidth }"
       :ui="{
         base: 'font-mono text-(length:--font-size) table-fixed min-w-0 w-(--grid-width)',
@@ -351,7 +352,7 @@ const review = useTemplateRef('review')
         tbody: '[&>tr:hover>td]:bg-[color-mix(in_oklab,var(--ui-primary)_12%,var(--ui-bg))]',
         th: 'px-2 py-1.5 whitespace-nowrap overflow-hidden bg-elevated',
         // The scroll margin keeps a cell scrolled into view by the search clear of the sticky header.
-        td: 'px-2 py-1 whitespace-nowrap truncate scroll-mt-8',
+        td: `px-2 whitespace-nowrap truncate scroll-mt-8 ${display.density === 'compact' ? 'py-0.5' : 'py-1'}`,
         empty: 'text-start',
       }"
       @dblclick="onDblclick"

@@ -52,6 +52,7 @@ saved at once in `settings.json`.
 | Section     | Content                                                                                                                                                                                        |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | General     | Row limit and timeout of new tabs, the editor's [checks](/docs/editor/#checks), the [colors](#colors) and how many queries the [history](/docs/editor/tabs/#query-history) keeps (10 to 1000). |
+| Display     | How the [result grid](/docs/data/result-grid/#display-settings) shows dates, time zones, numbers, NULL and rows.                                                                               |
 | CSV         | Separator, encoding, quoting and escaping of [CSV exports](/docs/data/export/#csv-settings).                                                                                                   |
 | Format SQL  | How [Format](/docs/editor/#format-settings) writes SQL.                                                                                                                                        |
 | PII masking | The [patterns](/docs/data/masking/#patterns) of the columns to mask.                                                                                                                           |

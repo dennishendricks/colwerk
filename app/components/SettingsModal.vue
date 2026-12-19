@@ -10,7 +10,10 @@ import {
   accentPalettes,
   type ColorOptions,
   defaultColorOptions,
+  DISPLAY_TEXT_MAX,
+  type DisplayOptions,
   type EditorOptions,
+  fixedDecimals,
   neutralPalettes,
   primaryPalettes,
   queryRowLimits,
@@ -125,6 +128,45 @@ const swatch = (palette: unknown) =>
     : (tailwindColors[palette as keyof typeof tailwindColors] as Record<number, string> | undefined)?.[500]
 
 const setColor = <K extends keyof ColorOptions>(key: K, value: ColorOptions[K]) => update({ colors: { [key]: value } })
+
+const dateFormatItems = computed(() => [
+  { label: t('settings.dateFormatIso'), value: 'iso' },
+  { label: t('settings.dateFormatLocale'), value: 'locale' },
+  { label: t('settings.dateFormatCustom'), value: 'custom' },
+])
+const patternFields = computed(
+  () =>
+    [
+      { key: 'datePattern', label: t('settings.datePattern') },
+      { key: 'timePattern', label: t('settings.timePattern') },
+      { key: 'timestampPattern', label: t('settings.timestampPattern') },
+    ] as const,
+)
+const timeZoneItems = computed(() => [
+  { label: t('settings.timeZoneUtc'), value: 'utc' },
+  { label: t('settings.timeZoneLocal'), value: 'local' },
+])
+const numberFormatItems = computed(() => [
+  { label: t('settings.numberFormatPlain'), value: 'plain' },
+  { label: t('settings.numberFormatLocale'), value: 'locale' },
+])
+const nullItems = computed(() => [
+  { label: t('settings.nullItalic'), value: 'italic' },
+  { label: t('settings.nullEmpty'), value: 'empty' },
+  { label: t('settings.nullCustom'), value: 'custom' },
+])
+const densityItems = computed(() => [
+  { label: t('settings.densityNormal'), value: 'normal' },
+  { label: t('settings.densityCompact'), value: 'compact' },
+])
+
+const setDisplay = <K extends keyof DisplayOptions>(key: K, value: DisplayOptions[K]) =>
+  update({ display: { [key]: value } })
+// Patterns and the NULL text are saved when the field is left; an empty one keeps the stored value.
+const setDisplayText = (key: 'datePattern' | 'timePattern' | 'timestampPattern' | 'nullText', e: Event) => {
+  const value = (e.target as HTMLInputElement).value
+  if (value && value !== settings.value.display[key]) setDisplay(key, value)
+}
 
 const setCsv = <K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) => update({ csv: { [key]: value } })
 
@@ -243,6 +285,84 @@ async function update(patch: SettingsPatch) {
                 />
               </UFormField>
             </div>
+          </section>
+          <section v-else-if="section === 'display'" class="space-y-3">
+            <h3 class="font-semibold">{{ t('settings.display') }}</h3>
+            <p class="text-sm text-muted">{{ t('settings.displayHint') }}</p>
+            <div class="grid gap-3">
+              <UFormField :label="t('settings.dateFormat')">
+                <USelect
+                  :model-value="settings.display.dateFormat"
+                  :items="dateFormatItems"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('dateFormat', v as DisplayOptions['dateFormat'])"
+                />
+              </UFormField>
+              <template v-if="settings.display.dateFormat === 'custom'">
+                <UFormField v-for="f in patternFields" :key="f.key" :label="f.label" :hint="t('settings.patternHint')">
+                  <UInput
+                    :model-value="settings.display[f.key]"
+                    :maxlength="DISPLAY_TEXT_MAX"
+                    class="w-full font-mono"
+                    @change="(e: Event) => setDisplayText(f.key, e)"
+                  />
+                </UFormField>
+              </template>
+              <UFormField :label="t('settings.timeZone')" :hint="t('settings.timeZoneHint')">
+                <USelect
+                  :model-value="settings.display.timeZone"
+                  :items="timeZoneItems"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('timeZone', v as DisplayOptions['timeZone'])"
+                />
+              </UFormField>
+              <UFormField :label="t('settings.numberFormat')">
+                <USelect
+                  :model-value="settings.display.numberFormat"
+                  :items="numberFormatItems"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('numberFormat', v as DisplayOptions['numberFormat'])"
+                />
+              </UFormField>
+              <UFormField :label="t('settings.decimals')" :hint="t('settings.decimalsHint')">
+                <UInputNumber
+                  :model-value="settings.display.decimals ?? undefined"
+                  :min="fixedDecimals.min"
+                  :max="fixedDecimals.max"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('decimals', v ?? null)"
+                />
+              </UFormField>
+              <UFormField :label="t('settings.nullDisplay')">
+                <USelect
+                  :model-value="settings.display.nullDisplay"
+                  :items="nullItems"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('nullDisplay', v as DisplayOptions['nullDisplay'])"
+                />
+              </UFormField>
+              <UFormField v-if="settings.display.nullDisplay === 'custom'" :label="t('settings.nullText')">
+                <UInput
+                  :model-value="settings.display.nullText"
+                  :maxlength="DISPLAY_TEXT_MAX"
+                  class="w-full font-mono"
+                  @change="(e: Event) => setDisplayText('nullText', e)"
+                />
+              </UFormField>
+              <UFormField :label="t('settings.density')">
+                <USelect
+                  :model-value="settings.display.density"
+                  :items="densityItems"
+                  class="w-full"
+                  @update:model-value="(v) => setDisplay('density', v as DisplayOptions['density'])"
+                />
+              </UFormField>
+            </div>
+            <UCheckbox
+              :model-value="settings.display.zebra"
+              :label="t('settings.zebra')"
+              @update:model-value="(v) => setDisplay('zebra', v === true)"
+            />
           </section>
           <section v-else-if="section === 'csv'" class="space-y-3">
             <h3 class="font-semibold">{{ t('settings.csv') }}</h3>

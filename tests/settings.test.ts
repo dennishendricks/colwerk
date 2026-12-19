@@ -3,6 +3,7 @@ import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import {
   defaultColorOptions,
+  defaultDisplayOptions,
   defaultEditorOptions,
   defaultSettings,
   defaultSqlFormatOptions,
@@ -20,6 +21,7 @@ test('settings: keeps valid values and replaces missing or invalid ones by the d
     {
       editor: defaultEditorOptions,
       colors: defaultColorOptions,
+      display: defaultDisplayOptions,
       csv: { delimiter: '\t', quote: "'", escape: 'double', encoding: 'utf-8-bom', escapeFormulas: true },
       sqlFormat: defaultSqlFormatOptions,
       masking: defaultSettings.masking,
@@ -63,6 +65,34 @@ test('settings: colors take only the palettes offered for each', () => {
     parseSettings({ colors: { primary: 'slate', neutral: 'olive', keyword: 'brand', string: 'gray', number: '#f00' } })
       .colors,
     defaultColorOptions,
+  )
+})
+
+test('settings: display options, patterns and NULL text not empty and not too long', () => {
+  assertEquals(
+    parseSettings({
+      display: { dateFormat: 'custom', datePattern: 'dd.MM.yyyy', nullDisplay: 'custom', nullText: '∅', zebra: false },
+    }).display,
+    {
+      ...defaultDisplayOptions,
+      dateFormat: 'custom',
+      datePattern: 'dd.MM.yyyy',
+      nullDisplay: 'custom',
+      nullText: '∅',
+      zebra: false,
+    },
+  )
+  assertEquals(
+    parseSettings({
+      display: { dateFormat: 'us', timePattern: '', nullText: 'x'.repeat(41), decimals: 11, density: 'tiny' },
+    }).display,
+    defaultDisplayOptions,
+  )
+  assertEquals(parseSettings({ display: { decimals: 2 } }).display.decimals, 2)
+  // `null` turns fixed decimals off again.
+  assertEquals(
+    mergeSettings(parseSettings({ display: { decimals: 2 } }), { display: { decimals: null } }).display.decimals,
+    null,
   )
 })
 

@@ -3,6 +3,7 @@
 import type { TableRow } from '@nuxt/ui'
 import type { CellValue, CutCell, ResultColumn, ResultSet } from '#core'
 import { cellText } from '~~/core/values/model.ts'
+import type { DisplayOptions } from '~~/core/data/settings.ts'
 import type { GridColumn as Column, GridRow as Row } from '~/utils/grid-cells'
 import { type GridSearch, searchMatcher } from '~/utils/grid-search'
 import type { EditTarget } from '~/utils/table-edit'
@@ -21,8 +22,8 @@ export interface GridTable {
 /** A cell by its position in the shown rows and in `getVisibleCells()` (0 is `#`). */
 export type CellAt = { row: number; col: number }
 
-/** Height of a grid row in pixels, for the virtualized table. */
-export const GRID_ROW_HEIGHT = 29
+/** Height of a grid row in pixels by the row density of the settings, for the virtualized table. */
+export const gridRowHeight = (density: DisplayOptions['density']) => (density === 'compact' ? 25 : 29)
 // Search hits are counted up to this many.
 const MAX_HITS = 10_000
 
@@ -239,7 +240,7 @@ export function useGridView(
     const scroller = table.value.$el
     const cell = () => scroller.querySelector<HTMLTableRowElement>(`tr[data-index="${hit.row}"]`)?.cells[hit.col]
     if (!cell()) {
-      scroller.scrollTop = hit.row * GRID_ROW_HEIGHT
+      scroller.scrollTop = hit.row * gridRowHeight(useSettings().settings.value.display.density)
       for (let i = 0; i < 5 && !cell(); i++) await new Promise(requestAnimationFrame)
     }
     cell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
