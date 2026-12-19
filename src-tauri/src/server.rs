@@ -9,20 +9,22 @@
 // sidecar that ends while the app runs is restarted (a few times within a while), and the windows navigate to its
 // new URL; beyond that limit `supervise` returns the error to show.
 //
-// Updates: on Windows the installer replaces `colwerk-server.exe`, which must not be running then: the page stops it
-// with `pause_server` before installing, and `resume_server` starts it again if the installation fails.
+// Updates: once an update replaced the bundle in the background (macOS, update.rs), a sidecar that ends is not
+// restarted: it would be the new `colwerk-server` under the old shell. The app restarts instead.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::process::{Child, ChildStdout, Command, Stdio};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::logs::{log_dir, log_lines, redact};
+use crate::update::INSTALLED;
 
 /// The running sidecar with the number of its start (see `watch_health`); the child is taken on exit.
 pub struct Server(pub Mutex<(Option<Child>, u32)>);
@@ -32,10 +34,6 @@ pub struct ServerUrl(pub Mutex<Option<String>>);
 
 /// Set once the app exits, when the sidecar ending is expected.
 pub static EXITING: AtomicBool = AtomicBool::new(false);
-
-/// Set while an update is installed (`pause_server`): the stopped sidecar is not restarted until `resume_server`.
-static PAUSED: Mutex<bool> = Mutex::new(false);
-static RESUMED: Condvar = Condvar::new();
 
 /// Exit code of a sidecar refused because another Colwerk uses the data directory (launcher/common.ts).
 const ALREADY_RUNNING: i32 = 3;
@@ -116,17 +114,13 @@ pub fn supervise(app: &AppHandle) -> Result<(), String> {
         if EXITING.load(Ordering::SeqCst) {
             return Ok(());
         }
-        {
-            let mut paused = PAUSED.lock().unwrap();
-            if *paused {
-                while *paused && !EXITING.load(Ordering::SeqCst) {
-                    paused = RESUMED.wait(paused).unwrap();
-                }
-                if EXITING.load(Ordering::SeqCst) {
-                    return Ok(());
-                }
-                continue;
-            }
+        if INSTALLED.load(Ordering::SeqCst) {
+            log::warn!("server ended after an update was installed, restarting the app");
+            app.dialog()
+                .message("Colwerk was updated and restarts now.")
+                .title("Colwerk")
+                .blocking_show();
+            app.restart();
         }
         restarts.retain(|t| t.elapsed() < RESTART_WINDOW);
         if restarts.len() >= MAX_RESTARTS {
@@ -222,24 +216,7 @@ fn responds(port: u16) -> bool {
 /// Ends the sidecar as the app exits.
 pub fn stop_server(app: &AppHandle) {
     EXITING.store(true, Ordering::SeqCst);
-    RESUMED.notify_all();
     end_server(app);
-}
-
-/// Stops the sidecar for the update installer (Windows), without restarting it.
-#[tauri::command]
-pub fn pause_server(app: AppHandle) {
-    log::info!("stopping server for the update");
-    *PAUSED.lock().unwrap() = true;
-    end_server(&app);
-}
-
-/// Starts the sidecar again after a failed update; the window navigates to it.
-#[tauri::command]
-pub fn resume_server(error: String) {
-    log::warn!("update failed, restarting server: {error}");
-    *PAUSED.lock().unwrap() = false;
-    RESUMED.notify_all();
 }
 
 /// Closes the sidecar's stdin, so it ends on its own: it cancels running statements, closes its sessions (within 3 s,

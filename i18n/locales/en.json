@@ -65,6 +65,7 @@
     "setupMcp": "Set Up MCP …",
     "mcpAudit": "MCP Audit Log …",
     "checkUpdates": "Check for Updates …",
+    "autoUpdate": "Automatic Updates",
     "file": "File",
     "newTab": "New Tab",
     "duplicateTab": "Duplicate Tab",
@@ -135,6 +136,8 @@
     "install": "Install and Restart",
     "installing": "Installing update …",
     "installFailed": "Installing the update failed",
+    "ready": "Colwerk {version} will be installed at the next start",
+    "restart": "Restart Now",
     "failed": "Checking for updates failed"
   },
   "releaseNotes": {

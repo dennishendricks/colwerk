@@ -65,6 +65,7 @@
     "setupMcp": "MCP einrichten …",
     "mcpAudit": "MCP-Protokoll …",
     "checkUpdates": "Nach Updates suchen …",
+    "autoUpdate": "Automatische Updates",
     "file": "Ablage",
     "newTab": "Neuer Tab",
     "duplicateTab": "Tab duplizieren",
@@ -135,6 +136,8 @@
     "install": "Installieren und neu starten",
     "installing": "Update wird installiert …",
     "installFailed": "Update konnte nicht installiert werden",
+    "ready": "Colwerk {version} wird beim nächsten Start installiert",
+    "restart": "Jetzt neu starten",
     "failed": "Suche nach Updates fehlgeschlagen"
   },
   "releaseNotes": {
