@@ -200,6 +200,9 @@ async function addRule() {
   newPattern.value = ''
 }
 
+// Settings rows: label and description on the left, the control at a fixed width on the right
+const fieldUi = { root: 'place-items-center gap-6 py-3', wrapper: 'min-w-0 flex-1', container: 'w-64 shrink-0' }
+
 async function update(patch: SettingsPatch) {
   try {
     await save(patch)
@@ -215,12 +218,17 @@ async function update(patch: SettingsPatch) {
       <div class="flex min-h-[28rem] gap-6">
         <UNavigationMenu :items="sections" orientation="vertical" class="w-44 shrink-0" />
         <div class="min-w-0 flex-1">
-          <section v-if="section === 'general'" class="space-y-6">
-            <div class="space-y-3">
+          <section v-if="section === 'general'" class="space-y-8">
+            <div>
               <h3 class="font-semibold">{{ t('settings.editor') }}</h3>
-              <p class="text-sm text-muted">{{ t('settings.editorHint') }}</p>
-              <div class="grid gap-3">
-                <UFormField :label="t('settings.rowLimit')" :hint="t('settings.rowLimitHint')">
+              <p class="mt-1 text-sm text-muted">{{ t('settings.editorHint') }}</p>
+              <div class="mt-2 divide-y divide-default">
+                <UFormField
+                  :label="t('settings.rowLimit')"
+                  :description="t('settings.rowLimitHint')"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
                   <UInputNumber
                     :model-value="settings.editor.rowLimit"
                     :min="queryRowLimits.min"
@@ -231,7 +239,12 @@ async function update(patch: SettingsPatch) {
                     @update:model-value="(v) => v != null && setEditor('rowLimit', v)"
                   />
                 </UFormField>
-                <UFormField :label="t('settings.timeout')" :hint="t('settings.timeoutHint')">
+                <UFormField
+                  :label="t('settings.timeout')"
+                  :description="t('settings.timeoutHint')"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
                   <UInputNumber
                     :model-value="settings.editor.timeout"
                     :min="queryTimeouts.min"
@@ -242,34 +255,58 @@ async function update(patch: SettingsPatch) {
                     @update:model-value="(v) => v != null && setEditor('timeout', v)"
                   />
                 </UFormField>
+                <UFormField
+                  :label="t('settings.whitespace.label')"
+                  :description="t('settings.whitespace.hint')"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
+                  <USelect
+                    :model-value="settings.editor.whitespace"
+                    :items="whitespaceItems"
+                    class="w-full"
+                    @update:model-value="(v) => setEditor('whitespace', v as EditorOptions['whitespace'])"
+                  />
+                </UFormField>
+                <div class="space-y-3 py-3">
+                  <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
+                  <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
+                  <UCheckbox
+                    :model-value="settings.editor.selectionMatches"
+                    :label="t('settings.selectionMatches')"
+                    @update:model-value="(v) => setEditor('selectionMatches', !!v)"
+                  />
+                  <UCheckbox
+                    :model-value="settings.editor.hoverInfo"
+                    :label="t('settings.hoverInfo')"
+                    @update:model-value="(v) => setEditor('hoverInfo', !!v)"
+                  />
+                </div>
               </div>
-              <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
-              <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
-              <UFormField :label="t('settings.whitespace.label')" :hint="t('settings.whitespace.hint')">
-                <USelect
-                  :model-value="settings.editor.whitespace"
-                  :items="whitespaceItems"
-                  class="w-full"
-                  @update:model-value="(v) => setEditor('whitespace', v as EditorOptions['whitespace'])"
-                />
-              </UFormField>
-              <UCheckbox
-                :model-value="settings.editor.selectionMatches"
-                :label="t('settings.selectionMatches')"
-                @update:model-value="(v) => setEditor('selectionMatches', !!v)"
-              />
-              <UCheckbox
-                :model-value="settings.editor.hoverInfo"
-                :label="t('settings.hoverInfo')"
-                @update:model-value="(v) => setEditor('hoverInfo', !!v)"
-              />
             </div>
-            <USeparator />
-            <div class="space-y-3">
-              <h3 class="font-semibold">{{ t('settings.colors') }}</h3>
-              <p class="text-sm text-muted">{{ t('settings.colorsHint') }}</p>
-              <div class="grid gap-3">
-                <UFormField v-for="f in colorFields" :key="f.key" :label="f.label" :hint="f.hint">
+            <div>
+              <div class="flex items-center justify-between gap-4">
+                <h3 class="font-semibold">{{ t('settings.colors') }}</h3>
+                <UButton
+                  icon="i-lucide-rotate-ccw"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  :label="t('settings.colorsReset')"
+                  :disabled="colorsDefault"
+                  @click="update({ colors: defaultColorOptions })"
+                />
+              </div>
+              <p class="mt-1 text-sm text-muted">{{ t('settings.colorsHint') }}</p>
+              <div class="mt-2 divide-y divide-default">
+                <UFormField
+                  v-for="f in colorFields"
+                  :key="f.key"
+                  :label="f.label"
+                  :description="f.hint"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
                   <USelect
                     :model-value="settings.colors[f.key]"
                     :items="f.items"
@@ -285,35 +322,38 @@ async function update(patch: SettingsPatch) {
                   </USelect>
                 </UFormField>
               </div>
-              <UButton
-                icon="i-lucide-rotate-ccw"
-                color="neutral"
-                variant="outline"
-                :label="t('settings.colorsReset')"
-                :disabled="colorsDefault"
-                @click="update({ colors: defaultColorOptions })"
-              />
             </div>
-            <USeparator />
-            <div class="space-y-3">
+            <div>
               <h3 class="font-semibold">{{ t('settings.history') }}</h3>
-              <p class="text-sm text-muted">{{ t('settings.historyHint') }}</p>
-              <UFormField :label="t('settings.historyLimit')" :hint="t('settings.historyLimitHint')">
-                <UInputNumber
-                  :model-value="settings.history.limit"
-                  :min="HISTORY_LIMITS.min"
-                  :max="HISTORY_LIMITS.max"
-                  class="w-full"
-                  @update:model-value="(v) => v != null && setHistoryLimit(v)"
-                />
-              </UFormField>
+              <p class="mt-1 text-sm text-muted">{{ t('settings.historyHint') }}</p>
+              <div class="mt-2 divide-y divide-default">
+                <UFormField
+                  :label="t('settings.historyLimit')"
+                  :description="t('settings.historyLimitHint')"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
+                  <UInputNumber
+                    :model-value="settings.history.limit"
+                    :min="HISTORY_LIMITS.min"
+                    :max="HISTORY_LIMITS.max"
+                    class="w-full"
+                    @update:model-value="(v) => v != null && setHistoryLimit(v)"
+                  />
+                </UFormField>
+              </div>
             </div>
           </section>
-          <section v-else-if="section === 'display'" class="space-y-3">
+          <section v-else-if="section === 'display'">
             <h3 class="font-semibold">{{ t('settings.display') }}</h3>
-            <p class="text-sm text-muted">{{ t('settings.displayHint') }}</p>
-            <div class="grid gap-3">
-              <UFormField :label="t('settings.dateFormat')">
+            <p class="mt-1 text-sm text-muted">{{ t('settings.displayHint') }}</p>
+            <div class="mt-2 divide-y divide-default">
+              <UFormField
+                :label="t('settings.dateFormat')"
+                :description="settings.display.dateFormat === 'custom' ? t('settings.patternHint') : undefined"
+                orientation="horizontal"
+                :ui="fieldUi"
+              >
                 <USelect
                   :model-value="settings.display.dateFormat"
                   :items="dateFormatItems"
@@ -322,7 +362,13 @@ async function update(patch: SettingsPatch) {
                 />
               </UFormField>
               <template v-if="settings.display.dateFormat === 'custom'">
-                <UFormField v-for="f in patternFields" :key="f.key" :label="f.label" :hint="t('settings.patternHint')">
+                <UFormField
+                  v-for="f in patternFields"
+                  :key="f.key"
+                  :label="f.label"
+                  orientation="horizontal"
+                  :ui="fieldUi"
+                >
                   <UInput
                     :model-value="settings.display[f.key]"
                     :maxlength="DISPLAY_TEXT_MAX"
@@ -331,7 +377,12 @@ async function update(patch: SettingsPatch) {
                   />
                 </UFormField>
               </template>
-              <UFormField :label="t('settings.timeZone')" :hint="t('settings.timeZoneHint')">
+              <UFormField
+                :label="t('settings.timeZone')"
+                :description="t('settings.timeZoneHint')"
+                orientation="horizontal"
+                :ui="fieldUi"
+              >
                 <USelect
                   :model-value="settings.display.timeZone"
                   :items="timeZoneItems"
@@ -339,7 +390,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setDisplay('timeZone', v as DisplayOptions['timeZone'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.numberFormat')">
+              <UFormField :label="t('settings.numberFormat')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.display.numberFormat"
                   :items="numberFormatItems"
@@ -347,7 +398,12 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setDisplay('numberFormat', v as DisplayOptions['numberFormat'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.decimals')" :hint="t('settings.decimalsHint')">
+              <UFormField
+                :label="t('settings.decimals')"
+                :description="t('settings.decimalsHint')"
+                orientation="horizontal"
+                :ui="fieldUi"
+              >
                 <UInputNumber
                   :model-value="settings.display.decimals ?? undefined"
                   :min="fixedDecimals.min"
@@ -356,7 +412,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setDisplay('decimals', v ?? null)"
                 />
               </UFormField>
-              <UFormField :label="t('settings.nullDisplay')">
+              <UFormField :label="t('settings.nullDisplay')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.display.nullDisplay"
                   :items="nullItems"
@@ -364,7 +420,12 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setDisplay('nullDisplay', v as DisplayOptions['nullDisplay'])"
                 />
               </UFormField>
-              <UFormField v-if="settings.display.nullDisplay === 'custom'" :label="t('settings.nullText')">
+              <UFormField
+                v-if="settings.display.nullDisplay === 'custom'"
+                :label="t('settings.nullText')"
+                orientation="horizontal"
+                :ui="fieldUi"
+              >
                 <UInput
                   :model-value="settings.display.nullText"
                   :maxlength="DISPLAY_TEXT_MAX"
@@ -372,7 +433,7 @@ async function update(patch: SettingsPatch) {
                   @change="(e: Event) => setDisplayText('nullText', e)"
                 />
               </UFormField>
-              <UFormField :label="t('settings.density')">
+              <UFormField :label="t('settings.density')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.display.density"
                   :items="densityItems"
@@ -380,18 +441,19 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setDisplay('density', v as DisplayOptions['density'])"
                 />
               </UFormField>
+              <UCheckbox
+                :model-value="settings.display.zebra"
+                :label="t('settings.zebra')"
+                class="py-3"
+                @update:model-value="(v) => setDisplay('zebra', v === true)"
+              />
             </div>
-            <UCheckbox
-              :model-value="settings.display.zebra"
-              :label="t('settings.zebra')"
-              @update:model-value="(v) => setDisplay('zebra', v === true)"
-            />
           </section>
-          <section v-else-if="section === 'csv'" class="space-y-3">
+          <section v-else-if="section === 'csv'">
             <h3 class="font-semibold">{{ t('settings.csv') }}</h3>
-            <p class="text-sm text-muted">{{ t('settings.csvHint') }}</p>
-            <div class="grid gap-3">
-              <UFormField :label="t('settings.delimiter')">
+            <p class="mt-1 text-sm text-muted">{{ t('settings.csvHint') }}</p>
+            <div class="mt-2 divide-y divide-default">
+              <UFormField :label="t('settings.delimiter')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.csv.delimiter"
                   :items="delimiters"
@@ -399,7 +461,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setCsv('delimiter', v as CsvOptions['delimiter'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.encoding')">
+              <UFormField :label="t('settings.encoding')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.csv.encoding"
                   :items="encodings"
@@ -407,7 +469,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setCsv('encoding', v as CsvOptions['encoding'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.quote')">
+              <UFormField :label="t('settings.quote')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.csv.quote"
                   :items="quotes"
@@ -415,7 +477,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setCsv('quote', v as CsvOptions['quote'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.escape')">
+              <UFormField :label="t('settings.escape')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.csv.escape"
                   :items="escapes"
@@ -423,19 +485,20 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setCsv('escape', v as CsvOptions['escape'])"
                 />
               </UFormField>
+              <UCheckbox
+                :model-value="settings.csv.escapeFormulas"
+                :label="t('settings.escapeFormulas')"
+                :description="t('settings.escapeFormulasHelp')"
+                class="py-3"
+                @update:model-value="(v) => setCsv('escapeFormulas', v === true)"
+              />
             </div>
-            <UCheckbox
-              :model-value="settings.csv.escapeFormulas"
-              :label="t('settings.escapeFormulas')"
-              :description="t('settings.escapeFormulasHelp')"
-              @update:model-value="(v) => setCsv('escapeFormulas', v === true)"
-            />
           </section>
-          <section v-else-if="section === 'sqlFormat'" class="space-y-3">
+          <section v-else-if="section === 'sqlFormat'">
             <h3 class="font-semibold">{{ t('settings.sqlFormat') }}</h3>
-            <p class="text-sm text-muted">{{ t('settings.sqlFormatHint') }}</p>
-            <div class="grid gap-3">
-              <UFormField v-for="f in caseFields" :key="f.key" :label="f.label">
+            <p class="mt-1 text-sm text-muted">{{ t('settings.sqlFormatHint') }}</p>
+            <div class="mt-2 divide-y divide-default">
+              <UFormField v-for="f in caseFields" :key="f.key" :label="f.label" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.sqlFormat[f.key]"
                   :items="cases"
@@ -443,7 +506,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setSqlFormat(f.key, v as SqlFormatOptions[typeof f.key])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.indent')">
+              <UFormField :label="t('settings.indent')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.sqlFormat.indent"
                   :items="indents"
@@ -451,7 +514,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setSqlFormat('indent', v as SqlFormatOptions['indent'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.commas')">
+              <UFormField :label="t('settings.commas')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.sqlFormat.commas"
                   :items="commaStyles"
@@ -459,7 +522,7 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => setSqlFormat('commas', v as SqlFormatOptions['commas'])"
                 />
               </UFormField>
-              <UFormField :label="t('settings.logicalOperatorNewline')">
+              <UFormField :label="t('settings.logicalOperatorNewline')" orientation="horizontal" :ui="fieldUi">
                 <USelect
                   :model-value="settings.sqlFormat.logicalOperatorNewline"
                   :items="logicalNewlines"
@@ -469,7 +532,12 @@ async function update(patch: SettingsPatch) {
                   "
                 />
               </UFormField>
-              <UFormField :label="t('settings.expressionWidth')" :hint="t('settings.expressionWidthHint')">
+              <UFormField
+                :label="t('settings.expressionWidth')"
+                :description="t('settings.expressionWidthHint')"
+                orientation="horizontal"
+                :ui="fieldUi"
+              >
                 <UInputNumber
                   :model-value="settings.sqlFormat.expressionWidth"
                   :min="sqlExpressionWidths.min"
@@ -478,12 +546,13 @@ async function update(patch: SettingsPatch) {
                   @update:model-value="(v) => v != null && setSqlFormat('expressionWidth', v)"
                 />
               </UFormField>
+              <UCheckbox
+                :model-value="settings.sqlFormat.bangNotEqual"
+                :label="t('settings.bangNotEqual')"
+                class="py-3"
+                @update:model-value="(v) => setSqlFormat('bangNotEqual', v === true)"
+              />
             </div>
-            <UCheckbox
-              :model-value="settings.sqlFormat.bangNotEqual"
-              :label="t('settings.bangNotEqual')"
-              @update:model-value="(v) => setSqlFormat('bangNotEqual', v === true)"
-            />
           </section>
           <section v-else-if="section === 'masking'" class="space-y-3">
             <h3 class="font-semibold">{{ t('settings.masking') }}</h3>

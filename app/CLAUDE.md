@@ -55,7 +55,7 @@
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
-- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **24 KB: grep, then read in parts**
+- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **27 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SnippetSaveModal.vue`: Saves a snippet (the selection or the whole tab) or edits a saved one: name, description, SQL and engine
 - `components/SnippetsModal.vue`: Saved snippets: search, insert into the editor, edit, delete, and import or export them as a file to share
