@@ -1,6 +1,6 @@
 ---
 title: Der Editor
-description: Autovervollständigung, Prüfungen, Formatierung, mehrere Cursor und Suche im SQL-Editor von Colwerk.
+description: Autovervollständigung, Prüfungen mit Schnellkorrekturen, Infos beim Überfahren, Formatierung, mehrere Cursor und Suche im SQL-Editor von Colwerk.
 sidebar:
   order: 1
 ---
@@ -33,11 +33,42 @@ Colwerk unterstreicht wahrscheinliche Fehler, kurz nachdem du mit dem Tippen auf
   deren Tabellen geladen sind; temporäre Tabellen und Tabellen, die im selben Skript angelegt werden, sind bekannt.
 - **UPDATE oder DELETE ohne WHERE**: „… ohne WHERE betrifft alle Zeilen“.
 
+Ein Warnzeichen am linken Rand markiert jede Zeile mit einer Warnung. Fährst du mit dem Mauszeiger über den
+unterstrichenen Text, siehst du die Warnung und, wo es eine gibt, eine Schnellkorrektur:
+
+- **Durch … ersetzen** ersetzt eine unbekannte Tabelle oder Spalte durch eine mit ähnlichem Namen, z. B. `ordrs` →
+  `orders`.
+- **… schreiben** qualifiziert eine mehrdeutige Spalte mit dem Alias einer der Tabellen, die sie haben, z. B. `o.id`.
+- **WHERE ergänzen** fügt bei UPDATE oder DELETE ohne WHERE ein `WHERE` ein; der Cursor steht danach dahinter.
+
+:kbd[meta+shift+M] listet alle Warnungen des Tabs auf, F8 springt zur nächsten.
+
 Beide Prüfungen lassen sich im Menü neben dem Button **Ausführen** („Tabellen- und Spaltennamen prüfen“, „Bei
 UPDATE/DELETE ohne WHERE warnen“) oder unter **Einstellungen → Allgemein** abschalten. Die Einstellung gilt für alle
 Tabs.
 
 Meldet die Datenbank einen Fehler mit Position, markiert Colwerk die Stelle im Editor und setzt den Cursor dorthin.
+
+## Infos beim Überfahren
+
+Lässt du den Mauszeiger auf einem Namen ruhen, zeigt Colwerk, worauf er sich bezieht:
+
+- bei einer **Tabelle** oder ihrem Alias das Schema, den Tabellenkommentar und die Spalten mit ihren Typen
+  (Primärschlüsselspalten fett);
+- bei einer **Spalte** ihre Tabelle, den Typ, `NOT NULL`, Primärschlüssel, die referenzierte Spalte und den Kommentar.
+  Bei einer mehrdeutigen Spalte erscheinen alle Tabellen, die sie haben;
+- bei einer **CTE** oder Unterabfrage ihre Spalten.
+
+Abschalten lässt sich das mit **Tabellen und Spalten unter dem Mauszeiger anzeigen** unter **Einstellungen →
+Allgemein**.
+
+## Hervorhebungen
+
+Markierst du ein Wort, hebt der Editor seine weiteren Vorkommen im Tab hervor (**Weitere Vorkommen des markierten
+Worts hervorheben**). **Leerzeichen anzeigen** macht Leerzeichen und Tabs als Punkte und Pfeile sichtbar, entweder
+alle oder nur die am Zeilenende; standardmäßig ist das aus. Unsichtbare Zeichen wie Leerzeichen ohne Breite oder
+Steuerzeichen, die eingefügtes SQL manchmal mitbringt, erscheinen immer als Platzhalter. Alles das steht unter
+**Einstellungen → Allgemein**.
 
 ## Formatieren
 

@@ -1,19 +1,23 @@
-<!-- CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys -->
+<!-- CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, error marks and run keys -->
 <script setup lang="ts">
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language'
-import { forceLinting } from '@codemirror/lint'
+import { forceLinting, lintGutter, lintKeymap } from '@codemirror/lint'
 import { sql } from '@codemirror/lang-sql'
-import { search, searchKeymap } from '@codemirror/search'
+import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
 import {
   crosshairCursor,
   Decoration,
   type DecorationSet,
   drawSelection,
+  dropCursor,
   EditorView,
   highlightActiveLine,
+  highlightSpecialChars,
+  highlightTrailingWhitespace,
+  highlightWhitespace,
   keymap,
   lineNumbers,
   MatchDecorator,
@@ -87,6 +91,29 @@ const theme = EditorView.theme({
     color: 'var(--ui-text)',
   },
   '.cm-diagnostic-warning': { borderLeftColor: 'var(--ui-warning)' },
+  // Quick fixes below a warning
+  '.cm-diagnosticAction': {
+    backgroundColor: 'var(--ui-primary)',
+    color: 'var(--ui-bg)',
+    borderRadius: '4px',
+    padding: '1px 6px',
+  },
+  '.cm-selectionMatch': { backgroundColor: 'color-mix(in oklab, var(--ui-primary) 15%, transparent)' },
+  '.cm-trailingSpace': { backgroundColor: 'color-mix(in oklab, var(--ui-error) 20%, transparent)' },
+  // Hover info on tables and columns
+  '.cm-hover': { padding: '6px 8px', maxWidth: '28rem', fontSize: '12px' },
+  '.cm-hover-title': { fontFamily: 'var(--font-mono)', fontWeight: '600', color: 'var(--ui-text-highlighted)' },
+  '.cm-hover-comment': { color: 'var(--ui-text-muted)', marginTop: '2px' },
+  '.cm-hover-columns': {
+    display: 'grid',
+    gridTemplateColumns: 'auto auto',
+    columnGap: '12px',
+    marginTop: '4px',
+    fontFamily: 'var(--font-mono)',
+  },
+  '.cm-hover-key': { fontWeight: '600' },
+  '.cm-hover-type': { color: 'var(--ui-text-muted)', fontFamily: 'var(--font-mono)' },
+  '.cm-hover-more': { gridColumn: '1 / -1', color: 'var(--ui-text-muted)' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': {
     backgroundColor: 'var(--ui-bg-accented)',
     color: 'var(--ui-text-highlighted)',
@@ -129,6 +156,9 @@ const PHRASES: Partial<Record<string, Record<string, string>>> = {
     'replaced match on line $': 'Treffer in Zeile $ ersetzt',
     'Go to line': 'Gehe zu Zeile',
     go: 'OK',
+    Diagnostics: 'Warnungen',
+    'No diagnostics': 'Keine Warnungen',
+    'Control character': 'Steuerzeichen',
   },
 }
 
@@ -181,7 +211,9 @@ const host = ref<HTMLElement>()
 const language = new Compartment()
 const localization = new Compartment()
 const linting = new Compartment()
+const highlighting = new Compartment()
 const { t, locale } = useI18n()
+const { settings } = useSettings()
 let view: EditorView | undefined
 
 function languageExtension() {
@@ -203,10 +235,33 @@ const snippetSource = savedSnippetCompletion(() => props.snippets ?? [])
 
 function lintExtension() {
   if (!props.lint.names && !props.lint.writes) return []
-  return assistLinter(
-    () => ({ dialect: props.dialect, model: props.schemaModel, options: props.lint }),
-    (d) => t(`lint.${d.key}`, d.params),
-  )
+  return [
+    assistLinter(
+      () => ({ dialect: props.dialect, model: props.schemaModel, options: props.lint }),
+      (d) => t(`lint.${d.key}`, d.params),
+      (f) => t(`lint.fix.${f.kind}`, { name: f.insert }),
+    ),
+    lintGutter(),
+  ]
+}
+
+// What the settings (section Editor) switch on: whitespace, matches of the selection, hover info.
+function highlightingExtension() {
+  const { whitespace, selectionMatches, hoverInfo } = settings.value.editor
+  return [
+    whitespace === 'all' ? highlightWhitespace() : whitespace === 'trailing' ? highlightTrailingWhitespace() : [],
+    selectionMatches ? highlightSelectionMatches() : [],
+    hoverInfo
+      ? assistHover(
+          () => ({ dialect: props.dialect, model: props.schemaModel, load: props.load }),
+          () => ({
+            subquery: t('editor.hover.subquery'),
+            primaryKey: t('editor.hover.primaryKey'),
+            more: (count) => t('editor.hover.more', count),
+          }),
+        )
+      : [],
+  ]
 }
 
 function localizationExtension() {
@@ -224,6 +279,10 @@ onMounted(() => {
     // Multiple cursors (⌘⌥↑/↓ from the default keymap, ⌘D); `drawSelection` renders them.
     EditorState.allowMultipleSelections.of(true),
     drawSelection(),
+    // Where dragged text or a table from the schema tree lands.
+    dropCursor(),
+    // Invisible characters (zero-width spaces, control characters) as placeholders.
+    highlightSpecialChars(),
     // ⌥-drag selects a block across lines.
     rectangularSelection(),
     crosshairCursor(),
@@ -240,6 +299,7 @@ onMounted(() => {
     language.of(languageExtension()),
     EditorState.languageData.of(() => [{ autocomplete: assist }, { autocomplete: snippetSource }]),
     linting.of(lintExtension()),
+    highlighting.of(highlightingExtension()),
     errorField,
     variableMarks,
     keymap.of([
@@ -249,6 +309,7 @@ onMounted(() => {
       ...completionKeymap,
       ...searchKeymap,
       ...historyKeymap,
+      ...lintKeymap,
       ...defaultKeymap,
       indentWithTab,
     ]),
@@ -301,6 +362,11 @@ watch(useZoom().size, () => nextTick(() => view?.requestMeasure()))
 watch(
   () => [props.lint.names, props.lint.writes, locale.value],
   () => view?.dispatch({ effects: linting.reconfigure(lintExtension()) }),
+)
+
+watch(
+  () => [settings.value.editor.whitespace, settings.value.editor.selectionMatches, settings.value.editor.hoverInfo],
+  () => view?.dispatch({ effects: highlighting.reconfigure(highlightingExtension()) }),
 )
 
 // New columns, tables or keys change what is unknown.

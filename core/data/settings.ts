@@ -45,15 +45,31 @@ export const defaultSqlFormatOptions: SqlFormatOptions = {
   bangNotEqual: true,
 }
 
-/** Defaults of the SQL editor: its checks, and the row limit and timeout (s) of new tabs. */
+/** Whitespace the editor makes visible: none, only at line ends, or all of it. */
+export const editorWhitespaces = ['none', 'trailing', 'all'] as const
+
+/** Defaults of the SQL editor: its checks, what it highlights, and the row limit and timeout (s) of new tabs. */
 export interface EditorOptions {
   lintNames: boolean
   lintWrites: boolean
+  whitespace: (typeof editorWhitespaces)[number]
+  /** Other occurrences of the selected word. */
+  selectionMatches: boolean
+  /** Info on tables and columns under the pointer. */
+  hoverInfo: boolean
   rowLimit: number
   timeout: number
 }
 
-export const defaultEditorOptions: EditorOptions = { lintNames: true, lintWrites: true, rowLimit: 200, timeout: 60 }
+export const defaultEditorOptions: EditorOptions = {
+  lintNames: true,
+  lintWrites: true,
+  whitespace: 'none',
+  selectionMatches: true,
+  hoverInfo: true,
+  rowLimit: 200,
+  timeout: 60,
+}
 
 export const dateFormats = ['iso', 'locale', 'custom'] as const
 export const displayTimeZones = ['utc', 'local'] as const
@@ -200,6 +216,9 @@ export function parseSettings(value: unknown): Settings {
     editor: {
       lintNames: bool(editor.lintNames, e.lintNames),
       lintWrites: bool(editor.lintWrites, e.lintWrites),
+      whitespace: pick(editorWhitespaces, editor.whitespace, e.whitespace),
+      selectionMatches: bool(editor.selectionMatches, e.selectionMatches),
+      hoverInfo: bool(editor.hoverInfo, e.hoverInfo),
       rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
       timeout: int(editor.timeout, queryTimeouts, e.timeout),
     },
