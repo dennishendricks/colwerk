@@ -1,4 +1,5 @@
-// Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE
+// Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE, with their fixes
+import { identifier } from './sql-ident.ts'
 import { analyse, columnsOf, findTable, scopeOf, blockAt, visibleName, type SchemaModel } from './sql-scope.ts'
 import type { SplitDialect } from './sql-split.ts'
 import { sqlDialects } from '../../engines/index.ts'
@@ -16,6 +17,16 @@ export interface SqlDiagnostic {
   key: 'unknownTable' | 'unknownColumn' | 'ambiguousColumn' | 'missingWhere'
   /** Values for the message. */
   params: Record<string, string>
+  /** Edits that resolve the warning, offered as quick fixes. */
+  fixes?: SqlFix[]
+}
+
+/** `insert` replaces `from`–`to`; `kind` words the fix: a similar name, a qualified column, an added WHERE. */
+export interface SqlFix {
+  kind: 'replace' | 'qualify' | 'where'
+  from: number
+  to: number
+  insert: string
 }
 
 const SYSTEM_COLUMNS = new Set(['ctid', 'xmin', 'xmax', 'cmin', 'cmax', 'tableoid', 'rowid', 'oid', '_rowid_'])
@@ -25,6 +36,34 @@ const NO_COLUMNS = new Set(['extract', 'trim', 'substring', 'position', 'overlay
 const CREATE_WORDS = new Set(
   'or replace temp temporary global local unlogged virtual materialized table view if not exists'.split(' '),
 )
+// Clauses of UPDATE and DELETE that follow WHERE; an added WHERE goes before them.
+const AFTER_WHERE = new Set(['returning', 'output', 'order', 'limit'])
+
+/** Edit distance of two names, case ignored. */
+function distance(a: string, b: string): number {
+  a = a.toLowerCase()
+  b = b.toLowerCase()
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = row
+  }
+  return prev[b.length]!
+}
+
+/** Up to three of `names` that differ from `name` by a typo or two, closest first. */
+function similar(name: string, names: string[]): string[] {
+  const max = Math.max(1, Math.floor(name.length / 3))
+  return names
+    .map((n) => ({ n, d: distance(name, n) }))
+    .filter((x) => x.d <= max)
+    .sort((a, b) => a.d - b.d || a.n.localeCompare(b.n))
+    .slice(0, 3)
+    .map((x) => x.n)
+}
 
 /** Warnings for `doc`; the schema in `model` is only as complete as what has been loaded. */
 export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, options: LintOptions): SqlDiagnostic[] {
@@ -61,7 +100,23 @@ export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, 
             ? Object.keys(model.tables).some((k) => k.toLowerCase() === s.schema!.toLowerCase())
             : !!model.defaultSchema && !!model.tables[model.defaultSchema]
           if (!loaded || findTable(model, s.schema, s.name)) continue
-          out.push({ from: s.from, to: s.to, key: 'unknownTable', params: { name: doc.slice(s.from, s.to) } })
+          const schema = s.schema
+            ? Object.keys(model.tables).find((k) => k.toLowerCase() === s.schema!.toLowerCase())
+            : model.defaultSchema
+          // Only the table's own name is replaced, its schema stays.
+          const last = tokens.find((t) => t.to === s.to)!
+          out.push({
+            from: s.from,
+            to: s.to,
+            key: 'unknownTable',
+            params: { name: doc.slice(s.from, s.to) },
+            fixes: similar(s.name, Object.keys(model.tables[schema!] ?? {})).map((n) => ({
+              kind: 'replace',
+              from: last.from,
+              to: last.to,
+              insert: identifier(dialect, n),
+            })),
+          })
         }
       }
 
@@ -76,11 +131,13 @@ export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, 
         const columns = columnsOf(source, model)
         if (!columns || SYSTEM_COLUMNS.has(column.toLowerCase())) continue
         if (!columns.some((c) => c.toLowerCase() === column.toLowerCase())) {
+          const { from, to } = tokens[i + 2]!
           out.push({
-            from: tokens[i + 2]!.from,
-            to: tokens[i + 2]!.to,
+            from,
+            to,
             key: 'unknownColumn',
             params: { table: source.name, name: column },
+            fixes: similar(column, columns).map((n) => ({ kind: 'replace', from, to, insert: identifier(dialect, n) })),
           })
         }
       }
@@ -133,6 +190,12 @@ export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, 
             to: token.to,
             key: 'ambiguousColumn',
             params: { name: token.text, tables: hits.map(visibleName).join(', ') },
+            fixes: hits.map((s) => ({
+              kind: 'qualify',
+              from: token.from,
+              to: token.to,
+              insert: `${identifier(dialect, visibleName(s))}.${doc.slice(token.from, token.to)}`,
+            })),
           })
         }
       }
@@ -144,7 +207,24 @@ export function lintSql(doc: string, dialect: SplitDialect, model: SchemaModel, 
       const keyword = word(block.body)
       if (block.parent || block.where || (keyword !== 'update' && keyword !== 'delete')) continue
       const token = tokens[block.body]!
-      out.push({ from: token.from, to: token.to, key: 'missingWhere', params: { statement: keyword.toUpperCase() } })
+      // WHERE goes after the last token before RETURNING, ORDER BY … or the end, outside parentheses.
+      let last = block.body
+      let depth = 0
+      for (let i = block.body; i < block.tokens[1] && !punct(i, ';'); i++) {
+        if (punct(i, '(')) depth++
+        else if (punct(i, ')')) depth--
+        else if (!depth && AFTER_WHERE.has(word(i) ?? '')) break
+        last = i
+      }
+      const where = token.text === token.text.toUpperCase() ? 'WHERE' : 'where'
+      const at = tokens[last]!.to
+      out.push({
+        from: token.from,
+        to: token.to,
+        key: 'missingWhere',
+        params: { statement: keyword.toUpperCase() },
+        fixes: [{ kind: 'where', from: at, to: at, insert: ` ${where} ` }],
+      })
     }
   }
   return out.sort((a, b) => a.from - b.from)

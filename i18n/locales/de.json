@@ -546,6 +546,8 @@
     "addCursor": "Cursor darüber/darunter hinzufügen (im Editor)",
     "drag": "Ziehen",
     "blockSelection": "Blockauswahl über mehrere Zeilen (im Editor)",
+    "lintPanel": "Warnungen des Editors auflisten",
+    "nextWarning": "Zur nächsten Warnung springen (im Editor)",
     "record": "Zeile als Datensatz anzeigen (im Ergebnis)",
     "overview": "Shortcut-Übersicht anzeigen"
   },
@@ -912,11 +914,21 @@
     "unknownTable": "Unbekannte Tabelle {name}",
     "unknownColumn": "{table} hat keine Spalte {name}",
     "ambiguousColumn": "Spalte {name} ist mehrdeutig ({tables})",
-    "missingWhere": "{statement} ohne WHERE betrifft alle Zeilen"
+    "missingWhere": "{statement} ohne WHERE betrifft alle Zeilen",
+    "fix": {
+      "replace": "Durch {name} ersetzen",
+      "qualify": "{name} schreiben",
+      "where": "WHERE ergänzen"
+    }
   },
   "editor": {
     "label": "SQL-Editor",
-    "placeholder": "SQL eingeben … (⌘/Strg + Enter führt aus)"
+    "placeholder": "SQL eingeben … (⌘/Strg + Enter führt aus)",
+    "hover": {
+      "subquery": "Unterabfrage",
+      "primaryKey": "Primärschlüssel",
+      "more": "1 weitere Spalte | {n} weitere Spalten"
+    }
   },
   "dialog": {
     "open": "Datei auswählen",
@@ -1069,6 +1081,15 @@
     "rowLimitHint": "1 bis 100.000 Zeilen",
     "timeout": "Timeout",
     "timeoutHint": "Sekunden, bis 86.400",
+    "whitespace": {
+      "label": "Leerzeichen anzeigen",
+      "hint": "Leerzeichen und Tabs als Punkte und Pfeile",
+      "none": "Aus",
+      "trailing": "Nur am Zeilenende",
+      "all": "Alle"
+    },
+    "selectionMatches": "Weitere Vorkommen des markierten Worts hervorheben",
+    "hoverInfo": "Tabellen und Spalten unter dem Mauszeiger anzeigen",
     "colors": "Farben",
     "colorsHint": "Eine Palette pro Farbe, für das helle und das dunkle Design: Colwerk nimmt auf hellem Hintergrund dunklere Töne und auf dunklem hellere, in beiden gut lesbar.",
     "colorsReset": "Farben zurücksetzen",

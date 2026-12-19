@@ -89,13 +89,30 @@ test('lint: valid queries have no warnings', () => {
 })
 
 test('lint: unknown tables and columns, ambiguous names, writes without WHERE', () => {
-  assertEquals(lint('select * from ordrs'), [{ from: 14, to: 19, key: 'unknownTable', params: { name: 'ordrs' } }])
+  assertEquals(lint('select * from ordrs'), [
+    { from: 14, to: 19, key: 'unknownTable', params: { name: 'ordrs' }, fixes: [] },
+  ])
   assertEquals(lint('select * from sales.ordrs')[0]?.params, { name: 'sales.ordrs' })
   assertEquals(lint('select o.totl from sales.orders o'), [
-    { from: 9, to: 13, key: 'unknownColumn', params: { table: 'orders', name: 'totl' } },
+    {
+      from: 9,
+      to: 13,
+      key: 'unknownColumn',
+      params: { table: 'orders', name: 'totl' },
+      fixes: [{ kind: 'replace', from: 9, to: 13, insert: 'total' }],
+    },
   ])
   assertEquals(lint('select id from customers c join sales.orders o on o.customer_id = c.id'), [
-    { from: 7, to: 9, key: 'ambiguousColumn', params: { name: 'id', tables: 'c, o' } },
+    {
+      from: 7,
+      to: 9,
+      key: 'ambiguousColumn',
+      params: { name: 'id', tables: 'c, o' },
+      fixes: [
+        { kind: 'qualify', from: 7, to: 9, insert: 'c.id' },
+        { kind: 'qualify', from: 7, to: 9, insert: 'o.id' },
+      ],
+    },
   ])
   assertEquals(keys('delete from sales.orders'), ['missingWhere'])
   assertEquals(keys('with x as (select 1) update sales.orders set total = 0'), ['missingWhere'])
@@ -103,6 +120,24 @@ test('lint: unknown tables and columns, ambiguous names, writes without WHERE', 
   assertEquals(keys('update sales.orders set total = 0 where id = 1'), [])
   // Each statement on its own.
   assertEquals(keys('delete from sales.orders where id = 1; delete from customers'), ['missingWhere'])
+})
+
+test('lint: quick fixes', () => {
+  const fixes = (sql: string, dialect: SplitDialect = 'postgres') => lint(sql, dialect)[0]?.fixes
+  // Similar names, the schema kept, closest first.
+  assertEquals(fixes('select * from sales.ordrs'), [{ kind: 'replace', from: 20, to: 25, insert: 'orders' }])
+  assertEquals(
+    fixes('select * from customer')?.map((f) => f.insert),
+    ['customers'],
+  )
+  assertEquals(fixes('select * from xyz'), [])
+  // WHERE at the end, before RETURNING or ORDER BY, not inside a subquery, in the keyword's case.
+  assertEquals(fixes('delete from sales.orders'), [{ kind: 'where', from: 24, to: 24, insert: ' where ' }])
+  assertEquals(fixes('DELETE FROM sales.orders;'), [{ kind: 'where', from: 24, to: 24, insert: ' WHERE ' }])
+  assertEquals(fixes('delete from sales.orders returning id')?.[0]?.from, 24)
+  const update = 'update sales.orders set total = (select max(id) from customers order by 1)'
+  assertEquals(fixes(update)?.[0]?.from, update.length)
+  assertEquals(fixes('delete from sales.orders order by id limit 1', 'mysql')?.[0]?.from, 24)
 })
 
 test('lint: switches', () => {

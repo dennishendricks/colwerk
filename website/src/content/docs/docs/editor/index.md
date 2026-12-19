@@ -1,6 +1,6 @@
 ---
 title: The editor
-description: Autocomplete, checks, formatting, multiple cursors and search in Colwerk's SQL editor.
+description: Autocomplete, checks with quick fixes, hover info, formatting, multiple cursors and search in Colwerk's SQL editor.
 sidebar:
   order: 1
 ---
@@ -31,10 +31,38 @@ Colwerk underlines likely mistakes shortly after you stop typing:
   checked; temporary tables and tables created in the same script are known.
 - **UPDATE or DELETE without WHERE**: "… without WHERE affects all rows".
 
+A warning sign in the gutter marks each line with a warning. Hover over the underlined text to read the warning and
+apply a quick fix where one exists:
+
+- **Replace with …** for an unknown table or column with a similarly named one, e.g. `ordrs` → `orders`.
+- **Write …** for an ambiguous column, qualified with the alias of each table that has it, e.g. `o.id`.
+- **Add WHERE** for an UPDATE or DELETE without WHERE; the cursor lands after the new `WHERE`.
+
+:kbd[meta+shift+M] lists all warnings of the tab, F8 jumps to the next one.
+
 Both checks can be turned off in the menu next to the **Run** button ("Check table and column names", "Warn on
 UPDATE/DELETE without WHERE") or under **Settings → General**. The setting applies to all tabs.
 
 When the database reports an error with a position, Colwerk marks the place in the editor and moves the cursor there.
+
+## Hover info
+
+Rest the pointer on a name to see what it refers to:
+
+- a **table** or its alias: the schema, the table comment and the columns with their types (primary key columns in
+  bold);
+- a **column**: its table, type, `NOT NULL`, primary key, the column it references and its comment. An ambiguous
+  column shows every table that has it;
+- a **CTE** or subquery: its columns.
+
+Turn it off with **Show tables and columns under the pointer** under **Settings → General**.
+
+## Highlighting
+
+Selecting a word highlights its other occurrences in the tab (**Highlight other occurrences of the selected word**).
+**Show whitespace** makes spaces and tabs visible as dots and arrows, either all of them or only those at line ends;
+it is off by default. Invisible characters such as zero-width spaces or control characters, which pasted SQL sometimes
+carries, always show as a placeholder. All of these are under **Settings → General**.
 
 ## Formatting
 

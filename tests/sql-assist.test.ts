@@ -14,6 +14,7 @@ const model = {
 const load = {
   tables: async (s: string) => (s.toLowerCase() === 'sales' ? ['invoices', 'Lines'] : undefined),
   columns: async (_s: string, t: string) => (t === 'users' ? ['id', 'email'] : undefined),
+  details: async () => ({}),
 }
 const source = assistCompletion(() => ({ dialect: 'postgres', model, load }))
 

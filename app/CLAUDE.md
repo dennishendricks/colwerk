@@ -55,11 +55,11 @@
 - `components/SecretInput.vue`: A secret field of the connection dialog: a value stored by Colwerk or a reference to a password manager
 - `components/SessionMonitorModal.vue`: Session monitor: the server's sessions with their queries and lock chains, refreshed, to cancel or terminate
 - `components/SettingsMcp.vue`: MCP section of the settings dialog: how to configure MCP clients with the bridge command, and a link to the audit log
-- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **23 KB: grep, then read in parts**
+- `components/SettingsModal.vue`: Settings dialog: options kept in the data directory, each change saved at once; **24 KB: grep, then read in parts**
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SnippetSaveModal.vue`: Saves a snippet (the selection or the whole tab) or edits a saved one: name, description, SQL and engine
 - `components/SnippetsModal.vue`: Saved snippets: search, insert into the editor, edit, delete, and import or export them as a file to share
-- `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting, variables, error marks and run keys
+- `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, error marks and run keys
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
 - `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
 - `components/TableStatsModal.vue`: Column statistics of a table of the schema tree: NULL share, distinct values, min/max and the most frequent values per column, from the catalog statistics or a small sample; never reads the whole table
@@ -149,12 +149,13 @@
 - `utils/schema-objects.ts`: Icons and detail texts of the schema tree's tables, sequences, triggers, types and checks, and its page size
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
 - `utils/showplan.ts`: Parses SQL Server's XML execution plans (showplan) into operator trees for the plan view
-- `utils/sql-assist.ts`: CodeMirror completion and linting for the editor, from the analysis in sql-scope.ts
+- `utils/sql-assist.ts`: CodeMirror completion, linting with quick fixes and hover info for the editor, from the analysis in sql-scope.ts
 - `utils/sql-format.ts`: Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
 - `utils/sql-functions.ts`: Function names and signatures for the editor's completion, common and per dialect
 - `utils/sql-guard.ts`: The checks live in core; re-exported for the app's auto-imports
+- `utils/sql-hover.ts`: What the name under the pointer refers to, for the editor's hover info: a table, a CTE or subquery, or a column
 - `utils/sql-ident.ts`: Identifiers as written in SQL: plain where possible, otherwise quoted by the dialect
-- `utils/sql-lint.ts`: Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE
+- `utils/sql-lint.ts`: Editor checks: unknown tables and columns, ambiguous columns and UPDATE or DELETE without WHERE, with their fixes
 - `utils/sql-scope.ts`: Name resolution for the editor: which tables, CTEs and derived tables a query names, and with which columns; **21 KB: grep, then read in parts**
 - `utils/sql-split.ts`: The splitter lives in core (the drivers split scripts too); re-exported for the app's auto-imports
 - `utils/sql-tables.ts`: Lives in core (the dry run checks the tables of a statement); re-exported for the app's auto-imports

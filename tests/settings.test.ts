@@ -43,6 +43,7 @@ test('settings: history limit within its bounds', () => {
 
 test('settings: editor checks and the row limit and timeout of new tabs', () => {
   assertEquals(parseSettings({ editor: { lintNames: false, lintWrites: 'no', rowLimit: 1000, timeout: 300 } }).editor, {
+    ...defaultEditorOptions,
     lintNames: false,
     lintWrites: true,
     rowLimit: 1000,
@@ -50,6 +51,16 @@ test('settings: editor checks and the row limit and timeout of new tabs', () => 
   })
   assertEquals(parseSettings({ editor: { rowLimit: 0, timeout: 100_000 } }).editor, defaultEditorOptions)
   assertEquals(parseSettings({ editor: { rowLimit: 1.5 } }).editor.rowLimit, defaultEditorOptions.rowLimit)
+})
+
+test('settings: what the editor highlights', () => {
+  assertEquals(parseSettings({ editor: { whitespace: 'all', selectionMatches: false, hoverInfo: false } }).editor, {
+    ...defaultEditorOptions,
+    whitespace: 'all',
+    selectionMatches: false,
+    hoverInfo: false,
+  })
+  assertEquals(parseSettings({ editor: { whitespace: 'tabs', hoverInfo: 'no' } }).editor, defaultEditorOptions)
 })
 
 test('settings: colors take only the palettes offered for each', () => {

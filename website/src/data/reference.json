@@ -259,6 +259,8 @@
       { "keys": ["meta", "E"], "label": "Ausführungsplan anzeigen (im Editor)" },
       { "keys": ["meta", "alt", "↑/↓"], "label": "Cursor darüber/darunter hinzufügen (im Editor)" },
       { "keys": ["alt", "Ziehen"], "label": "Blockauswahl über mehrere Zeilen (im Editor)" },
+      { "keys": ["meta", "shift", "M"], "label": "Warnungen des Editors auflisten" },
+      { "keys": ["F8"], "label": "Zur nächsten Warnung springen (im Editor)" },
       { "keys": ["shift", "enter"], "label": "Zeile als Datensatz anzeigen (im Ergebnis)" },
       { "keys": ["?"], "label": "Shortcut-Übersicht anzeigen" }
     ],
@@ -285,6 +287,8 @@
       { "keys": ["meta", "E"], "label": "Show execution plan (in the editor)" },
       { "keys": ["meta", "alt", "↑/↓"], "label": "Add cursor above/below (in the editor)" },
       { "keys": ["alt", "Drag"], "label": "Block selection across lines (in the editor)" },
+      { "keys": ["meta", "shift", "M"], "label": "List the editor's warnings" },
+      { "keys": ["F8"], "label": "Go to the next warning (in the editor)" },
       { "keys": ["shift", "enter"], "label": "Show row as record (in the result)" },
       { "keys": ["?"], "label": "Show shortcut overview" }
     ]

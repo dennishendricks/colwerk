@@ -13,6 +13,7 @@ import {
   DISPLAY_TEXT_MAX,
   type DisplayOptions,
   type EditorOptions,
+  editorWhitespaces,
   fixedDecimals,
   neutralPalettes,
   primaryPalettes,
@@ -155,6 +156,10 @@ const nullItems = computed(() => [
   { label: t('settings.nullEmpty'), value: 'empty' },
   { label: t('settings.nullCustom'), value: 'custom' },
 ])
+const whitespaceItems = computed(() =>
+  editorWhitespaces.map((w) => ({ label: t(`settings.whitespace.${w}`), value: w })),
+)
+
 const densityItems = computed(() => [
   { label: t('settings.densityNormal'), value: 'normal' },
   { label: t('settings.densityCompact'), value: 'compact' },
@@ -240,6 +245,24 @@ async function update(patch: SettingsPatch) {
               </div>
               <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
               <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
+              <UFormField :label="t('settings.whitespace.label')" :hint="t('settings.whitespace.hint')">
+                <USelect
+                  :model-value="settings.editor.whitespace"
+                  :items="whitespaceItems"
+                  class="w-full"
+                  @update:model-value="(v) => setEditor('whitespace', v as EditorOptions['whitespace'])"
+                />
+              </UFormField>
+              <UCheckbox
+                :model-value="settings.editor.selectionMatches"
+                :label="t('settings.selectionMatches')"
+                @update:model-value="(v) => setEditor('selectionMatches', !!v)"
+              />
+              <UCheckbox
+                :model-value="settings.editor.hoverInfo"
+                :label="t('settings.hoverInfo')"
+                @update:model-value="(v) => setEditor('hoverInfo', !!v)"
+              />
             </div>
             <USeparator />
             <div class="space-y-3">

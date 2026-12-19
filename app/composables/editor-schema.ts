@@ -73,6 +73,14 @@ export function useEditorSchema(tab: QueryTab, driver: ComputedRef<DriverStatus 
       if (!state(target).columns[key]) await loadColumns(target, schema, table)
       return state(target).columns[key]?.map((c) => c.name)
     },
+    async details(schema, table) {
+      const target = schemaTarget.value
+      if (!target) return {}
+      const key = keyOf(schema, table)
+      if (!state(target).columns[key]) await loadColumns(target, schema, table)
+      const s = state(target)
+      return { table: s.tables[schema]?.find((t) => t.name === table), columns: s.columns[key] }
+    },
   }
 
   return { schemaTarget, model, load }

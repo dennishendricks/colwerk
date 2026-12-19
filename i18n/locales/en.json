@@ -546,6 +546,8 @@
     "addCursor": "Add cursor above/below (in the editor)",
     "drag": "Drag",
     "blockSelection": "Block selection across lines (in the editor)",
+    "lintPanel": "List the editor's warnings",
+    "nextWarning": "Go to the next warning (in the editor)",
     "record": "Show row as record (in the result)",
     "overview": "Show shortcut overview"
   },
@@ -912,11 +914,21 @@
     "unknownTable": "Unknown table {name}",
     "unknownColumn": "{table} has no column {name}",
     "ambiguousColumn": "Column {name} is ambiguous ({tables})",
-    "missingWhere": "{statement} without WHERE affects all rows"
+    "missingWhere": "{statement} without WHERE affects all rows",
+    "fix": {
+      "replace": "Replace with {name}",
+      "qualify": "Write {name}",
+      "where": "Add WHERE"
+    }
   },
   "editor": {
     "label": "SQL editor",
-    "placeholder": "Enter SQL … (⌘/Ctrl + Enter runs)"
+    "placeholder": "Enter SQL … (⌘/Ctrl + Enter runs)",
+    "hover": {
+      "subquery": "Subquery",
+      "primaryKey": "primary key",
+      "more": "1 more column | {n} more columns"
+    }
   },
   "dialog": {
     "open": "Choose File",
@@ -1069,6 +1081,15 @@
     "rowLimitHint": "1 to 100,000 rows",
     "timeout": "Timeout",
     "timeoutHint": "Seconds, up to 86,400",
+    "whitespace": {
+      "label": "Show whitespace",
+      "hint": "Spaces and tabs as dots and arrows",
+      "none": "Off",
+      "trailing": "At line ends only",
+      "all": "All"
+    },
+    "selectionMatches": "Highlight other occurrences of the selected word",
+    "hoverInfo": "Show tables and columns under the pointer",
     "colors": "Colors",
     "colorsHint": "One palette per color, for the light and the dark design: Colwerk picks darker shades for light backgrounds and lighter ones for dark backgrounds, readable in both.",
     "colorsReset": "Reset colors",

@@ -1,10 +1,13 @@
-// CodeMirror completion and linting for the editor, from the analysis in sql-scope.ts
+// CodeMirror completion, linting with quick fixes and hover info for the editor, from the analysis in sql-scope.ts
 import { type CompletionSource, snippetCompletion } from '@codemirror/autocomplete'
 import { syntaxTree } from '@codemirror/language'
 import { type Diagnostic, linter } from '@codemirror/lint'
+import { hoverTooltip } from '@codemirror/view'
+import type { ColumnInfo, TableInfo } from '../../core/types/index.ts'
+import { hoverTarget, type HoverTarget } from './sql-hover.ts'
 import { identifier } from './sql-ident.ts'
 import { SQL_FUNCTIONS } from './sql-functions.ts'
-import { lintSql, type LintOptions, type SqlDiagnostic } from './sql-lint.ts'
+import { lintSql, type LintOptions, type SqlDiagnostic, type SqlFix } from './sql-lint.ts'
 import { findTable, joinSuggestions, resolveQualifier, scopeAt, type SchemaModel } from './sql-scope.ts'
 import { maskLiterals, type SplitDialect } from './sql-split.ts'
 
@@ -24,6 +27,8 @@ export interface AssistLoad {
   tables(schema: string): Promise<string[] | undefined>
   /** Column names of a table of the model. */
   columns(schema: string, table: string): Promise<string[] | undefined>
+  /** Catalog details of a table of the model and its columns, for the hover info. */
+  details(schema: string, table: string): Promise<{ table?: TableInfo; columns?: ColumnInfo[] }>
 }
 
 /**
@@ -112,10 +117,14 @@ export function assistCompletion(
   }
 }
 
-/** Warnings from `lintSql`, shown after the user paused typing; `message` words a diagnostic. */
+/**
+ * Warnings from `lintSql`, shown after the user paused typing, with their fixes as actions; `message` words a
+ * diagnostic, `fixLabel` a fix.
+ */
 export function assistLinter(
   get: () => { dialect: SplitDialect; model?: SchemaModel; options: LintOptions },
   message: (d: SqlDiagnostic) => string,
+  fixLabel: (f: SqlFix) => string,
 ) {
   return linter(
     (view): Diagnostic[] => {
@@ -126,9 +135,116 @@ export function assistLinter(
         to: d.to,
         severity: 'warning',
         message: message(d),
+        actions: d.fixes?.map((f) => ({
+          name: fixLabel(f),
+          // The offsets of the fix refer to the text that was linted, the same as the diagnostic's.
+          apply: (view, from) => {
+            const shift = from - d.from
+            const at = f.from + shift
+            view.dispatch({
+              changes: { from: at, to: f.to + shift, insert: f.insert },
+              selection: { anchor: at + f.insert.length },
+              scrollIntoView: true,
+            })
+            view.focus()
+          },
+        })),
       }))
     },
     { delay: 750 },
+  )
+}
+
+/** Words of the hover info, in the UI's language. */
+export interface HoverTexts {
+  subquery: string
+  primaryKey: string
+  more: (count: number) => string
+}
+
+// Columns listed in a table's hover info.
+const HOVER_COLUMNS = 15
+
+function element(tag: string, className: string, text?: string) {
+  const el = document.createElement(tag)
+  el.className = className
+  if (text) el.textContent = text
+  return el
+}
+
+/** The column list of a table or derived table, at most HOVER_COLUMNS of them. */
+function columnList(columns: { name: string; type?: string; key?: boolean }[], texts: HoverTexts) {
+  const list = element('div', 'cm-hover-columns')
+  for (const c of columns.slice(0, HOVER_COLUMNS)) {
+    list.append(element('span', c.key ? 'cm-hover-name cm-hover-key' : 'cm-hover-name', c.name))
+    list.append(element('span', 'cm-hover-type', c.type ?? ''))
+  }
+  if (columns.length > HOVER_COLUMNS)
+    list.append(element('span', 'cm-hover-more', texts.more(columns.length - HOVER_COLUMNS)))
+  return list
+}
+
+async function hoverContent(target: HoverTarget, load: AssistLoad | undefined, texts: HoverTexts) {
+  const dom = element('div', 'cm-hover')
+  if (target.kind === 'derived') {
+    dom.append(element('div', 'cm-hover-title', target.name || texts.subquery))
+    if (target.columns)
+      dom.append(
+        columnList(
+          target.columns.map((name) => ({ name })),
+          texts,
+        ),
+      )
+    return dom
+  }
+  if (target.kind === 'table') {
+    const { table, columns } = (await load?.details(target.schema, target.name)) ?? {}
+    dom.append(element('div', 'cm-hover-title', `${target.schema}.${target.name}`))
+    if (table?.comment) dom.append(element('div', 'cm-hover-comment', table.comment))
+    if (columns) {
+      dom.append(
+        columnList(
+          columns.map((c) => ({ name: c.name, type: c.type, key: c.primaryKey })),
+          texts,
+        ),
+      )
+    }
+    return dom
+  }
+  for (const s of target.sources) {
+    if ('derived' in s) {
+      dom.append(element('div', 'cm-hover-title', `${s.derived || texts.subquery}.${target.name}`))
+      continue
+    }
+    const columns = (await load?.details(s.schema, s.table))?.columns
+    const column = columns?.find((c) => c.name.toLowerCase() === target.name.toLowerCase())
+    dom.append(element('div', 'cm-hover-title', `${s.schema}.${s.table}.${column?.name ?? target.name}`))
+    if (!column) continue
+    const facts = [column.type, column.nullable ? '' : 'NOT NULL', column.primaryKey ? texts.primaryKey : '']
+    if (column.references) {
+      const r = column.references
+      facts.push(`→ ${r.schema}.${r.table}.${r.column}`)
+    }
+    dom.append(element('div', 'cm-hover-type', facts.filter(Boolean).join(' · ')))
+    if (column.comment) dom.append(element('div', 'cm-hover-comment', column.comment))
+  }
+  return dom
+}
+
+/** Hover info on tables, aliases, CTEs and columns: what a name resolves to, with types and comments of the catalog. */
+export function assistHover(
+  get: () => { dialect: SplitDialect; model?: SchemaModel; load?: AssistLoad },
+  texts: () => HoverTexts,
+) {
+  return hoverTooltip(
+    async (view, pos) => {
+      const { dialect, model, load } = get()
+      const target = model && hoverTarget(view.state.doc.toString(), pos, dialect, model)
+      if (!target) return null
+      const dom = await hoverContent(target, load, texts())
+      return { pos: target.from, end: target.to, above: true, create: () => ({ dom }) }
+    },
+    { hoverTime: 400 },
   )
 }
 
