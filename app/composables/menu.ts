@@ -101,6 +101,8 @@ export function useApplicationMenu(view: MenuViewActions) {
         item(t('menu.newConnection'), 'new-connection'),
         item(t('menu.importConnections'), 'import-connections'),
         item(t('menu.exportConnections'), 'export-connections'),
+        item(t('menu.importSettings'), 'import-settings'),
+        item(t('menu.exportSettings'), 'export-settings'),
         item(
           activeConnection.value?.disconnected ? t('menu.connect') : t('menu.disconnect'),
           'toggle-connection',
@@ -199,6 +201,8 @@ export function useApplicationMenu(view: MenuViewActions) {
     'new-connection': view.openConnection,
     'import-connections': () => (dialogs.connectionImport = true),
     'export-connections': () => (dialogs.connectionExport = true),
+    'import-settings': () => (dialogs.settingsImport = true),
+    'export-settings': () => (dialogs.settingsExport = true),
     'toggle-connection': () => toggleConnection(),
     'close-tab': () => requestClose(activeTab.value),
     'import-data': () =>

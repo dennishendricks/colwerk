@@ -279,6 +279,40 @@ describe.skipIf(!built)('api: security and end-to-end flow', () => {
     await json(await call(`/api/connections/${imported.id}`, { method: 'DELETE' }))
   })
 
+  test('moves connections with their passwords through a settings file sealed with a passphrase', async () => {
+    const post = (url: string, body: object) => call(url, { method: 'POST', body: JSON.stringify(body) })
+    const saved = await json(
+      await post('/api/connections', {
+        name: 'Moved',
+        dialect: 'postgres',
+        host: 'move.example.com',
+        user: 'bob',
+        password: 'move-secret',
+      }),
+    )
+    const path = `${dataDir}/colwerk-settings.json`
+    const parts = ['connections', 'settings', 'history', 'snippets']
+    assertEquals(await json(await post('/api/settings-file/export', { path, parts, passphrase: 'pass' })), {
+      connections: (await json(await call('/api/connections'))).length,
+      secrets: true,
+    })
+    assertEquals((await readFile(path, 'utf8')).includes('move-secret'), false)
+    await json(await call(`/api/connections/${saved.id}`, { method: 'DELETE' }))
+
+    const preview = await json(await post('/api/settings-file/preview', { path }))
+    const moved = preview.connections.find((c: { connection: { id: string } }) => c.connection.id === saved.id)
+    assertEquals([moved.status, preview.hasSecrets], ['new', true])
+    const body = { path, parts, add: [saved.id], passphrase: 'wrong' }
+    assertEquals((await (await post('/api/settings-file/import', body)).json()).data.key, 'passphraseWrong')
+    assertEquals(await json(await post('/api/settings-file/import', { ...body, passphrase: 'pass' })), {
+      connections: 1,
+      failed: [],
+    })
+    const listed = (await json(await call('/api/connections'))).find((c: { id: string }) => c.id === saved.id)
+    assertEquals([listed.name, listed.hasPassword], ['Moved', true])
+    await json(await call(`/api/connections/${saved.id}`, { method: 'DELETE' }))
+  })
+
   test('trusts only an SSH host key a connect was refused with', async () => {
     const body = { host: 'ssh.example.com', port: 22, fingerprint: 'SHA256:chosen-by-the-caller' }
     assertEquals((await call('/api/ssh/trust', { method: 'POST', body: JSON.stringify(body) })).status, 409)

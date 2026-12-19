@@ -108,6 +108,8 @@
     "exportDiagnostics": "Diagnose exportieren …",
     "importConnections": "Verbindungen importieren …",
     "exportConnections": "Verbindungen exportieren …",
+    "importSettings": "Einstellungen importieren …",
+    "exportSettings": "Einstellungen exportieren …",
     "settings": "Einstellungen …"
   },
   "diagnostics": {
@@ -1030,7 +1032,11 @@
     "importNotFound": "Datei nicht gefunden: {path}",
     "importUnreadable": "Die Datei konnte nicht gelesen werden: {detail}",
     "readOnly": "Die Verbindung ist schreibgeschützt: Die Anweisung kann Daten oder Strukturen ändern.",
-    "statsTable": "Statistiken gibt es nur für Tabellen und Materialized Views."
+    "statsTable": "Statistiken gibt es nur für Tabellen und Materialized Views.",
+    "passphraseWrong": "Falsche Passphrase: Die Passwörter in der Datei konnten nicht entschlüsselt werden.",
+    "settingsFileUnreadable": "Keine Einstellungsdatei von Colwerk.",
+    "settingsFileVersion": "Die Einstellungsdatei stammt aus einer neueren Version von Colwerk. Aktualisiere Colwerk, um sie zu importieren.",
+    "settingsImportTransaction": "In einem Tab von „{name}“ ist eine Transaktion offen. Schließ sie mit Commit oder Rollback ab, bevor du die Verbindung ersetzt."
   },
   "connectionImport": {
     "title": "Verbindungen importieren",
@@ -1080,6 +1086,41 @@
     "description": "Speichert die ausgewählten Verbindungen als Datei, die Sie mit Ihrem Team teilen können. Passwörter und andere Geheimnisse sind nicht enthalten.",
     "exportN": "{n} Verbindung exportieren | {n} Verbindungen exportieren",
     "saved": "{n} Verbindung exportiert | {n} Verbindungen exportiert"
+  },
+  "settingsFile": {
+    "exportTitle": "Einstellungen exportieren",
+    "exportDescription": "Speichert deine Einrichtung als eine Datei, um sie auf einen anderen Rechner zu übertragen.",
+    "importTitle": "Einstellungen importieren",
+    "importDescription": "Importiert eine mit „Einstellungen exportieren“ gespeicherte Datei.",
+    "parts": {
+      "connections": "Verbindungen",
+      "settings": "Einstellungen",
+      "history": "Abfrageverlauf",
+      "snippets": "Snippets"
+    },
+    "importHints": {
+      "connections": "Neue Verbindungen werden hinzugefügt; du wählst, welche vorhandenen ersetzt werden.",
+      "settings": "Ersetzen die aktuellen Einstellungen.",
+      "history": "Wird mit dem aktuellen Verlauf zusammengeführt.",
+      "snippets": "Werden hinzugefügt; ein Snippet mit gleichem Namen ersetzt das vorhandene."
+    },
+    "passphrase": "Passphrase",
+    "passphraseHint": "Passwörter und andere Geheimnisse sind nur mit einer Passphrase enthalten, mit ihr verschlüsselt. Ohne Passphrase enthält die Datei keine Geheimnisse.",
+    "passphraseRepeat": "Passphrase wiederholen",
+    "passphraseMismatch": "Die Passphrasen stimmen nicht überein.",
+    "importPassphraseHint": "Die Datei enthält Passwörter. Leer lassen, um die Verbindungen ohne sie zu importieren.",
+    "export": "Exportieren",
+    "import": "Importieren",
+    "saved": "Einstellungen ohne Passwörter exportiert",
+    "savedSecrets": "Einstellungen mit verschlüsselten Passwörtern exportiert",
+    "imported": "Einstellungen importiert",
+    "chooseFile": "Datei wählen …",
+    "status": {
+      "new": "Neu",
+      "existing": "Unverändert",
+      "conflict": "Weicht von „{name}“ ab"
+    },
+    "replaces": "Ersetzt die Verbindung „{name}“."
   },
   "notify": {
     "query": {

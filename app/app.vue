@@ -432,6 +432,8 @@ defineMenuHandlers({
     <LazyConnectionModal v-model:open="dialogs.connection" :connection="editing" />
     <LazyConnectionImportModal v-model:open="dialogs.connectionImport" />
     <LazyConnectionExportModal v-model:open="dialogs.connectionExport" />
+    <LazySettingsImportModal v-model:open="dialogs.settingsImport" />
+    <LazySettingsExportModal v-model:open="dialogs.settingsExport" />
     <FileQueryModals />
     <LazyShortcutsModal v-model:open="dialogs.shortcuts" />
     <UnlockModal />

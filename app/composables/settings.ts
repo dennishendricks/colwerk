@@ -38,5 +38,10 @@ export function useSettings() {
     saving = run.catch(() => {})
     return run
   }
-  return { settings: readonly(settings), save }
+  /** Reads the settings again, e.g. after an import. */
+  const reload = () => {
+    loaded = undefined
+    return load()
+  }
+  return { settings: readonly(settings), save, reload }
 }
