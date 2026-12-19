@@ -1,5 +1,8 @@
 {
   "bundle": {
+    "windows": {
+      "nsis": { "installerHooks": "nsis/hooks.nsh" }
+    },
     "fileAssociations": [
       {
         "ext": ["sql"],
