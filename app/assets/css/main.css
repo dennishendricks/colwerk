@@ -146,3 +146,17 @@ body,
     transition: none;
   }
 }
+
+/*
+ * Zebra stripes of the result grid (setting Display). The table is virtualized, so `nth-child` would change with the
+ * scroll position: rows are striped by the last digit of their index. In the utilities layer and with `:where`, so the
+ * row hover, the selection and search hits still win.
+ */
+@layer utilities {
+  .grid-zebra
+    tbody
+    > tr:where([data-index$='1'], [data-index$='3'], [data-index$='5'], [data-index$='7'], [data-index$='9'])
+    > td {
+    background-color: color-mix(in oklab, var(--ui-bg-elevated) 60%, var(--ui-bg));
+  }
+}

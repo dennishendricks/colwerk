@@ -25,6 +25,7 @@ export function useGridColumns(
   cutCell?: (index: number, col: number) => CutCell | undefined,
 ) {
   const { t, locale } = useI18n()
+  const { settings } = useSettings()
   const { changes, pendingValue, rowActions } = edits
 
   const sizeStyle = ({ column }: { column: Column }) => ({ width: `${column.getSize()}px` })
@@ -157,7 +158,8 @@ export function useGridColumns(
         const isNew = index >= result().rows.length
         const pending = pendingValue(index, i)
         const state = changes.deleted.has(index) ? 'deleted' : isNew ? 'new' : pending ? 'updated' : undefined
-        return renderCell(pending ?? { value: cells[i] ?? null }, state, pending ? undefined : cutCell?.(index, i))
+        const value = pending ?? { value: cells[i] ?? null }
+        return renderCell(value, col.type, state, pending ? undefined : cutCell?.(index, i))
       },
     })),
   ])
@@ -247,30 +249,41 @@ export function useGridColumns(
   const rowItems = (index: number): DropdownMenuItem[] =>
     rowActions(index).map(({ label, icon, action }) => ({ label, icon, onSelect: action }))
 
+  // The cell's vertical padding (ResultGrid.vue), which the background of a changed cell covers too.
+  const CELL_PADDING_Y = { normal: '-my-1 py-1', compact: '-my-0.5 py-0.5' }
   const STATE_CLASS = {
     updated: 'bg-warning/15',
     new: 'bg-success/10',
     deleted: 'line-through text-dimmed bg-error/10',
   }
-  // Changed cells get a background across the whole cell. The tooltip shows at most TITLE_CHARS of a long value.
+  // Changed cells get a background across the whole cell. The tooltip shows at most TITLE_CHARS of a long value,
+  // and the raw value of a formatted one.
   const TITLE_CHARS = 2000
-  function renderCell(value: EditValue, state?: keyof typeof STATE_CLASS, cut?: CutCell) {
-    const text = 'value' in value && value.value !== null ? cellText(value.value) : undefined
+  function renderCell(value: EditValue, type: string, state?: keyof typeof STATE_CLASS, cut?: CutCell) {
+    const display = settings.value.display
+    const raw = 'value' in value && value.value !== null ? value.value : undefined
+    const text = raw === undefined ? undefined : cut ? cellText(raw) : displayText(raw, type, display)
     const title = cut
       ? t('grid.cutValue', { n: cut.length.toLocaleString(locale.value) })
       : text && text.length > 80
         ? text.length > TITLE_CHARS
           ? `${text.slice(0, TITLE_CHARS)}…`
           : text
-        : undefined
+        : raw !== undefined && text !== cellText(raw)
+          ? cellText(raw)
+          : undefined
     const content =
       'default' in value
         ? h('span', { class: 'italic text-dimmed' }, 'DEFAULT')
         : text === undefined
-          ? h('span', { class: 'italic text-dimmed' }, 'NULL')
+          ? display.nullDisplay === 'empty'
+            ? h('span', { 'aria-label': 'NULL' })
+            : h('span', { class: 'italic text-dimmed' }, display.nullDisplay === 'custom' ? display.nullText : 'NULL')
           : h('span', { title }, text.length > 200 || cut ? `${text.slice(0, 200)}…` : text)
     return state
-      ? h('span', { class: ['block -mx-2 -my-1 truncate px-2 py-1', STATE_CLASS[state]] }, [content])
+      ? h('span', { class: ['block -mx-2 truncate px-2', CELL_PADDING_Y[display.density], STATE_CLASS[state]] }, [
+          content,
+        ])
       : content
   }
 

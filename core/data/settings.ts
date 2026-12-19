@@ -55,6 +55,47 @@ export interface EditorOptions {
 
 export const defaultEditorOptions: EditorOptions = { lintNames: true, lintWrites: true, rowLimit: 200, timeout: 60 }
 
+export const dateFormats = ['iso', 'locale', 'custom'] as const
+export const displayTimeZones = ['utc', 'local'] as const
+export const numberFormats = ['plain', 'locale'] as const
+export const nullDisplays = ['italic', 'empty', 'custom'] as const
+export const gridDensities = ['normal', 'compact'] as const
+export const fixedDecimals = { min: 0, max: 10 } as const
+/** Longest custom pattern or NULL text. */
+export const DISPLAY_TEXT_MAX = 40
+
+/** How the result grid shows values and rows; display only, the values themselves stay as they are. */
+export interface DisplayOptions {
+  dateFormat: (typeof dateFormats)[number]
+  /** Patterns of `dateFormat: 'custom'` (app/utils/cell-display.ts). */
+  datePattern: string
+  timePattern: string
+  timestampPattern: string
+  /** Time zone of timestamps with a time zone (or offset). */
+  timeZone: (typeof displayTimeZones)[number]
+  numberFormat: (typeof numberFormats)[number]
+  /** Fixed decimal places of floating point and decimal values; `null` keeps them as they are. */
+  decimals: number | null
+  nullDisplay: (typeof nullDisplays)[number]
+  nullText: string
+  zebra: boolean
+  density: (typeof gridDensities)[number]
+}
+
+export const defaultDisplayOptions: DisplayOptions = {
+  dateFormat: 'iso',
+  datePattern: 'yyyy-MM-dd',
+  timePattern: 'HH:mm:ss',
+  timestampPattern: 'yyyy-MM-dd HH:mm:ss',
+  timeZone: 'utc',
+  numberFormat: 'plain',
+  decimals: null,
+  nullDisplay: 'italic',
+  nullText: '<null>',
+  zebra: true,
+  density: 'normal',
+}
+
 /** Tailwind palettes the colors can use: shade 700 of each reaches 4.5:1 on white, shade 300 on the dark backgrounds. */
 export const accentPalettes = [
   'red',
@@ -104,6 +145,7 @@ export const defaultColorOptions: ColorOptions = {
 export interface Settings {
   editor: EditorOptions
   colors: ColorOptions
+  display: DisplayOptions
   csv: CsvOptions
   sqlFormat: SqlFormatOptions
   /** PII masking of exports and MCP answers (core/mcp/masking.ts). */
@@ -118,6 +160,7 @@ export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> }
 export const defaultSettings: Settings = {
   editor: defaultEditorOptions,
   colors: defaultColorOptions,
+  display: defaultDisplayOptions,
   csv: defaultCsvOptions,
   sqlFormat: defaultSqlFormatOptions,
   masking: { rules: parseMaskRules(undefined) },
@@ -132,6 +175,9 @@ const int = (value: unknown, range: { min: number; max: number }, fallback: numb
   Number.isInteger(value) && (value as number) >= range.min && (value as number) <= range.max
     ? (value as number)
     : fallback
+
+const text = (value: unknown, fallback: string) =>
+  typeof value === 'string' && value.length > 0 && value.length <= DISPLAY_TEXT_MAX ? value : fallback
 
 const section = (value: unknown, key: string) =>
   ((value as Record<string, unknown> | null)?.[key] ?? {}) as Record<string, unknown>
@@ -148,6 +194,8 @@ export function parseSettings(value: unknown): Settings {
   const e = defaultEditorOptions
   const colors = section(value, 'colors')
   const c = defaultColorOptions
+  const display = section(value, 'display')
+  const v = defaultDisplayOptions
   return {
     editor: {
       lintNames: bool(editor.lintNames, e.lintNames),
@@ -162,6 +210,19 @@ export function parseSettings(value: unknown): Settings {
       string: pick(accentPalettes, colors.string, c.string),
       number: pick(accentPalettes, colors.number, c.number),
       type: pick(accentPalettes, colors.type, c.type),
+    },
+    display: {
+      dateFormat: pick(dateFormats, display.dateFormat, v.dateFormat),
+      datePattern: text(display.datePattern, v.datePattern),
+      timePattern: text(display.timePattern, v.timePattern),
+      timestampPattern: text(display.timestampPattern, v.timestampPattern),
+      timeZone: pick(displayTimeZones, display.timeZone, v.timeZone),
+      numberFormat: pick(numberFormats, display.numberFormat, v.numberFormat),
+      decimals: display.decimals === null ? null : int(display.decimals, fixedDecimals, v.decimals as never),
+      nullDisplay: pick(nullDisplays, display.nullDisplay, v.nullDisplay),
+      nullText: text(display.nullText, v.nullText),
+      zebra: bool(display.zebra, v.zebra),
+      density: pick(gridDensities, display.density, v.density),
     },
     csv: {
       delimiter: pick(csvDelimiters, csv.delimiter, d.delimiter),
