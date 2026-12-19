@@ -110,6 +110,19 @@ inserted SQL and are asked for when it runs, like any other.
 To share snippets with a team, **Export** them in the snippets dialog to a JSON file and **Import** that file
 elsewhere. An imported snippet replaces one with the same name and engine; the others are added.
 
+## Code folding
+
+Long queries fold in the gutter next to the line numbers: click the arrow of a line to hide the block that starts there
+and click the placeholder (…) to show it again. Blocks are CTEs and subqueries (anything in parentheses over several
+lines), `BEGIN … END` and `CASE … END` blocks, comments over several lines and whole statements.
+
+| Keys                    | Action                         |
+| ----------------------- | ------------------------------ |
+| :kbd[meta+alt+\[]       | Fold the block at the cursor   |
+| :kbd[meta+alt+\]]       | Unfold the block at the cursor |
+| :kbd[meta+alt+shift+\[] | Fold all blocks                |
+| :kbd[meta+alt+shift+\]] | Unfold all blocks              |
+
 ## Multiple cursors and selection
 
 | Keys                                | Action                       |

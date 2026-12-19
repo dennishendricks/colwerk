@@ -119,6 +119,12 @@
     "untitled": "Abfrage {n}",
     "mcp": "Von einem MCP-Client geöffnet: Eine schreibende Anweisung fragt vor dem Ausführen nach"
   },
+  "split": {
+    "open": "In geteilter Ansicht öffnen",
+    "horizontal": "Nebeneinander anzeigen",
+    "vertical": "Untereinander anzeigen",
+    "close": "Geteilte Ansicht schließen"
+  },
   "update": {
     "upToDate": "Colwerk ist aktuell",
     "installed": "Installiert ist {version}.",
@@ -546,6 +552,10 @@
     "addCursor": "Cursor darüber/darunter hinzufügen (im Editor)",
     "drag": "Ziehen",
     "blockSelection": "Blockauswahl über mehrere Zeilen (im Editor)",
+    "fold": "Block am Cursor einklappen (im Editor)",
+    "unfold": "Block am Cursor ausklappen",
+    "foldAll": "Alle Blöcke einklappen",
+    "unfoldAll": "Alle Blöcke ausklappen",
     "lintPanel": "Warnungen des Editors auflisten",
     "nextWarning": "Zur nächsten Warnung springen (im Editor)",
     "record": "Zeile als Datensatz anzeigen (im Ergebnis)",

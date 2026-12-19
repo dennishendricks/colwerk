@@ -1,6 +1,6 @@
 ---
 title: Tabs, windows and files
-description: Work with tabs and windows, open and save SQL files, find tables quickly and search the query history.
+description: Work with tabs, split view and windows, open and save SQL files, find tables quickly and search the query history.
 sidebar:
   order: 6
 ---
@@ -20,6 +20,17 @@ A tab shows a spinner while it runs, a warning icon with an open transaction and
 
 Colwerk saves the open tabs of every window and restores them on the next start, with SQL, connection, limit, timeout
 and variables. Results and transactions are not restored.
+
+## Split view
+
+To compare two queries and their results, show two tabs side by side: drag a tab from the tab bar onto the editor, or
+right-click it and choose **Open in Split View** (desktop app). Each pane keeps its own tab, session and result. The
+pane with the colored line at the top has the focus: :kbd[meta+Enter] runs its query, and a tab chosen in the tab bar
+opens there. The tab of the other pane has a dashed outline in the tab bar.
+
+Drag a tab onto a pane to show it there; dragging the tab of one pane onto the other swaps them. The buttons next to
+**+** in the tab bar show the panes side by side or one above the other, or close the split view. Closing one of the
+two tabs closes the split view as well. Colwerk restores the split view with the tabs on the next start.
 
 ## Windows
 

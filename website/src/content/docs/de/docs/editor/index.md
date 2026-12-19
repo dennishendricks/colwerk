@@ -119,6 +119,20 @@ eingefügten SQL und werden beim Ausführen abgefragt wie alle anderen.
 Um Snippets mit einem Team zu teilen, **exportierst** du sie im Snippets-Dialog als JSON-Datei und **importierst** diese
 Datei anderswo. Ein importiertes Snippet ersetzt eines mit gleichem Namen und gleicher Engine; die anderen kommen hinzu.
 
+## Code-Folding
+
+Lange Abfragen klappst du in der Leiste neben den Zeilennummern ein: Ein Klick auf den Pfeil einer Zeile blendet den
+Block aus, der dort beginnt, ein Klick auf den Platzhalter (…) zeigt ihn wieder. Blöcke sind CTEs und Unterabfragen
+(alles in Klammern über mehrere Zeilen), `BEGIN … END`- und `CASE … END`-Blöcke, mehrzeilige Kommentare und ganze
+Anweisungen.
+
+| Tasten                  | Aktion                     |
+| ----------------------- | -------------------------- |
+| :kbd[meta+alt+\[]       | Block am Cursor einklappen |
+| :kbd[meta+alt+\]]       | Block am Cursor ausklappen |
+| :kbd[meta+alt+shift+\[] | Alle Blöcke einklappen     |
+| :kbd[meta+alt+shift+\]] | Alle Blöcke ausklappen     |
+
 ## Mehrere Cursor und Auswahl
 
 | Tasten                              | Aktion                               |

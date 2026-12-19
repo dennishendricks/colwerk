@@ -27,7 +27,7 @@
 - `components/DataImportSource.vue`: Step 1 of the data import wizard: a file or a table or query of a connection as source
 - `components/DataImportTarget.vue`: Step 2 of the data import wizard: preview, target table (existing or new) and column mapping
 - `components/DatabasePicker.vue`: Sidebar select of the active connection's database, for engines that can switch databases
-- `components/EditorTabs.vue`: The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs
+- `components/EditorTabs.vue`: The editor tab bar: selection, inline rename, keyboard navigation, dragging into the split view and the desktop context menu of the tabs
 - `components/EmptyState.vue`: Shown without an open tab: start actions and the recent queries of the connection
 - `components/ErDiagram.vue`: SVG entity-relationship diagram of a laid-out model, with pan, zoom and double-click to open a table
 - `components/ErDiagramModal.vue`: ER diagram dialog for a schema or one table and its neighbors, with Mermaid and DBML export
@@ -59,7 +59,7 @@
 - `components/ShortcutsModal.vue`: Lists the keyboard shortcuts of app/utils/shortcuts.ts
 - `components/SnippetSaveModal.vue`: Saves a snippet (the selection or the whole tab) or edits a saved one: name, description, SQL and engine
 - `components/SnippetsModal.vue`: Saved snippets: search, insert into the editor, edit, delete, and import or export them as a file to share
-- `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, error marks and run keys
+- `components/SqlEditor.vue`: CodeMirror SQL editor: dialect highlighting, completion, linting with quick fixes, hover info, variables, code folding, error marks and run keys
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
 - `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
 - `components/TableStatsModal.vue`: Column statistics of a table of the schema tree: NULL share, distinct values, min/max and the most frequent values per column, from the catalog statistics or a small sample; never reads the whole table
@@ -151,6 +151,7 @@
 - `utils/shortcuts.ts`: The shortcut overview (ShortcutsModal.vue), also the source of the shortcut reference in the documentation (scripts/docs-data.ts)
 - `utils/showplan.ts`: Parses SQL Server's XML execution plans (showplan) into operator trees for the plan view
 - `utils/sql-assist.ts`: CodeMirror completion, linting with quick fixes and hover info for the editor, from the analysis in sql-scope.ts
+- `utils/sql-fold.ts`: Code folding of the editor: parenthesized blocks (CTEs, subqueries) and BEGIN … END / CASE … END blocks; whole statements and block comments fold through the folding of @codemirror/lang-sql
 - `utils/sql-format.ts`: Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
 - `utils/sql-functions.ts`: Function names and signatures for the editor's completion, common and per dialect
 - `utils/sql-guard.ts`: The checks live in core; re-exported for the app's auto-imports

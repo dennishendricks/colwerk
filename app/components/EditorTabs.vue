@@ -1,6 +1,8 @@
-<!-- The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs -->
+<!-- The editor tab bar: selection, inline rename, keyboard navigation, dragging into the split view and the desktop
+     context menu of the tabs -->
 <script setup lang="ts">
-// The editor tab bar: selection, inline rename, keyboard navigation and the desktop context menu of the tabs
+// The editor tab bar: selection, inline rename, keyboard navigation, dragging into the split view and the desktop
+// context menu of the tabs
 import type { QueryTab } from '~/composables/tabs'
 
 const { connectionOf } = useConnections()
@@ -16,6 +18,10 @@ const {
   requestCloseMany,
   selectTab,
   cycleTab,
+  shownTabIds,
+  tabDrag,
+  showInPane,
+  openInSplit,
 } = useTabs()
 const { t } = useI18n()
 
@@ -73,6 +79,7 @@ function onTabContextmenu(e: MouseEvent, tab: QueryTab) {
   }
   const closeTabs = (closed: string[]) => withTab((keep) => requestCloseMany(closed, keep))
   showContextMenu(e, [
+    { label: t('split.open'), enabled: tab.id !== activeTabId.value, action: withTab(openInSplit) },
     { label: t('app.moveToWindow'), enabled: canMove(tab), action: withTab(moveToNewWindow) },
     ...(windowLabel === 'main'
       ? []
@@ -86,6 +93,38 @@ function onTabContextmenu(e: MouseEvent, tab: QueryTab) {
       action: closeTabs(ids.slice(index + 1)),
     },
   ]).catch((e) => toastError(t('common.actionFailed'), e))
+}
+
+// Dragging a tab onto a pane shows it there (split view, app.vue). Pointer events rather than HTML drag and drop,
+// which the desktop app's file drop takes over.
+let press: { x: number; y: number; id: string } | undefined
+
+function onTabPointerdown(e: PointerEvent, tab: QueryTab) {
+  if (e.button !== 0 || renaming.value === tab.id) return
+  press = { x: e.clientX, y: e.clientY, id: tab.id }
+  window.addEventListener('pointermove', onPointermove)
+  window.addEventListener('pointerup', onPointerup, { once: true })
+}
+
+/** The pane (`data-pane` in app.vue) under the pointer. */
+function paneAt(e: PointerEvent) {
+  const pane = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-pane]')?.dataset.pane
+  return pane === '0' || pane === '1' ? (Number(pane) as 0 | 1) : undefined
+}
+
+function onPointermove(e: PointerEvent) {
+  if (!press) return
+  if (!tabDrag.value && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return
+  tabDrag.value = { id: press.id, pane: paneAt(e) }
+}
+
+function onPointerup(e: PointerEvent) {
+  window.removeEventListener('pointermove', onPointermove)
+  const dragged = tabDrag.value && tabs.value.find((x) => x.id === press?.id)
+  press = undefined
+  tabDrag.value = undefined
+  const pane = paneAt(e)
+  if (dragged && pane !== undefined) showInPane(dragged, pane)
 }
 
 function commitRename(tab: QueryTab) {
@@ -115,9 +154,16 @@ function commitRename(tab: QueryTab) {
       :data-tour="tab.id === activeTabId ? 'active-tab' : undefined"
       :aria-controls="tab.id === activeTabId ? `panel-${tab.id}` : undefined"
       :tabindex="tab.id === activeTabId ? 0 : -1"
-      class="flex cursor-pointer items-center gap-1 rounded-t border border-b-0 px-3 py-1 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-      :class="tab.id === activeTabId ? 'border-default bg-default' : 'border-transparent text-muted hover:text-default'"
+      class="flex cursor-pointer items-center gap-1 rounded-t border border-b-0 px-3 py-1 text-sm select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      :class="
+        tab.id === activeTabId
+          ? 'border-default bg-default'
+          : shownTabIds.includes(tab.id)
+            ? 'border-default border-dashed hover:text-default'
+            : 'border-transparent text-muted hover:text-default'
+      "
       @click="activeTabId = tab.id"
+      @pointerdown="onTabPointerdown($event, tab)"
       @keydown="onTabKeydown($event, tab)"
       @contextmenu="isDesktop && onTabContextmenu($event, tab)"
     >

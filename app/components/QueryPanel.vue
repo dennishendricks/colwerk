@@ -112,10 +112,13 @@ async function format() {
 
 const busy = computed(() => run.running || !!run.exporting)
 
-// Only the active tab's panel is mounted (app.vue).
-defineShortcuts({ meta_shift_f: { usingInput: true, handler: format } })
+// In a split view (app.vue) two panels are mounted: keys and the menu act on the active tab's, the focused pane.
+const { activeTabId } = useTabs()
+const active = computed(() => activeTabId.value === props.tab.id)
+defineShortcuts({ meta_shift_f: { usingInput: true, handler: () => active.value && format() } })
 // Application menu (desktop app); app.vue builds the menu and enables the items.
-defineMenuHandlers({
+defineMenuHandlers(() => (active.value ? menuHandlers : {}))
+const menuHandlers = {
   run: execute,
   explain: () => showPlan(),
   cancel: () => cancel(props.tab),
@@ -129,13 +132,13 @@ defineMenuHandlers({
   export: download,
   // Guided tours (runMenuAction): the profile of the first column of the shown result.
   'column-profile': () => shown.value?.columns.length && profileColumn(0),
-})
+}
 
 // Ctrl+C cancels like in a terminal. On macOS the key has no other use; elsewhere it is copy, so it
 // only cancels when nothing is selected that it would copy.
 const { macOS } = useKbd()
 function onKeydown(e: KeyboardEvent) {
-  if (!busy.value || !driver.value?.capabilities.supportsCancel) return
+  if (!active.value || !busy.value || !driver.value?.capabilities.supportsCancel) return
   if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'c') return
   if (!macOS.value && (editor.value?.hasSelection() || !window.getSelection()?.isCollapsed)) return
   e.preventDefault()

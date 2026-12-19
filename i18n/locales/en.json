@@ -119,6 +119,12 @@
     "untitled": "Query {n}",
     "mcp": "Opened by an MCP client: a writing statement asks before it runs"
   },
+  "split": {
+    "open": "Open in Split View",
+    "horizontal": "Show side by side",
+    "vertical": "Show one above the other",
+    "close": "Close split view"
+  },
   "update": {
     "upToDate": "Colwerk is up to date",
     "installed": "Installed is {version}.",
@@ -546,6 +552,10 @@
     "addCursor": "Add cursor above/below (in the editor)",
     "drag": "Drag",
     "blockSelection": "Block selection across lines (in the editor)",
+    "fold": "Fold the block at the cursor (in the editor)",
+    "unfold": "Unfold the block at the cursor",
+    "foldAll": "Fold all blocks",
+    "unfoldAll": "Unfold all blocks",
     "lintPanel": "List the editor's warnings",
     "nextWarning": "Go to the next warning (in the editor)",
     "record": "Show row as record (in the result)",
