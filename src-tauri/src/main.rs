@@ -5,12 +5,14 @@
 // Single instance: launching Colwerk again (tauri-plugin-single-instance) starts no second app and sidecar, but
 // brings the existing window to the front.
 //
-// Updates: tauri-plugin-updater, driven by the page (app/utils/update.ts); see server.rs for Windows.
+// Updates: tauri-plugin-updater, driven by the page (app/utils/update.ts); automatic updates in the background and
+// their installation at the next start: update.rs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
 mod logs;
 mod server;
+mod update;
 mod windows;
 
 use std::collections::HashSet;
@@ -57,13 +59,16 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             logs::export_diagnostics,
             windows::open_window,
-            server::pause_server,
-            server::resume_server,
+            update::download_update,
+            update::discard_update,
             files::take_opened_files
         ])
         .setup(|app| {
             app.handle().plugin(logs::plugin(app.handle()))?;
             log::info!("Colwerk {} started", app.package_info().version);
+            // Before the sidecar starts, which the installer replaces; ends the app if it installs.
+            #[cfg(windows)]
+            update::install_pending(app.handle());
             let cwd = std::env::current_dir().unwrap_or_default();
             open_files(
                 app.handle(),

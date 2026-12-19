@@ -26,6 +26,7 @@ test('settings: keeps valid values and replaces missing or invalid ones by the d
       sqlFormat: defaultSqlFormatOptions,
       masking: defaultSettings.masking,
       history: defaultSettings.history,
+      updates: { automatic: true },
     },
   )
   assertEquals(
@@ -33,6 +34,11 @@ test('settings: keeps valid values and replaces missing or invalid ones by the d
       .sqlFormat,
     { ...defaultSqlFormatOptions, keywordCase: 'upper', indent: 'tab' },
   )
+})
+
+test('settings: automatic updates on unless turned off', () => {
+  assertEquals(parseSettings({ updates: { automatic: false } }).updates.automatic, false)
+  assertEquals(parseSettings({ updates: { automatic: 'no' } }).updates.automatic, true)
 })
 
 test('settings: history limit within its bounds', () => {

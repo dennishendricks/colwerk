@@ -43,5 +43,7 @@ export function useSettings() {
     loaded = undefined
     return load()
   }
-  return { settings: readonly(settings), save, reload }
+  /** Resolves once the settings are loaded. */
+  const ready = () => load()
+  return { settings: readonly(settings), save, reload, ready }
 }

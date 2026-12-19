@@ -57,6 +57,7 @@ export function useApplicationMenu(view: MenuViewActions) {
   const { pickAndQuery } = useDataFiles()
   const { tours, groups: tourGroups, start: startTour } = useTours()
   const { dialogs } = useDialogs()
+  const { settings } = useSettings()
 
   // Also the commands of the command palette (QuickOpen.vue), in the browser too.
   const menu = computed((): ApplicationMenuItem[] => {
@@ -84,6 +85,7 @@ export function useApplicationMenu(view: MenuViewActions) {
         item(t('menu.setupMcp'), 'mcp'),
         item(t('menu.mcpAudit'), 'mcp-audit'),
         item(t('menu.checkUpdates'), 'update'),
+        ...(canAutoUpdate ? [check(t('menu.autoUpdate'), 'auto-update', settings.value.updates.automatic)] : []),
         'separator',
         // Not the role on macOS, which quits without asking (confirmQuit).
         item(t('menu.quit'), 'quit', true, macOS.value ? 'CmdOrCtrl+Q' : undefined),
@@ -186,6 +188,7 @@ export function useApplicationMenu(view: MenuViewActions) {
     mcp: view.openMcp,
     'mcp-audit': () => (dialogs.audit = true),
     update: () => checkForUpdate(true),
+    'auto-update': () => setAutomaticUpdates(!settings.value.updates.automatic),
     quit: async () => (await confirmQuit()) && exit(),
     privacy: () => openUrl(privacyUrl),
     docs: () => openUrl(docsUrl),

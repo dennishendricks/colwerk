@@ -113,12 +113,13 @@ jobs:
       # Only the Tauri CLI is needed (signing step); without install scripts, no package code runs in this job.
       - run: bun install --frozen-lockfile --ignore-scripts
       # Signs the update packages for tauri-plugin-updater (public key in tauri.conf.json): the only step that sees
-      # the key, kept apart from the build and its dependencies.
+      # the key, kept apart from the build and its dependencies. The signature binds the version (as in latest.json):
+      # a download kept for the next start is checked against it (src-tauri/src/update.rs).
       - name: Sign update packages
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: for file in dist/*.app.tar.gz dist/*-setup.exe; do bun tauri signer sign "$file"; done
+        run: for file in dist/*.app.tar.gz dist/*-setup.exe; do bun tauri signer sign --app-version "${TAG#v}" "$file"; done
       # Manifest of the auto update; the app reads it once the release is published.
       # The signatures are embedded in latest.json, so their files are not uploaded.
       - run: |
