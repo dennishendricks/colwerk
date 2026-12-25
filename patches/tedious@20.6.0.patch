@@ -1,8 +1,8 @@
 diff --git a/lib/value-parser.js b/lib/value-parser.js
-index 9cfae8cae1cea9602f0e4b81b1ece9b22d228776..230ee41ae1b9320f43ae6ba0d3435ce476ba3bb3 100644
+index b15a15c19db960a7d550e72d0153bf34faae696d..0ef51f593e36f2782996ccea946056c86563fca2 100644
 --- a/lib/value-parser.js
 +++ b/lib/value-parser.js
-@@ -48,7 +48,8 @@ function readSmallMoney(buf, offset) {
+@@ -49,7 +49,8 @@ function readSmallMoney(buf, offset) {
      offset,
      value
    } = (0, _helpers.readInt32LE)(buf, offset));
@@ -12,7 +12,7 @@ index 9cfae8cae1cea9602f0e4b81b1ece9b22d228776..230ee41ae1b9320f43ae6ba0d3435ce4
  }
  function readMoney(buf, offset) {
    let high;
-@@ -61,7 +62,14 @@ function readMoney(buf, offset) {
+@@ -62,7 +63,14 @@ function readMoney(buf, offset) {
      offset,
      value: low
    } = (0, _helpers.readUInt32LE)(buf, offset));
@@ -28,7 +28,7 @@ index 9cfae8cae1cea9602f0e4b81b1ece9b22d228776..230ee41ae1b9320f43ae6ba0d3435ce4
  }
  function readBit(buf, offset) {
    let value;
-@@ -458,32 +466,19 @@ function readNumeric(buf, offset, dataLength, _precision, scale) {
+@@ -482,32 +490,19 @@ function readNumeric(buf, offset, dataLength, _precision, scale) {
      offset,
      value: sign
    } = (0, _helpers.readUInt8)(buf, offset));
@@ -70,5 +70,5 @@ index 9cfae8cae1cea9602f0e4b81b1ece9b22d228776..230ee41ae1b9320f43ae6ba0d3435ce4
 +  }
 +  return new _helpers.Result(decimalString(sign === 1 ? value : -value, scale), offset + length);
  }
- function readVariant(buf, offset, options, dataLength) {
-   let baseType;
+ 
+ // The maximum length of a `sql_variant` value, including its base type and

@@ -74,9 +74,11 @@
     "vue-tsc": "^3.3.14"
   },
   "overrides": {
+    "minimatch": "^11.0.8",
     "tar": "^8.0.2"
   },
+  "trustedDependencies": [],
   "patchedDependencies": {
-    "tedious@20.3.8": "patches/tedious@20.3.8.patch"
+    "tedious@20.6.0": "patches/tedious@20.6.0.patch"
   }
 }

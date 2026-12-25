@@ -1,5 +1,9 @@
 [fmt]
 semi = false
 
+[install]
+# Only versions published at least 7 days ago (in seconds): malicious releases are usually found within days.
+minimumReleaseAge = 604800
+
 [test]
 root = "tests"

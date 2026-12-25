@@ -8,14 +8,35 @@ multi-ecosystem-groups:
     assignees:
       - 'dennishendricks'
 
+# The `patterns` of an entry in a multi-ecosystem group limit it to these dependencies: the other ones of the same
+# directory need a second, regular entry. `cooldown` matches minimumReleaseAge in bunfig.toml.
 updates:
   - package-ecosystem: 'bun'
     directory: '/'
     schedule:
       interval: 'weekly'
     versioning-strategy: 'increase'
+    cooldown:
+      default-days: 7
     multi-ecosystem-group: 'tauri'
     patterns: ['@tauri-apps/*']
+    assignees:
+      - 'dennishendricks'
+    groups:
+      npm-minor-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'bun'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    versioning-strategy: 'increase'
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '@tauri-apps/*'
     assignees:
       - 'dennishendricks'
     groups:
@@ -29,6 +50,8 @@ updates:
     schedule:
       interval: 'weekly'
     versioning-strategy: 'increase'
+    cooldown:
+      default-days: 7
     assignees:
       - 'dennishendricks'
     groups:
@@ -67,6 +90,21 @@ updates:
       interval: 'weekly'
     multi-ecosystem-group: 'tauri'
     patterns: ['tauri', 'tauri-*']
+    assignees:
+      - 'dennishendricks'
+    groups:
+      cargo-minor-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'cargo'
+    directory: '/src-tauri'
+    schedule:
+      interval: 'weekly'
+    ignore:
+      - dependency-name: 'tauri'
+      - dependency-name: 'tauri-*'
     assignees:
       - 'dennishendricks'
     groups:

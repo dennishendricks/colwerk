@@ -52,6 +52,9 @@ Each source directory has a generated file index (`core/CLAUDE.md`, `engines/CLA
   engine such as the DuckDB demo). `connect()` opens exactly one connection (no pool); `cancel()` works during
   `execute()`.
 - A change to `core/sql/split.ts` or a dialect's `split` rules needs tests for the dialect cases it affects.
+- New packages only when needed. Check first, in this order: a Bun, `node:` or Web API that does it, its transitive
+  packages, install scripts (blocked, `trustedDependencies` is empty), its maintainers. Give the reason in the pull
+  request; details in `CONTRIBUTING.md`, "New dependencies".
 - Code style: no semicolons, single quotes, 120 columns. Comments and commit messages in English; commit subjects in
   the imperative ("Add …", "Fix …").
 
