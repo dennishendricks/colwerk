@@ -41,6 +41,8 @@ export interface Session {
   execute(sql: string, options: ExecuteOptions): Promise<QueryResult>
   /** Streams every row of the first result set to `sink`, without row limit; `params` as in `ExecuteOptions`. */
   stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void>
+  /** The part (0 to 1) of its source the running `stream` has read, for drivers that can tell. */
+  progress?(): number | undefined
   /** Aborts the statement currently running in this session (no-op if idle). */
   cancel(): Promise<void>
   /** Whether the session is inside a transaction; undefined if the driver cannot tell. Called between statements only. */

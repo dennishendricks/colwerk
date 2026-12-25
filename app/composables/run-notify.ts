@@ -1,7 +1,9 @@
 // Tells when a long query or export finishes out of view: a query by a toast with a link to its tab while the window
 // has the focus, otherwise by a system notification (desktop app: Tauri's notification plugin, browser: the
-// Notifications API); an export, which toasts its outcome itself, only by a system notification
+// Notifications API); an export, which toasts its outcome itself, only by a system notification. In the background the app
+// icon asks for attention too
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
+import { endedInBackground } from './app-icon'
 import type { QueryTab } from './tabs'
 
 export type RunOutcome = 'success' | 'error' | 'cancelled'
@@ -28,6 +30,11 @@ export async function notifyFinished(tab: QueryTab, kind: RunKind, outcome: RunO
   const focused = document.hasFocus()
   if (!editor.notify || durationMs < editor.notifyAfter * 1000) return
   if (focused && (kind === 'export' || shownTabIds.value.includes(tab.id))) return
+  if (!focused) {
+    // Needs no permission, unlike the notification.
+    void requestAttention()
+    if (outcome !== 'success') endedInBackground.value = outcome
+  }
   const { t } = useNuxtApp().$i18n
   const title = t(`notify.${kind}.${outcome}`, { tab: tab.title })
   const body = formatDuration(durationMs)

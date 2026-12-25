@@ -55,7 +55,9 @@ before starting.
 
 ## Progress
 
-The wizard shows rows read, inserted, updated and failed. **Cancel** stops the import; batches written before are kept, unless
+The wizard shows rows read, inserted, updated and failed. The bar fills up with the part of a file read so far, or for a
+table against its row count in the database's statistics; for a query, whose number of rows is not known, it only shows
+that the import is running. **Cancel** stops the import; batches written before are kept, unless
 the import is **All or nothing**.
 At the end, **Query target table** opens the result in a new tab.
 

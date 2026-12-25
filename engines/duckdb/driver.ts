@@ -183,6 +183,10 @@ export class DuckDBSession implements Session {
     })
   }
 
+  progress(): number | undefined {
+    return this.conn.progress()
+  }
+
   async cancel(): Promise<void> {
     this.conn.interrupt()
   }

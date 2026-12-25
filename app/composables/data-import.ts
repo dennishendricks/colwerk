@@ -316,6 +316,7 @@ export function useDataImport() {
   }
 
   const running = computed(() => !!importId.value)
+  watchEffect(() => (runningImport.value = running.value ? progress.value : undefined))
   const cancel = () => api(`/api/imports/${importId.value}/cancel`, { method: 'POST' }).catch(() => {})
 
   const alertColor = computed(() => {
