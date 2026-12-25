@@ -1,6 +1,7 @@
 // Running statements in a tab's server-side session: variables, results, plans, dry runs, grid edits, cancel and export
 import type { CellValue, CutCell, ExportFormat, ParamType, QueryParams, StatementBody, TransactionState } from '#core'
 import { API_BODY_BYTES, MAX_LOADED_ROWS } from '~~/core/session/result-limits.ts'
+import { type Compression, compressions, isCompressible } from '~~/core/transfer/file-formats.ts'
 import type { PlanWarning } from '~/utils/pre-execution'
 import type { RunOutcome } from './run-notify'
 import { type PinnedResult, runOf, type TabRun } from './tab-run'
@@ -330,6 +331,7 @@ export function useExecution() {
     pin?: PinnedResult,
     insert?: { table: string[]; batchSize: number },
     mask = false,
+    compression?: Compression,
   ): Promise<{ path: string; masked: string[] } | undefined> {
     const state = runOf(tab)
     const shown = pin?.set ?? state.result?.resultSets[state.resultIndex]
@@ -338,9 +340,12 @@ export function useExecution() {
     // Set once the file is chosen: the time in the dialog does not count (notifyFinished).
     let started: number | undefined
     let outcome: RunOutcome = 'error'
+    let poll: ReturnType<typeof setInterval> | undefined
     try {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
-      const path = await fileDialog('save', t('dialog.save'), `export-${stamp}.${extensions[format]}`)
+      if (!isCompressible(format)) compression = undefined
+      const extension = extensions[format] + (compression ? `.${compressions[compression]}` : '')
+      const path = await fileDialog('save', t('dialog.save'), `export-${stamp}.${extension}`)
       // Widened: `cancel()` changes it while this call is waiting.
       if (!path || (state.exporting as TabRun['exporting']) === 'cancelled') return undefined
       started = Date.now()
@@ -352,6 +357,7 @@ export function useExecution() {
         connectionId: source?.connectionId,
         insert: format === 'insert' ? insert : undefined,
         mask,
+        compression,
       }
       const rerun = source && sql ? { ...common, database: source.database, sql, params: source.params } : undefined
       let body: object | undefined = full ? rerun : undefined
@@ -365,6 +371,11 @@ export function useExecution() {
           body = { ...rerun, limit: shown?.rows.length }
         }
       }
+      poll = setInterval(async () => {
+        // Fails while the export has not started yet or has just finished.
+        const progress = await api(`/api/tabs/${tab.id}/export`).catch(() => undefined)
+        if (progress && poll) state.exportProgress = progress
+      }, 500)
       const { masked } = await api(`/api/tabs/${tab.id}/export`, {
         method: 'POST',
         body,
@@ -379,7 +390,10 @@ export function useExecution() {
       }
       throw e
     } finally {
+      clearInterval(poll)
+      poll = undefined
       state.exporting = undefined
+      state.exportProgress = undefined
       if (started !== undefined) void notifyFinished(tab, 'export', outcome, Date.now() - started)
     }
   }

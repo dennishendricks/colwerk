@@ -47,7 +47,7 @@
 - `engine/manifest.ts`: Helper for the engine manifests (engines/<name>/index.ts): capabilities default to off
 - `engine/registry.ts`: The engines as the server offers them: their manifests (engines/index.ts) and drivers (engines/drivers.ts)
 - `engine/runtime.ts`: Contract of a dialect's server-side runtime (engines/<name>/runtime.ts): execution plans, column statistics, plan check, dry run checks and compare in an open session; never part of the app
-- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./data/snippets.ts, ./data/settings-file.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/writes.ts, ./session/monitor.ts, ./session/stream.ts, ./analysis/plans.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
+- `index.ts`: re-exports ./types/index.ts, ./engine/registry.ts, ./connections/store.ts, ./connections/mssql-address.ts, ./connections/connection-body.ts, ./data/dir.ts, ./data/atomic-file.ts, ./data/part-files.ts, ./mcp/token.ts, ./data/history.ts, ./data/snippets.ts, ./data/settings-file.ts, ./mcp/audit.ts, ./session/workbench.ts, ./session/writes.ts, ./session/monitor.ts, ./session/stream.ts, ./analysis/plans.ts, ./session/result-limits.ts, ./session/statement-body.ts, ./analysis/column-stats.ts, ./connections/ssh-tunnel.ts, ./mcp/session.ts, ./mcp/limits.ts, ./mcp/login.ts, ./mcp/read.ts, ./sql/split.ts, ./sql/params.ts, ../engines/index.ts, ./transfer/export/index.ts, ./transfer/file-formats.ts, ./transfer/progress.ts, ./transfer/export/file.ts, ./platform/dialog.ts, ./data/settings.ts, ./mcp/masking.ts, ./demo.ts, ./data/tours.ts, ./values/model.ts, ./connections/secrets.ts, ./transfer/text-file.ts, ./connections/import/index.ts, ./connections/import/colwerk.ts, ./transfer/import.ts, ./transfer/duckdb-save.ts, ./compare/index.ts
 - `mcp/audit.ts`: Audit log of MCP tool calls: the entry format, parsing of the JSON Lines file and pruning by retention and count
 - `mcp/limits.ts`: Size limits of MCP answers: long cells and texts are cut, rows and list entries past the limit of an answer left out
 - `mcp/login.ts`: Marks calls in which no browser login may open (MCP clients), through AsyncLocalStorage
@@ -81,6 +81,7 @@
 - `sql/tokens.ts`: SQL tokens: identifiers (quoted ones unquoted) and punctuation, strings and comments skipped; the names a query uses
 - `transfer/duckdb-save.ts`: Saves the tables and views of a files connection's in-memory DuckDB database as tables of a DuckDB file
 - `transfer/export/common.ts`: Contracts shared by the export formats: the sink each format implements and helpers they have in common
+- `transfer/export/compression.ts`: Compression of the text export formats (gzip, zstd), streamed: the file is compressed as its rows arrive
 - `transfer/export/file.ts`: Writes exports to the path chosen in the save dialog through a temporary `.part` file; cancels running exports
 - `transfer/export/index.ts`: Export of result sets: picks the encoder of a format; the formats live next to this file
 - `transfer/export/parquet.ts`: Parquet export through DuckDB's `COPY … (FORMAT parquet)`
@@ -91,6 +92,7 @@
 - `transfer/file-formats.ts`: Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it
 - `transfer/import-sql.ts`: SQL of data imports per target dialect: column types translated from the source, CREATE TABLE, the load strategies and transactions
 - `transfer/import.ts`: Data import: one session reads the source and another writes the target
+- `transfer/progress.ts`: Progress of exports and imports, shared by the server that measures it and the views that show it
 - `transfer/text-file.ts`: Decodes text files by their byte order mark (UTF-16 LE/BE, UTF-8), otherwise as UTF-8
 - `types/connection.ts`: Connections as stored and edited: logins, SSH, secrets from password managers and every field of a connection
 - `types/engine.ts`: Engine manifests (engines/<name>/index.ts): capabilities, the connection dialog's form and the driver info

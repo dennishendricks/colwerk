@@ -64,6 +64,7 @@ const {
   grid,
   pinGrid,
   exportFormat,
+  exportCompression,
   exportScope,
   exportMask,
   maskedColumns,
@@ -109,6 +110,15 @@ async function format() {
     toastError(t('query.formatFailed'), e)
   }
 }
+
+const exportText = computed(() => {
+  const p = run.exportProgress
+  if (!p) return ''
+  const n = (value: number) => value.toLocaleString(locale.value)
+  if (p.total) return t('query.exportedOf', { done: n(p.done), total: n(p.total) })
+  const rate = Math.round(p.done / Math.max(p.elapsedMs / 1000, 1))
+  return t('query.exportedSoFar', { done: n(p.done), size: formatBytes(p.bytes, locale.value), rate: n(rate) })
+})
 
 const busy = computed(() => run.running || !!run.exporting)
 
@@ -270,6 +280,7 @@ const status = computed(() => {
             <span v-else-if="run.error" class="text-error">{{ t('common.error') }}</span>
             <span v-else class="truncate" :title="status">{{ status || t('query.notRun') }}</span>
           </span>
+          <TransferProgress v-if="run.exportProgress" :progress="run.exportProgress" :text="exportText" inline />
           <UButton
             v-if="canLoadMore && !atRowCap && !run.error && !run.plan"
             size="xs"
@@ -435,6 +446,7 @@ const status = computed(() => {
         <ResultExportBar
           v-if="!run.error && shown?.columns.length"
           v-model:format="exportFormat"
+          v-model:compression="exportCompression"
           v-model:scope="exportScope"
           v-model:table="insertTable"
           v-model:batch="insertBatch"

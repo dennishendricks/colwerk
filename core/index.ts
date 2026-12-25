@@ -71,7 +71,16 @@ export {
   type ExportOptions,
   removeStaleExportDirs,
 } from './transfer/export/index.ts'
-export { abortExports, cancelExports, runningExports, writeExport } from './transfer/export/file.ts'
+export { type Compression, compressions, isCompressible } from './transfer/file-formats.ts'
+export { type ExportProgress, fraction, type TransferProgress } from './transfer/progress.ts'
+export {
+  abortExports,
+  cancelExports,
+  exportProgress,
+  runningExports,
+  writeExport,
+  type WriteExportOptions,
+} from './transfer/export/file.ts'
 export { fileDialog } from './platform/dialog.ts'
 export {
   defaultSettings,

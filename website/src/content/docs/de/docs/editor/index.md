@@ -70,6 +70,14 @@ alle oder nur die am Zeilenende; standardmäßig ist das aus. Unsichtbare Zeiche
 Steuerzeichen, die eingefügtes SQL manchmal mitbringt, erscheinen immer als Platzhalter. Alles das steht unter
 **Einstellungen → Allgemein**.
 
+## Lange Zeilen und Einrückung
+
+**Lange Zeilen umbrechen** unter **Einstellungen → Allgemein** setzt lange Zeilen in der nächsten Zeile fort, statt
+seitlich zu scrollen. Das hilft bei langen `INSERT … VALUES`-Zeilen und erzeugtem SQL. Standardmäßig ist das aus.
+
+:kbd[Tab] und die automatische Einrückung verwenden die **Einrückung** aus den
+[Formatierungseinstellungen](#formatierungseinstellungen), damit getipptes und formatiertes SQL zusammenpassen.
+
 ## Formatieren
 
 **Formatieren** in der Werkzeugleiste oder :kbd[meta+shift+F] formatiert die ganze Abfrage im Dialekt der Verbindung, eine Klausel pro Zeile. :kbd[meta+Z] macht das rückgängig.
@@ -78,7 +86,8 @@ Steuerzeichen, die eingefügtes SQL manchmal mitbringt, erscheinen immer als Pla
 
 Unter **Einstellungen** (Zahnrad in der Tableiste; in der Desktop-App **Colwerk → Einstellungen …**) legst du fest, wie
 SQL formatiert wird. Die Auswahl wird in `settings.json` im [Datenverzeichnis](/de/docs/reference/data-directory/)
-gespeichert und gilt auch für das SQL, das der [Schemabaum](/de/docs/data/schema-tree/) erzeugt.
+gespeichert und gilt auch für das SQL, das der [Schemabaum](/de/docs/data/schema-tree/) erzeugt; die Einrückung gilt auch
+beim Tippen.
 
 | Einstellung             | Optionen                                                               | Standard        |
 | ----------------------- | ---------------------------------------------------------------------- | --------------- |

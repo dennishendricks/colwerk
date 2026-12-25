@@ -59,11 +59,21 @@ with the tab's name, whether it succeeded, failed or was cancelled, and how long
   the tab. An export shows its notice anyway.
 - **Colwerk in the background**: a system notification. The first one asks for permission. In the browser, clicking
   it brings back the window and the tab; in the desktop app it brings Colwerk to the front, without switching tabs.
-  Without permission, a query's notice waits in the window instead.
+  Without permission, a query's notice waits in the window instead. The desktop app also draws attention at its icon:
+  the Dock icon bounces, the taskbar button flashes.
 
 Turn this off or change the 10 seconds under **Notify when finished** in the section **General** of the
 [settings](/docs/reference/data-directory/#settings). A query stopped by its [timeout](#row-limit-and-timeout) counts
 as failed; it can only notify when its timeout is longer than these seconds.
+
+### At the app icon
+
+The desktop app shows at its icon in the Dock or the taskbar what is running:
+
+- a **progress bar** for exports and imports whose total is known. On Windows it also moves while a query, or a
+  transfer of unknown length, runs. If a run as long as the seconds above fails or is cancelled in the background, the
+  bar marks it until you return to the window;
+- a **badge** with the number of running queries (macOS and Linux desktops that support it).
 
 ## Variables
 

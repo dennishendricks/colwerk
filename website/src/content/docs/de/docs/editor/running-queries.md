@@ -64,12 +64,23 @@ gedauert hat:
   **Tab anzeigen** zum Tab wechselt. Ein Export zeigt seinen Hinweis ohnehin.
 - **Colwerk im Hintergrund**: eine Systembenachrichtigung. Die erste fragt nach der Erlaubnis. Im Browser holt ein Klick
   darauf das Fenster und den Tab zurück; in der Desktop-App holt er Colwerk nach vorn, ohne den Tab zu wechseln. Ohne
-  Erlaubnis wartet der Hinweis einer Abfrage stattdessen im Fenster.
+  Erlaubnis wartet der Hinweis einer Abfrage stattdessen im Fenster. Die Desktop-App macht außerdem an ihrem Symbol
+  aufmerksam: Das Symbol im Dock hüpft, die Schaltfläche in der Taskleiste blinkt.
 
 Unter **Benachrichtigen, wenn fertig** im Abschnitt **Allgemein** der
 [Einstellungen](/de/docs/reference/data-directory/#einstellungen) schaltest du das aus oder änderst die 10 Sekunden.
 Eine Abfrage, die ihr [Timeout](#zeilenlimit-und-timeout) beendet, gilt als fehlgeschlagen; sie kann nur dann
 benachrichtigen, wenn ihr Timeout länger ist als diese Sekunden.
+
+### Am App-Symbol
+
+Die Desktop-App zeigt an ihrem Symbol im Dock oder in der Taskleiste, was gerade läuft:
+
+- einen **Fortschrittsbalken** für Exporte und Importe, deren Umfang bekannt ist. Unter Windows bewegt er sich auch,
+  während eine Abfrage oder eine Übertragung unbekannter Länge läuft. Schlägt ein Vorgang, der mindestens so lange wie
+  die Sekunden oben lief, im Hintergrund fehl oder wird er abgebrochen, markiert der Balken das, bis du zum Fenster
+  zurückkehrst;
+- ein **Badge** mit der Anzahl laufender Abfragen (macOS und Linux-Desktops, die das unterstützen).
 
 ## Variablen
 

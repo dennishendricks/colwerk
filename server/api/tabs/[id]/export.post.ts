@@ -3,15 +3,17 @@ import {
   type CellValue,
   databaseField,
   type ExportFormat,
-  type ExportOptions,
   isReadOnlyStatement,
   paramsField,
   type ResultColumn,
   sqlDialect,
   streamResult,
   writeExport,
+  type WriteExportOptions,
 } from '#core'
 import { z } from 'zod'
+
+const ROW_BATCH = 1000
 
 const exportBody = z.object({
   format: z.custom<ExportFormat>().optional(),
@@ -31,6 +33,8 @@ const exportBody = z.object({
     .optional()
     .transform((l) => (Number.isInteger(l) && l! >= 0 ? l : undefined)),
   insert: z.custom<{ table: string[]; batchSize: number }>().optional(),
+  /** `gzip` or `zstd`, for the text formats. */
+  compression: z.unknown().optional(),
   /** Mask PII columns (core/mcp/masking.ts); the connection's column lists apply if `connectionId` is given. */
   mask: z.custom<boolean>().optional(),
 })
@@ -45,17 +49,16 @@ export default defineEventHandler(async (event) => {
   const body = await readBodyWith(event, exportBody)
   const format = parseFormat(body.format)
   const { path, connectionId, sql } = body
-  let options: ExportOptions | undefined
+  const options: WriteExportOptions = { compression: parseCompression(body.compression, format) }
   if (format === 'insert') {
     if (typeof connectionId !== 'string') throw createError({ statusCode: 400, message: 'connectionId is required' })
-    options = parseInsertOptions(body.insert, sqlDialect((await store.get(connectionId)).dialect))
+    options.insert = parseInsertOptions(body.insert, sqlDialect((await store.get(connectionId)).dialect))
   }
   // CSV as chosen in the settings dialog.
-  const csv = format === 'csv' ? (await getSettings()).csv : undefined
-  const mask =
-    body.mask === true
-      ? await maskOptions(typeof connectionId === 'string' ? await store.get(connectionId) : undefined)
-      : undefined
+  if (format === 'csv') options.csv = (await getSettings()).csv
+  if (body.mask === true) {
+    options.mask = await maskOptions(typeof connectionId === 'string' ? await store.get(connectionId) : undefined)
+  }
   // The export would otherwise run to its end after a reload.
   onClientGone(event, () => {
     cancelExports(tabId)
@@ -74,11 +77,10 @@ export default defineEventHandler(async (event) => {
         path,
         async (sink) => {
           sink.columns(columns)
-          await sink.rows(rows)
+          // In batches, so the progress moves and a cancel takes effect.
+          for (let i = 0; i < rows.length; i += ROW_BATCH) await sink.rows(rows.slice(i, i + ROW_BATCH))
         },
-        options,
-        csv,
-        mask,
+        { ...options, total: rows.length },
       ),
     )
     return { ok: true, masked }
@@ -100,9 +102,7 @@ export default defineEventHandler(async (event) => {
       format,
       path,
       (sink) => streamResult(workbench, { connectionId, database, owner: tabId }, sql, sink, params, limit),
-      options,
-      csv,
-      mask,
+      { ...options, total: limit },
     ),
   )
   return { ok: true, masked }

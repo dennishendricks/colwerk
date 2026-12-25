@@ -4,14 +4,35 @@ import { trackPartFile } from '../../data/part-files.ts'
 import { type MaskOptions, maskingSink } from '../../mcp/masking.ts'
 import { AppError, type RowSink } from '../../types/index.ts'
 import type { CsvOptions } from '../../values/model.ts'
+import { type Compression, isCompressible } from '../file-formats.ts'
+import type { ExportProgress } from '../progress.ts'
 import type { Exporter, ExportOptions } from './common.ts'
+import { compress } from './compression.ts'
 import { createExporter, type ExportFormat } from './index.ts'
 
 // The server writes exports directly to the path chosen in the native save dialog (`/api/dialog`):
 // the desktop window does not save browser downloads. The file is written next to the target and
 // renamed at the end, so a failed or cancelled export leaves an existing file untouched.
 // `done` resolves once the export has cleaned up after itself (for the shutdown).
-const running = new Map<AbortController, { tabId: string; done: Promise<void> }>()
+const running = new Map<AbortController, Running>()
+
+interface Running {
+  tabId: string
+  done: Promise<void>
+  started: number
+  progress: Omit<ExportProgress, 'elapsedMs'>
+}
+
+export interface WriteExportOptions {
+  /** Target and batch size of INSERT statements. */
+  insert?: ExportOptions
+  csv?: CsvOptions
+  mask?: MaskOptions
+  /** Text formats only. */
+  compression?: Compression
+  /** Number of rows `produce` writes, if known: the total of the progress. */
+  total?: number
+}
 
 /**
  * Runs `produce` into the file at `path`; resolves once it is written completely, with the names of the columns
@@ -22,17 +43,18 @@ export async function writeExport(
   format: ExportFormat,
   path: string,
   produce: (sink: RowSink) => Promise<void>,
-  options?: ExportOptions,
-  csv?: CsvOptions,
-  mask?: MaskOptions,
+  { insert, csv, mask, compression, total }: WriteExportOptions = {},
 ): Promise<string[]> {
+  if (compression && !isCompressible(format)) throw new Error(`${format} files are not compressed`)
   // Random, so two exports to the same path do not write into one temporary file.
   const part = `${path}.${crypto.randomUUID()}.part`
   const aborted = new AbortController()
   const { promise: done, resolve } = Promise.withResolvers<void>()
-  running.set(aborted, { tabId, done })
+  const progress: Running['progress'] = { done: 0, total, unit: 'rows', bytes: 0 }
+  running.set(aborted, { tabId, done, started: Date.now(), progress })
   let file: FileHandle | undefined
   let exporter: Exporter | undefined
+  let compressed: ReturnType<typeof compress> | undefined
   let release: (() => Promise<void>) | undefined
   let hasColumns = false
   let ok = false
@@ -40,31 +62,33 @@ export async function writeExport(
   try {
     release = await trackPartFile(part)
     const out = (file = await open(part, 'w'))
-    const target = (exporter = createExporter(
-      format,
-      async (chunk) => {
-        await out.write(chunk)
-      },
-      options,
-      csv,
-    ))
+    const write = async (chunk: Uint8Array) => {
+      await out.write(chunk)
+      progress.bytes += chunk.length
+    }
+    if (compression) compressed = compress(write, compression)
+    const target = (exporter = createExporter(format, compressed?.write ?? write, insert, csv))
     const sink: RowSink = {
       columns: (columns) => {
         target.columns(columns)
         hasColumns = true
       },
-      rows: (rows) => {
+      rows: async (rows) => {
         aborted.signal.throwIfAborted()
-        return target.rows(rows)
+        const more = await target.rows(rows)
+        progress.done += rows.length
+        return more
       },
     }
     await produce(mask ? maskingSink(sink, mask, (m) => (masked = m)) : sink)
     if (!hasColumns) throw new AppError('noResultSet', 'The statement returned no result set.')
     aborted.signal.throwIfAborted()
     await target.finish()
+    await compressed?.end()
     ok = true
     return masked
   } finally {
+    compressed?.destroy()
     // Each step runs even if the one before fails.
     try {
       await exporter?.dispose()
@@ -83,6 +107,12 @@ export async function writeExport(
       }
     }
   }
+}
+
+/** Progress of the export running for a tab, undefined if there is none. */
+export function exportProgress(tabId: string): ExportProgress | undefined {
+  const run = [...running.values()].find((r) => r.tabId === tabId)
+  return run && { ...run.progress, elapsedMs: Date.now() - run.started }
 }
 
 /** Number of running exports (for tests). */

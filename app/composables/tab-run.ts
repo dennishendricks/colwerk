@@ -1,6 +1,7 @@
 // Run state of the open tabs, in memory next to the saved tab: results, plans, errors, exports and the transaction
 import type { EffectScope } from 'vue'
 import type { PlanFormat, QueryParams, QueryResult, ResultSet } from '#core'
+import type { ExportProgress } from '~/utils/transfer-progress'
 import type { QueryTab } from './tabs'
 
 /** A script as it ran: with its bound variables, whose `${name}` uses are still in `sql`. */
@@ -44,6 +45,8 @@ export interface TabRun {
   plan?: { text: string; durationMs: number; executedAt: number; format?: PlanFormat; file?: string }
   /** Set while a download is being written; `cancelled` after the user aborted it. */
   exporting?: 'running' | 'cancelled'
+  /** Progress of the running export, polled from the server. */
+  exportProgress?: ExportProgress
   error?: string
   /** Document offset of the error in the editor, when the database reports it. */
   errorAt?: number

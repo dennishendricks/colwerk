@@ -1,6 +1,7 @@
-// Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard and file dialogs. The page
-// is served by the sidecar on 127.0.0.1, which src-tauri/capabilities allows to use them. In the browser (dev server,
-// self-hosted binary) there are no native menus, and file dialogs open through the server (core/platform/dialog.ts).
+// Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard, file dialogs and the app
+// icon. The page is served by the sidecar on 127.0.0.1, which src-tauri/capabilities allows to use them. In the browser
+// (dev server, self-hosted binary) there are no native menus, and file dialogs open through the server
+// (core/platform/dialog.ts).
 import { isTauri } from '@tauri-apps/api/core'
 import { LogicalPosition } from '@tauri-apps/api/dpi'
 import {
@@ -10,10 +11,11 @@ import {
   type PredefinedMenuItemOptions,
   type SubmenuOptions,
 } from '@tauri-apps/api/menu'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import { getCurrentWindow, ProgressBarStatus, UserAttentionType } from '@tauri-apps/api/window'
 import { writeHtml, writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { api } from './api'
+import type { IconState } from './app-icon'
 
 export const isDesktop = isTauri()
 
@@ -101,4 +103,32 @@ export async function fileDialog(
     body: { kind, title, defaultName },
   })
   return path
+}
+
+/** Windows: every window has its own taskbar button. macOS and Linux: the windows share the icon. */
+export const ICON_PER_WINDOW = navigator.userAgent.includes('Windows')
+
+const barStatus: Record<IconState['bar'], ProgressBarStatus> = {
+  none: ProgressBarStatus.None,
+  normal: ProgressBarStatus.Normal,
+  // macOS and Linux would draw it as an empty bar; there the badge tells that something runs.
+  indeterminate: ICON_PER_WINDOW ? ProgressBarStatus.Indeterminate : ProgressBarStatus.None,
+  paused: ProgressBarStatus.Paused,
+  error: ProgressBarStatus.Error,
+}
+
+/** Shows badge and progress bar at the app icon (desktop app only); Windows has no badge. */
+export async function showAtAppIcon({ badge, bar, percent }: IconState): Promise<void> {
+  const window = getCurrentWindow()
+  // Not every Linux desktop has them.
+  await window.setProgressBar({ status: barStatus[bar], progress: percent }).catch(() => {})
+  if (!ICON_PER_WINDOW) await window.setBadgeCount(badge || undefined).catch(() => {})
+}
+
+/** The Dock icon bounces once, the taskbar button flashes; nothing while the app has the focus, or in the browser. */
+export async function requestAttention(): Promise<void> {
+  if (isDesktop)
+    await getCurrentWindow()
+      .requestUserAttention(UserAttentionType.Informational)
+      .catch(() => {})
 }

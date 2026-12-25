@@ -1,7 +1,7 @@
 // Data import end to end, offline: DuckDB from node_modules reads the files, SQLite and DuckDB are the targets.
 // Postgres to DuckDB runs when the docker-compose service is reachable.
 import { afterAll, beforeAll, test } from 'bun:test'
-import { rm, writeFile } from 'node:fs/promises'
+import { rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connect } from '../engines/duckdb/native.ts'
 import { createTableSql, targetType } from '../core/transfer/import-sql.ts'
@@ -151,6 +151,39 @@ test('files of every format are previewed and imported into a new table', async 
     assertEquals(await count('lite', table), 3, name)
     assertEquals((await rowsOf('lite', `select name from ${table} where id = 2`))[0], ['bob'], name)
   }
+})
+
+test('the progress of a file is measured in bytes, that of a table against its estimated rows', async () => {
+  const rows = 200_000
+  await duckCopy(`copy (select i as id, md5(i::varchar) as name from range(${rows}) t(i)) to '${file('big.csv')}'`)
+  const { size } = await stat(file('big.csv'))
+  const progress = noProgress()
+  const seen: number[] = []
+  // Read while it runs, as the polling of the app does.
+  const poll = setInterval(() => progress.source && seen.push(progress.source.done), 5)
+  await runImport(
+    wb,
+    'big',
+    create(await plan({ kind: 'file', path: file('big.csv') }, 'big')),
+    progress,
+    new AbortController().signal,
+  )
+  clearInterval(poll)
+  assertEquals([progress.source?.total, progress.source?.unit], [size, 'bytes'])
+  assert(seen.some((done) => done > 0 && done < size))
+  assert(progress.source!.done > 0.9 * size && progress.source!.done <= size)
+
+  await wb.execute(
+    { owner: 't', connectionId: 'duck' },
+    'create table many as select i as id from range(5000) t(i)',
+    1,
+    10,
+  )
+  const table: ImportSource = { kind: 'table', connectionId: 'duck', schema: 'main', table: 'many' }
+  const copied = noProgress()
+  const summary = await runImport(wb, 'many', create(await plan(table, 'many')), copied, new AbortController().signal)
+  assertEquals(copied.source, { done: 5000, total: 5000, unit: 'rows' })
+  assertEquals('source' in summary, false)
 })
 
 test('append, truncate and upsert', async () => {
