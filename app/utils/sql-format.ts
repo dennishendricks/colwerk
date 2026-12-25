@@ -8,7 +8,8 @@ const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i
 const SET_OPERATOR = /^\s*(?:union|intersect|except)(?:\s+(?:all|distinct))?\s*$/i
 
-const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: '    ', spaces2: '  ', tab: '\t' }
+/** One indentation step of each setting; the editor indents with it too (SqlEditor.vue). */
+export const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: '    ', spaces2: '  ', tab: '\t' }
 
 /**
  * Formats SQL like the former sqlfluff setup (the defaults): 4-space indent, joins indented below `from`,

@@ -11,6 +11,7 @@ import {
   foldGutter,
   HighlightStyle,
   indentOnInput,
+  indentUnit,
   syntaxHighlighting,
   unfoldAll,
   unfoldCode,
@@ -27,6 +28,7 @@ import {
   dropCursor,
   EditorView,
   highlightActiveLine,
+  highlightActiveLineGutter,
   highlightSpecialChars,
   highlightTrailingWhitespace,
   highlightWhitespace,
@@ -35,6 +37,7 @@ import {
   MatchDecorator,
   placeholder,
   rectangularSelection,
+  scrollPastEnd,
   tooltips,
   ViewPlugin,
   type ViewUpdate,
@@ -84,6 +87,10 @@ const theme = EditorView.theme({
   // `drawSelection` draws its own cursor, which is black by default and invisible in dark mode.
   '.cm-gutters': { backgroundColor: 'var(--ui-bg-muted)', color: 'var(--ui-text-muted)', border: 'none' },
   '.cm-activeLine': { backgroundColor: 'color-mix(in oklab, var(--ui-primary) 6%, transparent)' },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'color-mix(in oklab, var(--ui-primary) 6%, transparent)',
+    color: 'var(--ui-text-highlighted)',
+  },
   '.cm-variable': { backgroundColor: 'color-mix(in oklab, var(--ui-primary) 15%, transparent)', borderRadius: '2px' },
   '.cm-errorLine': { backgroundColor: 'color-mix(in oklab, var(--ui-error) 10%, transparent)' },
   '.cm-errorMark': {
@@ -231,6 +238,7 @@ const language = new Compartment()
 const localization = new Compartment()
 const linting = new Compartment()
 const highlighting = new Compartment()
+const layout = new Compartment()
 const { t, locale } = useI18n()
 const { settings } = useSettings()
 let view: EditorView | undefined
@@ -283,6 +291,16 @@ function highlightingExtension() {
   ]
 }
 
+// Line wrapping (section Editor) and the indentation of Format SQL, so typed and formatted SQL line up.
+function layoutExtension() {
+  const { indent } = settings.value.sqlFormat
+  return [
+    settings.value.editor.wrapLines ? EditorView.lineWrapping : [],
+    indentUnit.of(INDENTS[indent]),
+    EditorState.tabSize.of(indent === 'spaces2' ? 2 : 4),
+  ]
+}
+
 function localizationExtension() {
   return [
     EditorState.phrases.of(PHRASES[locale.value] ?? {}),
@@ -310,6 +328,8 @@ onMounted(() => {
     rectangularSelection(),
     crosshairCursor(),
     highlightActiveLine(),
+    highlightActiveLineGutter(),
+    scrollPastEnd(),
     indentOnInput(),
     bracketMatching(),
     closeBrackets(),
@@ -323,6 +343,7 @@ onMounted(() => {
     EditorState.languageData.of(() => [{ autocomplete: assist }, { autocomplete: snippetSource }]),
     linting.of(lintExtension()),
     highlighting.of(highlightingExtension()),
+    layout.of(layoutExtension()),
     errorField,
     variableMarks,
     keymap.of([
@@ -394,6 +415,11 @@ watch(
 watch(
   () => [settings.value.editor.whitespace, settings.value.editor.selectionMatches, settings.value.editor.hoverInfo],
   () => view?.dispatch({ effects: highlighting.reconfigure(highlightingExtension()) }),
+)
+
+watch(
+  () => [settings.value.editor.wrapLines, settings.value.sqlFormat.indent],
+  () => view?.dispatch({ effects: layout.reconfigure(layoutExtension()) }),
 )
 
 // New columns, tables or keys change what is unknown.

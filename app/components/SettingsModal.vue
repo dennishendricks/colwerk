@@ -273,6 +273,11 @@ async function update(patch: SettingsPatch) {
                   <UCheckbox v-model="lintNames" :label="t('lint.checkNames')" />
                   <UCheckbox v-model="lintWrites" :label="t('lint.checkWrites')" />
                   <UCheckbox
+                    :model-value="settings.editor.wrapLines"
+                    :label="t('settings.wrapLines')"
+                    @update:model-value="(v) => setEditor('wrapLines', !!v)"
+                  />
+                  <UCheckbox
                     :model-value="settings.editor.selectionMatches"
                     :label="t('settings.selectionMatches')"
                     @update:model-value="(v) => setEditor('selectionMatches', !!v)"

@@ -60,13 +60,20 @@ test('settings: editor checks and the row limit and timeout of new tabs', () => 
 })
 
 test('settings: what the editor highlights', () => {
-  assertEquals(parseSettings({ editor: { whitespace: 'all', selectionMatches: false, hoverInfo: false } }).editor, {
-    ...defaultEditorOptions,
-    whitespace: 'all',
-    selectionMatches: false,
-    hoverInfo: false,
-  })
-  assertEquals(parseSettings({ editor: { whitespace: 'tabs', hoverInfo: 'no' } }).editor, defaultEditorOptions)
+  assertEquals(
+    parseSettings({ editor: { whitespace: 'all', wrapLines: true, selectionMatches: false, hoverInfo: false } }).editor,
+    {
+      ...defaultEditorOptions,
+      whitespace: 'all',
+      wrapLines: true,
+      selectionMatches: false,
+      hoverInfo: false,
+    },
+  )
+  assertEquals(
+    parseSettings({ editor: { whitespace: 'tabs', wrapLines: 1, hoverInfo: 'no' } }).editor,
+    defaultEditorOptions,
+  )
 })
 
 test('settings: notifications of finished queries and exports', () => {
