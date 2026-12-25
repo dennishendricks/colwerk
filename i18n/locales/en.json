@@ -597,6 +597,7 @@
     "running": "Running …",
     "exporting": "Exporting …",
     "exportedOf": "{done} of {total} rows",
+    "exportedSize": "{size} written",
     "exportedSoFar": "{done} rows · {size} · {rate} rows/s",
     "notRun": "Not run yet",
     "noResultSet": "The statement returned no result set.",

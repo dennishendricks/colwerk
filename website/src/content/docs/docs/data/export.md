@@ -11,8 +11,13 @@ temporary file first and renames it at the end: a failed or cancelled export lea
 temporary file left behind by a crash is removed at the next start.
 **Cancel** in the toolbar stops a running export.
 
+On DuckDB, lakehouse and file connections, DuckDB writes the full result as CSV or Parquet itself, which is several
+times faster. Colwerk writes the rows instead when the export is masked, the CSV encoding is UTF-16 LE or Windows-1252,
+or the result has columns such as lists, structs or intervals. The content of the file is the same either way.
+
 While the export runs, the status bar above the result shows how far it is: a percentage bar with the rows written when
-their number is known, as for the shown rows, otherwise the rows and size written so far and the rows per second.
+their number is known, as for the shown rows, otherwise the rows and size written so far and the rows per second. When DuckDB writes the file itself, only the size
+is known.
 
 ## Shown rows or full result
 

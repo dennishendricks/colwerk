@@ -3,7 +3,7 @@
 // unified value model (see `CellValue`) in one pass.
 import { existsSync } from 'node:fs'
 import type * as Bindings from '@duckdb/node-bindings'
-import { AppError, type CellValue } from '../../core/types/index.ts'
+import { AppError, type CellValue, type ResultColumn } from '../../core/types/index.ts'
 import { call, duckdb } from './bindings.ts'
 import { type Decoder, describe } from './vectors.ts'
 
@@ -94,6 +94,20 @@ export class Connection {
     private conn: Bindings.Connection,
     private onClose: () => void = () => {},
   ) {}
+
+  /** The columns of a statement's result, without running it; fails if it cannot be prepared. */
+  async columns(sql: string): Promise<ResultColumn[]> {
+    const d = duckdb()
+    const prepared = await call(d.prepare(this.conn, sql))
+    try {
+      return Array.from({ length: d.prepared_statement_column_count(prepared) }, (_, i) => ({
+        name: d.prepared_statement_column_name(prepared, i),
+        type: describe(d.prepared_statement_column_logical_type(prepared, i)).name,
+      }))
+    } finally {
+      d.destroy_prepare_sync(prepared)
+    }
+  }
 
   /**
    * Runs one statement; the result streams and must be closed. `params` are bound by their JavaScript type: strings as

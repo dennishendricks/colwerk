@@ -1,7 +1,7 @@
 // DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
 import { type BoundStatement, bindParams, jsValue, type QueryParam, type QueryParams } from '../../core/sql/params.ts'
 import { runScript } from '../../core/drivers/script.ts'
-import { lineStart } from '../../core/sql/split.ts'
+import { lineStart, splitStatements } from '../../core/sql/split.ts'
 import {
   AppError,
   type Catalog,
@@ -12,6 +12,7 @@ import {
   DbError,
   type Driver,
   type ExecuteOptions,
+  type FileTarget,
   type ForeignKeyInfo,
   type IndexInfo,
   type QueryResult,
@@ -23,6 +24,7 @@ import {
   type TransactionState,
 } from '../../core/types/index.ts'
 import { connect, type Connection } from './native.ts'
+import { copySql } from './copy.ts'
 import { duckdbSql } from './dialect.ts'
 
 function wrap(e: unknown): DbError {
@@ -179,6 +181,38 @@ export class DuckDBSession implements Session {
         }
       } catch (e) {
         throw wrap(e)
+      }
+    })
+  }
+
+  exportFile(sql: string, target: FileTarget, params?: QueryParams): Promise<boolean> {
+    return this.serial(async () => {
+      const [range, ...others] = splitStatements(sql, 'duckdb')
+      if (!range || others.length) return false
+      const bound = bindParams(sql.slice(range.from, range.to), 'duckdb', params)
+      let copy: string | undefined
+      try {
+        copy = copySql(bound.sql, await this.conn.columns(bound.sql), target)
+        // Not every statement with a result can be copied (e.g. EXPLAIN).
+        if (copy) await this.conn.columns(copy)
+      } catch {
+        // Streaming the statement reports its error in the statement as the user wrote it.
+        return false
+      }
+      if (!copy) return false
+      try {
+        const result = await this.conn.query(copy, bound.values.map(duckdbValue))
+        try {
+          while (await result.next());
+        } finally {
+          result.close()
+        }
+        return true
+      } catch (e) {
+        const err = wrap(e)
+        // DuckDB's context lines show the COPY statement, not the user's.
+        err.message = err.message.replace(/\n+LINE \d+: .*$/s, '')
+        throw err
       }
     })
   }

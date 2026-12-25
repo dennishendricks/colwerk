@@ -201,6 +201,59 @@ test('export: parquet maps further types and renames repeated columns', async ()
   ])
 })
 
+test('export: parquet types a column only when its values have the shape of the type', async () => {
+  // Per column: type, value, and the type and text expected in the file.
+  const cases: [string, CellValue, string, string][] = [
+    ['integer', '+5', 'INTEGER', '5'],
+    ['integer', '1.5', 'VARCHAR', '1.5'],
+    ['integer', true, 'VARCHAR', 'true'],
+    ['smallint', 40_000, 'VARCHAR', '40000'],
+    ['bigint', '9223372036854775808', 'VARCHAR', '9223372036854775808'],
+    ['decimal(5,2)', '-12.345', 'DECIMAL(5,2)', '-12.35'],
+    ['decimal(5,2)', '12345', 'VARCHAR', '12345'],
+    ['numeric(12,2)', 'NaN', 'VARCHAR', 'NaN'],
+    ['double', 'Infinity', 'DOUBLE', 'inf'],
+    ['double', '', 'VARCHAR', ''],
+    ['bit', '1', 'BOOLEAN', 'true'],
+    ['bit', '0x01', 'VARCHAR', '0x01'],
+    ['boolean', 'yes', 'VARCHAR', 'yes'],
+    ['date', '2024-01-02T03:04:05', 'VARCHAR', '2024-01-02T03:04:05'],
+    ['time', '24:00:00', 'VARCHAR', '24:00:00'],
+    ['time', '12:13:14.1234567', 'TIME', '12:13:14.123456'],
+    ['datetime2', '2024-01-02T03:04:05.1234567', 'TIMESTAMP', '2024-01-02 03:04:05.123456'],
+    ['timestamp', '2024-01-02', 'TIMESTAMP', '2024-01-02 00:00:00'],
+    ['timestamp', '2024-01-02T03:04:05Z', 'VARCHAR', '2024-01-02T03:04:05Z'],
+    ['timestamptz', '2024-01-02T03:04:05', 'TIMESTAMP WITH TIME ZONE', '2024-01-02 03:04:05+00'],
+    ['timestamptz', 'infinity', 'VARCHAR', 'infinity'],
+    ['uuid', '0E984725C51C4BF49960E1C80E27ABA0', 'VARCHAR', '0E984725C51C4BF49960E1C80E27ABA0'],
+  ]
+  const data = {
+    columns: cases.map(([type], i) => ({ name: `v${i}`, type })),
+    rows: [cases.map(([, value]) => value), cases.map(() => null)],
+  }
+  const [, types, values] = await readParquet(await encode('parquet', data), (file) => [
+    `set timezone = 'UTC'; select 1`,
+    `select column_type from (describe select * from ${file})`,
+    `select ${cases.map((_, i) => `v${i}::varchar`).join(', ')} from ${file}`,
+  ])
+  assertEquals(
+    types!.map(([type]) => type),
+    cases.map(([, , type]) => type),
+  )
+  assertEquals(values, [cases.map(([, , , text]) => text), cases.map(() => null)])
+})
+
+test('export: parquet without rows keeps the types, long values stay whole', async () => {
+  const [types] = await readParquet(await encode('parquet', { columns, rows: [] }), (file) => [
+    `select column_type from (describe select * from ${file})`,
+  ])
+  assertEquals(types!.slice(0, 3), [['INTEGER'], ['DECIMAL(12,2)'], ['TIMESTAMP']])
+  const long = 'ä'.repeat(17_000_000)
+  const data = { columns: [{ name: 'a', type: 'text' }], rows: [[long], ['b']] }
+  const [lengths] = await readParquet(await encode('parquet', data), (file) => [`select length(a)::int from ${file}`])
+  assertEquals(lengths, [[long.length], [1]])
+})
+
 const text = async (format: ExportFormat, data = table, options?: ExportOptions) =>
   new TextDecoder().decode(await encode(format, data, options))
 

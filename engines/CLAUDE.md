@@ -10,6 +10,7 @@
 - `drivers.ts`: Server only: how the driver of each engine is loaded and, where it needs a download first, installed, and the runtime of each SQL dialect (engines/<name>/runtime.ts)
 - `duckdb/bindings.ts`: Loads the Node-API addon `@duckdb/node-bindings`
 - `duckdb/compare.ts`: Server only: DuckDB's data compare: nested types cannot be compared
+- `duckdb/copy.ts`: COPY statements that write a query's result to a CSV or Parquet file without passing its rows through JavaScript The files are the ones core/transfer/export writes from the values of ./vectors.ts: the values are turned into the same text or type in SQL
 - `duckdb/dialect.ts`: DuckDB's SQL, close to PostgreSQL's; also the SQL of the lakehouses (engines/lakehouse)
 - `duckdb/driver.ts`: DuckDB through its C API (./native.ts): sessions on a database file or a shared in-memory database, catalog queries
 - `duckdb/editor.ts`: DuckDB in the editor (app only): syntax highlighting, formatter language and built-in functions for completion

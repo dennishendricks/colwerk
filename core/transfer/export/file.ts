@@ -1,9 +1,10 @@
 // Writes exports to the path chosen in the save dialog through a temporary `.part` file; cancels running exports
+import { statSync } from 'node:fs'
 import { type FileHandle, open, rename, rm } from 'node:fs/promises'
 import { trackPartFile } from '../../data/part-files.ts'
 import { type MaskOptions, maskingSink } from '../../mcp/masking.ts'
-import { AppError, type RowSink } from '../../types/index.ts'
-import type { CsvOptions } from '../../values/model.ts'
+import { AppError, type FileTarget, type RowSink } from '../../types/index.ts'
+import { type CsvOptions, defaultCsvOptions } from '../../values/model.ts'
 import { type Compression, isCompressible } from '../file-formats.ts'
 import type { ExportProgress } from '../progress.ts'
 import type { Exporter, ExportOptions } from './common.ts'
@@ -21,6 +22,8 @@ interface Running {
   done: Promise<void>
   started: number
   progress: Omit<ExportProgress, 'elapsedMs'>
+  /** The file the database writes itself: its size is the progress. */
+  direct?: string
 }
 
 export interface WriteExportOptions {
@@ -32,6 +35,11 @@ export interface WriteExportOptions {
   compression?: Compression
   /** Number of rows `produce` writes, if known: the total of the progress. */
   total?: number
+  /**
+   * Lets the database write the file (`Session.exportFile`), tried first for CSV and Parquet without `mask`; if it
+   * resolves to false, `produce` gives the rows.
+   */
+  direct?: (target: FileTarget) => Promise<boolean>
 }
 
 /**
@@ -43,7 +51,7 @@ export async function writeExport(
   format: ExportFormat,
   path: string,
   produce: (sink: RowSink) => Promise<void>,
-  { insert, csv, mask, compression, total }: WriteExportOptions = {},
+  { insert, csv, mask, compression, total, direct }: WriteExportOptions = {},
 ): Promise<string[]> {
   if (compression && !isCompressible(format)) throw new Error(`${format} files are not compressed`)
   // Random, so two exports to the same path do not write into one temporary file.
@@ -51,7 +59,8 @@ export async function writeExport(
   const aborted = new AbortController()
   const { promise: done, resolve } = Promise.withResolvers<void>()
   const progress: Running['progress'] = { done: 0, total, unit: 'rows', bytes: 0 }
-  running.set(aborted, { tabId, done, started: Date.now(), progress })
+  const run: Running = { tabId, done, started: Date.now(), progress }
+  running.set(aborted, run)
   let file: FileHandle | undefined
   let exporter: Exporter | undefined
   let compressed: ReturnType<typeof compress> | undefined
@@ -61,6 +70,18 @@ export async function writeExport(
   let masked: string[] = []
   try {
     release = await trackPartFile(part)
+    if (direct && !mask && (format === 'csv' || format === 'parquet')) {
+      run.direct = part
+      const written = await direct(
+        format === 'csv' ? { path: part, format, csv: csv ?? defaultCsvOptions, compression } : { path: part, format },
+      )
+      aborted.signal.throwIfAborted()
+      if (written) {
+        ok = true
+        return masked
+      }
+      run.direct = undefined
+    }
     const out = (file = await open(part, 'w'))
     const write = async (chunk: Uint8Array) => {
       await out.write(chunk)
@@ -112,7 +133,11 @@ export async function writeExport(
 /** Progress of the export running for a tab, undefined if there is none. */
 export function exportProgress(tabId: string): ExportProgress | undefined {
   const run = [...running.values()].find((r) => r.tabId === tabId)
-  return run && { ...run.progress, elapsedMs: Date.now() - run.started }
+  if (!run) return undefined
+  const elapsedMs = Date.now() - run.started
+  if (!run.direct) return { ...run.progress, elapsedMs }
+  const bytes = statSync(run.direct, { throwIfNoEntry: false })?.size ?? 0
+  return { done: bytes, unit: 'bytes', bytes, elapsedMs }
 }
 
 /** Number of running exports (for tests). */

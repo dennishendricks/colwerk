@@ -4,6 +4,8 @@ import type { SessionAction } from './engine.ts'
 import type { Catalog } from './introspection.ts'
 import type { CellValue, ExecuteOptions, QueryResult, ResultColumn, TransactionState } from './results.ts'
 import type { QueryParams } from '../sql/params.ts'
+import type { Compression } from '../transfer/file-formats.ts'
+import type { CsvOptions } from '../values/model.ts'
 
 /** A session (ClickHouse: a running query) of the database server, as shown by the session monitor. */
 export interface ServerSession {
@@ -36,11 +38,21 @@ export interface RowSink {
   rows(rows: CellValue[][]): Promise<boolean | void>
 }
 
+/** A file a driver writes itself (`Session.exportFile`). */
+export type FileTarget = { path: string } & (
+  { format: 'csv'; csv: CsvOptions; compression?: Compression } | { format: 'parquet' }
+)
+
 /** One dedicated database connection. */
 export interface Session {
   execute(sql: string, options: ExecuteOptions): Promise<QueryResult>
   /** Streams every row of the first result set to `sink`, without row limit; `params` as in `ExecuteOptions`. */
   stream(sql: string, sink: RowSink, params?: QueryParams): Promise<void>
+  /**
+   * Writes the full result of a single read-only statement to a file, for engines that can without handing over the
+   * rows; the file is the one an export of the streamed rows would be. False if this result or target needs that export.
+   */
+  exportFile?(sql: string, target: FileTarget, params?: QueryParams): Promise<boolean>
   /** The part (0 to 1) of its source the running `stream` has read, for drivers that can tell. */
   progress?(): number | undefined
   /** Aborts the statement currently running in this session (no-op if idle). */
