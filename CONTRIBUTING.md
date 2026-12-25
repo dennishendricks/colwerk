@@ -53,6 +53,20 @@ the compiler points out a missing entry. It is added to the contract test in `te
 open exactly one connection (no pool), and `cancel()` must work concurrently with `execute()`. Values follow the
 unified type model: `BIGINT`/`DECIMAL` as strings, timestamps as ISO 8601, binary as `0x` hex.
 
+## New dependencies
+
+Before adding a package, check in this order:
+
+1. Does Bun, `node:` or a Web API already do it? Then use that.
+2. Which transitive packages does it bring along (`npm view <name> dependencies`, or the diff of `bun.lock` after a trial
+   install)? Prefer the one with fewer.
+3. Does it have install scripts (`npm view <name> scripts`, `bun pm untrusted`)? They are blocked
+   (`trustedDependencies` is empty); the package must work without them.
+4. Who maintains it, and is it still maintained (`npm view <name> maintainers time.modified`)?
+
+Say in the pull request why the package is needed. Versions younger than 7 days are not installed
+(`minimumReleaseAge` in `bunfig.toml`), and the Audit workflow checks the lockfiles for known vulnerabilities.
+
 ## Commits and branches
 
 - Branch from `main`: `feature/<topic>`, `fix/<topic>`, `refactor/<topic>`, `chore/<topic>` or `docs/<topic>`.
