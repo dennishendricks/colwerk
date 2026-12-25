@@ -52,6 +52,10 @@ await mkdir(resolve(server, '..'), { recursive: true })
 const result = await Bun.build({
   entrypoints: ['launcher/main.ts'],
   compile: { outfile: server },
+  // Bytecode spares the start parsing the bundle. ESM named explicitly: with bytecode the default is CommonJS, which
+  // has no top-level await.
+  bytecode: true,
+  format: 'esm',
   minify: true,
   define: { COLWERK_DUCKDB: JSON.stringify(JSON.stringify(duckdb)) },
   plugins: [
