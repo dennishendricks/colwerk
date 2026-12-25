@@ -70,6 +70,7 @@
 - `components/TransferProgress.vue`: Progress of a running export or import: bar, text, and the text again for screen readers every few seconds
 - `components/UnlockModal.vue`: Asks for the master password (or access token) of a locked password manager
 - `components/VariablesModal.vue`: Dialog for the values of a query's `${name}` variables before it runs, each inserted as SQL or bound as a parameter
+- `composables/app-icon.ts`: Desktop app: shows the running queries, exports and imports at the app icon (badge, progress bar)
 - `composables/connection-form.ts`: State of the connection dialog: the form, which fields the engine (its manifest's `form`) and login show, and the payload to save
 - `composables/connections.ts`: Connections and drivers on the client: the list, the active connection and database, save, test and connect toggles
 - `composables/data-files.ts`: Data files and URLs queried through a files connection (DuckDB), each opened in a new tab
@@ -128,6 +129,7 @@
 - `tours/variables.ts`: Tour: queries with `${variables}`, on the demo tables (docs: editor/running-queries#variables)
 - `tours/window.ts`: Tour: the parts of the window (docs: start/first-steps, "The window")
 - `utils/api.ts`: Calls to /api with the session token, error messages in the UI's language and server-sent events
+- `utils/app-icon.ts`: What the app icon shows (Dock, taskbar) for the queries, exports and imports of the windows: badge and progress bar
 - `utils/application-menu.ts`: Desktop app only: the native application menu (menu bar on macOS, window menu on Windows and Linux)
 - `utils/blocking.ts`: Lock waits of the session monitor as trees below the blocking session
 - `utils/cell-display.ts`: Display text of grid cells by the display settings: dates, times and time zones, numbers; the values stay raw
@@ -136,7 +138,7 @@
 - `utils/connection-color.ts`: Tailwind classes of the connection colors
 - `utils/connection-form.ts`: Initial values of the connection dialog, from a saved connection or the defaults of a new one
 - `utils/data-import.ts`: Pure helpers of the data import wizard: table names from a source and matching of source to target columns
-- `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard and file dialogs
+- `utils/desktop.ts`: Native parts of the desktop app (src-tauri) through Tauri's JS API: menus, the clipboard, file dialogs and the app icon
 - `utils/diagnostics.ts`: Exports diagnostics of the desktop app (version, system, logs) to a file for a bug report
 - `utils/dialect.ts`: Helpers from core/types/index.ts and the SQL dialects of engines/, re-exported for the app's auto-imports
 - `utils/duration.ts`: Formats durations and wall-clock times

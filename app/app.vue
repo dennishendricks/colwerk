@@ -217,6 +217,7 @@ const splitTabs = computed(() =>
 )
 
 const { size } = useWindowKeys()
+useAppIcon()
 useHead({ htmlAttrs: { lang: locale, style: computed(() => `--font-size: ${size.value}px`) } })
 
 const { menu } = useApplicationMenu({
