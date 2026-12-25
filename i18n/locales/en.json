@@ -1155,6 +1155,7 @@
       "trailing": "At line ends only",
       "all": "All"
     },
+    "wrapLines": "Wrap long lines",
     "selectionMatches": "Highlight other occurrences of the selected word",
     "hoverInfo": "Show tables and columns under the pointer",
     "notify": "Notify when finished",
@@ -1218,7 +1219,7 @@
     "encoding": "Encoding",
     "encodingUtf8Bom": "UTF-8 with BOM",
     "sqlFormat": "Format SQL",
-    "sqlFormatHint": "For Format SQL and the SQL generated from the schema tree.",
+    "sqlFormatHint": "For Format SQL, the SQL generated from the schema tree, and the indentation in the editor.",
     "casePreserve": "Unchanged",
     "caseUpper": "Upper case",
     "caseLower": "Lower case",

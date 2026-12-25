@@ -64,6 +64,14 @@ Selecting a word highlights its other occurrences in the tab (**Highlight other 
 it is off by default. Invisible characters such as zero-width spaces or control characters, which pasted SQL sometimes
 carries, always show as a placeholder. All of these are under **Settings → General**.
 
+## Long lines and indentation
+
+**Wrap long lines** under **Settings → General** continues long lines on the next row instead of scrolling sideways,
+which helps with long `INSERT … VALUES` lines and generated SQL. It is off by default.
+
+:kbd[Tab] and the automatic indentation insert the **Indentation** of the [format settings](#format-settings), so typed
+and formatted SQL line up.
+
 ## Formatting
 
 **Format** in the toolbar or :kbd[meta+shift+F] formats the whole query in the connection's dialect, one clause per line. :kbd[meta+Z] undoes it.
@@ -72,7 +80,7 @@ carries, always show as a placeholder. All of these are under **Settings → Gen
 
 Open **Settings** (gear icon in the tab bar; in the desktop app **Colwerk → Settings …**) to choose how SQL is
 formatted. The choice is kept in `settings.json` in the [data directory](/docs/reference/data-directory/) and also
-applies to the SQL the [schema tree](/docs/data/schema-tree/) generates.
+applies to the SQL the [schema tree](/docs/data/schema-tree/) generates; the indentation also applies while typing.
 
 | Setting            | Options                                                               | Default           |
 | ------------------ | --------------------------------------------------------------------- | ----------------- |

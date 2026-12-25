@@ -54,6 +54,8 @@ export interface EditorOptions {
   lintNames: boolean
   lintWrites: boolean
   whitespace: (typeof editorWhitespaces)[number]
+  /** Long lines continue on the next row instead of scrolling sideways. */
+  wrapLines: boolean
   /** Other occurrences of the selected word. */
   selectionMatches: boolean
   /** Info on tables and columns under the pointer. */
@@ -70,6 +72,7 @@ export const defaultEditorOptions: EditorOptions = {
   lintNames: true,
   lintWrites: true,
   whitespace: 'none',
+  wrapLines: false,
   selectionMatches: true,
   hoverInfo: true,
   rowLimit: 200,
@@ -227,6 +230,7 @@ export function parseSettings(value: unknown): Settings {
       lintNames: bool(editor.lintNames, e.lintNames),
       lintWrites: bool(editor.lintWrites, e.lintWrites),
       whitespace: pick(editorWhitespaces, editor.whitespace, e.whitespace),
+      wrapLines: bool(editor.wrapLines, e.wrapLines),
       selectionMatches: bool(editor.selectionMatches, e.selectionMatches),
       hoverInfo: bool(editor.hoverInfo, e.hoverInfo),
       rowLimit: int(editor.rowLimit, queryRowLimits, e.rowLimit),
