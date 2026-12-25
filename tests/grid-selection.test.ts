@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
-import { parseTsv, rangeStats, toTsv } from '../app/utils/grid-selection.ts'
+import { parseTsv, rangeStats, toHtmlTable, toTsv } from '../app/utils/grid-selection.ts'
 
 test('toTsv writes NULL as empty and quotes tabs, line breaks and leading quotes', () => {
   assertEquals(
@@ -10,6 +10,24 @@ test('toTsv writes NULL as empty and quotes tabs, line breaks and leading quotes
       [true, { k: 1 }, '0x0a'],
     ]),
     'a\t1\t\n"x\ty"\t"two\nlines"\tsay "hi"\ntrue\t{"k":1}\t0x0a',
+  )
+})
+
+test('toHtmlTable has the column names as header, escapes markup and keeps line breaks in the cell', () => {
+  assertEquals(
+    toHtmlTable(
+      ['id', 'a<b'],
+      [
+        [1, null],
+        ['x & <i>y</i>', 'two\r\nlines'],
+        [{ k: 1 }, ''],
+      ],
+      '<null>',
+    ),
+    '<meta charset="utf-8"><table><thead><tr><th>id</th><th>a&lt;b</th></tr></thead><tbody>' +
+      '<tr><td>1</td><td>&lt;null&gt;</td></tr>' +
+      '<tr><td>x &amp; &lt;i&gt;y&lt;/i&gt;</td><td>two<br style="mso-data-placement:same-cell">lines</td></tr>' +
+      '<tr><td>{"k":1}</td><td></td></tr></tbody></table>',
   )
 })
 

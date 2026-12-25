@@ -76,13 +76,17 @@ defineExpose({ open, close })
           :aria-label="editing.column.name"
           size="xs"
         />
-        <UInput
-          v-else-if="editing.kind === 'date'"
+        <TemporalInput
+          v-else-if="
+            editing.kind === 'date' ||
+            editing.kind === 'time' ||
+            editing.kind === 'timestamp' ||
+            editing.kind === 'timestamptz'
+          "
           v-model="draft"
-          type="date"
-          :aria-label="editing.column.name"
-          size="xs"
-          autofocus
+          :kind="editing.kind"
+          :label="editing.column.name"
+          @submit="applyEditor()"
         />
         <UTextarea
           v-else-if="editing.kind === 'long'"
@@ -95,14 +99,7 @@ defineExpose({ open, close })
           @keydown.meta.enter.prevent="applyEditor()"
           @keydown.ctrl.enter.prevent="applyEditor()"
         />
-        <UInput
-          v-else
-          v-model="draft"
-          :placeholder="/timestamp|datetime/i.test(editing.column.type) ? 'YYYY-MM-DD hh:mm:ss' : undefined"
-          :aria-label="editing.column.name"
-          size="xs"
-          autofocus
-        />
+        <UInput v-else v-model="draft" :aria-label="editing.column.name" size="xs" autofocus />
         <div class="flex justify-end gap-2">
           <UButton
             v-if="editing.column.nullable"

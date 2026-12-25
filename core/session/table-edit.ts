@@ -2,6 +2,7 @@
 // the changes
 import { editDialects, sqlDialects } from '../../engines/index.ts'
 import { quoteIdent } from '../sql/literals.ts'
+import { canonicalType } from '../transfer/import-sql.ts'
 import { maskLiterals, type SplitDialect, splitStatements } from '../sql/split.ts'
 import {
   AppError,
@@ -149,13 +150,11 @@ export interface Changes {
 export const canUpdateToDefault = (dialect: SplitDialect) => sqlDialects[dialect].updateToDefault
 
 /** Editor for a column type: boolean select, date input, multi-line text, or single-line text. */
-export function editorKind(
-  column: EditColumn,
-  dialect: SplitDialect,
-  text: string,
-): 'boolean' | 'date' | 'long' | 'text' {
+export type EditorKind = 'boolean' | 'date' | 'time' | 'timestamp' | 'timestamptz' | 'long' | 'text'
+export function editorKind(column: EditColumn, dialect: SplitDialect, text: string): EditorKind {
   if (sqlDialects[dialect].booleanType.test(column.type)) return 'boolean'
-  if (/^date$/i.test(column.type)) return 'date'
+  const { kind } = canonicalType(column.type, dialect)
+  if (kind === 'date' || kind === 'time' || kind === 'timestamp' || kind === 'timestamptz') return kind
   if (/json|text|clob|xml/i.test(column.type) || text.length > 100 || text.includes('\n')) return 'long'
   return 'text'
 }

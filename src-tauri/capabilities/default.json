@@ -19,6 +19,7 @@
     "core:window:allow-set-badge-count",
     "core:window:allow-request-user-attention",
     "clipboard-manager:allow-write-text",
+    "clipboard-manager:allow-write-html",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-message",

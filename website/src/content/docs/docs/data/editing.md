@@ -25,9 +25,13 @@ cannot be edited.
 ## Changing values
 
 Double-click a cell, or choose **Edit value …** in its context menu. The editor fits the column: a true/false choice
-for booleans, a date picker for dates, a text area for long text and JSON (:kbd[meta+Enter] applies). **NULL** and **DEFAULT**
+for booleans, pickers for dates and times, a text area for long text and JSON (:kbd[meta+Enter] applies). **NULL** and **DEFAULT**
 set those values; both are also in the context menu. `DEFAULT` on an existing row works on PostgreSQL, MySQL and SQL
 Server.
+
+For dates, times and timestamps the value stays editable as text above the pickers, e.g. `2024-05-06T07:08:09.5+02:00`.
+The pickers change only the date or the time down to the second: fractional seconds and the offset stay as they are. A
+time zone type without a value starts in UTC (`Z`).
 
 Values can also be changed in the [record view](/docs/data/result-grid/#record-view) (:kbd[shift+Enter]).
 

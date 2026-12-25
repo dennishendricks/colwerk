@@ -145,6 +145,10 @@ function formatNumber(value: number | string, type: string, o: DisplayOptions, l
   return cached(['number', loc, options], () => new Intl.NumberFormat(loc, options)).format(value as number)
 }
 
+/** The text a grid cell shows for NULL. */
+export const nullDisplayText = (o: DisplayOptions) =>
+  o.nullDisplay === 'empty' ? '' : o.nullDisplay === 'custom' ? o.nullText : 'NULL'
+
 /**
  * The text a grid cell shows for a value that is not NULL, by its column's type name and the display settings.
  * `locale`: the system locale when undefined.

@@ -278,7 +278,7 @@ export function useGridColumns(
         : text === undefined
           ? display.nullDisplay === 'empty'
             ? h('span', { 'aria-label': 'NULL' })
-            : h('span', { class: 'italic text-dimmed' }, display.nullDisplay === 'custom' ? display.nullText : 'NULL')
+            : h('span', { class: 'italic text-dimmed' }, nullDisplayText(display))
           : h('span', { title }, text.length > 200 || cut ? `${text.slice(0, 200)}…` : text)
     return state
       ? h('span', { class: ['block -mx-2 truncate px-2', CELL_PADDING_Y[display.density], STATE_CLASS[state]] }, [

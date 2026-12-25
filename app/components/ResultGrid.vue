@@ -145,7 +145,12 @@ async function copySelection() {
   } catch {
     return
   }
-  await copyText(toTsv(values))
+  const names = cols.map((col) => shown.value.columns[col]!.name)
+  const text = toTsv(values)
+  // A single cell stays plain text: pasted into a sentence, a table with a header would be in the way.
+  await (rows.length * cols.length === 1
+    ? copyText(text)
+    : copyTable(toHtmlTable(names, values, nullDisplayText(display.value)), text))
   toast.add({ title: t('grid.cellsCopied'), color: 'success', icon: 'i-lucide-check' })
 }
 
