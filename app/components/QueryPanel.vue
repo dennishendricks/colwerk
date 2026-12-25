@@ -111,6 +111,15 @@ async function format() {
   }
 }
 
+const exportText = computed(() => {
+  const p = run.exportProgress
+  if (!p) return ''
+  const n = (value: number) => value.toLocaleString(locale.value)
+  if (p.total) return t('query.exportedOf', { done: n(p.done), total: n(p.total) })
+  const rate = Math.round(p.done / Math.max(p.elapsedMs / 1000, 1))
+  return t('query.exportedSoFar', { done: n(p.done), size: formatBytes(p.bytes, locale.value), rate: n(rate) })
+})
+
 const busy = computed(() => run.running || !!run.exporting)
 
 // In a split view (app.vue) two panels are mounted: keys and the menu act on the active tab's, the focused pane.
@@ -271,6 +280,7 @@ const status = computed(() => {
             <span v-else-if="run.error" class="text-error">{{ t('common.error') }}</span>
             <span v-else class="truncate" :title="status">{{ status || t('query.notRun') }}</span>
           </span>
+          <TransferProgress v-if="run.exportProgress" :progress="run.exportProgress" :text="exportText" inline />
           <UButton
             v-if="canLoadMore && !atRowCap && !run.error && !run.plan"
             size="xs"

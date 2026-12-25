@@ -11,6 +11,9 @@ temporary file first and renames it at the end: a failed or cancelled export lea
 temporary file left behind by a crash is removed at the next start.
 **Cancel** in the toolbar stops a running export.
 
+While the export runs, the status bar above the result shows how far it is: a percentage bar with the rows written when
+their number is known, as for the shown rows, otherwise the rows and size written so far and the rows per second.
+
 ## Shown rows or full result
 
 When the result was cut at the [row limit](/docs/editor/running-queries/#row-limit-and-timeout), choose what to save:

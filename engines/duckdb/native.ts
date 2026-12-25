@@ -124,6 +124,12 @@ export class Connection {
     }
   }
 
+  /** The part (0 to 1) of the running query done; undefined unless `enable_progress_bar` is set on the connection. */
+  progress(): number | undefined {
+    const { percentage } = duckdb().query_progress(this.conn)
+    return percentage < 0 ? undefined : percentage / 100
+  }
+
   /** Aborts the running statement; safe to call from another task while it runs. */
   interrupt() {
     duckdb().interrupt(this.conn)

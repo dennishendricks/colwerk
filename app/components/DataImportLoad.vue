@@ -79,8 +79,11 @@ const strategyItems = computed(() =>
     <p v-if="note('notes')" class="text-sm text-muted">{{ note('notes') }}</p>
   </template>
   <template v-if="running">
-    <UProgress />
-    <p v-if="progress" class="text-sm tabular-nums">{{ t('dataImport.progress', { ...progress }) }}</p>
+    <TransferProgress
+      :progress="progress?.source"
+      :text="progress ? t('dataImport.progress', { ...progress }) : ''"
+      class="text-sm"
+    />
   </template>
   <UAlert
     v-if="summary"

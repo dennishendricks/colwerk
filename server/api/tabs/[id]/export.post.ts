@@ -13,6 +13,8 @@ import {
 } from '#core'
 import { z } from 'zod'
 
+const ROW_BATCH = 1000
+
 const exportBody = z.object({
   format: z.custom<ExportFormat>().optional(),
   // Any absolute path on purpose: the user picks it in a native dialog. Only the app's own frontend can call this,
@@ -75,9 +77,10 @@ export default defineEventHandler(async (event) => {
         path,
         async (sink) => {
           sink.columns(columns)
-          await sink.rows(rows)
+          // In batches, so the progress moves and a cancel takes effect.
+          for (let i = 0; i < rows.length; i += ROW_BATCH) await sink.rows(rows.slice(i, i + ROW_BATCH))
         },
-        options,
+        { ...options, total: rows.length },
       ),
     )
     return { ok: true, masked }
@@ -99,7 +102,7 @@ export default defineEventHandler(async (event) => {
       format,
       path,
       (sink) => streamResult(workbench, { connectionId, database, owner: tabId }, sql, sink, params, limit),
-      options,
+      { ...options, total: limit },
     ),
   )
   return { ok: true, masked }

@@ -2,6 +2,7 @@
 // stopped import keeps the batches written before; ClickHouse writes each batch as one atomic insert without a
 // transaction. `atomic` runs the whole load in one transaction instead, rolled back on an error or a cancel; where
 // DDL commits (MySQL, Oracle, SAP HANA) CREATE TABLE and TRUNCATE run before it and stay.
+import { stat } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { extensionsFor, fileFormat, scanSql } from './file-formats.ts'
 import {
@@ -14,6 +15,7 @@ import {
   truncateSql,
   upsertSql,
 } from './import-sql.ts'
+import type { TransferProgress } from './progress.ts'
 import { sqlDialects } from '../../engines/index.ts'
 import { loadDriver } from '../engine/registry.ts'
 import { insertSql, maxInsertRows, qualifiedName } from '../sql/literals.ts'
@@ -50,14 +52,19 @@ export interface ImportPlan {
   atomic?: boolean
 }
 
-export interface ImportProgress {
+export interface ImportCounts {
   read: number
   inserted: number
   updated: number
   failed: number
 }
 
-export interface ImportSummary extends ImportProgress {
+export interface ImportProgress extends ImportCounts {
+  /** How far the source is read, unset where its size is not known. The total of a table is the catalog's estimate. */
+  source?: TransferProgress
+}
+
+export interface ImportSummary extends ImportCounts {
   cancelled: boolean
   error?: string
   errors: string[]
@@ -231,6 +238,7 @@ export async function runImport(
     rows: async (chunk) => {
       signal.throwIfAborted()
       progress.read += chunk.length
+      if (progress.source?.unit === 'rows') progress.source.done = progress.read
       pending.push(...chunk)
       while (pending.length >= n) await writeBatch(pending.splice(0, n))
     },
@@ -251,6 +259,17 @@ export async function runImport(
     }
   }
 
+  /** The row count of a table source from the catalog statistics; undefined where it has none. */
+  async function rowEstimate({ connectionId, database, schema, table }: Extract<ImportSource, { kind: 'table' }>) {
+    const tables = await workbench.introspect(connectionId, { kind: 'tables', schema }, false, database).catch(() => [])
+    return tables.find((t) => t.name === table)?.rowEstimate || undefined
+  }
+
+  const counts = (): ImportCounts => {
+    const { read, inserted, updated, failed } = progress
+    return { read, inserted, updated, failed }
+  }
+
   let streaming = false
   try {
     if (ddlInTransaction) await exec(begin!)
@@ -260,14 +279,34 @@ export async function runImport(
     streaming = true
     const { source } = plan
     if (source.kind === 'file') {
-      await withFileSession(source.path, (session, sql) =>
-        readAll(
-          (s) => session.stream(sql, s),
+      const { size } = await stat(source.path)
+      await withFileSession(source.path, async (session, sql) => {
+        // DuckDB measures the progress of a query only with its progress bar on; it must not print the bar. It updates
+        // the progress only when the reading call does work itself, not while threads fill the buffer ahead of a
+        // slower target: hence one thread. The rows are converted and written one by one anyway.
+        await session.execute(
+          'set enable_progress_bar = true; set enable_progress_bar_print = false; set progress_bar_time = 0; set threads = 1',
+          { rowLimit: 1 },
+        )
+        const bytes: TransferProgress = (progress.source = { done: 0, total: size, unit: 'bytes' })
+        await readAll(
+          (s) =>
+            session.stream(sql, {
+              columns: s.columns,
+              rows: (rows) => {
+                bytes.done = Math.round((session.progress?.() ?? 0) * size)
+                return s.rows(rows)
+              },
+            }),
           () => session.cancel(),
-        ),
-      )
+        )
+      })
     } else {
       const sql = sourceSql(source, plan.sourceDialect)
+      if (source.kind === 'table') {
+        const total = await rowEstimate(source)
+        if (total) progress.source = { done: 0, total, unit: 'rows' }
+      }
       await readAll(
         (s) =>
           streamResult(
@@ -281,7 +320,7 @@ export async function runImport(
       )
     }
     if (plan.atomic) await exec(commitSql(dialect))
-    return { ...progress, cancelled: false, errors, durationMs: Date.now() - started }
+    return { ...counts(), cancelled: false, errors, durationMs: Date.now() - started }
   } catch (e) {
     if (plan.atomic) {
       await exec(rollbackSql(dialect)).catch(() => {})
@@ -291,7 +330,7 @@ export async function runImport(
     progress.failed += failedRows
     const cancelled = signal.aborted
     return {
-      ...progress,
+      ...counts(),
       cancelled,
       ...(!cancelled && { error: (e as Error).message }),
       errors,

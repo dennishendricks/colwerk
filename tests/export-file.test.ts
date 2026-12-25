@@ -5,11 +5,12 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import type { ExportOptions } from '../core/transfer/export/index.ts'
-import { abortExports, cancelExports, writeExport } from '../core/transfer/export/file.ts'
+import { abortExports, cancelExports, exportProgress, writeExport } from '../core/transfer/export/file.ts'
 import type { MaskOptions } from '../core/mcp/masking.ts'
 import { fileFormat, scanSql } from '../core/transfer/file-formats.ts'
 import { connect } from '../engines/duckdb/native.ts'
 import { AppError, type RowSink } from '../core/types/index.ts'
+import { defaultCsvOptions } from '../core/values/model.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { httpErrorOf, serverGlobals, tempDir } from './helpers.ts'
 
@@ -185,6 +186,34 @@ test('a cancelled compressed export leaves no file', async () => {
   )
   assertEquals(((await assertRejects(() => run, AppError)) as AppError).key, 'exportCancelled')
   assertEquals(await filesOf('cancelled.csv.gz'), [])
+})
+
+test('the progress counts the rows and bytes written, until the export is done', async () => {
+  const file = join(dir, 'progress.csv')
+  assertEquals(exportProgress('t10'), undefined)
+  const seen: unknown[] = []
+  const observed = () => {
+    const { elapsedMs, ...progress } = exportProgress('t10')!
+    assertEquals(elapsedMs >= 0, true)
+    seen.push(progress)
+  }
+  await writeExport(
+    't10',
+    'csv',
+    file,
+    async (sink) => {
+      observed()
+      await produce(sink)
+      observed()
+    },
+    { total: 4, csv: { ...defaultCsvOptions, encoding: 'utf-8' } },
+  )
+  const bytes = (await readFile(file)).length
+  assertEquals(seen, [
+    { done: 0, total: 4, unit: 'rows', bytes: 0 },
+    { done: 2, total: 4, unit: 'rows', bytes },
+  ])
+  assertEquals(exportProgress('t10'), undefined)
 })
 
 test('parseCompression accepts gzip and zstd for the text formats only', async () => {

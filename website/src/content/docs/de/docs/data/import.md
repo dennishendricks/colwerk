@@ -57,7 +57,9 @@ was es ausführen wird, und fragt vor dem Start nach.
 
 ## Fortschritt
 
-Der Assistent zeigt gelesene, eingefügte, aktualisierte und fehlgeschlagene Zeilen. **Abbrechen** stoppt den Import;
+Der Assistent zeigt gelesene, eingefügte, aktualisierte und fehlgeschlagene Zeilen. Der Balken füllt sich mit dem bisher
+gelesenen Teil einer Datei, bei einer Tabelle gemessen an der Zeilenzahl aus den Statistiken der Datenbank. Bei einer
+Abfrage, deren Zeilenzahl nicht bekannt ist, zeigt er nur, dass der Import läuft. **Abbrechen** stoppt den Import;
 bereits geschriebene Stapel bleiben erhalten, außer bei **Alles oder nichts**.
 Am Ende öffnet **Zieltabelle abfragen** das Ergebnis in einem neuen Tab.
 

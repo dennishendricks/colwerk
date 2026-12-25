@@ -596,6 +596,8 @@
     "timeout": "Timeout (s)",
     "running": "Läuft …",
     "exporting": "Export läuft …",
+    "exportedOf": "{done} von {total} Zeilen",
+    "exportedSoFar": "{done} Zeilen · {size} · {rate} Zeilen/s",
     "notRun": "Noch nicht ausgeführt",
     "noResultSet": "Die Anweisung hat keine Ergebnismenge zurückgegeben.",
     "export": "Export",

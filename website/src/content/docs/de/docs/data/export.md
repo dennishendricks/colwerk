@@ -12,6 +12,10 @@ Ein fehlgeschlagener oder abgebrochener Export lässt eine vorhandene Datei unve
 einem Absturz übrig bleibt, entfernt der nächste Start. **Abbrechen** in der
 Werkzeugleiste stoppt einen laufenden Export.
 
+Während der Export läuft, zeigt die Statusleiste über dem Ergebnis, wie weit er ist: einen Balken mit den geschriebenen
+Zeilen, wenn deren Anzahl bekannt ist, etwa bei den angezeigten Zeilen, sonst die bisher geschriebenen Zeilen, die Größe
+der Datei und die Zeilen pro Sekunde.
+
 ## Angezeigte Zeilen oder gesamtes Ergebnis
 
 Wurde das Ergebnis am [Zeilenlimit](/de/docs/editor/running-queries/#zeilenlimit-und-timeout) abgeschnitten, wähle,

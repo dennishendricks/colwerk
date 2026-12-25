@@ -59,6 +59,7 @@
 - `api/tabs/[id]/edit.post.ts`: POST /api/tabs/:id/edit
 - `api/tabs/[id]/execute.post.ts`: POST /api/tabs/:id/execute
 - `api/tabs/[id]/explain.post.ts`: POST /api/tabs/:id/explain
+- `api/tabs/[id]/export.get.ts`: GET /api/tabs/:id/export
 - `api/tabs/[id]/export.post.ts`: POST /api/tabs/:id/export
 - `api/tabs/[id]/load-more.post.ts`: POST /api/tabs/:id/load-more; The next rows of a truncated result, read on from the previous page or by running it again (Workbench.loadMore)
 - `api/tabs/[id]/plan-check.post.ts`: POST /api/tabs/:id/plan-check

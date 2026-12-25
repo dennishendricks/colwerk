@@ -340,6 +340,7 @@ export function useExecution() {
     // Set once the file is chosen: the time in the dialog does not count (notifyFinished).
     let started: number | undefined
     let outcome: RunOutcome = 'error'
+    let poll: ReturnType<typeof setInterval> | undefined
     try {
       const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
       if (!isCompressible(format)) compression = undefined
@@ -370,6 +371,11 @@ export function useExecution() {
           body = { ...rerun, limit: shown?.rows.length }
         }
       }
+      poll = setInterval(async () => {
+        // Fails while the export has not started yet or has just finished.
+        const progress = await api(`/api/tabs/${tab.id}/export`).catch(() => undefined)
+        if (progress && poll) state.exportProgress = progress
+      }, 500)
       const { masked } = await api(`/api/tabs/${tab.id}/export`, {
         method: 'POST',
         body,
@@ -384,7 +390,10 @@ export function useExecution() {
       }
       throw e
     } finally {
+      clearInterval(poll)
+      poll = undefined
       state.exporting = undefined
+      state.exportProgress = undefined
       if (started !== undefined) void notifyFinished(tab, 'export', outcome, Date.now() - started)
     }
   }
