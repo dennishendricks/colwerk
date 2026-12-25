@@ -16,6 +16,7 @@
     "core:window:allow-get-all-windows",
     "core:window:allow-set-theme",
     "clipboard-manager:allow-write-text",
+    "clipboard-manager:allow-write-html",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-message",

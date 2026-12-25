@@ -11,7 +11,7 @@ import {
   type SubmenuOptions,
 } from '@tauri-apps/api/menu'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { writeHtml, writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { api } from './api'
 
@@ -76,6 +76,15 @@ export async function showContextMenu(e: MouseEvent, entries: MenuEntry[]): Prom
  */
 export function copyText(text: string): Promise<void> {
   return isDesktop ? writeText(text) : navigator.clipboard.writeText(text)
+}
+
+/** Puts a table on the clipboard: `html` for apps that paste formatted text, `text` for all others. */
+export function copyTable(html: string, text: string): Promise<void> {
+  if (isDesktop) return writeHtml(html, text)
+  const blob = (content: string, type: string) => new Blob([content], { type })
+  return navigator.clipboard.write([
+    new ClipboardItem({ 'text/html': blob(html, 'text/html'), 'text/plain': blob(text, 'text/plain') }),
+  ])
 }
 
 /** Asks for a file to open or save, or a folder; resolves with its absolute path, null if the user cancelled. */

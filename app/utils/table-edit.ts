@@ -8,6 +8,7 @@ export {
   type EditColumn,
   editDialects,
   editorKind,
+  type EditorKind,
   editStatements,
   type EditTarget,
   type EditValue,

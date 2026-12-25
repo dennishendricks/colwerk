@@ -101,6 +101,10 @@ Zellen zeigt die Statuszeile die **Anzahl** der Werte, die nicht `NULL` sind, un
 
 :kbd[meta+C] (oder **Auswahl kopieren** im Kontextmenü) kopiert den Bereich als tabulatorgetrennten Text, der sich in
 Excel, Numbers oder Google Sheets als Zellen einfügen lässt. `NULL` wird zu einer leeren Zelle.
+Ab zwei Zellen enthält die Kopie außerdem eine formatierte Tabelle mit den Spaltennamen als Kopfzeile, die
+Mailprogramme, Word, Google Docs, Confluence oder Notion einfügen; dort sieht `NULL` aus wie im Grid.
+Tabellenkalkulationen, die die formatierte Kopie bevorzugen, zeigen ebenfalls Kopfzeile und `NULL`; füge ohne
+Formatierung ein, um nur die Werte zu übernehmen.
 
 ## Datensatzansicht
 

@@ -15,6 +15,22 @@ export const toTsv = (rows: CellValue[][]) =>
     )
     .join('\n')
 
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
+/**
+ * The rows as an HTML table with the column names as header, for apps that paste formatted text; `nullText` is what the
+ * grid shows for NULL.
+ */
+export function toHtmlTable(names: string[], rows: CellValue[][], nullText: string): string {
+  // A line break starts a new row in Excel unless it is told to stay in the cell.
+  const cell = (text: string) => escapeHtml(text).replace(/\r\n|\r|\n/g, '<br style="mso-data-placement:same-cell">')
+  const head = names.map((name) => `<th>${cell(name)}</th>`).join('')
+  const body = rows
+    .map((row) => `<tr>${row.map((v) => `<td>${cell(v === null ? nullText : cellText(v))}</td>`).join('')}</tr>`)
+    .join('')
+  return `<meta charset="utf-8"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`
+}
+
 /** Rows of tab-separated text as spreadsheets copy it; quoted fields may contain tabs, line breaks and `""`. */
 export function parseTsv(text: string): string[][] {
   const rows: string[][] = [[]]

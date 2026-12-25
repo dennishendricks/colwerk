@@ -16,6 +16,7 @@
         "@codemirror/view": "^6.44.2",
         "@duckdb/node-bindings": "^2.0.0-r.1",
         "@iconify-json/lucide": "^1.2.162",
+        "@internationalized/date": "^3.12.4",
         "@lezer/highlight": "^1.2.5",
         "@nuxt/ui": "^4.13.1",
         "@tauri-apps/api": "^2.13.0",

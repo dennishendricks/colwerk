@@ -65,6 +65,7 @@
 - `components/StoredPasswordField.vue`: A password field that keeps the stored password when left empty, with a switch to remove it
 - `components/TabBarActions.vue`: The buttons at the right end of the tab bar: compare, history, MCP setup, color mode, shortcuts, settings and about
 - `components/TableStatsModal.vue`: Column statistics of a table of the schema tree: NULL share, distinct values, min/max and the most frequent values per column, from the catalog statistics or a small sample; never reads the whole table
+- `components/TemporalInput.vue`: Input of a date, time or timestamp: the value as text, with pickers for its date and time below
 - `components/TourHost.vue`: Runs a guided tour: the popover of the current step over the spotlight
 - `components/TourSpotlight.vue`: Dims the window around the element a tour step points to
 - `components/UnlockModal.vue`: Asks for the master password (or access token) of a locked password manager
@@ -165,5 +166,6 @@
 - `utils/sql-tables.ts`: Lives in core (the dry run checks the tables of a statement); re-exported for the app's auto-imports
 - `utils/sql-variables.ts`: Query variables `${name}`: finding and substituting them before a query runs
 - `utils/table-edit.ts`: The editing logic lives in core (the server checks the dialect too); re-exported for the app's auto-imports
+- `utils/temporal-edit.ts`: Dates and times as the cell editor's pickers change them: the text of the value split into its parts and put together again, so what a picker does not change (fractional seconds, offset, separator) stays as it was
 - `utils/tour.ts`: Definition of a guided tour; each tour is one file in app/tours, collected by composables/tours.ts
 - `utils/update.ts`: Update check: the desktop app downloads a newer release in the background and installs it at the next start (setting `updates.automatic`), or installs it on demand; otherwise the release page is offered

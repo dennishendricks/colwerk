@@ -95,7 +95,10 @@ Drag across cells, or click one and shift+click another, to select a range. From
 are summed exactly.
 
 :kbd[meta+C] (or **Copy selection** in the context menu) copies the range as tab-separated text, which pastes into
-Excel, Numbers or Google Sheets as cells. `NULL` becomes an empty cell.
+Excel, Numbers or Google Sheets as cells. `NULL` becomes an empty cell. From two cells on, the copy also holds a
+formatted table with the column names as header, which mail programs, Word, Google Docs, Confluence or Notion paste;
+there `NULL` looks as in the grid. Spreadsheets that prefer the formatted copy show the header and `NULL` too; paste as
+plain text to get the values only.
 
 ## Record view
 

@@ -25,9 +25,13 @@ Spalten, die Ausdrücke sind oder vom Typ Binär, Geometrie, Array, verschachtel
 ## Werte ändern
 
 Doppelklicke auf eine Zelle oder wähle **Wert bearbeiten …** in ihrem Kontextmenü. Der Editor passt zur Spalte: eine
-Auswahl wahr/falsch für Booleans, eine Datumsauswahl für Datumswerte, ein Textfeld für lange Texte und JSON
+Auswahl wahr/falsch für Booleans, eine Auswahl für Datum und Uhrzeit, ein Textfeld für lange Texte und JSON
 (:kbd[meta+Enter] übernimmt). **NULL** und **DEFAULT** setzen diese Werte; beide stehen auch im Kontextmenü. In
 vorhandenen Zeilen funktioniert `DEFAULT` unter PostgreSQL, MySQL und SQL Server.
+
+Bei Datums-, Zeit- und Zeitstempelwerten bleibt der Wert über der Auswahl als Text bearbeitbar, z. B.
+`2024-05-06T07:08:09.5+02:00`. Die Auswahl ändert nur das Datum oder die Uhrzeit bis zur Sekunde: Sekundenbruchteile
+und Offset bleiben, wie sie sind. Ein Typ mit Zeitzone beginnt ohne vorhandenen Wert in UTC (`Z`).
 
 Werte lassen sich auch in der [Datensatzansicht](/de/docs/data/result-grid/#datensatzansicht) ändern
 (:kbd[shift+Enter]).
