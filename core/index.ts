@@ -33,7 +33,7 @@ export { Workbench } from './session/workbench.ts'
 export type { ConnectionRef, SessionKey, SessionPurpose, SessionScope } from './session/session-key.ts'
 export { applyEdits, dryRun } from './session/writes.ts'
 export { closeMonitor, serverSessions, stopServerSession } from './session/monitor.ts'
-export { streamResult } from './session/stream.ts'
+export { exportResult, streamResult } from './session/stream.ts'
 export { explain, planWarnings } from './analysis/plans.ts'
 export { API_BODY_BYTES, CELL_CHARS, limitResult, MAX_LOADED_ROWS } from './session/result-limits.ts'
 export {

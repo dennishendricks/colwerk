@@ -12,9 +12,14 @@ Ein fehlgeschlagener oder abgebrochener Export lässt eine vorhandene Datei unve
 einem Absturz übrig bleibt, entfernt der nächste Start. **Abbrechen** in der
 Werkzeugleiste stoppt einen laufenden Export.
 
+Bei DuckDB-, Lakehouse- und Dateiverbindungen schreibt DuckDB das gesamte Ergebnis als CSV oder Parquet selbst, das ist
+um ein Mehrfaches schneller. Colwerk schreibt die Zeilen stattdessen, wenn der Export maskiert wird, die CSV-Kodierung
+UTF-16 LE oder Windows-1252 ist oder das Ergebnis Spalten wie Listen, Structs oder Intervalle hat. Der Inhalt der Datei
+ist in beiden Fällen gleich.
+
 Während der Export läuft, zeigt die Statusleiste über dem Ergebnis, wie weit er ist: einen Balken mit den geschriebenen
 Zeilen, wenn deren Anzahl bekannt ist, etwa bei den angezeigten Zeilen, sonst die bisher geschriebenen Zeilen, die Größe
-der Datei und die Zeilen pro Sekunde.
+der Datei und die Zeilen pro Sekunde. Schreibt DuckDB die Datei selbst, ist nur die Größe bekannt.
 
 ## Angezeigte Zeilen oder gesamtes Ergebnis
 

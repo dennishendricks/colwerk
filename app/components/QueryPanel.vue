@@ -116,6 +116,7 @@ const exportText = computed(() => {
   if (!p) return ''
   const n = (value: number) => value.toLocaleString(locale.value)
   if (p.total) return t('query.exportedOf', { done: n(p.done), total: n(p.total) })
+  if (p.unit === 'bytes') return t('query.exportedSize', { size: formatBytes(p.bytes, locale.value) })
   const rate = Math.round(p.done / Math.max(p.elapsedMs / 1000, 1))
   return t('query.exportedSoFar', { done: n(p.done), size: formatBytes(p.bytes, locale.value), rate: n(rate) })
 })

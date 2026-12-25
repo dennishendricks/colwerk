@@ -3,6 +3,7 @@ import {
   type CellValue,
   databaseField,
   type ExportFormat,
+  exportResult,
   isReadOnlyStatement,
   paramsField,
   type ResultColumn,
@@ -96,14 +97,13 @@ export default defineEventHandler(async (event) => {
     })
   }
   const { database, params, limit } = body
+  const key = { connectionId, database, owner: tabId }
   const masked = await dbCall(() =>
-    writeExport(
-      tabId,
-      format,
-      path,
-      (sink) => streamResult(workbench, { connectionId, database, owner: tabId }, sql, sink, params, limit),
-      { ...options, total: limit },
-    ),
+    writeExport(tabId, format, path, (sink) => streamResult(workbench, key, sql, sink, params, limit), {
+      ...options,
+      total: limit,
+      direct: limit === undefined ? (target) => exportResult(workbench, key, sql, target, params) : undefined,
+    }),
   )
   return { ok: true, masked }
 })

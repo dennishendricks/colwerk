@@ -597,6 +597,7 @@
     "running": "Läuft …",
     "exporting": "Export läuft …",
     "exportedOf": "{done} von {total} Zeilen",
+    "exportedSize": "{size} geschrieben",
     "exportedSoFar": "{done} Zeilen · {size} · {rate} Zeilen/s",
     "notRun": "Noch nicht ausgeführt",
     "noResultSet": "Die Anweisung hat keine Ergebnismenge zurückgegeben.",
