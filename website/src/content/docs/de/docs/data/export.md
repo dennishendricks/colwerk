@@ -45,6 +45,13 @@ der Datei. Welche Spalten das sind, legst du in den Einstellungen fest; siehe
 | Markdown   | Eine Tabelle.                                                                                                                                                            |
 | SQL INSERT | `INSERT`-Anweisungen im Dialekt der Verbindung.                                                                                                                          |
 
+### Komprimierung
+
+CSV, JSON, NDJSON, Markdown und SQL INSERT lassen sich schon beim Schreiben komprimieren: Wähle neben dem Format
+**gzip (.gz)** oder **Zstandard (.zst)**. Der vorgeschlagene Dateiname bekommt die passende Endung, z. B.
+`export.csv.gz`. Komprimierte CSV-, JSON- und NDJSON-Dateien kannst du [importieren](/de/docs/data/import/) und
+[abfragen](/de/docs/connections/files/), ohne sie zu entpacken. Parquet- und Excel-Dateien sind bereits komprimiert.
+
 ### CSV-Einstellungen
 
 Öffne **Einstellungen** (Zahnrad in der Tab-Leiste; in der Desktop-App **Colwerk → Einstellungen …**), um festzulegen,

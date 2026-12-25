@@ -4,7 +4,9 @@ import { trackPartFile } from '../../data/part-files.ts'
 import { type MaskOptions, maskingSink } from '../../mcp/masking.ts'
 import { AppError, type RowSink } from '../../types/index.ts'
 import type { CsvOptions } from '../../values/model.ts'
+import { type Compression, isCompressible } from '../file-formats.ts'
 import type { Exporter, ExportOptions } from './common.ts'
+import { compress } from './compression.ts'
 import { createExporter, type ExportFormat } from './index.ts'
 
 // The server writes exports directly to the path chosen in the native save dialog (`/api/dialog`):
@@ -12,6 +14,15 @@ import { createExporter, type ExportFormat } from './index.ts'
 // renamed at the end, so a failed or cancelled export leaves an existing file untouched.
 // `done` resolves once the export has cleaned up after itself (for the shutdown).
 const running = new Map<AbortController, { tabId: string; done: Promise<void> }>()
+
+export interface WriteExportOptions {
+  /** Target and batch size of INSERT statements. */
+  insert?: ExportOptions
+  csv?: CsvOptions
+  mask?: MaskOptions
+  /** Text formats only. */
+  compression?: Compression
+}
 
 /**
  * Runs `produce` into the file at `path`; resolves once it is written completely, with the names of the columns
@@ -22,10 +33,9 @@ export async function writeExport(
   format: ExportFormat,
   path: string,
   produce: (sink: RowSink) => Promise<void>,
-  options?: ExportOptions,
-  csv?: CsvOptions,
-  mask?: MaskOptions,
+  { insert, csv, mask, compression }: WriteExportOptions = {},
 ): Promise<string[]> {
+  if (compression && !isCompressible(format)) throw new Error(`${format} files are not compressed`)
   // Random, so two exports to the same path do not write into one temporary file.
   const part = `${path}.${crypto.randomUUID()}.part`
   const aborted = new AbortController()
@@ -33,6 +43,7 @@ export async function writeExport(
   running.set(aborted, { tabId, done })
   let file: FileHandle | undefined
   let exporter: Exporter | undefined
+  let compressed: ReturnType<typeof compress> | undefined
   let release: (() => Promise<void>) | undefined
   let hasColumns = false
   let ok = false
@@ -40,14 +51,11 @@ export async function writeExport(
   try {
     release = await trackPartFile(part)
     const out = (file = await open(part, 'w'))
-    const target = (exporter = createExporter(
-      format,
-      async (chunk) => {
-        await out.write(chunk)
-      },
-      options,
-      csv,
-    ))
+    const write = async (chunk: Uint8Array) => {
+      await out.write(chunk)
+    }
+    if (compression) compressed = compress(write, compression)
+    const target = (exporter = createExporter(format, compressed?.write ?? write, insert, csv))
     const sink: RowSink = {
       columns: (columns) => {
         target.columns(columns)
@@ -62,9 +70,11 @@ export async function writeExport(
     if (!hasColumns) throw new AppError('noResultSet', 'The statement returned no result set.')
     aborted.signal.throwIfAborted()
     await target.finish()
+    await compressed?.end()
     ok = true
     return masked
   } finally {
+    compressed?.destroy()
     // Each step runs even if the one before fails.
     try {
       await exporter?.dispose()

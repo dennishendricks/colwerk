@@ -600,6 +600,8 @@
     "noResultSet": "Die Anweisung hat keine Ergebnismenge zurückgegeben.",
     "export": "Export",
     "exportFormat": "Exportformat",
+    "compression": "Komprimierung",
+    "compressionNone": "Unkomprimiert",
     "exportScope": "Exportumfang",
     "insertTable": "Zieltabelle",
     "batchSize": "Zeilen je INSERT",

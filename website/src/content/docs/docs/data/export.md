@@ -42,6 +42,13 @@ settings decide which columns these are; see [Mask personal data](/docs/data/mas
 | Markdown   | A table.                                                                                                                                    |
 | SQL INSERT | `INSERT` statements in the dialect of the connection.                                                                                       |
 
+### Compression
+
+CSV, JSON, NDJSON, Markdown and SQL INSERT can be compressed while they are written: choose **gzip (.gz)** or
+**Zstandard (.zst)** next to the format, and the suggested file name gets the matching ending, e.g. `export.csv.gz`.
+Compressed CSV, JSON and NDJSON files can be [imported](/docs/data/import/) and [queried](/docs/connections/files/)
+without unpacking them. Parquet and Excel files are compressed already.
+
 ### CSV settings
 
 Open **Settings** (gear icon in the tab bar; in the desktop app **Colwerk → Settings …**) to choose how CSV is written.

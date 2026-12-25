@@ -7,6 +7,8 @@ import process from 'node:process'
 import type { ExportOptions } from '../core/transfer/export/index.ts'
 import { abortExports, cancelExports, writeExport } from '../core/transfer/export/file.ts'
 import type { MaskOptions } from '../core/mcp/masking.ts'
+import { fileFormat, scanSql } from '../core/transfer/file-formats.ts'
+import { connect } from '../engines/duckdb/native.ts'
 import { AppError, type RowSink } from '../core/types/index.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { httpErrorOf, serverGlobals, tempDir } from './helpers.ts'
@@ -15,8 +17,9 @@ serverGlobals()
 
 // Through a variable, so that type checking (tsconfig.bun.json) does not follow it into the Nitro sources.
 const path = '../server/utils/exports.ts'
-const { parseFormat, parseInsertOptions } = (await import(path)) as {
+const { parseCompression, parseFormat, parseInsertOptions } = (await import(path)) as {
   parseFormat(value: unknown): string
+  parseCompression(value: unknown, format: string): string | undefined
   parseInsertOptions(body: unknown, dialect: ExportOptions['dialect']): ExportOptions
 }
 
@@ -125,7 +128,7 @@ test('abortExports aborts every export and resolves once their temporary files a
 test('masked columns are returned and written masked', async () => {
   const file = join(dir, 'masked.json')
   const mask: MaskOptions = { rules: [], columns: ['secret'], hash: (s) => s }
-  assertEquals(await writeExport('t6', 'json', file, produce, undefined, undefined, mask), ['secret'])
+  assertEquals(await writeExport('t6', 'json', file, produce, { mask }), ['secret'])
   const rows = JSON.parse(await text(file)) as { id: number; secret: string }[]
   assertEquals(
     rows.map((r) => r.id),
@@ -135,6 +138,62 @@ test('masked columns are returned and written masked', async () => {
     rows.some((r) => r.secret === 'a' || r.secret === 'b'),
     false,
   )
+})
+
+// Enough rows that the compression fills its buffers and hands over several chunks.
+const manyRows = Array.from({ length: 50_000 }, (_, i) => [i, crypto.randomUUID()])
+for (const [compression, extension, magic] of [
+  ['gzip', 'gz', [0x1f, 0x8b]],
+  ['zstd', 'zst', [0x28, 0xb5]],
+] as const) {
+  for (const format of ['csv', 'json', 'ndjson'] as const) {
+    test(`${format} compressed with ${compression} reads back through the import's reader`, async () => {
+      const file = join(dir, `many.${format}.${extension}`)
+      const all = async (sink: RowSink) => {
+        sink.columns(columns)
+        for (let i = 0; i < manyRows.length; i += 1000) await sink.rows(manyRows.slice(i, i + 1000))
+      }
+      await writeExport('t8', format, file, all, { compression })
+      assertEquals([...(await readFile(file)).subarray(0, 2)], [...magic])
+      const conn = await connect(`:memory:${format}-${compression}`, false, false)
+      try {
+        const result = await conn.query(
+          `select count(*)::int, max(id)::int, max(secret)::varchar from ${scanSql(file, fileFormat(file)!)}`,
+        )
+        const max = manyRows.map((r) => r[1] as string).reduce((a, b) => (a > b ? a : b))
+        assertEquals(await result.next(), [[manyRows.length, manyRows.length - 1, max]])
+        result.close()
+      } finally {
+        conn.close()
+      }
+    })
+  }
+}
+
+test('a cancelled compressed export leaves no file', async () => {
+  const file = join(dir, 'cancelled.csv.gz')
+  const run = writeExport(
+    't9',
+    'csv',
+    file,
+    async (sink) => {
+      await produce(sink)
+      cancelExports('t9')
+      await produce(sink)
+    },
+    { compression: 'gzip' },
+  )
+  assertEquals(((await assertRejects(() => run, AppError)) as AppError).key, 'exportCancelled')
+  assertEquals(await filesOf('cancelled.csv.gz'), [])
+})
+
+test('parseCompression accepts gzip and zstd for the text formats only', async () => {
+  assertEquals(parseCompression(undefined, 'parquet'), undefined)
+  assertEquals(parseCompression('gzip', 'csv'), 'gzip')
+  assertEquals(parseCompression('zstd', 'insert'), 'zstd')
+  assertEquals((await httpErrorOf(() => parseCompression('zip', 'csv'))).statusCode, 400)
+  assertEquals((await httpErrorOf(() => parseCompression('toString', 'csv'))).statusCode, 400)
+  assertEquals((await httpErrorOf(() => parseCompression('gzip', 'xlsx'))).statusCode, 400)
 })
 
 test('parseFormat accepts the export formats only', async () => {

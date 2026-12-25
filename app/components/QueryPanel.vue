@@ -64,6 +64,7 @@ const {
   grid,
   pinGrid,
   exportFormat,
+  exportCompression,
   exportScope,
   exportMask,
   maskedColumns,
@@ -435,6 +436,7 @@ const status = computed(() => {
         <ResultExportBar
           v-if="!run.error && shown?.columns.length"
           v-model:format="exportFormat"
+          v-model:compression="exportCompression"
           v-model:scope="exportScope"
           v-model:table="insertTable"
           v-model:batch="insertBatch"

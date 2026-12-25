@@ -3,6 +3,7 @@ import type { ComputedRef, ShallowRef } from 'vue'
 import type { ExportFormat, ResultSet } from '#core'
 import { insertSql, maxInsertRows } from '~~/core/sql/literals.ts'
 import { markdownTable, uniqueNames } from '~~/core/values/model.ts'
+import type { Compression } from '~~/core/transfer/file-formats.ts'
 import type { GridView } from './grid-view'
 import { type PinnedResult, runOf } from './tab-run'
 import type { QueryTab } from './tabs'
@@ -20,6 +21,7 @@ export function useResultExport(
   const run = runOf(tab)
 
   const exportFormat = ref<ExportFormat>('csv')
+  const exportCompression = ref<Compression | 'none'>('none')
   const exportScope = ref<'shown' | 'full'>('shown')
   // PII masking of the export (core/mcp/masking.ts): the columns it would mask, as a preview next to the checkbox.
   const exportMask = ref(false)
@@ -85,6 +87,7 @@ export function useResultExport(
         viewedPin.value,
         { table, batchSize: insertBatch.value },
         exportMask.value,
+        exportCompression.value === 'none' ? undefined : exportCompression.value,
       )
       if (saved)
         toast.add({
@@ -148,6 +151,7 @@ export function useResultExport(
 
   return {
     exportFormat,
+    exportCompression,
     exportScope,
     exportMask,
     maskedColumns,

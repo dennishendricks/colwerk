@@ -2,6 +2,7 @@
 <script setup lang="ts">
 // Footer of a query tab's result: export format and scope, INSERT target, save, copy and the read-only reason
 import type { ExportFormat } from '#core'
+import { type Compression, isCompressible } from '~~/core/transfer/file-formats.ts'
 import type { EditBlock } from '~/utils/table-edit'
 import type { TabRun } from '~/composables/tab-run'
 
@@ -16,6 +17,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{ download: [] }>()
 const format = defineModel<ExportFormat>('format', { required: true })
+const compression = defineModel<Compression | 'none'>('compression', { required: true })
 const scope = defineModel<'shown' | 'full'>('scope', { required: true })
 const table = defineModel<string>('table', { required: true })
 const batch = defineModel<number>('batch', { required: true })
@@ -32,12 +34,29 @@ const formatItems = [
   { label: 'Markdown', value: 'markdown' },
   { label: 'SQL INSERT', value: 'insert' },
 ]
+const compressionItems = computed(() => [
+  { label: t('query.compressionNone'), value: 'none' },
+  { label: 'gzip (.gz)', value: 'gzip' },
+  { label: 'Zstandard (.zst)', value: 'zstd' },
+])
 </script>
 
 <template>
-  <div class="flex items-center gap-2 border-t border-default px-3 py-1.5 text-xs text-muted" data-tour="export">
+  <div
+    class="flex flex-wrap items-center gap-2 border-t border-default px-3 py-1.5 text-xs text-muted"
+    data-tour="export"
+  >
     <span>{{ t('query.export') }}</span>
     <USelect v-model="format" :items="formatItems" :aria-label="t('query.exportFormat')" size="xs" class="w-36" />
+    <USelect
+      v-if="isCompressible(format)"
+      v-model="compression"
+      :items="compressionItems"
+      :aria-label="t('query.compression')"
+      :title="t('query.compression')"
+      size="xs"
+      class="w-36"
+    />
     <USelect
       v-if="truncated"
       v-model="scope"

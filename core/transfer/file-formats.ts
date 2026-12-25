@@ -1,5 +1,6 @@
 // Data files DuckDB reads (file querying, data import): the format of a path or URL, the table function reading it
 import { duckdbSql } from '../../engines/duckdb/dialect.ts'
+import type { ExportFormat } from './export/index.ts'
 // and the extensions that needs.
 export type FileFormat = 'csv' | 'tsv' | 'parquet' | 'json' | 'xlsx'
 
@@ -13,6 +14,13 @@ const FORMATS: Record<string, FileFormat> = {
   jsonl: 'json',
   xlsx: 'xlsx',
 }
+
+/** Compressions of text exports with their file extension; `fileFormat` reads the same ones back. */
+export const compressions = { gzip: 'gz', zstd: 'zst' } as const
+export type Compression = keyof typeof compressions
+
+/** Parquet and XLSX are compressed already. */
+export const isCompressible = (format: ExportFormat) => format !== 'parquet' && format !== 'xlsx'
 
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i
 
