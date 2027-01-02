@@ -95,3 +95,51 @@ test('unfilteredWrites: a mixed script returns only the offending ranges', () =>
     ],
   )
 })
+
+test('writingStatement: PL/SQL blocks count as writes', () => {
+  for (const sql of [
+    'begin purge_orders(2020); end;',
+    '/* nightly */ BEGIN\n  purge_orders;\nEND;\n/',
+    'begin\nbegin purge_orders; end;\nend;',
+    'declare\n  n number := 1;\nbegin\n  purge_orders(n);\nend;',
+    '<<outer>> begin purge_orders; end;',
+    'begin transaction; end;',
+    'select 1 from dual;\nbegin purge_orders; end;',
+  ]) {
+    assertEquals(writes(sql, 'oracle'), true, sql)
+  }
+})
+
+test('writingStatement: DENY, SHUTDOWN, RECONFIGURE, ENABLE and DISABLE are writes', () => {
+  for (const sql of [
+    'set nocount on deny select on t to bob',
+    'SET NOCOUNT ON /* x */ DENY SELECT ON t TO bob',
+    'set nocount on shutdown with nowait',
+    'set nocount on reconfigure with override',
+    'set nocount on enable trigger tr on t',
+    'set nocount on disable trigger all on database',
+    'declare @x int = 1 deny select on t to bob',
+    'begin shutdown end',
+    'select 1 deny select on t to bob',
+    'select 1 enable trigger tr on t',
+    'select 1\ndisable trigger tr on t',
+  ]) {
+    assertEquals(writes(sql, 'mssql'), true, sql)
+  }
+})
+
+test('writingStatement: plain begin and set statements pass in every dialect', () => {
+  const dialects = ['postgres', 'mysql', 'mssql', 'oracle', 'hana', 'clickhouse', 'duckdb', 'sqlite'] as const
+  for (const d of dialects) {
+    for (const sql of ['begin', 'BEGIN TRANSACTION', 'set search_path to x']) {
+      assertEquals(writes(sql, d), false, `${d}: ${sql}`)
+    }
+  }
+  const more: [string, SplitDialect][] = [
+    ['set transaction read only', 'oracle'],
+    ['begin;\n', 'oracle'],
+    ["set enable_seqscan = off; set x = 'disable'", 'postgres'],
+    ['select enable, disable from t', 'mssql'],
+  ]
+  for (const [sql, d] of more) assertEquals(writes(sql, d), false, `${d}: ${sql}`)
+})

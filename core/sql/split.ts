@@ -295,7 +295,7 @@ const SELECT_START = /^\(*\s*(select|with)\b/
 // and transaction control, and statements a dialect runs without `;` after a SELECT (mssql: `select 1 commit`).
 // Quoted names are masked before, so `"set"` or `[drop]` do not count.
 const SIDE_EFFECT =
-  /\b(insert|update|delete|merge|into|analyze|call|exec|execute|commit|rollback|drop|create|alter|truncate|set|kill|grant|revoke|shutdown|backup|restore|waitfor|attach|copy|install|load)\b/
+  /\b(insert|update|delete|merge|into|analyze|call|exec|execute|commit|rollback|drop|create|alter|truncate|set|kill|grant|revoke|shutdown|backup|restore|waitfor|attach|copy|install|load|(?:en|dis)able\s+trigger)\b/
 // Before a top-level SELECT that continues the same query.
 const SET_OPERATION = new Set(['union', 'all', 'except', 'intersect'])
 
