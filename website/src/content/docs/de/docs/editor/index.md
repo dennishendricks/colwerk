@@ -81,6 +81,17 @@ seitlich zu scrollen. Das hilft bei langen `INSERT … VALUES`-Zeilen und erzeug
 ## Formatieren
 
 **Formatieren** in der Werkzeugleiste oder :kbd[meta+shift+F] formatiert die ganze Abfrage im Dialekt der Verbindung, eine Klausel pro Zeile. :kbd[meta+Z] macht das rückgängig.
+[Variablen](/de/docs/editor/running-queries/#variablen) wie `${von}` bleiben, wie sie sind.
+
+Ein Skript wird Anweisung für Anweisung formatiert, mit einer Leerzeile zwischen Anweisungen, die mit `;` enden. Anderer
+Text zwischen den Anweisungen, etwa Zeilen mit `DELIMITER`, `GO` und `/`, bleibt wie geschrieben. Auch Folgendes bleibt
+unverändert, und eine Meldung nennt, wie viele Anweisungen nicht formatiert wurden:
+
+- Routinen und Trigger (`CREATE PROCEDURE`, `CREATE FUNCTION`, `CREATE TRIGGER`, PL/SQL-Einheiten);
+- prozedurale Blöcke wie `BEGIN … END`, `DO` und `IF … ELSE`;
+- Anweisungen, die der Formatierer nicht parsen kann.
+
+In einem `MERGE` beginnt jeder Zweig mit `WHEN … THEN` in einer eigenen Zeile, seine Aktion steht eingerückt darunter.
 
 ### Formatierungseinstellungen
 

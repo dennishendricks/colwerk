@@ -580,6 +580,8 @@
     "exportCancelled": "Export abgebrochen",
     "exportFailed": "Export fehlgeschlagen",
     "formatFailed": "Formatieren fehlgeschlagen",
+    "formatSkipped": "{n} Anweisung nicht formatiert | {n} Anweisungen nicht formatiert",
+    "formatSkippedHint": "Routinen, prozedurale Blöcke und Anweisungen, die sich nicht parsen lassen, bleiben wie geschrieben.",
     "plan": "Ausführungsplan",
     "filteredOf": "{filtered} von {rows}",
     "truncated": "auf Limit {limit} gekürzt",

@@ -75,6 +75,17 @@ and formatted SQL line up.
 ## Formatting
 
 **Format** in the toolbar or :kbd[meta+shift+F] formats the whole query in the connection's dialect, one clause per line. :kbd[meta+Z] undoes it.
+[Variables](/docs/editor/running-queries/#variables) such as `${from}` stay as they are.
+
+A script is formatted statement by statement, with a blank line between statements that end in `;`. Other text between
+statements, such as `DELIMITER`, `GO` and `/` lines, stays as written. These stay unchanged too, and a message says how
+many were left unformatted:
+
+- routines and triggers (`CREATE PROCEDURE`, `CREATE FUNCTION`, `CREATE TRIGGER`, PL/SQL units);
+- procedural blocks such as `BEGIN … END`, `DO` and `IF … ELSE`;
+- statements the formatter cannot parse.
+
+In a `MERGE`, every `WHEN … THEN` branch starts on its own line, with its action indented below it.
 
 ### Format settings
 

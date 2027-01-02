@@ -103,9 +103,18 @@ const profiledOpen = defineDialog(
 // (on the button, WebKit's native undo would act on the editor's DOM instead).
 async function format() {
   try {
-    const { formatSql } = await import('~/utils/sql-format')
-    props.tab.sql = formatSql(props.tab.sql, dialectOf(props.tab.connectionId), settings.value.sqlFormat)
+    const { formatScript } = await import('~/utils/sql-format')
+    const { sql, skipped } = formatScript(props.tab.sql, dialectOf(props.tab.connectionId), settings.value.sqlFormat)
+    props.tab.sql = sql
     editor.value?.focus()
+    if (skipped) {
+      toast.add({
+        title: t('query.formatSkipped', skipped),
+        description: t('query.formatSkippedHint'),
+        color: 'warning',
+        icon: 'i-lucide-triangle-alert',
+      })
+    }
   } catch (e) {
     toastError(t('query.formatFailed'), e)
   }
