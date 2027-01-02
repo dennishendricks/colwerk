@@ -1,7 +1,8 @@
 // Data import: one session reads the source and another writes the target. Batches commit separately, so a
 // stopped import keeps the batches written before; ClickHouse writes each batch as one atomic insert without a
 // transaction. `atomic` runs the whole load in one transaction instead, rolled back on an error or a cancel; where
-// DDL commits (MySQL, Oracle, SAP HANA) CREATE TABLE and TRUNCATE run before it and stay.
+// DDL commits (MySQL, Oracle, SAP HANA) CREATE TABLE and TRUNCATE run before it and stay. A commit that fails may have
+// been carried out all the same: the import then stops and reports those rows as unconfirmed.
 import { stat } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { extensionsFor, fileFormat, scanSql } from './file-formats.ts'
@@ -20,9 +21,17 @@ import { sqlDialects } from '../../engines/index.ts'
 import { loadDriver } from '../engine/registry.ts'
 import { insertSql, maxInsertRows, qualifiedName } from '../sql/literals.ts'
 import { isReadOnlyStatement, type SplitDialect } from '../sql/split.ts'
-import { AppError, type CellValue, type ResultColumn, type RowSink, type Session } from '../types/index.ts'
+import {
+  AppError,
+  type CellValue,
+  type DbError,
+  type ResultColumn,
+  type RowSink,
+  type Session,
+} from '../types/index.ts'
 import type { SessionKey } from '../session/session-key.ts'
 import { streamResult } from '../session/stream.ts'
+import { CONNECTION_LOST } from '../session/utils.ts'
 import type { Workbench } from '../session/workbench.ts'
 
 export type ImportSource =
@@ -67,6 +76,8 @@ export interface ImportProgress extends ImportCounts {
 export interface ImportSummary extends ImportCounts {
   cancelled: boolean
   error?: string
+  /** Set when the import stopped at a COMMIT of unknown outcome: this many rows may or may not have been saved. */
+  unconfirmed?: number
   errors: string[]
   durationMs: number
 }
@@ -176,6 +187,7 @@ export async function runImport(
   const errors: string[] = []
   // Rows of the batch that failed and stopped the import.
   let failedRows = 0
+  let unconfirmed: number | undefined
 
   const keyIndexes = keys.map((k) => names.indexOf(k))
   const keyColumns = keyIndexes.map((i) => columns[i]!)
@@ -202,16 +214,28 @@ export async function runImport(
     return existing
   }
 
+  // Without a transaction around it a statement commits by itself: a lost connection leaves its outcome open.
+  const lostCommit = (e: unknown) => CONNECTION_LOST.has((e as DbError).code ?? '')
+
   async function writeBatch(batch: CellValue[][]) {
     const rows = batch.map((r) => columns.map((c) => r[c.source] ?? null))
+    let committing = false
     try {
       if (batchBegin) await exec(batchBegin)
       const existing = await write(rows)
-      if (batchBegin) await exec(commitSql(dialect))
+      if (batchBegin) {
+        committing = true
+        await exec(commitSql(dialect))
+      }
       progress.inserted += rows.length - existing
       progress.updated += existing
     } catch (e) {
       if (batchBegin) await exec(rollbackSql(dialect)).catch(() => {})
+      // Never written again, as that could insert the rows twice.
+      if (committing || (!begin && lostCommit(e))) {
+        unconfirmed = rows.length
+        throw e
+      }
       signal.throwIfAborted()
       if (plan.onError === 'stop' || plan.atomic) {
         failedRows = rows.length
@@ -224,6 +248,10 @@ export async function runImport(
           progress.inserted += 1 - existing
           progress.updated += existing
         } catch (rowError) {
+          if (lostCommit(rowError)) {
+            unconfirmed = 1
+            throw rowError
+          }
           progress.failed++
           if (errors.length < 10) errors.push((rowError as Error).message)
         }
@@ -319,7 +347,12 @@ export async function runImport(
         async () => {},
       )
     }
-    if (plan.atomic) await exec(commitSql(dialect))
+    if (plan.atomic) {
+      await exec(commitSql(dialect)).catch((e) => {
+        unconfirmed = progress.inserted + progress.updated
+        throw e
+      })
+    }
     return { ...counts(), cancelled: false, errors, durationMs: Date.now() - started }
   } catch (e) {
     if (plan.atomic) {
@@ -333,6 +366,7 @@ export async function runImport(
       ...counts(),
       cancelled,
       ...(!cancelled && { error: (e as Error).message }),
+      ...(unconfirmed !== undefined && { unconfirmed }),
       errors,
       durationMs: Date.now() - started,
     }

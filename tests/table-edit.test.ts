@@ -86,7 +86,7 @@ test('buildEditTarget: primary key, unique key and missing keys', () => {
     column('code'),
     column('note', 'text', { nullable: true }),
   ]
-  const built = buildEditTarget('postgres', 'public', 't', result('id', 'note'), columns, [])
+  const built = buildEditTarget('postgres', 'public', 't', result('id', 'note'), columns, [], 'select id, note from t')
   assertEquals(built, {
     target: {
       dialect: 'postgres',
@@ -100,16 +100,23 @@ test('buildEditTarget: primary key, unique key and missing keys', () => {
     },
   })
   const unique = columns.map((c) => ({ ...c, primaryKey: false }))
-  const byCode = buildEditTarget('postgres', 'public', 't', result('code'), unique, [
-    index(['note']),
-    index(['code']),
-    index(['id'], { primary: true }),
-  ])
+  const byCode = buildEditTarget(
+    'postgres',
+    'public',
+    't',
+    result('code'),
+    unique,
+    [index(['note']), index(['code']), index(['id'], { primary: true })],
+    'select code from t',
+  )
   assertEquals('target' in byCode && byCode.target.key, [0])
-  assertEquals(buildEditTarget('postgres', 'public', 't', result('note'), unique, [index(['note'])]), {
-    block: 'noKey',
-  })
-  assertEquals(buildEditTarget('postgres', 'public', 't', result('note'), columns, []), {
+  assertEquals(
+    buildEditTarget('postgres', 'public', 't', result('note'), unique, [index(['note'])], 'select note from t'),
+    {
+      block: 'noKey',
+    },
+  )
+  assertEquals(buildEditTarget('postgres', 'public', 't', result('note'), columns, [], 'select note from t'), {
     block: 'keyMissing',
     columns: ['id'],
   })
@@ -124,6 +131,7 @@ test('buildEditTarget: column mapping', () => {
     result('ID', 'name', 'upper(name)', 'data', 'id'),
     columns,
     [],
+    'select ID, name, upper(name), data, id from t',
   )
   assertEquals('target' in built && built.target.columns.map((c) => c?.name), [
     'id',
@@ -132,6 +140,74 @@ test('buildEditTarget: column mapping', () => {
     undefined,
     undefined,
   ])
+})
+
+const categories = [
+  column('id', 'integer', { primaryKey: true }),
+  column('parent_id', 'integer', { nullable: true }),
+  column('name', 'text'),
+]
+/** Which result columns of `sql` can be edited, by the name of their table column. */
+function editable(sql: string, names: string[], dialect: EditTarget['dialect'] = 'postgres') {
+  const built = buildEditTarget(dialect, 'public', 'categories', result(...names), categories, [], sql)
+  return 'target' in built ? built.target.columns.map((c) => c?.name) : built.block
+}
+
+test('buildEditTarget: an aliased or computed column is not editable and not a key', () => {
+  assertEquals(editable('select parent_id as id, name from categories', ['id', 'name']), 'keyMissing')
+  for (const sql of [
+    'select parent_id id, name from categories',
+    'select parent_id as "id", name from categories',
+    'select id + 1, name from categories',
+    'select -id, name from categories',
+    'select id::int, name from categories',
+    'select array[parent_id, 1] as id, name from categories',
+  ]) {
+    assertEquals(editable(sql, ['id', 'name']), 'keyMissing', sql)
+  }
+  assertEquals(editable(`select 'id', name from categories`, ['id', 'name'], 'mysql'), 'keyMissing')
+  assertEquals(editable('select "id", name from categories', ['id', 'name'], 'mysql'), 'keyMissing')
+  assertEquals(editable('select top(parent_id) id, name from categories', ['id', 'name']), 'keyMissing')
+  assertEquals(editable('select id = parent_id, name from categories', ['id', 'name'], 'mssql'), 'keyMissing')
+  assertEquals(editable('select id, upper(name) as name from categories', ['id', 'name']), ['id', undefined])
+  // Positions, not names: the alias comes before the column of `*`, which has the same name.
+  assertEquals(editable('select parent_id as id, * from categories', ['id', 'id', 'parent_id', 'name']), [
+    undefined,
+    'id',
+    'parent_id',
+    'name',
+  ])
+  assertEquals(editable('select *, upper(name) name from categories', ['id', 'parent_id', 'name', 'name']), [
+    'id',
+    'parent_id',
+    'name',
+    undefined,
+  ])
+  // Expressions and star modifiers that return several columns or replace one: nothing can be told apart.
+  for (const sql of [
+    'select * replace (parent_id as id) from categories',
+    'select *, unnest(s) from categories',
+    `select columns('id'), * from categories`,
+  ]) {
+    assertEquals(editable(sql, ['id', 'parent_id', 'name', 'x', 'y']), 'keyMissing', sql)
+  }
+})
+
+test('buildEditTarget: plain columns and * stay editable', () => {
+  const all = ['id', 'parent_id', 'name']
+  for (const [sql, dialect] of [
+    ['select * from categories', 'postgres'],
+    ['select c.* from categories c', 'postgres'],
+    ['select public.categories.* from public.categories;', 'postgres'],
+    ['select id, "parent_id", c.name /* a, b */ -- c, d\n from categories c', 'postgres'],
+    ['select `id`, `categories`.`parent_id`, name from categories', 'mysql'],
+    ['select top 10 [id], [parent_id], dbo.categories.name from dbo.categories', 'mssql'],
+    ['select top (10) with ties * from categories order by id', 'mssql'],
+    ['select all id, parent_id, name, from categories', 'duckdb'],
+  ] as const) {
+    assertEquals(editable(sql, all, dialect), all, sql)
+  }
+  assertEquals(editable('select name, id from categories', ['name', 'id']), ['name', 'id'])
 })
 
 const target = (dialect: EditTarget['dialect']): EditTarget => ({

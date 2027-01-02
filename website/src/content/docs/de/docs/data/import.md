@@ -45,6 +45,11 @@ In eine neue Tabelle werden die Zeilen immer angehängt.
   Transaktion geschrieben; auf ClickHouse, das keine Transaktionen kennt, ist jeder Stapel ein Insert.
 - **Bei Fehlern**: **Abbrechen** (der fehlerhafte Stapel wird zurückgerollt) oder **Fehlerhafte Zeilen überspringen**
   (der fehlerhafte Stapel wird Zeile für Zeile wiederholt, und die fehlerhaften Zeilen werden gezählt).
+- **Ein fehlgeschlagenes `COMMIT`** (Timeout, Abbruch, Verbindung verloren) stoppt den Import, unabhängig von **Bei
+  Fehlern**: Die Datenbank kann die Zeilen trotzdem gespeichert haben, deshalb werden sie nicht erneut geschrieben.
+  Colwerk nennt die Zahl der Zeilen mit unbekanntem Ausgang; prüfe die Zieltabelle, bevor du erneut importierst. Dasselbe
+  gilt, wenn die Verbindung während eines Inserts abbricht, der sich selbst committet (ClickHouse, einzeln wiederholte
+  Zeilen).
 - **Alles oder nichts**: führt den ganzen Import in einer Transaktion aus statt in einer pro Stapel. Ein Fehler oder
   ein Abbruch rollt jede Zeile zurück, die Tabelle bleibt also, wie sie war; fehlerhafte Zeilen werden nicht
   übersprungen. Auf PostgreSQL, SQL Server, DuckDB und SQLite werden auch das Anlegen einer neuen Tabelle und das Leeren

@@ -20,7 +20,10 @@ runs.
 Otherwise the export bar shows **Read-only** with the reason in its tooltip.
 
 Columns that are expressions, or of binary, geometry, array, nested, `hierarchyid`, `sql_variant` or `rowversion` type,
-cannot be edited.
+cannot be edited. The same goes for a column with an alias (`parent_id as id`): only `*` and plain column names in
+the `SELECT` list can be edited, and only they count as key columns. If the list also holds other items beside `*`,
+Colwerk must be able to tell the columns apart by position; with `* exclude`, `* replace` or an expression that returns
+several columns the result is read-only.
 
 ## Changing values
 

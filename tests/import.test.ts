@@ -13,7 +13,7 @@ import {
   runImport,
 } from '../core/transfer/import.ts'
 import type { SplitDialect } from '../core/sql/split.ts'
-import { AppError, type ConnectionConfig } from '../core/types/index.ts'
+import { AppError, type ConnectionConfig, DbError } from '../core/types/index.ts'
 import { Workbench } from '../core/session/workbench.ts'
 import { assert, assertEquals, assertRejects } from './assert.ts'
 import { reachable, tempDir, testConnections } from './helpers.ts'
@@ -247,6 +247,66 @@ test('failed rows are skipped or stop the import', async () => {
   assert(stop.error)
   assertEquals([stop.inserted, stop.failed], [2, 2])
   assertEquals(await count('lite', 'stop'), 2)
+})
+
+/** A workbench on `wb`'s connections that loses the connection right after the database ran `fails`. */
+function droppingAfter(fails: (sql: string) => boolean) {
+  const log: string[] = []
+  const dropping = new Workbench(async (id) => configs[id]!)
+  const execute = dropping.execute.bind(dropping)
+  dropping.execute = async (...args) => {
+    const result = await execute(...args)
+    log.push(args[1].split(' ')[0]!)
+    if (fails(args[1])) throw new DbError('Connection terminated unexpectedly', 'ECONNRESET')
+    return result
+  }
+  return { wb: dropping, log }
+}
+
+test('a failed COMMIT stops the import with an unknown outcome and is not retried', async () => {
+  const path = file('commit.csv')
+  await writeFile(path, 'id\n1\n2\n3\n4\n')
+  const source: ImportSource = { kind: 'file', path }
+  for (const [table, atomic] of [
+    ['commit_skip', false],
+    ['commit_atomic', true],
+  ] as const) {
+    await wb.execute({ owner: 't', connectionId: 'lite' }, `create table ${table} (id integer)`, 1, 10)
+    const dropping = droppingAfter((sql) => sql === 'commit')
+    const summary = await runImport(
+      dropping.wb,
+      table,
+      await plan(source, table, { batchSize: 2, onError: atomic ? 'stop' : 'skip', atomic }),
+      noProgress(),
+      new AbortController().signal,
+    )
+    await dropping.wb.closeAll()
+    const rows = atomic ? 4 : 2
+    assertEquals([summary.unconfirmed, summary.inserted, summary.failed], [rows, 0, 0], table)
+    assert(summary.error)
+    assertEquals(await count('lite', table), rows, table)
+    assertEquals(dropping.log.filter((word) => word === 'insert').length, atomic ? 2 : 1, table)
+  }
+})
+
+// Without an explicit transaction (ClickHouse, rows retried one by one) an insert is its own commit.
+test('a connection lost in an autocommitted insert stops the import with an unknown outcome', async () => {
+  const path = file('autocommit.csv')
+  await writeFile(path, 'id,name\n1,a\n2,\n3,c\n')
+  const source: ImportSource = { kind: 'file', path }
+  await wb.execute({ owner: 't', connectionId: 'lite' }, 'create table auto (id integer, name text not null)', 1, 10)
+  // The batch fails on row 2 and is rolled back; in the retry the connection drops after row 1 was saved.
+  const dropping = droppingAfter((sql) => sql.startsWith('insert'))
+  const summary = await runImport(
+    dropping.wb,
+    'auto',
+    await plan(source, 'auto', { onError: 'skip' }),
+    noProgress(),
+    new AbortController().signal,
+  )
+  await dropping.wb.closeAll()
+  assertEquals([summary.unconfirmed, summary.inserted, summary.failed], [1, 0, 0])
+  assertEquals(await count('lite', 'auto'), 1)
 })
 
 test('an atomic import leaves no rows on a failure or a cancel', async () => {

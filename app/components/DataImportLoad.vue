@@ -5,7 +5,7 @@ import type { DataImport } from '~/composables/data-import'
 
 const props = defineProps<{ wizard: DataImport }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 // Notes of the target's dialect, from its engine's locale file (engines/<name>/locales).
 const note = (kind: 'upsertHints' | 'notes') => {
   const key = `dataImport.${kind}.${targetDialect.value}`
@@ -92,7 +92,12 @@ const strategyItems = computed(() =>
     :title="t('dataImport.summary', { ...summary, duration: formatDuration(summary.durationMs) })"
   >
     <template v-if="summary.cancelled || summary.error || summary.errors.length" #description>
-      <p v-if="summary.cancelled">{{ t(atomic && canAtomic ? 'dataImport.rolledBack' : 'dataImport.cancelled') }}</p>
+      <p v-if="summary.unconfirmed !== undefined">
+        {{ t('dataImport.commitUnknown', { n: summary.unconfirmed.toLocaleString(locale) }, summary.unconfirmed) }}
+      </p>
+      <p v-else-if="summary.cancelled">
+        {{ t(atomic && canAtomic ? 'dataImport.rolledBack' : 'dataImport.cancelled') }}
+      </p>
       <p v-else-if="summary.error && atomic && canAtomic">{{ t('dataImport.rolledBack') }}</p>
       <p v-if="summary.error">{{ summary.error }}</p>
       <ul v-if="summary.errors.length" class="list-disc pl-5">

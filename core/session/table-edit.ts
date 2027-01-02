@@ -82,6 +82,57 @@ export function singleTableSource(sql: string, dialect: SplitDialect): { schema?
   return schema === undefined ? { name } : { schema, name }
 }
 
+// The parts of a select list: what stands before the first item, a name, and `*` (qualified or not).
+const NAME = String.raw`[\p{L}_#@][\p{L}\p{M}\p{N}_$#@]*`
+const PLAIN_ITEM = new RegExp(String.raw`^(?:${NAME}\s*\.\s*)*(${NAME}|\*)$`, 'u')
+const SELECT = /^\s*select(?:\s+all\b)?/i
+const TOP = /^\s*(?:top\s*(?:\d+|\([^()]*\))(?:\s+percent\b)?(?:\s+with\s+ties\b)?)?/i
+// Items that stand for several columns, or replace columns of `*`: `* exclude (…)`, `(row).*`, `columns(…)`.
+const EXPANSION = /^(?:[^(]*\.\s*)?\*\s*\S|\.\s*\*|^columns\s*\(/i
+
+/**
+ * Per result column of the single-table SELECT `sql` whether it shows a column as it is: through `*` or as a plain,
+ * unaliased name. `width` is the number of columns of the table, which each `*` returns.
+ */
+function plainColumns(sql: string, dialect: SplitDialect, count: number, width: number): boolean[] {
+  const masked = maskLiterals(sql, dialect)
+  const none = Array<boolean>(count).fill(false)
+  const select = SELECT.exec(masked)?.[0].length
+  if (select === undefined) return none
+  // TOP only where the dialect has it: elsewhere `top` may be a column or a function.
+  const hasTop = sqlDialects[dialect].selectFirst('*', 't', 1).startsWith('select top')
+  const begin = select + (hasTop ? TOP.exec(masked.slice(select))![0].length : 0)
+  const items: ('*' | 'column' | 'other')[] = []
+  let depth = 0
+  let from = begin
+  // Commas and FROM outside of brackets end an item.
+  for (const m of masked.slice(begin).matchAll(/[([{)\]}]|,|(?<![\p{L}\p{N}_$])from(?![\p{L}\p{N}_$])/giu)) {
+    if ('([{'.includes(m[0])) depth++
+    else if (')]}'.includes(m[0])) depth--
+    else if (depth === 0) {
+      const end = begin + m.index
+      const item = masked.slice(from, end).trim()
+      const name = PLAIN_ITEM.exec(item)?.[1]
+      if (name === '*') items.push('*')
+      else if (name !== undefined) {
+        // `___` in the masked text is a quoted identifier, or a string, also `"…"` on MySQL.
+        const itemEnd = from + masked.slice(from, end).trimEnd().length
+        const written = sql.slice(itemEnd - name.length, itemEnd)
+        const string = written.startsWith('"') && sqlDialects[dialect].split.doubleQuotedStrings
+        items.push(written === name || (/^(`.*`|\[.*\]|".*")$/s.test(written) && !string) ? 'column' : 'other')
+      } else if (EXPANSION.test(item)) return none
+      // Empty: a trailing comma before FROM (DuckDB).
+      else if (item) items.push('other')
+      from = end + 1
+      if (m[0] !== ',') break
+    }
+  }
+  if (!items.includes('other')) return Array<boolean>(count).fill(true)
+  // Beside other items only the position tells which is which.
+  const plain = items.flatMap((item) => (item === '*' ? Array<boolean>(width).fill(true) : [item === 'column']))
+  return plain.length === count ? plain : none
+}
+
 export interface EditColumn {
   name: string
   type: string
@@ -112,9 +163,13 @@ export function buildEditTarget(
   result: ResultColumn[],
   columns: ColumnInfo[],
   indexes: IndexInfo[],
+  /** The statement of the result. */
+  sql: string,
 ): { target: EditTarget } | { block: 'noKey' } | { block: 'keyMissing'; columns: string[] } {
   const used = new Set<ColumnInfo>()
-  const mapped = result.map((r): EditColumn | undefined => {
+  const plain = plainColumns(sql, dialect, result.length, columns.length)
+  const mapped = result.map((r, i): EditColumn | undefined => {
+    if (!plain[i]) return undefined
     const exact = columns.find((c) => c.name === r.name)
     const loose = columns.filter((c) => c.name.toLowerCase() === r.name.toLowerCase())
     const column = exact ?? (loose.length === 1 ? loose[0] : undefined)

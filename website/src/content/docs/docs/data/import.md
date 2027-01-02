@@ -43,6 +43,10 @@ A new table is always appended to.
   transaction; on ClickHouse, which has no transactions, each batch is one insert.
 - **On errors**: **Stop** (the failed batch is rolled back) or **Skip failed rows** (the failed batch is retried row by
   row, and the rows that fail are counted).
+- **A failed `COMMIT`** (timeout, cancel, lost connection) stops the import, whatever **On errors** says: the database
+  may have saved the rows all the same, so they are not written again. Colwerk says how many rows are unknown; check the
+  target table before you import again. The same applies when the connection is lost during an insert that commits by
+  itself (ClickHouse, rows retried one by one).
 - **All or nothing**: runs the whole import in one transaction instead of one per batch. An error or a cancel rolls
   back every row, so the table stays as it was; failed rows are not skipped. On PostgreSQL, SQL Server, DuckDB and
   SQLite a new table and a truncate are rolled back too. On MySQL/MariaDB, Oracle and SAP HANA `CREATE TABLE` and

@@ -902,6 +902,7 @@
     "onErrorSkip": "Skip failed rows",
     "atomic": "All or nothing",
     "atomicHint": "Runs the whole import in one transaction: an error or a cancel rolls back every row. Failed rows are not skipped.",
+    "commitUnknown": "The outcome of the last COMMIT is unknown: {n} row may or may not have been saved. The import stopped; check the target table before you import again. | The outcome of the last COMMIT is unknown: {n} rows may or may not have been saved. The import stopped; check the target table before you import again.",
     "rolledBack": "The import was rolled back; no rows were written.",
     "start": "Import",
     "confirmTitle": "Start import?",
