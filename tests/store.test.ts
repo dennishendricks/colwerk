@@ -183,3 +183,34 @@ test('store: saving a connection without variables keeps the stored ones', () =>
     assertEquals(saved.name, 'renamed')
     assertEquals(saved.variables, variables)
   }))
+
+test('store: no second key is created while secrets are encrypted with the first', () =>
+  withDir(async (dir) => {
+    const chain = new FakeKeychain()
+    await new ConnectionStore(dir, chain).save(conn)
+    const before = await readFile(`${dir}/connections.json`, 'utf8')
+    // The keychain is not available for one start, or it has lost the key: no key file stands in for it.
+    for (const broken of [new FakeKeychain(new KeychainUnavailable('no secret service')), new FakeKeychain(), null]) {
+      const store = new ConnectionStore(dir, broken)
+      await assertRejects(() => store.get('c1'), Error, 'key of the stored passwords')
+      await assertRejects(() => store.save({ ...conn, id: 'c2' }), Error, 'key of the stored passwords')
+      await assertRejects(() => store.maskKey(), Error, 'key of the stored passwords')
+      assertEquals(await exists(`${dir}/secret.key`), false)
+      assertEquals(broken?.value, undefined)
+    }
+    assertEquals(await readFile(`${dir}/connections.json`, 'utf8'), before)
+    // The key is back: the same store reads the password again.
+    assertEquals((await new ConnectionStore(dir, chain).get('c1')).password, 'geheim')
+  }))
+
+test('store: without encrypted secrets a new key is created, also after they were removed', () =>
+  withDir(async (dir) => {
+    const store = new ConnectionStore(dir, null)
+    await store.save({ ...conn, password: undefined })
+    await store.save({ ...conn, id: 'c2' })
+    await rm(`${dir}/secret.key`)
+    const restarted = new ConnectionStore(dir, null)
+    await restarted.remove('c2')
+    await restarted.save({ ...conn, id: 'c3' })
+    assertEquals((await restarted.get('c3')).password, 'geheim')
+  }))

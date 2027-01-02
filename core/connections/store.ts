@@ -7,7 +7,7 @@ import { serializer, writeAtomic } from '../data/atomic-file.ts'
 import { defaultDataDir } from '../data/dir.ts'
 import { type Keychain, keychain } from '../platform/keychain.ts'
 import { secretSlot } from '../platform/secret-slot.ts'
-import type { ConnectionConfig } from '../types/index.ts'
+import { AppError, type ConnectionConfig } from '../types/index.ts'
 
 /** Connection as returned to the UI: never contains the password. */
 export type ConnectionSummary = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'> & {
@@ -184,9 +184,22 @@ export class ConnectionStore {
     return this.secretKey
   }
 
-  /** The key (base64): from the keychain, otherwise from `secret.key`; created on first use. */
+  /**
+   * The key (base64): from the keychain, otherwise from `secret.key`; created on first use. None is created while
+   * secrets are stored: it could not decrypt them, and what it encrypted would be lost once the old key is back.
+   */
   private async loadSecret(): Promise<string> {
-    const create = () => b64(crypto.getRandomValues(new Uint8Array(32)))
+    const sealed = (await this.read()).some((c) => c.passwordEnc || c.sshSecretEnc || c.mcpPasswordEnc)
+    const create = () => {
+      if (sealed) {
+        throw new AppError(
+          'encryptionKeyMissing',
+          'The key of the stored passwords is not available. Unlock or start the OS keychain and try again. ' +
+            'If the key is lost, delete the connections with stored passwords and add them again.',
+        )
+      }
+      return b64(crypto.getRandomValues(new Uint8Array(32)))
+    }
     return (await secretSlot(this.secrets, join(this.dir, 'secret.key'), create))!
   }
 

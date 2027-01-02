@@ -959,6 +959,7 @@
     "save": "Speichern unter"
   },
   "errors": {
+    "encryptionKeyMissing": "Der Schlüssel der gespeicherten Passwörter ist nicht verfügbar. Entsperre oder starte den Schlüsselbund deines Systems und versuche es noch einmal. Ist der Schlüssel verloren, lösche die Verbindungen mit gespeicherten Passwörtern und lege sie neu an.",
     "cancelled": "Die Abfrage wurde abgebrochen.",
     "timeout": "Die Abfrage wurde nicht innerhalb von {seconds} s beendet und abgebrochen.",
     "disconnected": "Die Verbindung ist getrennt.",

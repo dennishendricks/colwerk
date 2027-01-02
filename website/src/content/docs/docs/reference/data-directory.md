@@ -38,6 +38,10 @@ to `<name>.corrupt-<time>` and starts with an empty one (for the settings: the d
 repair the renamed file, quit Colwerk and give it its old name again. A damaged `connections.json` is never replaced: Colwerk shows an error with its path until you repair or
 remove the file.
 
+Colwerk creates no new encryption key while `connections.json` holds encrypted secrets. If the key is not available
+(the keychain is locked or not running, `secret.key` is missing), connecting or saving a password shows an error. Make
+the keychain available and try again. If the key is lost, delete the connections with stored secrets and add them again.
+
 Only one Colwerk runs per data directory: if the desktop app runs, `colwerk-server` started in a terminal ends with a
 message, and the other way round. Otherwise both would overwrite each other's connections, tabs and history. Quit the
 other one, or start the second one with its own `COLWERK_DATA_DIR`.
@@ -65,7 +69,7 @@ passphrase; leave it empty to import the connections without them. Imported pass
 computer. Replacing a connection closes its sessions, so Colwerk refuses while a tab of it has a transaction open.
 
 Copying the data directory works too, but stored passwords cannot be decrypted on the other computer: their key stays
-in the old computer's keychain.
+in the old computer's keychain. On the other computer, delete the connections with stored passwords and add them again.
 
 To share connections with a team instead, use the [connection export](/docs/connections/import/#share-connections),
 which leaves out secrets and trust settings.

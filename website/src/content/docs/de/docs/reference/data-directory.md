@@ -40,6 +40,11 @@ Standardwerten). Um den Inhalt zurückzuholen, repariere die umbenannte Datei, b
 alten Namen. Eine beschädigte `connections.json` wird nie ersetzt: Colwerk zeigt einen Fehler mit ihrem
 Pfad, bis du die Datei reparierst oder entfernst.
 
+Colwerk erstellt keinen neuen Schlüssel, solange `connections.json` verschlüsselte Geheimnisse enthält. Ist der
+Schlüssel nicht verfügbar (der Schlüsselbund ist gesperrt oder läuft nicht, `secret.key` fehlt), erscheint beim
+Verbinden oder beim Speichern eines Passworts ein Fehler. Mache den Schlüsselbund verfügbar und versuche es noch einmal.
+Ist der Schlüssel verloren, lösche die Verbindungen mit gespeicherten Geheimnissen und lege sie neu an.
+
 Pro Datenverzeichnis läuft nur ein Colwerk: Läuft die Desktop-App, beendet sich ein im Terminal gestartetes
 `colwerk-server` mit einer Meldung, und umgekehrt. Sonst würden beide gegenseitig ihre Verbindungen, Tabs und den
 Verlauf überschreiben. Beende das andere, oder starte das zweite mit einem eigenen `COLWERK_DATA_DIR`.
@@ -70,7 +75,8 @@ Schlüssel dieses Computers gespeichert. Eine Verbindung zu ersetzen schließt i
 eine Transaktion offen hat, lehnt Colwerk das ab.
 
 Das Datenverzeichnis zu kopieren geht auch, aber gespeicherte Passwörter lassen sich auf dem anderen Computer nicht
-entschlüsseln: Ihr Schlüssel bleibt im Schlüsselbund des alten Computers.
+entschlüsseln: Ihr Schlüssel bleibt im Schlüsselbund des alten Computers. Lösche auf dem anderen Computer die
+Verbindungen mit gespeicherten Passwörtern und lege sie neu an.
 
 Um Verbindungen stattdessen mit einem Team zu teilen, nimm den
 [Verbindungsexport](/de/docs/connections/import/#verbindungen-teilen), der Geheimnisse und Vertrauenseinstellungen
