@@ -178,6 +178,19 @@ test('Azure Data Studio: comments, trailing commas, groups, authentication', asy
   assertEquals(result.skipped, [{ name: 'My', note: { key: 'unsupportedEngine', params: { engine: 'MYSQL' } } }])
 })
 
+test('Azure Data Studio: byte order mark, commas before brackets inside strings', async () => {
+  const dir = await tempDir()
+  try {
+    const file = join(dir, 'settings.json')
+    const options = '{ "connectionName": "a,] b,}", "server": "h", "user": "u, }", }'
+    await writeFile(file, `\uFEFF{ "datasource.connections": [{ "providerName": "MSSQL", "options": ${options} },] }`)
+    const [candidate] = (await readImport('ads', file)).candidates
+    assertEquals([candidate!.config.name, candidate!.config.user], ['a,] b,}', 'u, }'])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 // DBeaver encrypts like the app does: AES-128-CBC with the IV in front of the ciphertext.
 function encryptDbeaver(plain: string): Buffer {
   const iv = randomBytes(16)
