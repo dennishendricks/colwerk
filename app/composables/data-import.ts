@@ -321,7 +321,8 @@ export function useDataImport() {
 
   const alertColor = computed(() => {
     const s = summary.value
-    return s?.error ? 'error' : s?.failed || s?.cancelled ? 'warning' : 'success'
+    if (s?.error) return 'error'
+    return s?.failed || s?.cancelled || s?.unconfirmed !== undefined ? 'warning' : 'success'
   })
 
   function queryTarget() {

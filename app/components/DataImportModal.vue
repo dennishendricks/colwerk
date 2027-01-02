@@ -74,7 +74,7 @@ const stepItems = computed(() => [
               :label="t('dataImport.queryTarget')"
               color="neutral"
               variant="subtle"
-              :disabled="!!summary.error && !summary.inserted && !summary.updated"
+              :disabled="!!summary.error && !summary.inserted && !summary.updated && summary.unconfirmed === undefined"
               @click="queryTarget"
             />
             <UButton :label="t('common.close')" @click="close" />

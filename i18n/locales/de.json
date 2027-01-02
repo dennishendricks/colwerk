@@ -900,6 +900,7 @@
     "onErrorSkip": "Fehlerhafte Zeilen überspringen",
     "atomic": "Alles oder nichts",
     "atomicHint": "Führt den ganzen Import in einer Transaktion aus: Ein Fehler oder ein Abbruch rollt alle Zeilen zurück. Fehlerhafte Zeilen werden nicht übersprungen.",
+    "commitUnknown": "Der Ausgang des letzten COMMIT ist unbekannt: {n} Zeile wurde vielleicht gespeichert, vielleicht nicht. Der Import wurde gestoppt; prüfe die Zieltabelle, bevor du erneut importierst. | Der Ausgang des letzten COMMIT ist unbekannt: {n} Zeilen wurden vielleicht gespeichert, vielleicht nicht. Der Import wurde gestoppt; prüfe die Zieltabelle, bevor du erneut importierst.",
     "rolledBack": "Der Import wurde zurückgerollt; es wurden keine Zeilen geschrieben.",
     "start": "Importieren",
     "confirmTitle": "Import starten?",
