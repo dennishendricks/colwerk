@@ -84,7 +84,14 @@ With **Mask PII for AI assistants** on (connection dialog, **More options**), Co
 `masked`. `run-query`, `explain-query` and `check-query` refuse a query that names a
 masked column anywhere, in the column list, in `WHERE`, `JOIN` or `ORDER BY`, so the assistant cannot get at the values
 through aliases, expressions or filters. It also refuses whole rows as one value: functions such as `row_to_json` or
-`FOR JSON`, and a table or its alias used as a value (`c::text`, `cast(c as varchar)`). Error messages of the database
+`FOR JSON`, and a table or its alias used as a value (`c::text`, `cast(c as varchar)`).
+
+Queries that can return a column under another name are refused too: a column alias list on a table
+(`from customers c(a, b)`), and `*` in a later branch of `UNION`, `INTERSECT` or `EXCEPT` (the first branch names the
+columns) or in a query with any column alias list (`with t(a, b) as (select * from customers)`). The assistant has to
+name the columns instead.
+
+Error messages of the database
 reach the assistant and the [audit log](/docs/mcp/audit-log/) only as an error code, since they may quote values. The
 audit log records which columns were masked.
 

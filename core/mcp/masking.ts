@@ -1,6 +1,6 @@
 // PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
 import { maskLiterals, type SplitDialect } from '../sql/split.ts'
-import { columnCandidates, rowReferences } from '../sql/tokens.ts'
+import { columnCandidates, renamesColumns, rowReferences } from '../sql/tokens.ts'
 import type { CellValue, ResultColumn } from '../types/index.ts'
 import { cellText } from '../values/model.ts'
 
@@ -259,7 +259,7 @@ const WHOLE_ROW =
 
 /**
  * Why `sql` may not run under masking, undefined if it may: it names a masked column (in any clause, so filters
- * cannot probe values either) or turns whole rows into one value (functions, or a table or alias used as a value).
+ * cannot probe values either), may return columns under other names (renamesColumns) or turns whole rows into one value (functions, or a table or alias used as a value).
  * A text check, not a guarantee.
  */
 export function maskViolation(
@@ -269,6 +269,12 @@ export function maskViolation(
 ): string | undefined {
   const masked = [...new Set(columnCandidates(sql, dialect).filter((id) => maskMethodOf(id, options)))]
   if (masked.length) return `The query references masked columns: ${masked.join(', ')}.`
+  if (renamesColumns(sql, dialect)) {
+    return (
+      'The query may return columns under other names (a column alias list, or * after UNION, INTERSECT or EXCEPT): ' +
+      'name the columns instead.'
+    )
+  }
   const rows = [...new Set(rowReferences(sql, dialect))]
   if (rows.length) return `The query uses whole rows of tables as values: ${rows.join(', ')}.`
   if (WHOLE_ROW.test(maskLiterals(sql, dialect)))

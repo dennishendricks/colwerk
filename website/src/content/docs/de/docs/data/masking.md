@@ -93,7 +93,14 @@ von `run-query` und `sample-rows`; `describe-table` und `search-schema` kennzeic
 ab, die eine maskierte Spalte irgendwo nennt (in der Spaltenliste, in `WHERE`, `JOIN` oder `ORDER BY`), damit der
 Assistent nicht über Aliase, Ausdrücke oder Filter an die Werte kommt. Ebenso lehnen sie ganze Zeilen als einen Wert ab:
 Funktionen wie `row_to_json` oder `FOR JSON` und eine Tabelle oder ihren Alias als Wert (`c::text`, `cast(c as
-varchar)`). Fehlermeldungen der Datenbank erreichen den Assistenten und das [MCP-Protokoll](/de/docs/mcp/audit-log/)
+varchar)`).
+
+Abgelehnt werden auch Abfragen, die eine Spalte unter einem anderen Namen liefern können: eine Spalten-Aliasliste an
+einer Tabelle (`from customers c(a, b)`) sowie `*` in einem späteren Zweig von `UNION`, `INTERSECT` oder `EXCEPT` (der
+erste Zweig benennt die Spalten) oder in einer Abfrage mit irgendeiner Spalten-Aliasliste
+(`with t(a, b) as (select * from customers)`). Der Assistent muss dann die Spalten nennen.
+
+Fehlermeldungen der Datenbank erreichen den Assistenten und das [MCP-Protokoll](/de/docs/mcp/audit-log/)
 nur als Fehlercode, da sie Werte zitieren können. Das Protokoll hält fest, welche Spalten maskiert wurden.
 
 :::caution

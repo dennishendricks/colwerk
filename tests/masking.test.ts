@@ -208,3 +208,90 @@ test('masking: maskViolation refuses masked columns and whole-row functions', ()
   assertEquals(check('select id from customers'), undefined)
   assert(check('select u::text from users u')?.includes('whole rows'))
 })
+
+test('masking: maskViolation sees masked columns after FROM that names no table', () => {
+  const cases: [string, Parameters<typeof maskViolation>[1]][] = [
+    ['select trim(both from email) as x from customers', 'postgres'],
+    ['select trim(from email) as x from customers', 'mysql'],
+    ["select TRIM(LEADING ' ' FROM c.email) x from customers c", 'oracle'],
+    ['select trim(/* */ both from "email") as x from customers', 'duckdb'],
+    ["select trim((select ',') from email) as x from customers", 'postgres'],
+    ['select extract(year from birth_date) as y from customers', 'postgres'],
+    ['select coalesce(extract(year from (birth_date)), 0) from customers', 'postgres'],
+    ['select substring(x from email) from customers', 'postgres'],
+    ['select id from customers where note is distinct from email', 'postgres'],
+    ['select note is not distinct from email as x from customers', 'postgres'],
+    ['select x from customers array join email as x', 'clickhouse'],
+  ]
+  for (const [sql, d] of cases) assert(maskViolation(sql, d, options())?.includes('masked columns'), sql)
+  for (const sql of [
+    'select extract(year from created_at) from customers',
+    'select trim(both from note) from customers',
+    'select id from (select id from email) s',
+    'select id from ((select id from t) union (select id from email)) s',
+    'select (select max(id) from email) from customers',
+    'with x as (select id from email) select id from x',
+    'select id from customers where note is distinct from plan',
+  ]) {
+    assertEquals(maskViolation(sql, 'postgres', options()), undefined, sql)
+  }
+})
+
+test('masking: maskViolation refuses * that can return columns under other names', () => {
+  const cases: [string, Parameters<typeof maskViolation>[1]][] = [
+    ["select 'a' as x, 'b' as y where false union all select * from customers", 'postgres'],
+    ["select 'a' x, 'b' y UNION /* */ SELECT DISTINCT * from customers", 'sqlite'],
+    ["select 'a' x, 'b' y union select c.* from customers c", 'mysql'],
+    ["select 'a' x, 'b' y union /*! all */ select * from customers", 'mysql'],
+    ["select 'a' x, 'b' y union all (((select * from customers)))", 'postgres'],
+    ["(select 'a' x, 'b' y) union all select top 5 * from customers", 'mssql'],
+    ["select 'a' x, 'b' y union all select id, * from customers", 'duckdb'],
+    ["select 'a' x, 'b' y intersect select * from customers", 'postgres'],
+    ["select 'a' x, 'b' y except all select * from customers", 'postgres'],
+    ["select 'a' x, 'b' y from dual minus select * from customers", 'oracle'],
+    ["select 'a' x, 'b' y union all select * exclude (id) from customers", 'duckdb'],
+    ["select 'a' x, 'b' y union all select columns('.*') from customers", 'duckdb'],
+    ["select 'a' x, 'b' y union all select *columns('.*') from customers", 'duckdb'],
+    ["select 'a' x, 'b' y union all from customers", 'duckdb'],
+    ["select 'a' x, 'b' y union all table customers", 'postgres'],
+    ["select s.x from (select 'a' x, 'b' y union all select * from customers) s", 'postgres'],
+    ["with r as (select 'a' x, 'b' y union all select * from customers) select x from r", 'postgres'],
+    ['with t(a, b) as (select * from customers) select b from t', 'postgres'],
+    ['WITH RECURSIVE "t" ("a", "b") AS NOT MATERIALIZED (SELECT * FROM customers) SELECT b FROM t', 'postgres'],
+    ['with u as (select 1), t(a, b) as (select * from customers) select b from t', 'mssql'],
+    ['with t(a, b) as (table customers) select b from t', 'postgres'],
+    ['with t(a, b) as (from customers) select b from t', 'duckdb'],
+    ['select b from (select * from customers) s(a, b)', 'postgres'],
+    ['select b from (select * from customers) as s(a, b)', 'mssql'],
+    ['with t as (select * from customers) select b from t as u(a, b)', 'postgres'],
+    ['select b from customers c(a, b)', 'postgres'],
+    ['select b from customers as c(a, b)', 'duckdb'],
+    ['select b from public.customers c(a, b)', 'postgres'],
+    ['select b from plans p join customers c(a, b) on true', 'postgres'],
+    ['select b from plans p, customers c(a, b)', 'postgres'],
+    ['select b from (customers c(a, b) cross join plans)', 'postgres'],
+    ['select b from (customers cross join plans) j(a, b)', 'postgres'],
+    ['select b from (customers cross join plans) as j(a, b)', 'postgres'],
+  ]
+  for (const [sql, d] of cases) assert(maskViolation(sql, d, options())?.includes('other names'), `${d}: ${sql}`)
+})
+
+test('masking: maskViolation allows * and column alias lists that rename nothing of a table', () => {
+  const cases: [string, Parameters<typeof maskViolation>[1]][] = [
+    ['select * from customers', 'postgres'],
+    ['select * from (select * from customers) s', 'postgres'],
+    ['select * from customers union all select id, plan from t', 'postgres'],
+    ['select id from a union all select count(*) from b', 'postgres'],
+    ['select id from a union all select price * 2 from b', 'postgres'],
+    ['select id from a union select price * qty * (1 + tax) from b', 'mysql'],
+    ['select id from a union select id from b where exists (select * from c)', 'postgres'],
+    ['select * except (id) from customers', 'clickhouse'],
+    ['select v.a, count(*) from (values (1)) v(a) group by v.a', 'postgres'],
+    ['with t(a) as (select id from customers) select a from t', 'postgres'],
+    ['select u.tag from posts, unnest(posts.tags) as u(tag)', 'postgres'],
+    ['select * from t where a in (b, c) and exists (select 1) or d in (e)', 'postgres'],
+    ['select *, sum(x) over (w), x in (y, z) from t join u using (id) window w as (order by x)', 'postgres'],
+    ['select *, (a) in (b), not coalesce(c) from (select 1) s join u on (id)', 'postgres'],
+  ]
+  for (const [sql, d] of cases) assertEquals(maskViolation(sql, d, options()), undefined, `${d}: ${sql}`)
+})

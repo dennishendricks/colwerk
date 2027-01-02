@@ -72,6 +72,13 @@ test('mcp read: under masking, masked columns and whole rows are refused before 
   assertMatch(e.message, /masked columns: email\. Masked columns contain personal data/)
   await assertRejects(() => checkRead(context(true), duck, 'select c::text from customers c'), AppError, 'whole rows')
   assert(await checkRead(context(true), lite, 'select id from customers'))
+  for (const sql of [
+    'select trim(both from email) as x from customers',
+    "select 'a' as x, 'b' as y where false union all select * from customers",
+    'with t(a, b) as (select * from customers) select b from t',
+  ]) {
+    await assertRejects(() => checkRead(context(true), lite, sql), AppError, 'Masked columns')
+  }
 })
 
 test('mcp read: the read-only guard refuses writes that pass by the check', async () => {
