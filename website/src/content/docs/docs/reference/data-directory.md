@@ -44,7 +44,8 @@ the keychain available and try again. If the key is lost, delete the connections
 
 Only one Colwerk runs per data directory: if the desktop app runs, `colwerk-server` started in a terminal ends with a
 message, and the other way round. Otherwise both would overwrite each other's connections, tabs and history. Quit the
-other one, or start the second one with its own `COLWERK_DATA_DIR`.
+other one, or start the second one with its own `COLWERK_DATA_DIR`. An `instance.json` left behind by a crash or power
+cut does not block the next start once the computer has restarted.
 
 ## Move to another computer
 

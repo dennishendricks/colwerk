@@ -47,7 +47,9 @@ Ist der Schlüssel verloren, lösche die Verbindungen mit gespeicherten Geheimni
 
 Pro Datenverzeichnis läuft nur ein Colwerk: Läuft die Desktop-App, beendet sich ein im Terminal gestartetes
 `colwerk-server` mit einer Meldung, und umgekehrt. Sonst würden beide gegenseitig ihre Verbindungen, Tabs und den
-Verlauf überschreiben. Beende das andere, oder starte das zweite mit einem eigenen `COLWERK_DATA_DIR`.
+Verlauf überschreiben. Beende das andere, oder starte das zweite mit einem eigenen `COLWERK_DATA_DIR`. Eine
+`instance.json`, die nach einem Absturz oder Stromausfall liegen geblieben ist, blockiert den Start nach einem Neustart
+des Computers nicht.
 
 ## Auf einen anderen Computer umziehen
 
