@@ -961,6 +961,7 @@
     "save": "Save As"
   },
   "errors": {
+    "encryptionKeyMissing": "The key of the stored passwords is not available. Unlock or start the keychain of your system and try again. If the key is lost, delete the connections with stored passwords and add them again.",
     "cancelled": "The query was cancelled.",
     "timeout": "The query did not finish within {seconds} s and was cancelled.",
     "disconnected": "The connection is disconnected.",

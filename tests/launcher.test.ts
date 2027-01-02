@@ -1,6 +1,7 @@
 // The launcher's lock on the data directory (instance.json) and its shutdown on signals (launcher/common.ts)
 import { afterAll, beforeAll, test } from 'bun:test'
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, utimes, writeFile } from 'node:fs/promises'
+import { uptime } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { assert, assertEquals } from './assert.ts'
@@ -53,6 +54,27 @@ test('a second server is refused while the first runs; the file of an ended one 
   await writeFile(file(), JSON.stringify({ port: 1 }))
   assertEquals(claimInstance(), undefined)
   removeInstance()
+})
+
+test('a file from before the last boot does not block: another program may have its pid by now', async () => {
+  const running = Bun.spawn(['sleep', '30'])
+  const boot = Date.now() / 1000 - uptime()
+  const writtenAt = async (seconds: number) => {
+    await writeFile(file(), JSON.stringify({ pid: running.pid, port: 1 }))
+    await utimes(file(), seconds, seconds)
+  }
+  try {
+    // The clock may have been corrected since the file was written: just before the boot time still counts.
+    await writtenAt(boot - 10)
+    assertEquals(claimInstance(), running.pid)
+    await writtenAt(boot - 3600)
+    assertEquals(claimInstance(), undefined)
+    assertEquals(readInstance(), { pid: process.pid })
+    removeInstance()
+  } finally {
+    running.kill()
+    await running.exited
+  }
 })
 
 // Windows has no signals between processes: kill() terminates the child without running its handlers.

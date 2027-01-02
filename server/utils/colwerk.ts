@@ -14,7 +14,26 @@ import { z } from 'zod'
 // Explicit, so tests can load this file outside Nitro.
 import { parseWith } from './body.ts'
 
-export const store = new ConnectionStore()
+/** The connection store, with its own errors (a missing encryption key) answered like those of the database. */
+export class ServerStore extends ConnectionStore {
+  override get(...args: Parameters<ConnectionStore['get']>) {
+    return dbCall(() => super.get(...args))
+  }
+
+  override resolve(...args: Parameters<ConnectionStore['resolve']>) {
+    return dbCall(() => super.resolve(...args))
+  }
+
+  override save(...args: Parameters<ConnectionStore['save']>) {
+    return dbCall(() => super.save(...args))
+  }
+
+  override maskKey() {
+    return dbCall(() => super.maskKey())
+  }
+}
+
+export const store = new ServerStore()
 // Sessions of scope `mcp` log in as MCP clients do (server/utils/mcp.ts).
 export const workbench = new Workbench(
   async (id, scope) => (scope === 'mcp' ? mcpConfig(await store.get(id)) : store.get(id)),

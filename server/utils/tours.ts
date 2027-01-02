@@ -1,9 +1,9 @@
 // Progress of the guided tours in `tours.json` in the data directory (see core/data/tours.ts)
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   defaultDataDir,
   parseTourStates,
+  readJsonFile,
   serializer,
   type TourStates,
   type TourStatus,
@@ -15,20 +15,18 @@ const file = () => join(defaultDataDir(), 'tours.json')
 // Read and write of one change run before the next one reads: two tours ending at once both stay recorded.
 const serialized = serializer()
 
-export async function getTourStates(): Promise<TourStates> {
-  try {
-    return parseTourStates(JSON.parse(await readFile(file(), 'utf8')))
-  } catch (e) {
-    // A missing or broken file means all tours are open.
-    if ((e as { code?: string }).code === 'ENOENT' || e instanceof SyntaxError) return {}
-    throw e
-  }
-}
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+// A missing or damaged file means all tours are open; a damaged one is moved aside instead of overwritten.
+const load = async () => parseTourStates(await readJsonFile(file(), isObject))
+
+export const getTourStates = () => serialized(load)
 
 /** Sets the status of one tour; returns the states of all tours. */
 export const setTourStatus = (id: string, status: TourStatus): Promise<TourStates> =>
   serialized(async () => {
-    const states = withTourStatus(await getTourStates(), id, status)
+    const states = withTourStatus(await load(), id, status)
     await writeAtomic(file(), JSON.stringify(states, null, 2))
     return states
   })

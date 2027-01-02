@@ -7,7 +7,7 @@ import { serializer, writeAtomic } from '../data/atomic-file.ts'
 import { defaultDataDir } from '../data/dir.ts'
 import { type Keychain, keychain } from '../platform/keychain.ts'
 import { secretSlot } from '../platform/secret-slot.ts'
-import type { ConnectionConfig } from '../types/index.ts'
+import { AppError, type ConnectionConfig } from '../types/index.ts'
 
 /** Connection as returned to the UI: never contains the password. */
 export type ConnectionSummary = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'> & {
@@ -23,7 +23,9 @@ export type ConnectionSummary = Omit<ConnectionConfig, 'password' | 'sshSecret' 
  */
 export type ConnectionInput = ConnectionConfig
 
-type StoredConnection = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'> & {
+type PublicFields = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'>
+
+type StoredConnection = PublicFields & {
   passwordEnc?: string
   sshSecretEnc?: string
   mcpPasswordEnc?: string
@@ -128,6 +130,17 @@ export class ConnectionStore {
     })
   }
 
+  /**
+   * Changes fields of a connection, but none of its secrets: `fn` gets the stored state and returns what changes. Read
+   * and write happen in one step of the queue, so a change made meanwhile is not undone by an older copy.
+   */
+  update(id: string, fn: (current: PublicFields) => Partial<PublicFields>): Promise<void> {
+    return this.mutate(async (all) => {
+      if (!all.some((c) => c.id === id)) throw new UnknownConnection(id)
+      return all.map((c) => (c.id === id ? { ...c, ...fn(c) } : c))
+    })
+  }
+
   remove(id: string): Promise<void> {
     return this.mutate(async (all) => all.filter((c) => c.id !== id))
   }
@@ -184,9 +197,22 @@ export class ConnectionStore {
     return this.secretKey
   }
 
-  /** The key (base64): from the keychain, otherwise from `secret.key`; created on first use. */
+  /**
+   * The key (base64): from the keychain, otherwise from `secret.key`; created on first use. None is created while
+   * secrets are stored: it could not decrypt them, and what it encrypted would be lost once the old key is back.
+   */
   private async loadSecret(): Promise<string> {
-    const create = () => b64(crypto.getRandomValues(new Uint8Array(32)))
+    const sealed = (await this.read()).some((c) => c.passwordEnc || c.sshSecretEnc || c.mcpPasswordEnc)
+    const create = () => {
+      if (sealed) {
+        throw new AppError(
+          'encryptionKeyMissing',
+          'The key of the stored passwords is not available. Unlock or start the OS keychain and try again. ' +
+            'If the key is lost, delete the connections with stored passwords and add them again.',
+        )
+      }
+      return b64(crypto.getRandomValues(new Uint8Array(32)))
+    }
     return (await secretSlot(this.secrets, join(this.dir, 'secret.key'), create))!
   }
 

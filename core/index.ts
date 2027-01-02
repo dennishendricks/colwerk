@@ -71,7 +71,7 @@ export {
   type ExportOptions,
   removeStaleExportDirs,
 } from './transfer/export/index.ts'
-export { type Compression, compressions, isCompressible } from './transfer/file-formats.ts'
+export { type Compression, compressions, isCompressible, isRemote } from './transfer/file-formats.ts'
 export { type ExportProgress, fraction, type TransferProgress } from './transfer/progress.ts'
 export {
   abortExports,

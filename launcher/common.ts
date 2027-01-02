@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
-import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { uptime } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { childEnv } from '../core/platform/child-env.ts'
@@ -78,9 +79,18 @@ function alive(pid: number): boolean {
   }
 }
 
+// How far the clock may have been corrected since a file was written: the boot time follows it, the file's time not.
+const BOOT_TOLERANCE_MS = 60_000
+
+/** Whether `instance.json` was written before the last boot: its process has ended, whoever has its pid now. */
+function fromBeforeBoot(): boolean {
+  const written = statSync(instanceFile(), { throwIfNoEntry: false })?.mtimeMs
+  return written !== undefined && written < Date.now() - uptime() * 1000 - BOOT_TOLERANCE_MS
+}
+
 /**
  * Claims the data directory for this process by creating `instance.json` with its pid. Returns the pid of another
- * running process that holds it; a file left by a process that ended is taken over.
+ * running process that holds it; a file left by a process that ended, or from before the last boot, is taken over.
  */
 export function claimInstance(): number | undefined {
   mkdirSync(defaultDataDir(), { recursive: true })
@@ -96,7 +106,7 @@ export function claimInstance(): number | undefined {
       rmSync(tempFile(), { force: true })
     }
     const pid = readInstance()?.pid
-    if (pid && pid !== process.pid && alive(pid)) return pid
+    if (pid && pid !== process.pid && !fromBeforeBoot() && alive(pid)) return pid
     rmSync(instanceFile(), { force: true })
   }
 }
