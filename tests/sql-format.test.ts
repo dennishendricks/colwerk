@@ -2,6 +2,8 @@ import { test } from 'bun:test'
 import { assertEquals } from './assert.ts'
 import { formatSql } from '../app/utils/sql-format.ts'
 import { defaultSqlFormatOptions } from '../core/data/settings.ts'
+import { editorDialects } from '../engines/editor.ts'
+import type { SplitDialect } from '../engines/index.ts'
 
 test('formats with leading commas, indented joins and on on its own line', () => {
   const sql = `select a.id, b.name as n, count(*) -- cnt
@@ -204,4 +206,24 @@ from
 where
   t.x in (1, 2, 3)`,
   )
+})
+
+const dialects = Object.keys(editorDialects) as SplitDialect[]
+
+test('keeps variables in every dialect, also next to names, in strings and in comments', () => {
+  const sql = `select a from sales_\${year}_x where a = \${von} and b = '\${tag}' -- \${note}\nand c = /* \${c} */ \${Bis}`
+  for (const dialect of dialects) {
+    assertEquals(
+      formatSql(sql, dialect, { ...defaultSqlFormatOptions, identifierCase: 'upper' }),
+      `select
+    A
+from
+    sales_\${year}_x
+where
+    A = \${von}
+    and B = '\${tag}' -- \${note}
+    and C = /* \${c} */ \${Bis}`,
+      dialect,
+    )
+  }
 })

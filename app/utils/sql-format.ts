@@ -7,6 +7,8 @@ import { maskLiterals, type SplitDialect } from './sql-split.ts'
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i
 const SET_OPERATOR = /^\s*(?:union|intersect|except)(?:\s+(?:all|distinct))?\s*$/i
+// `${name}` (core/sql/params.ts) as one token, with the name around it (`sales_${year}`).
+const VARIABLE = String.raw`[\p{L}\p{N}_]*(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}[\p{L}\p{N}_]*)+`
 
 /** One indentation step of each setting; the editor indents with it too (SqlEditor.vue). */
 export const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: '    ', spaces2: '  ', tab: '\t' }
@@ -30,6 +32,7 @@ export function formatSql(sql: string, dialect: SplitDialect, options = defaultS
     logicalOperatorNewline: options.logicalOperatorNewline,
     expressionWidth: options.expressionWidth,
     linesBetweenQueries: 1,
+    paramTypes: { custom: [{ regex: VARIABLE }] },
   })
   if (options.bangNotEqual) {
     const masked = maskLiterals(out, dialect)
