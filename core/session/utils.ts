@@ -70,7 +70,7 @@ export async function closeWithin(s: { close(): Promise<void> }, ms = CLOSE_TIME
 export function releasing(session: Session, release: () => void): Session {
   return {
     execute: (sql, options) => session.execute(sql, options),
-    stream: (sql, sink) => session.stream(sql, sink),
+    stream: (sql, sink, params) => session.stream(sql, sink, params),
     cancel: () => session.cancel(),
     transactionState: () => session.transactionState(),
     catalog: session.catalog,

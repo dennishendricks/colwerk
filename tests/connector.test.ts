@@ -3,8 +3,9 @@ import { afterAll, beforeAll, test } from 'bun:test'
 import { join } from 'node:path'
 import { type Connection, Server, utils } from 'ssh2'
 import { Connector } from '../core/session/connector.ts'
+import { releasing } from '../core/session/utils.ts'
 import { trustHostKey } from '../core/connections/ssh-tunnel.ts'
-import { AppError, type ConnectionConfig } from '../core/types/index.ts'
+import { AppError, type ConnectionConfig, type Session } from '../core/types/index.ts'
 import { freePort } from '../launcher/common.ts'
 import { assertEquals, assertRejects } from './assert.ts'
 import { tempDir } from './helpers.ts'
@@ -114,6 +115,14 @@ test('a session opened after the tunnel closed opens a new one', async () => {
   assertEquals(logins - before, 2)
   assertEquals(tunnels.size, 0)
   await connectionsDrop(0)
+})
+
+test('stream through the SSH wrapper passes the bound values on', async () => {
+  let passed: unknown
+  const params = { day: { type: 'date', value: '2024-01-02' } } as const
+  const session = { stream: async (...args: unknown[]) => void (passed = args[2]) } as unknown as Session
+  await releasing(session, () => {}).stream('select ${day}', { columns() {}, rows: async () => {} }, params)
+  assertEquals(passed, params)
 })
 
 test('a failed login leaves no tunnel behind', async () => {

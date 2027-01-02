@@ -402,7 +402,6 @@ class MysqlSession implements Session {
     }
   }
 
-  // MariaDB only; MySQL has no such variable, the query fails and the state stays unknown.
   async sessions(): Promise<ServerSession[]> {
     const db = this.conn.promise()
     // Without the PROCESS privilege only the own sessions are listed, and the lock tables are not readable (no relations).
@@ -448,8 +447,9 @@ class MysqlSession implements Session {
   }
 
   async transactionState(): Promise<TransactionState | undefined> {
-    const [rows] = await this.conn.promise().query({ sql: 'select @@in_transaction', rowsAsArray: true })
-    return Number((rows as unknown[][])[0]![0]) ? 'open' : 'idle'
+    // The "in transaction" status flag of an OK packet: MySQL has no `@@in_transaction` (only MariaDB does).
+    const [header] = await this.conn.promise().query<ResultSetHeader>('do 0')
+    return header.serverStatus & 1 ? 'open' : 'idle'
   }
 
   private async rows<T>(sql: string, values?: unknown[]): Promise<T[]> {
