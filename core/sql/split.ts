@@ -295,7 +295,7 @@ const SELECT_START = /^\(*\s*(select|with)\b/
 // and transaction control, and statements a dialect runs without `;` after a SELECT (mssql: `select 1 commit`).
 // Quoted names are masked before, so `"set"` or `[drop]` do not count.
 const SIDE_EFFECT =
-  /\b(insert|update|delete|merge|into|analyze|call|exec|execute|commit|rollback|drop|create|alter|truncate|set|kill|grant|revoke|shutdown|backup|restore|waitfor|attach|copy|install|load)\b/
+  /\b(insert|update|delete|merge|into|analyze|call|exec|execute|commit|rollback|drop|create|alter|truncate|set|kill|grant|revoke|shutdown|backup|restore|waitfor|attach|copy|install|load|(?:en|dis)able\s+trigger)\b/
 // Before a top-level SELECT that continues the same query.
 const SET_OPERATION = new Set(['union', 'all', 'except', 'intersect'])
 
@@ -322,7 +322,14 @@ function readOnlyCode(sql: string, dialect: SplitDialect, start: RegExp): boolea
   code = code.replace(/^show\s+create\b/, 'show')
   const keywords = sqlDialects[dialect].split.statementKeywords
   if (keywords && statementsWithoutSemicolon(code, keywords)) return false
-  return start.test(code) && !SIDE_EFFECT.test(code)
+  return start.test(code) && !SIDE_EFFECT.test(code) && !hasWritePhrase(code, dialect)
+}
+
+/** Whether the masked, lowercased statement matches the dialect's `writePhrases`. */
+export function hasWritePhrase(code: string, dialect: SplitDialect): boolean {
+  const { executableComments, writePhrases } = sqlDialects[dialect].split
+  // The markers of executable comments, whose content is code: `set /*! global */ x = 1`.
+  return !!writePhrases?.test(executableComments ? code.replace(/\/\*m?!\d*|\*\//g, ' ') : code)
 }
 
 /** A second statement keyword at the top level of the masked code (outside parentheses), e.g. `select 1 waitfor …`. */

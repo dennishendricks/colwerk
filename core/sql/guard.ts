@@ -1,23 +1,36 @@
 // Text checks against unintended writes, on top of the statement splitter.
-import { isReadOnlyStatement, maskLiterals, splitStatements, type SplitDialect, type StatementRange } from './split.ts'
+import { sqlDialects } from '../../engines/index.ts'
+import {
+  hasWritePhrase,
+  isReadOnlyStatement,
+  maskLiterals,
+  splitStatements,
+  type SplitDialect,
+  type StatementRange,
+} from './split.ts'
 
-// Statements that only change session state or control transactions, as long as they contain no writing keyword.
+// Statements that only change session state or control transactions, as long as they contain no writing keyword or phrase
+// (the dialect's `split.writePhrases`).
 const SESSION_START =
   /^(set|show|use|begin|start\s+transaction|commit|rollback|end|abort|savepoint|release|declare|print|reset|discard|pragma|fetch|close)\b/
 const WRITE_WORD =
-  /\b(insert|update|delete|merge|into|call|exec|execute|create|alter|drop|truncate|rename|grant|revoke|copy|attach|detach|load|install|vacuum|optimize|kill|backup|restore|dbcc|bulk|reindex|cluster|refresh|lock)\b/
+  /\b(insert|update|delete|merge|into|call|exec|execute|create|alter|drop|truncate|rename|grant|revoke|copy|attach|detach|load|install|vacuum|optimize|kill|backup|restore|dbcc|bulk|reindex|cluster|refresh|lock|deny|shutdown|reconfigure|enable|disable)\b/
+// Starts a transaction, although Oracle's routine rule (PL/SQL blocks) matches it too.
+const BARE_BEGIN = /^begin(\s+(transaction|tran|work))?[\s;]*$/
 
 /**
  * The first statement of a script that may write (anything but reads and session/transaction statements), or
- * undefined. A text heuristic like `isReadOnlyStatement`: on read-only connections the database itself refuses
- * writes where it can.
+ * undefined. Routines and blocks (the dialect's `split.routine` rule) count as writes. A text heuristic like
+ * `isReadOnlyStatement`: on read-only connections the database itself refuses writes where it can.
  */
 export function writingStatement(sql: string, dialect: SplitDialect): StatementRange | undefined {
+  const { routine } = sqlDialects[dialect].split
   return splitStatements(sql, dialect).find((r) => {
     const text = sql.slice(r.from, r.to)
     if (isReadOnlyStatement(text, dialect)) return false
     const code = maskLiterals(text, dialect).trim().toLowerCase()
-    return !(SESSION_START.test(code) && !WRITE_WORD.test(code))
+    if (routine?.test(code) && !BARE_BEGIN.test(code)) return true
+    return !SESSION_START.test(code) || WRITE_WORD.test(code) || hasWritePhrase(code, dialect)
   })
 }
 

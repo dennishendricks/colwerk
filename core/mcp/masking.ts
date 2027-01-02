@@ -1,6 +1,6 @@
 // PII masking of result columns: rules on column names, applied to exports and to the answers of MCP tools
 import { maskLiterals, type SplitDialect } from '../sql/split.ts'
-import { columnCandidates, rowReferences } from '../sql/tokens.ts'
+import { columnCandidates, renamesColumns, rowReferences } from '../sql/tokens.ts'
 import type { CellValue, ResultColumn } from '../types/index.ts'
 import { cellText } from '../values/model.ts'
 
@@ -255,11 +255,11 @@ export function maskingSink<
 
 // Functions that turn whole rows into one value, around the column names a reference check looks for.
 const WHOLE_ROW =
-  /\b(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg|hstore|struct_pack|row|json_group_array|json_arrayagg)\s*\(|\bfor\s+(json|xml)\b/i
+  /\b(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg|hstore|struct_pack|row|json_group_array|json_arrayagg)\s*\(|\bfor\s+(json|xml)\b|\.\s*(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg)\b/i
 
 /**
  * Why `sql` may not run under masking, undefined if it may: it names a masked column (in any clause, so filters
- * cannot probe values either) or turns whole rows into one value (functions, or a table or alias used as a value).
+ * cannot probe values either), may return columns under other names (renamesColumns) or turns whole rows into one value (functions, or a table or alias used as a value).
  * A text check, not a guarantee.
  */
 export function maskViolation(
@@ -269,6 +269,13 @@ export function maskViolation(
 ): string | undefined {
   const masked = [...new Set(columnCandidates(sql, dialect).filter((id) => maskMethodOf(id, options)))]
   if (masked.length) return `The query references masked columns: ${masked.join(', ')}.`
+  if (renamesColumns(sql, dialect)) {
+    return (
+      'The query may return columns under other names or as one value (a column alias list; * with an alias, after ' +
+      'UNION, INTERSECT or EXCEPT, in a function or in a subquery used as a value; columns(…), UNPIVOT or SQL given ' +
+      'as a string): name the columns instead.'
+    )
+  }
   const rows = [...new Set(rowReferences(sql, dialect))]
   if (rows.length) return `The query uses whole rows of tables as values: ${rows.join(', ')}.`
   if (WHOLE_ROW.test(maskLiterals(sql, dialect)))

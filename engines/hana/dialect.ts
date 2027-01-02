@@ -7,6 +7,8 @@ export const hanaSql: SqlDialect = {
   caseSensitiveNames: true,
   split: {
     routine: /^do\b|^create\s+(or\s+replace\s+)?(procedure|function|trigger)\b/,
+    // Installs a license or changes a certificate store.
+    writePhrases: /^set\s+(system\s+license|pse)\b/,
   },
   // No zoned type: UTC without zone.
   timestampLiteral(value) {

@@ -13,6 +13,8 @@ export const oracleSql: SqlDialect = {
       /^(declare|begin)\b|^create\s+(or\s+replace\s+)?((editionable|noneditionable)\s+)?(procedure|function|package|trigger|type)\b/,
     routineToBatchEnd: true,
   },
+  // They run SQL given as a string.
+  hidesColumns: /\bdbms_xml(gen|query)\b/,
   // No boolean literals in SQL before 23ai; booleans are stored as number(1).
   booleanLiteral: (value) => (value ? '1' : '0'),
   binaryLiteral: (hex) => `hextoraw('${hex}')`,

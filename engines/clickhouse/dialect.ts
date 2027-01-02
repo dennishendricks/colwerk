@@ -23,7 +23,10 @@ export const clickhouseSql: SqlDialect = {
     nestedComments: true,
     dollarQuotes: true,
     backticks: 'escaped',
+    writePhrases: /^set\s+default\s+role\b/,
   },
+  // `COLUMNS('…')` and `* APPLY (…)` rename columns once they are wrapped in functions.
+  hidesColumns: /(?<!\. )\bcolumns \(|\* apply\b/,
   quoteIdent: (name) => `"${name.replace(/[\\"]/g, '\\$&')}"`,
   stringLiteral: (value) => `'${value.replace(/[\\']/g, '\\$&')}'`,
   binaryLiteral: (hex) => `unhex('${hex}')`,

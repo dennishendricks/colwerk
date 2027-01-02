@@ -64,6 +64,19 @@ Colwerk refuses any script that may change data or structures, before anything r
 Read-only connections show a lock in the connection list. Editing rows in the grid, dry runs and data imports into them
 are not available.
 
+The check of the SQL text treats PL/SQL blocks (`begin … end;`, `declare …`) and routine definitions as writes, also
+when a block only reads. A plain `begin`, `begin transaction` and `set` statements still run.
+
+Some statements count as writes although they start like session statements:
+
+- SQL Server: `writetext`, `updatetext`, `checkpoint`, `setuser`, `revert`, Service Broker statements (`send`,
+  `receive`, `begin dialog`, `end conversation`) and `add signature`.
+- MySQL and MariaDB: `set global`, `set persist`, `set @@global.…`, `set password`, `set default role`,
+  `set resource group` and every `reset`.
+- ClickHouse: `set default role`. SAP HANA: `set system license` and `set pse`.
+
+Session settings such as `set names`, `set session …`, `set transaction …` and `set role` still run.
+
 ### Confirm writing statements
 
 Asks before running a statement that may change data or structures, shows the SQL and offers a
