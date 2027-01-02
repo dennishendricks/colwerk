@@ -21,6 +21,7 @@ sidebar:
 | `workspace.json`          | Open tabs per window, restored on the next start.                                           |
 | `settings.json`           | The options of the [settings dialog](#settings).                                            |
 | `history.json`            | The last queries, [50 by default](/docs/editor/tabs/#query-history).                        |
+| `snippets.json`           | The saved SQL snippets.                                                                     |
 | `tours.json`              | Which [tutorials](/docs/start/first-steps/#tutorials) you have completed or cancelled.      |
 | `mcp-audit.jsonl`         | The [MCP audit log](/docs/mcp/audit-log/); `mcp-audit-settings.json` its retention.         |
 | `instance.json`           | Port and process of the running app, for the MCP bridge; removed on exit.                   |
@@ -32,8 +33,9 @@ sidebar:
 
 Files with secrets are readable only by your user. DuckDB keeps its extensions in its own folder, `~/.duckdb/extensions`.
 
-If `workspace.json` or `history.json` cannot be read, Colwerk renames it to `<name>.corrupt-<time>` and starts with an
-empty one. A damaged `connections.json` is never replaced: Colwerk shows an error with its path until you repair or
+If `workspace.json`, `history.json`, `snippets.json`, `settings.json` or `tours.json` cannot be read, Colwerk renames it
+to `<name>.corrupt-<time>` and starts with an empty one (for the settings: the defaults). To get the content back,
+repair the renamed file, quit Colwerk and give it its old name again. A damaged `connections.json` is never replaced: Colwerk shows an error with its path until you repair or
 remove the file.
 
 Only one Colwerk runs per data directory: if the desktop app runs, `colwerk-server` started in a terminal ends with a

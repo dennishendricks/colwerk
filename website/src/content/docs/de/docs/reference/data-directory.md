@@ -21,6 +21,7 @@ sidebar:
 | `workspace.json`          | Offene Tabs pro Fenster, beim nächsten Start wiederhergestellt.                                   |
 | `settings.json`           | Die Optionen des [Einstellungsdialogs](#einstellungen).                                           |
 | `history.json`            | Die letzten Abfragen, [standardmäßig 50](/de/docs/editor/tabs/#abfrageverlauf).                   |
+| `snippets.json`           | Die gespeicherten SQL-Snippets.                                                                   |
 | `tours.json`              | Welche [Tutorials](/de/docs/start/first-steps/#tutorials) du abgeschlossen oder abgebrochen hast. |
 | `mcp-audit.jsonl`         | Das [MCP-Protokoll](/de/docs/mcp/audit-log/); `mcp-audit-settings.json` seine Aufbewahrung.       |
 | `instance.json`           | Port und Prozess der laufenden App, für die MCP-Brücke; wird beim Beenden entfernt.               |
@@ -33,8 +34,10 @@ sidebar:
 Dateien mit Geheimnissen sind nur für deinen Benutzer lesbar. DuckDB legt seine Erweiterungen in einem eigenen Ordner
 ab (`~/.duckdb/extensions`).
 
-Lässt sich `workspace.json` oder `history.json` nicht lesen, benennt Colwerk die Datei in `<name>.corrupt-<zeit>` um und
-beginnt mit einer leeren. Eine beschädigte `connections.json` wird nie ersetzt: Colwerk zeigt einen Fehler mit ihrem
+Lässt sich `workspace.json`, `history.json`, `snippets.json`, `settings.json` oder `tours.json` nicht lesen, benennt
+Colwerk die Datei in `<name>.corrupt-<zeit>` um und beginnt mit einer leeren (bei den Einstellungen: mit den
+Standardwerten). Um den Inhalt zurückzuholen, repariere die umbenannte Datei, beende Colwerk und gib ihr wieder den
+alten Namen. Eine beschädigte `connections.json` wird nie ersetzt: Colwerk zeigt einen Fehler mit ihrem
 Pfad, bis du die Datei reparierst oder entfernst.
 
 Pro Datenverzeichnis läuft nur ein Colwerk: Läuft die Desktop-App, beendet sich ein im Terminal gestartetes
