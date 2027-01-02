@@ -3,7 +3,7 @@ import { format } from 'sql-formatter'
 import { editorDialects } from '../../engines/editor.ts'
 import { sqlDialects } from '../../engines/index.ts'
 import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/data/settings.ts'
-import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
+import { literalEnd, maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
 
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i
@@ -14,6 +14,9 @@ const VARIABLE = String.raw`[\p{L}\p{N}_]*(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}[\p{L}\
 // Blocks: `begin` followed by a statement (a transaction's `begin` and a column of that name are not), `case`, `end`.
 const BLOCK_WORD =
   /\bbegin(?=\s+(?:atomic|begin|not\s+atomic|try|catch|declare|set|select|insert|update|delete|merge|with|if|while|exec|execute|print|raiserror|throw|return|truncate|create|alter|drop|commit|rollback|save|open|fetch|close|deallocate|break|continue|waitfor|call)\b)|\bcase\b|\bend\b(?![ \t]+(?:if|loop|while|repeat|for)\b)/g
+// A MERGE's branches, what follows them (`output`, `returning`, `log errors`) and what hides both.
+const MERGE_TOKEN =
+  /[()]|\b(?:case|end|then|when(?=\s+(?:not\s+)?matched\b)|(?<![.,]\s*|\bset\s+)(?:output|returning|log(?=\s+errors))(?!\s*[=,.)]))\b/gi
 const CONTROL_FLOW = /^(?:do|if|else|while)\b/
 const VIEW = /^(?:create(?:\s+or\s+alter)?|alter)\s+view\b/
 // A `GO` or `/` line between statements ends any open block.
@@ -109,6 +112,7 @@ function layout(sql: string, dialect: SplitDialect, options: SqlFormatOptions): 
   out = onOwnLine(out, dialect, indent)
   out = ctes(out, dialect, indent)
   out = setOperators(out, dialect)
+  out = mergeBranches(out, dialect, indent)
   return commas(out, dialect, options.commas === 'leading')
 }
 
@@ -186,6 +190,63 @@ function setOperators(sql: string, dialect: SplitDialect): string {
     .split('\n')
     .flatMap((line, i) => (SET_OPERATOR.test(masked[i]!) ? ['', line, ''] : [line]))
     .join('\n')
+}
+
+/** Each `when … then` of a MERGE on a line of its own, its action indented below it. */
+function mergeBranches(sql: string, dialect: SplitDialect, step: string): string {
+  const masked = maskLiterals(sql, dialect)
+  if (!/^\s*(?:with|merge)\b/i.test(masked) || !/\bmerge\b/i.test(masked)) return sql
+  const branches: { when: number; action?: number }[] = []
+  let end = sql.length
+  let parens = 0
+  let cases = 0
+  for (const m of masked.matchAll(MERGE_TOKEN)) {
+    const word = m[0].toLowerCase()
+    if (word === '(') parens++
+    else if (word === ')') parens--
+    else if (word === 'case') cases++
+    else if (word === 'end') cases = Math.max(0, cases - 1)
+    else if (parens || cases) continue
+    else if (word === 'when') branches.push({ when: m.index })
+    else if (word === 'then') {
+      const branch = branches.at(-1)
+      if (branch) branch.action ??= m.index + word.length
+    } else if (branches.length) {
+      end = m.index
+      break
+    }
+  }
+  if (!branches.length || branches.some((b) => b.action === undefined)) return sql
+
+  // Line breaks inside strings, which must stay as they are.
+  const inString = new Set<number>()
+  for (let i = 0; i < sql.length; i++) {
+    const to = literalEnd(sql, dialect, i)
+    if (to === undefined) continue
+    if (masked[i] === '_') for (let k = i; k < to; k++) if (sql[k] === '\n') inString.add(k)
+    i = to - 1
+  }
+  const indented = (from: number, to: number) =>
+    sql
+      .slice(from, to)
+      .replace(/\n/g, (lf, at: number) => (inString.has(from + at) || sql[from + at + 1] === '\n' ? lf : lf + step))
+  const trimmed = (from: number, to: number) => {
+    const text = sql.slice(from, to)
+    return indented(from + text.length - text.trimStart().length, from + text.trimEnd().length)
+  }
+
+  const out = [sql.slice(0, branches[0]!.when).trimEnd()]
+  branches.forEach(({ when, action: from }, i) => {
+    // One line, unless a comment or a string needs its line breaks.
+    const condition = sql.slice(when, from)
+    const plain = [...condition].every((c, k) => c === ' ' || masked[when + k] !== ' ')
+    const multiline = [...inString].some((k) => k >= when && k < from!)
+    out.push(plain && !multiline ? condition.replace(/\s*\n\s*/g, ' ') : indented(when, from!))
+    const action = trimmed(from!, branches[i + 1]?.when ?? end)
+    out.push(step + action.replace(/\b(update)[ \t]*\n\s*(set)\b/i, '$1 $2'))
+  })
+  if (end < sql.length) out.push(sql.slice(end))
+  return out.join('\n')
 }
 
 /**

@@ -91,6 +91,8 @@ unverändert, und eine Meldung nennt, wie viele Anweisungen nicht formatiert wur
 - prozedurale Blöcke wie `BEGIN … END`, `DO` und `IF … ELSE`;
 - Anweisungen, die der Formatierer nicht parsen kann.
 
+In einem `MERGE` beginnt jeder Zweig mit `WHEN … THEN` in einer eigenen Zeile, seine Aktion steht eingerückt darunter.
+
 ### Formatierungseinstellungen
 
 Unter **Einstellungen** (Zahnrad in der Tableiste; in der Desktop-App **Colwerk → Einstellungen …**) legst du fest, wie

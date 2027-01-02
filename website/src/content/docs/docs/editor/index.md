@@ -85,6 +85,8 @@ many were left unformatted:
 - procedural blocks such as `BEGIN … END`, `DO` and `IF … ELSE`;
 - statements the formatter cannot parse.
 
+In a `MERGE`, every `WHEN … THEN` branch starts on its own line, with its action indented below it.
+
 ### Format settings
 
 Open **Settings** (gear icon in the tab bar; in the desktop app **Colwerk → Settings …**) to choose how SQL is

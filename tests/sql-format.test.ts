@@ -292,6 +292,8 @@ const examples = [
   'with c as (select 1 as id) select * from c join d on d.id = c.id and d.x in (1, 2)',
   'select );\nselect 1',
   'select x, -- one\n  y\n  -- two\n  ,z, /* three */ w from t',
+  "merge into t using s on t.id = s.id -- c\nwhen matched /* d\n  e */ and s.x = 'a\n b' then -- f\nupdate set a = 'x\n  y', b = 1 /* g\n   * h\n */\n-- i\nwhen not matched then insert (a) values (1) returning *;",
+  'with x as (select 1) merge into t using x on a = b when not matched by target then insert values (1) output inserted.*;',
 ]
 
 // What formatting may change: whitespace, letter case, comma position and `<>` to `!=`.
@@ -312,4 +314,58 @@ test('changes only whitespace, case, commas and <>, and formatting twice changes
       }
     }
   }
+})
+
+const merge =
+  'merge into t using s on t.id = s.id when matched and s.d = 1 then delete when matched then update set t.a = s.a, t.b = 2 when not matched then insert (id, a) values (s.id, s.a);'
+
+test('puts each WHEN … THEN of a MERGE on its own line with its action indented', () => {
+  assertEquals(
+    formatSql(merge, 'postgres'),
+    `merge into t using s on t.id = s.id
+when matched and s.d = 1 then
+    delete
+when matched then
+    update set
+        t.a = s.a
+        ,t.b = 2
+when not matched then
+    insert (id, a)
+    values
+        (s.id, s.a);`,
+  )
+  for (const dialect of dialects) {
+    const lines = formatSql(merge, dialect).split('\n')
+    assertEquals(
+      lines.filter((l) => l.startsWith('when')),
+      ['when matched and s.d = 1 then', 'when matched then', 'when not matched then'],
+      dialect,
+    )
+    assertEquals(
+      lines.slice(lines.indexOf('when matched then') + 1, lines.indexOf('when not matched then')),
+      ['    update set', '        t.a = s.a', '        ,t.b = 2'],
+      dialect,
+    )
+  }
+})
+
+test('MERGE: CASE stays in its branch, OUTPUT follows the branches, strings and comments keep their text', () => {
+  assertEquals(
+    formatSql(
+      "merge into t using s on t.id = s.id when matched then -- changed\nupdate set a = case when s.x then 'y\n  z' end when not matched by source then delete output $action;",
+      'mssql',
+    ),
+    `merge into
+    t using s on t.id = s.id
+when matched then
+    -- changed
+    update set
+        a = case
+            when s.x then 'y
+  z'
+        end
+when not matched by source then
+    delete
+output $action;`,
+  )
 })
