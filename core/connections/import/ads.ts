@@ -3,27 +3,12 @@ import type { ConnectionConfig } from '../../types/index.ts'
 import type { ImportNote, ImportResult } from './index.ts'
 import { sslModes } from './dbt.ts'
 
+// JSONC comes from Bun's built-in parser, like YAML in index.ts.
 /** Parses JSON with comments and trailing commas, as in the settings.json of VS Code based editors. */
 export function parseJsonc(text: string): unknown {
-  let out = ''
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]!
-    if (c === '"') {
-      // Copy the string, including escaped quotes.
-      let j = i + 1
-      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1
-      out += text.slice(i, j + 1)
-      i = j
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++
-      out += '\n'
-    } else if (c === '/' && text[i + 1] === '*') {
-      i = text.indexOf('*/', i + 2)
-      if (i < 0) break
-      i++
-    } else out += c
-  }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'))
+  const jsonc = (globalThis as { Bun?: { JSONC: { parse(text: string): unknown } } }).Bun?.JSONC
+  if (!jsonc) throw new Error('JSONC needs the Bun runtime')
+  return jsonc.parse(text)
 }
 
 type Json = Record<string, unknown>
