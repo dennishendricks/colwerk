@@ -50,6 +50,11 @@ export interface SplitRules {
   statementKeywords?: RegExp
   /** Phrases that read like writes but only name columns or pick an algorithm; removed before read-only checks. */
   readOnlyNoise?: RegExp
+  /**
+   * Statements and phrases that write although no common write word names them (`set global`, `checkpoint`); tested on
+   * the masked, lowercased statement by the read-only checks.
+   */
+  writePhrases?: RegExp
 }
 
 /** Dialect-independent column type of the data import (core/transfer/import-sql.ts). */
@@ -79,6 +84,12 @@ export interface ImportColumn {
 export interface SqlDialect {
   id: string
   split: SplitRules
+  /**
+   * Syntax that reads columns without naming them (`columns(…)`, functions that run SQL from a string), which the
+   * masking of MCP results cannot follow. Tested on the lowercased tokens of the query joined by blanks, so comments
+   * and strings are gone and quoted names count too (core/sql/tokens.ts).
+   */
+  hidesColumns?: RegExp
   /** Unquoted names that mean the same name, so generated SQL needs no quotes (Postgres folds to lower case). */
   plainIdent: RegExp
   /** Quoted identifier; always quoted, so reserved words and any case survive. */

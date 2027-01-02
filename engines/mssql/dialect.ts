@@ -17,7 +17,11 @@ export const mssqlSql: SqlDialect = {
     routineToBatchEnd: true,
     // Join and query hints (`inner merge join`, `option (merge union)`) only pick an algorithm.
     readOnlyNoise: /\bmerge\s+(join|union)\b/g,
+    // Reserved words; SEND, RECEIVE and the other Service Broker words only where their syntax follows.
+    writePhrases:
+      /(?<![@#$.\w])(writetext|updatetext|checkpoint|setuser|revert)(?![@#$\w])|\bsend\s+on\s+conversation\s*\(?\s*[@_]|(?<![@#$.\w])receive\s+(top\s*\(|\*|@\w+\s*=|(conversation_\w+|message_\w+|service_\w+|queuing_order|priority|status|validation|__+)(?!\w)|(?!(from|in|is|as|and|or|not|like|between|when|then)\b)\w+\s*\()|\bget\s+conversation\s+group\b|\bbegin\s+(dialog|conversation)\b|\b(end|move)\s+conversation\s+[@_]|\badd\s+(counter\s+signature|signature|sensitivity\s+classification)\b/,
   },
+  hidesColumns: /\b(openquery|openrowset) \(/,
   quoteIdent: (name) => `[${name.replaceAll(']', ']]')}]`,
   // N'' for Unicode.
   stringLiteral: (value) => `N'${value.replaceAll("'", "''")}'`,

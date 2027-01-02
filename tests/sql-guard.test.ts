@@ -143,3 +143,83 @@ test('writingStatement: plain begin and set statements pass in every dialect', (
   ]
   for (const [sql, d] of more) assertEquals(writes(sql, d), false, `${d}: ${sql}`)
 })
+
+test('writingStatement: SQL Server statements that write without a common write word', () => {
+  for (const sql of [
+    "set nocount on writetext t.c @p 'x'",
+    "set nocount on updatetext t.c @p 0 null 'x'",
+    'set nocount on checkpoint',
+    "set nocount on setuser 'bob'",
+    'set nocount on revert',
+    'set nocount on send on conversation @h message type m',
+    "set nocount on send on conversation (@a, @b) ('x')",
+    'set nocount on receive top(1) * from q',
+    'declare @h int receive message_body from q',
+    'set nocount on receive @h = conversation_handle from q',
+    'set nocount on receive [message_body] from q',
+    'set nocount on receive isnull(message_body, 0x) from q',
+    'set nocount on get conversation group @g from q',
+    'begin dialog @h from service a to service b',
+    'begin conversation timer (@h) timeout = 1',
+    'end conversation @h with cleanup',
+    'set nocount on move conversation @h to @g',
+    'set nocount on add signature to p by certificate c',
+    "select 1 writetext t.c @p 'x'",
+    'select 1 send on conversation @h message type m',
+  ]) {
+    assertEquals(writes(sql, 'mssql'), true, sql)
+  }
+})
+
+test('writingStatement: server-wide and persistent SET and RESET statements', () => {
+  const cases: [string, SplitDialect][] = [
+    ["set password = 'x'", 'mysql'],
+    ["SET PASSWORD FOR 'bob'@'%' = 'x'", 'mysql'],
+    ["set @a = 1, password = 'x'", 'mysql'],
+    ['set global max_connections = 1', 'mysql'],
+    ['set persist max_connections = 1', 'mysql'],
+    ['set persist_only max_connections = 1', 'mysql'],
+    ['set @@global.max_connections = 1', 'mysql'],
+    ['set @@GLOBAL . `max_connections` := 1', 'mysql'],
+    ['set @@persist.max_connections = 1', 'mysql'],
+    ['set @x = 1, global max_connections = 5', 'mysql'],
+    ['set session a = 1, @@global.b = 2', 'mysql'],
+    ['set global transaction isolation level read committed', 'mysql'],
+    ['set /*!80000 global */ max_connections = 1', 'mysql'],
+    ['set statement max_statement_time = 1 for set global max_connections = 1', 'mysql'],
+    ['set statement max_statement_time = 1 for flush tables', 'mysql'],
+    ['set default role r to bob', 'mysql'],
+    ['set default role all', 'clickhouse'],
+    ['set resource group g for 12', 'mysql'],
+    ['reset persist', 'mysql'],
+    ['reset master', 'mysql'],
+    ["set system license '…'", 'hana'],
+    ['set pse p purpose saml for provider x', 'hana'],
+  ]
+  for (const [sql, d] of cases) assertEquals(writes(sql, d), true, `${d}: ${sql}`)
+})
+
+test('writingStatement: ordinary statements that share words with writing ones pass', () => {
+  const cases: [string, SplitDialect][] = [
+    ['set @x = 1', 'mysql'],
+    ['set @password = 1, @global = 2', 'mysql'],
+    ['set @x = @@global.max_connections', 'mysql'],
+    ['set names utf8mb4', 'mysql'],
+    ['set session sql_mode = @@global.sql_mode', 'mysql'],
+    ['set @@session.sql_mode = default', 'mysql'],
+    ['set transaction isolation level read committed', 'mysql'],
+    ['set role r', 'mysql'],
+    ['select id, global, persist from t', 'mysql'],
+    ['select send, receive, revert, checkpoint from t', 'postgres'],
+    ['select send, receive from t', 'mssql'],
+    ['select receive as r, send s from t join conversation on conversation.id = send', 'mssql'],
+    ['select case when 1 = 1 then 2 end conversation from t', 'mssql'],
+    ['select [revert], [checkpoint], @checkpoint from t', 'mssql'],
+    ['set nocount on select send from t', 'mssql'],
+    ['select receive from (select 1 as receive) t where receive in (1)', 'mssql'],
+    ['reset search_path', 'postgres'],
+    ['set role r', 'postgres'],
+    ['set default_transaction_read_only = on', 'postgres'],
+  ]
+  for (const [sql, d] of cases) assertEquals(writes(sql, d), false, `${d}: ${sql}`)
+})

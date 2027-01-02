@@ -98,7 +98,17 @@ varchar)`).
 Abgelehnt werden auch Abfragen, die eine Spalte unter einem anderen Namen liefern können: eine Spalten-Aliasliste an
 einer Tabelle (`from customers c(a, b)`) sowie `*` in einem späteren Zweig von `UNION`, `INTERSECT` oder `EXCEPT` (der
 erste Zweig benennt die Spalten) oder in einer Abfrage mit irgendeiner Spalten-Aliasliste
-(`with t(a, b) as (select * from customers)`). Der Assistent muss dann die Spalten nennen.
+(`with t(a, b) as (select * from customers)`). Dasselbe gilt für:
+
+- `*` in einer Unterabfrage, die als Wert dient (`select (select * from customers) as x`),
+- `*` als Argument einer Funktion oder in einem Ausdruck (`concat(c.*)`, `c.*::text`); `count(*)` funktioniert weiter,
+- `*` mit Alias (DuckDB: `select * as x`, `x: *`),
+- `columns(…)` (DuckDB und ClickHouse), `* apply` (ClickHouse), `unpivot`, `summarize` und Spalten über ihre Position
+  wie `#1` (DuckDB),
+- Funktionen, die als Zeichenkette übergebenes SQL ausführen, etwa `query(…)` (DuckDB), `query_to_xml` und `dblink`
+  (PostgreSQL), `openquery` und `openrowset` (SQL Server) oder `dbms_xmlgen` (Oracle).
+
+Der Assistent muss dann die Spalten nennen.
 
 Fehlermeldungen der Datenbank erreichen den Assistenten und das [MCP-Protokoll](/de/docs/mcp/audit-log/)
 nur als Fehlercode, da sie Werte zitieren können. Das Protokoll hält fest, welche Spalten maskiert wurden.

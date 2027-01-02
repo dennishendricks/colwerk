@@ -12,6 +12,9 @@ export const duckdbSql: SqlDialect = {
     // `unpivot … into name … value …` only names output columns.
     readOnlyNoise: /\binto\s+name\b/g,
   },
+  // `columns(…)`, UNPIVOT and SUMMARIZE put columns under other names, `#1` names one by position, and `query(…)` and
+  // `query_table(…)` take SQL or a table as a string.
+  hidesColumns: /(?<!\. )\bcolumns \(|\b(query|query_table) \(|\b(unpivot|pivot_longer|summarize)\b|# \d/,
   // Unquoted names are folded to lower case.
   plainIdent: /^[a-z_][a-z0-9_$]*$/,
   binaryLiteral: (hex) => `unhex('${hex}')`,

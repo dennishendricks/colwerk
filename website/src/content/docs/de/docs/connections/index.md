@@ -71,6 +71,16 @@ Die Prüfung des SQL-Texts wertet PL/SQL-Blöcke (`begin … end;`, `declare …
 schreibend, auch wenn ein Block nur liest. Ein einfaches `begin`, `begin transaction` und `set`-Anweisungen laufen
 weiterhin.
 
+Manche Anweisungen gelten als schreibend, obwohl sie wie Sitzungsanweisungen beginnen:
+
+- SQL Server: `writetext`, `updatetext`, `checkpoint`, `setuser`, `revert`, Anweisungen des Service Broker (`send`,
+  `receive`, `begin dialog`, `end conversation`) und `add signature`.
+- MySQL und MariaDB: `set global`, `set persist`, `set @@global.…`, `set password`, `set default role`,
+  `set resource group` und jedes `reset`.
+- ClickHouse: `set default role`. SAP HANA: `set system license` und `set pse`.
+
+Sitzungseinstellungen wie `set names`, `set session …`, `set transaction …` und `set role` laufen weiterhin.
+
 ### Schreibende Anweisungen bestätigen
 
 Fragt nach, bevor eine Anweisung läuft, die Daten oder Strukturen ändern könnte, zeigt das SQL und bietet, wo verfügbar,

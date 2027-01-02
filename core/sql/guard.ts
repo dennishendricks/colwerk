@@ -1,8 +1,16 @@
 // Text checks against unintended writes, on top of the statement splitter.
 import { sqlDialects } from '../../engines/index.ts'
-import { isReadOnlyStatement, maskLiterals, splitStatements, type SplitDialect, type StatementRange } from './split.ts'
+import {
+  hasWritePhrase,
+  isReadOnlyStatement,
+  maskLiterals,
+  splitStatements,
+  type SplitDialect,
+  type StatementRange,
+} from './split.ts'
 
-// Statements that only change session state or control transactions, as long as they contain no writing keyword.
+// Statements that only change session state or control transactions, as long as they contain no writing keyword or phrase
+// (the dialect's `split.writePhrases`).
 const SESSION_START =
   /^(set|show|use|begin|start\s+transaction|commit|rollback|end|abort|savepoint|release|declare|print|reset|discard|pragma|fetch|close)\b/
 const WRITE_WORD =
@@ -22,7 +30,7 @@ export function writingStatement(sql: string, dialect: SplitDialect): StatementR
     if (isReadOnlyStatement(text, dialect)) return false
     const code = maskLiterals(text, dialect).trim().toLowerCase()
     if (routine?.test(code) && !BARE_BEGIN.test(code)) return true
-    return !(SESSION_START.test(code) && !WRITE_WORD.test(code))
+    return !SESSION_START.test(code) || WRITE_WORD.test(code) || hasWritePhrase(code, dialect)
   })
 }
 

@@ -88,8 +88,17 @@ through aliases, expressions or filters. It also refuses whole rows as one value
 
 Queries that can return a column under another name are refused too: a column alias list on a table
 (`from customers c(a, b)`), and `*` in a later branch of `UNION`, `INTERSECT` or `EXCEPT` (the first branch names the
-columns) or in a query with any column alias list (`with t(a, b) as (select * from customers)`). The assistant has to
-name the columns instead.
+columns) or in a query with any column alias list (`with t(a, b) as (select * from customers)`). The same applies to:
+
+- `*` in a subquery used as a value (`select (select * from customers) as x`),
+- `*` as an argument of a function or in an expression (`concat(c.*)`, `c.*::text`); `count(*)` still works,
+- `*` with an alias (DuckDB: `select * as x`, `x: *`),
+- `columns(…)` (DuckDB and ClickHouse), `* apply` (ClickHouse), `unpivot`, `summarize` and columns by position such as
+  `#1` (DuckDB),
+- functions that run SQL given as a string, such as `query(…)` (DuckDB), `query_to_xml` and `dblink` (PostgreSQL),
+  `openquery` and `openrowset` (SQL Server) or `dbms_xmlgen` (Oracle).
+
+The assistant has to name the columns instead.
 
 Error messages of the database
 reach the assistant and the [audit log](/docs/mcp/audit-log/) only as an error code, since they may quote values. The

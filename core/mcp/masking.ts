@@ -255,7 +255,7 @@ export function maskingSink<
 
 // Functions that turn whole rows into one value, around the column names a reference check looks for.
 const WHOLE_ROW =
-  /\b(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg|hstore|struct_pack|row|json_group_array|json_arrayagg)\s*\(|\bfor\s+(json|xml)\b/i
+  /\b(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg|hstore|struct_pack|row|json_group_array|json_arrayagg)\s*\(|\bfor\s+(json|xml)\b|\.\s*(row_to_json|to_json|to_jsonb|json_agg|jsonb_agg|array_agg)\b/i
 
 /**
  * Why `sql` may not run under masking, undefined if it may: it names a masked column (in any clause, so filters
@@ -271,8 +271,9 @@ export function maskViolation(
   if (masked.length) return `The query references masked columns: ${masked.join(', ')}.`
   if (renamesColumns(sql, dialect)) {
     return (
-      'The query may return columns under other names (a column alias list, or * after UNION, INTERSECT or EXCEPT): ' +
-      'name the columns instead.'
+      'The query may return columns under other names or as one value (a column alias list; * with an alias, after ' +
+      'UNION, INTERSECT or EXCEPT, in a function or in a subquery used as a value; columns(…), UNPIVOT or SQL given ' +
+      'as a string): name the columns instead.'
     )
   }
   const rows = [...new Set(rowReferences(sql, dialect))]

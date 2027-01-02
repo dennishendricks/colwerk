@@ -13,6 +13,8 @@ export const postgresSql: SqlDialect = {
     // `begin atomic … end` (SQL-standard body); bodies in dollar quotes are masked.
     routine: /^create\s+(or\s+replace\s+)?(function|procedure)\b/,
   },
+  // They run SQL given as a string.
+  hidesColumns: /\b((query|table|schema|database|cursor)_to_xml\w*|dblink\w*) \(/,
   // Unquoted names are folded to lower case.
   plainIdent: /^[a-z_][a-z0-9_$]*$/,
   binaryLiteral: (hex) => `'\\x${hex}'::bytea`,

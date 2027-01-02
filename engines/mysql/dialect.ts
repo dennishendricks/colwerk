@@ -25,6 +25,9 @@ export const mysqlSql: SqlDialect = {
     doubleQuotedStrings: true,
     delimiterDirective: true,
     routine: /^create\s+(or\s+replace\s+)?(definer\s*=\s*\S+\s+)?(aggregate\s+)?(procedure|function|trigger|event)\b/,
+    // SET of server-wide or persisted settings, passwords and default roles; MySQL has no RESET of session state.
+    writePhrases:
+      /^reset\b|^set\s+(default\s+role|resource\s+group)\b|^set\b(?:[\s\S]*?,)?\s*(password(\s+for\b|\s*:?=)|(global|persist|persist_only)\s+(?![\s:=])|@@\s*(global|persist|persist_only)\s*\.\s*[\w$.]+\s*:?=)|^set\s+statement\b[\s\S]*\bfor\s+(set\s+(global|persist|persist_only|password|default|@@)|flush|purge|reset|stop|start|change)/,
   },
   quoteIdent: (name) => `\`${name.replaceAll('`', '``')}\``,
   // Generated SQL also runs outside Colwerk's sessions (exports), where NO_BACKSLASH_ESCAPES may be on: a string with a

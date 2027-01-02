@@ -295,3 +295,126 @@ test('masking: maskViolation allows * and column alias lists that rename nothing
   ]
   for (const [sql, d] of cases) assertEquals(maskViolation(sql, d, options()), undefined, `${d}: ${sql}`)
 })
+
+const refused = (cases: [string, Parameters<typeof maskViolation>[1]][], reason: string) => {
+  for (const [sql, d] of cases) assert(maskViolation(sql, d, options())?.includes(reason), `${d}: ${sql}`)
+}
+
+test('masking: maskViolation refuses * in a subquery used as a value', () => {
+  refused(
+    [
+      ['select (select * from t) as x', 'postgres'],
+      ['select (select t.* from t) x', 'sqlite'],
+      ['select coalesce((select distinct * from t), 1) as x', 'mysql'],
+      ['select ((select * from t)) as x', 'mssql'],
+      ['select 1, (select * from t) as x from plans', 'postgres'],
+      ['select x = (select top 1 * from t) from plans', 'mssql'],
+      ['select array(select * from t) as x', 'postgres'],
+      ["select 1 from plans where 'a@b.com' in (select * from t)", 'postgres'],
+      ["select 1 from plans where exists (select 1) and 'a' = any (select * from t)", 'postgres'],
+      ["select ((select 'a' where false) union all (select * from t)) as x", 'postgres'],
+      ['with (select * from t) as x select x', 'clickhouse'],
+      ['with a as (select 1), (select * from t) as x select x', 'clickhouse'],
+      ['select x: (select * from t)', 'duckdb'],
+      ['select (from t) as x', 'duckdb'],
+      ['select (table t) as x', 'postgres'],
+      ['select trim((select * from t)) as x', 'postgres'],
+    ],
+    'other names',
+  )
+})
+
+test('masking: maskViolation refuses column expressions of DuckDB, ClickHouse and query functions', () => {
+  refused(
+    [
+      ["select columns('em.*') as x from customers", 'duckdb'],
+      ['select concat(*columns(*)) as x from customers', 'duckdb'],
+      ["select COLUMNS('e') as x from customers", 'clickhouse'],
+      ['select * from (unpivot customers on columns(*) into name k value v)', 'duckdb'],
+      ['select * from (unpivot customers on * into name k value v)', 'duckdb'],
+      ['select * from customers unpivot (v for k in (columns(*)))', 'duckdb'],
+      ['select value from (pivot_longer customers on columns(*))', 'duckdb'],
+      ['select max as x from (summarize customers)', 'duckdb'],
+      ['select #1 as x from customers', 'duckdb'],
+      ["select x from query('select email as x from customers')", 'duckdb'],
+      ['select x from "query"(\'select email as x from customers\')', 'duckdb'],
+      ["select x from system.main.query('select email as x from customers')", 'duckdb'],
+      ["select * from query_table('customers')", 'duckdb'],
+      ["select query_to_xml('select email as x from customers', true, false, '')", 'postgres'],
+      ["select x from dblink('', 'select email from customers') as t(x text)", 'postgres'],
+      ["select x from openquery(srv, 'select email as x from customers')", 'mssql'],
+      ["select dbms_xmlgen.getxml('select email as x from customers') from dual", 'oracle'],
+    ],
+    'other names',
+  )
+})
+
+test('masking: maskViolation refuses renamed and wrapped stars', () => {
+  refused(
+    [
+      ['select * as x from customers', 'duckdb'],
+      ['select * x from customers', 'duckdb'],
+      ['select * as "x" from customers', 'duckdb'],
+      ['from customers select * as x', 'duckdb'],
+      ['select x from (select * as x from customers)', 'duckdb'],
+      ['select x: * from customers', 'duckdb'],
+      ['select x: c.* from customers c', 'duckdb'],
+      ['select x: (c.*) from customers c', 'duckdb'],
+      ['select c.* as x from customers c', 'duckdb'],
+      ['select c.* x from customers c', 'duckdb'],
+      ['select (*) as x from customers', 'duckdb'],
+      ['select ((c.*)) as x from customers c', 'duckdb'],
+      ["select * like 'e%' as x from customers", 'duckdb'],
+      ["select * not similar to 'z' x from customers", 'duckdb'],
+      ['select c.*::text from customers c', 'postgres'],
+      ['select (c.*)::text from customers c', 'postgres'],
+      ['select concat(c.*) from customers c', 'postgres'],
+      ["select json_build_object('r', c.*) from customers c", 'postgres'],
+      ["select 1 from customers c where c.*::text like 'j%'", 'postgres'],
+      ["select 1 from customers c where (c.*) = ('jane')", 'postgres'],
+      ["select 1 from customers c where c.* > '(j)'", 'postgres'],
+      ['select tuple(*) as x from customers', 'clickhouse'],
+    ],
+    'other names',
+  )
+})
+
+test('masking: maskViolation refuses whole rows behind a prefix alias or attribute notation', () => {
+  refused(
+    [
+      ['select c from z: customers, c: customers', 'duckdb'],
+      ['select "c" from z: customers, "c": customers', 'duckdb'],
+    ],
+    'whole rows',
+  )
+  refused([['select c.to_json as x from customers c', 'postgres']], 'whole rows')
+  refused([['select t from t', 'postgres']], 'whole rows')
+  refused([['select to_json(t) from t', 'postgres']], 'whole rows')
+})
+
+test('masking: maskViolation keeps ordinary stars, subqueries and columns working', () => {
+  const cases: [string, Parameters<typeof maskViolation>[1]][] = [
+    ['select c.*, p.id from customers c join plans p using (id)', 'postgres'],
+    ['select distinct c.* from customers c', 'postgres'],
+    ['select distinct on (c.id) c.* from customers c', 'postgres'],
+    ['select top 5 c.* from customers c', 'mssql'],
+    ['select top (5) * from customers', 'mssql'],
+    ['select c.* into #copy from customers c', 'mssql'],
+    ['select * from (select * from customers) s where exists (select * from plans)', 'postgres'],
+    ['select * from a, (select * from b) s, lateral (select * from c) l', 'postgres'],
+    ['select * from (a join (select * from b) s using (id))', 'postgres'],
+    ['select * from a cross apply (select * from b) s', 'mssql'],
+    ['with x as (select * from a), y as (select * from x) select * from y', 'postgres'],
+    ['(select * from a) union (select id from b)', 'postgres'],
+    ['select (select count(*) from plans), (select max(id) from plans) as m', 'postgres'],
+    ['select count(c.*), count(distinct c.*) from customers c', 'postgres'],
+    ['select count(*) as n, 2 * count(*) x from plans', 'postgres'],
+    ['select a.id * 2 as x, a.id * b.id y from a, b where a.n * b.n > 1', 'duckdb'],
+    ['select extract(year from created_at) * 2 as y from plans', 'duckdb'],
+    ["select * exclude (id) from customers where note like 'a%'", 'duckdb'],
+    ["select * like 'e%' from customers", 'duckdb'],
+    ['select query, summarize, columns from log', 'postgres'],
+    ['select column_name from information_schema.columns where id in (1, 2)', 'duckdb'],
+  ]
+  for (const [sql, d] of cases) assertEquals(maskViolation(sql, d, options()), undefined, `${d}: ${sql}`)
+})
