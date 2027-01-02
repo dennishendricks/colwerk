@@ -580,6 +580,8 @@
     "exportCancelled": "Export cancelled",
     "exportFailed": "Export failed",
     "formatFailed": "Formatting failed",
+    "formatSkipped": "{n} statement left unformatted | {n} statements left unformatted",
+    "formatSkippedHint": "Routines, procedural blocks and statements that cannot be parsed stay as written.",
     "plan": "Execution plan",
     "filteredOf": "{filtered} of {rows}",
     "truncated": "truncated to limit {limit}",

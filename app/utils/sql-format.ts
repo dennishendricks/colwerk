@@ -1,14 +1,23 @@
 // Formats SQL with sql-formatter plus Colwerk's own rules for joins, commas and operators
 import { format } from 'sql-formatter'
 import { editorDialects } from '../../engines/editor.ts'
+import { sqlDialects } from '../../engines/index.ts'
 import { defaultSqlFormatOptions, type SqlFormatOptions } from '../../core/data/settings.ts'
-import { maskLiterals, type SplitDialect } from './sql-split.ts'
+import { maskLiterals, type SplitDialect, splitStatements } from './sql-split.ts'
 
 const JOIN = /^\s*(?:(?:natural|cross|inner|left|right|full|outer)\s+)*join\b/i
 const WITH = /^\s*with(?:\s+recursive)?\s*$/i
 const SET_OPERATOR = /^\s*(?:union|intersect|except)(?:\s+(?:all|distinct))?\s*$/i
 // `${name}` (core/sql/params.ts) as one token, with the name around it (`sales_${year}`).
 const VARIABLE = String.raw`[\p{L}\p{N}_]*(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}[\p{L}\p{N}_]*)+`
+
+// Blocks: `begin` followed by a statement (a transaction's `begin` and a column of that name are not), `case`, `end`.
+const BLOCK_WORD =
+  /\bbegin(?=\s+(?:atomic|begin|not\s+atomic|try|catch|declare|set|select|insert|update|delete|merge|with|if|while|exec|execute|print|raiserror|throw|return|truncate|create|alter|drop|commit|rollback|save|open|fetch|close|deallocate|break|continue|waitfor|call)\b)|\bcase\b|\bend\b(?![ \t]+(?:if|loop|while|repeat|for)\b)/g
+const CONTROL_FLOW = /^(?:do|if|else|while)\b/
+const VIEW = /^(?:create(?:\s+or\s+alter)?|alter)\s+view\b/
+// A `GO` or `/` line between statements ends any open block.
+const BATCH_END = /^[ \t]*(?:go\b|\/)/im
 
 /** One indentation step of each setting; the editor indents with it too (SqlEditor.vue). */
 export const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: '    ', spaces2: '  ', tab: '\t' }
@@ -17,9 +26,68 @@ export const INDENTS: Record<SqlFormatOptions['indent'], string> = { spaces4: ' 
  * Formats SQL like the former sqlfluff setup (the defaults): 4-space indent, joins indented below `from`,
  * `on` on its own line with its conditions at the same level, leading commas touching the
  * next item, no trailing comma before a clause, and `!=` instead of `<>`.
- * sql-formatter does the layout; the rest is applied to its output outside of strings and comments.
  */
 export function formatSql(sql: string, dialect: SplitDialect, options = defaultSqlFormatOptions): string {
+  return formatScript(sql, dialect, options).sql
+}
+
+/**
+ * Formats a script statement by statement (see `formatSql`) and keeps the text between the statements. Routines,
+ * triggers, procedural blocks and statements sql-formatter cannot parse stay as written; `skipped` counts them.
+ */
+export function formatScript(
+  sql: string,
+  dialect: SplitDialect,
+  options = defaultSqlFormatOptions,
+): { sql: string; skipped: number } {
+  let out = ''
+  let at = 0
+  let depth = 0
+  let skipped = 0
+  // Whether the previous statement was formatted and ended with `;`: then a blank line follows it.
+  let separate = false
+  let formatted = false
+  for (const { from, to } of splitStatements(sql, dialect)) {
+    const gap = sql.slice(at, from)
+    if (BATCH_END.test(maskLiterals(gap, dialect))) depth = 0
+    const code = maskLiterals(sql.slice(from, to), dialect).trim().toLowerCase()
+    const outside = !depth
+    let blocks = false
+    for (const [word] of code.matchAll(BLOCK_WORD)) {
+      blocks ||= word === 'begin'
+      depth = Math.max(0, depth + (word === 'end' ? -1 : 1))
+    }
+    const routine = !!sqlDialects[dialect].split.routine?.test(code) && !VIEW.test(code)
+    let text = sql.slice(from, to)
+    let end = to
+    formatted = false
+    if (outside && !blocks && !routine && !CONTROL_FLOW.test(code)) {
+      // The `;` is formatted with its statement, which keeps it out of a trailing line comment.
+      const semicolon = /^\s*;/.exec(sql.slice(to))?.[0] ?? ''
+      try {
+        text = layout(sql.slice(from, to + semicolon.length), dialect, options)
+        end += semicolon.length
+        formatted = true
+      } catch {
+        // Left as written.
+      }
+    }
+    // A block that spans several statements counts once.
+    if (!formatted && outside && code) skipped++
+    const blank = !gap.trim()
+    if (!at) out = blank && formatted ? '' : blank ? gap.slice(gap.lastIndexOf('\n') + 1) : gap
+    else out += blank && formatted && separate ? '\n\n' : gap
+    out += text
+    separate = formatted && text.endsWith(';')
+    at = end
+  }
+  const rest = sql.slice(at)
+  out += formatted && !rest.trim() ? '' : rest.trimEnd()
+  return { sql: at ? out : out.trim(), skipped }
+}
+
+/** sql-formatter does the layout; the rest is applied to its output outside of strings and comments. */
+function layout(sql: string, dialect: SplitDialect, options: SqlFormatOptions): string {
   const indent = INDENTS[options.indent]
   let out = format(sql, {
     language: editorDialects[dialect].formatter,
@@ -122,7 +190,7 @@ function setOperators(sql: string, dialect: SplitDialect): string {
 
 /**
  * A comma before a less indented line (`select a, from`) is dropped; with `leading`, the others
- * move to the next item: `a,` / `b` → `a` / `,b`.
+ * move to the next item: `a,` / `b` → `a` / `,b`. A comma after a comment arrives on its own line.
  */
 function commas(sql: string, dialect: SplitDialect, leading: boolean): string {
   const lines = sql.split('\n')
@@ -133,13 +201,22 @@ function commas(sql: string, dialect: SplitDialect, leading: boolean): string {
     let k = i + 1
     while (k < lines.length && !masked[k]!.trim()) k++
     const dangling = k === lines.length || indentOf(lines[k]!) < indentOf(lines[i]!)
-    if (!leading && !dangling) continue
+    const alone = code.trim() === ','
+    if (!leading && !dangling && !alone) continue
     const comma = code.length - 1
     lines[i] = (lines[i]!.slice(0, comma) + lines[i]!.slice(comma + 1)).trimEnd()
-    if (dangling) continue
-    const at = indentOf(lines[k]!)
-    lines[k] = lines[k]!.slice(0, at) + ',' + lines[k]!.slice(at)
-    masked[k] = masked[k]!.slice(0, at) + ',' + masked[k]!.slice(at)
+    if (!dangling) {
+      // A leading comma goes to the next item, a trailing one to the end of the code before the comment.
+      let to = k
+      if (!leading) for (to = i - 1; to > 0 && !masked[to]!.trim(); to--);
+      const at = leading ? indentOf(lines[to]!) : masked[to]!.trimEnd().length
+      lines[to] = lines[to]!.slice(0, at) + ',' + lines[to]!.slice(at)
+      masked[to] = masked[to]!.slice(0, at) + ',' + masked[to]!.slice(at)
+    }
+    if (alone && !lines[i]!) {
+      lines.splice(i, 1)
+      masked.splice(i--, 1)
+    }
   }
   return lines.join('\n')
 }
