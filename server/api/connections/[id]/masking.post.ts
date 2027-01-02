@@ -11,11 +11,9 @@ const maskingBody = z.object({
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
   const body = await readBodyWith(event, maskingBody)
-  const connection = await store.get(id)
-  await store.save({
-    ...connection,
+  await store.update(id, () => ({
     maskColumns: parseColumnList(body.maskColumns),
     unmaskColumns: parseColumnList(body.unmaskColumns),
-  })
+  }))
   return (await store.list()).find((c) => c.id === id)!
 })

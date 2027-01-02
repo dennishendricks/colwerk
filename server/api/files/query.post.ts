@@ -1,6 +1,5 @@
 import { isAbsolute } from 'node:path'
-import { addFileSources, AppError, secrets } from '#core'
-import { isRemote } from '~~/core/transfer/file-formats.ts'
+import { addFileSources, AppError, isRemote, secrets } from '#core'
 import { z } from 'zod'
 
 const required = 'sources must be a non-empty array of strings'
@@ -53,13 +52,8 @@ export default defineEventHandler(async (event) => {
   const known = new Set(config.sources)
   const fresh = added.map((a) => a.source).filter((s) => !known.has(s))
   if (fresh.length) {
-    // undefined keeps the stored secrets.
-    await store.save({
-      ...config,
-      sources: [...(config.sources ?? []), ...fresh],
-      password: undefined,
-      sshSecret: undefined,
-    })
+    // Merged into the sources stored by now: another call may have added its own while these files were opened.
+    await store.update(id, (c) => ({ sources: [...new Set([...(c.sources ?? []), ...fresh])] }))
   }
   await workbench.introspect(id, { kind: 'schemas' }, true).catch(() => {})
   return {

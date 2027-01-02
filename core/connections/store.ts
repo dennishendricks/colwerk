@@ -23,7 +23,9 @@ export type ConnectionSummary = Omit<ConnectionConfig, 'password' | 'sshSecret' 
  */
 export type ConnectionInput = ConnectionConfig
 
-type StoredConnection = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'> & {
+type PublicFields = Omit<ConnectionConfig, 'password' | 'sshSecret' | 'mcpPassword'>
+
+type StoredConnection = PublicFields & {
   passwordEnc?: string
   sshSecretEnc?: string
   mcpPasswordEnc?: string
@@ -125,6 +127,17 @@ export class ConnectionStore {
         mcpPasswordEnc: await seal(mcpPassword, existing?.mcpPasswordEnc),
       }
       return existing ? all.map((c) => (c.id === input.id ? next : c)) : [...all, next]
+    })
+  }
+
+  /**
+   * Changes fields of a connection, but none of its secrets: `fn` gets the stored state and returns what changes. Read
+   * and write happen in one step of the queue, so a change made meanwhile is not undone by an older copy.
+   */
+  update(id: string, fn: (current: PublicFields) => Partial<PublicFields>): Promise<void> {
+    return this.mutate(async (all) => {
+      if (!all.some((c) => c.id === id)) throw new UnknownConnection(id)
+      return all.map((c) => (c.id === id ? { ...c, ...fn(c) } : c))
     })
   }
 
