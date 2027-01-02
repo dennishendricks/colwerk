@@ -32,8 +32,9 @@ export function useResultEditability(
     if (blocker) return void (edit.value = { block: blocker })
     const st = set.statement
     const dialect = sqlDialect(conn.dialect)
-    const ref = st && singleTableSource(source.sql.slice(st.from, st.to), dialect)
-    if (!ref) return void (edit.value = { block: 'query' })
+    const sql = st && source.sql.slice(st.from, st.to)
+    const ref = sql ? singleTableSource(sql, dialect) : undefined
+    if (!sql || !ref) return void (edit.value = { block: 'query' })
     const target = { connectionId: source.connectionId, database: source.database }
     const s = state(target)
     if (!s.schemas) await loadSchemas(target)
@@ -53,7 +54,7 @@ export function useResultEditability(
     const indexes = s.indexes[keyOf(schema, table.name)]
     edit.value =
       columns && indexes
-        ? buildEditTarget(dialect, schema, table.name, set.columns, columns, indexes)
+        ? buildEditTarget(dialect, schema, table.name, set.columns, columns, indexes, sql)
         : { block: 'query' }
   }
 

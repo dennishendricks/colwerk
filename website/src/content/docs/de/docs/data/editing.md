@@ -20,7 +20,10 @@ das SQL, bevor es ausgeführt wird.
 Andernfalls zeigt die Exportleiste **Nur lesen**; den Grund nennt der Tooltip.
 
 Spalten, die Ausdrücke sind oder vom Typ Binär, Geometrie, Array, verschachtelt, `hierarchyid`, `sql_variant` oder
-`rowversion`, lassen sich nicht bearbeiten.
+`rowversion`, lassen sich nicht bearbeiten. Dasselbe gilt für eine Spalte mit Alias (`parent_id as id`): Nur `*` und
+einfache Spaltennamen in der `SELECT`-Liste lassen sich bearbeiten, und nur sie zählen als Schlüsselspalten. Steht neben
+`*` noch anderes in der Liste, muss Colwerk die Spalten an ihrer Position unterscheiden können; mit `* exclude`,
+`* replace` oder einem Ausdruck, der mehrere Spalten liefert, ist das Ergebnis nur lesbar.
 
 ## Werte ändern
 
